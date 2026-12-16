@@ -43,7 +43,8 @@ export default function PlanoSemanal() {
   }, [sel, semana, tri?.numero])
 
   const admin = perfil.papel === 'admin'
-  const liberado = doTrimestre?.status === 'aprovado'
+  const livre = perfil.escolas?.modo === 'avulsa' || !!atual?.turma.dono_id
+  const liberado = livre || doTrimestre?.status === 'aprovado'
   const podeEditar = plano && (admin || (!gestor && liberado && (plano.novo || plano.professor_id === perfil.id)))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
@@ -111,7 +112,7 @@ export default function PlanoSemanal() {
               {podeEditar && (
                 <div className="linha">
                   <button className="link" onClick={() => salvar('rascunho')}>Salvar rascunho</button>
-                  <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>Enviar ao pedagogo</button>
+                  {!livre && <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>Enviar ao pedagogo</button>}
                 </div>
               )}
               {(gestor || plano.observacao_pedagogo) && !plano.novo && (

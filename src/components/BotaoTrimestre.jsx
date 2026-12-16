@@ -12,7 +12,7 @@ export default function BotaoTrimestre({ perfil, gestor }) {
   useEffect(() => {
     const escola = perfil.escola_id
     if (!escola) return
-    supabase.from('turmas').select('turno').eq('escola_id', escola).then(async (tu) => {
+    supabase.from('turmas').select('turno').eq('escola_id', escola).is('dono_id', null).then(async (tu) => {
       const daEscola = [...new Set((tu.data || []).map((x) => x.turno || 'Matutino'))]
       const meus = (perfil.turnos || []).length ? perfil.turnos.filter((x) => daEscola.includes(x)) : daEscola
       const r = await Promise.all(meus.map((turno) => estadosTrimestre(escola, turno).then(({ data }) => ({ turno, e: trimestreDoPainel(data || []) }))))

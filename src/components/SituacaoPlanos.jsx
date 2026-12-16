@@ -14,7 +14,7 @@ export default function SituacaoPlanos({ perfil, gestor }) {
   useEffect(() => {
     if (!tri) return
     Promise.all([
-      gestor ? supabase.from('turmas').select('id,nome').order('nome') : supabase.from('vinculos').select('turmas(id,nome),componentes(id,nome)').eq('professor_id', perfil.id),
+      gestor ? supabase.from('turmas').select('id,nome').is('dono_id', null).order('nome') : supabase.from('vinculos').select('turmas(id,nome),componentes(id,nome)').eq('professor_id', perfil.id),
       gestor ? supabase.from('componentes').select('id,nome').order('nome') : { data: null },
       supabase.from('planos_trimestrais').select('turmas_ids,turma_id,componente_id,status').eq('ano_letivo', 2027).eq('trimestre', tri),
     ]).then(([t, c, p]) => {

@@ -56,7 +56,7 @@ export default function Inicio() {
   useEffect(() => {
     const conta = (q) => q.then((r) => r.count ?? 0)
     Promise.all([
-      conta(supabase.from('turmas').select('*', { count: 'exact', head: true })),
+      conta(supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
       conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
       admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))

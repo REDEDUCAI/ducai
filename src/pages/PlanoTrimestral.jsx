@@ -76,7 +76,8 @@ export default function PlanoTrimestral() {
     const [e, tu] = escolaTurno.split('|')
     estadosTrimestre(e, tu).then(({ data }) => { setEstados(data || []); const p = trimestreDoPainel(data || []); if (p && !estados.length) setTri(p.numero) })
   }, [escolaTurno])
-  const avulsa = perfil.escolas?.modo === 'avulsa'
+  const propria = !!escolhidas[0]?.turma.dono_id
+  const avulsa = perfil.escolas?.modo === 'avulsa' || propria
   const estado = avulsa ? 'aberto' : estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
   useEffect(() => {
@@ -242,7 +243,7 @@ export default function PlanoTrimestral() {
                 <div className="linha">
                   <button className="link" onClick={() => salvar('rascunho')}>{plano.status === 'aprovado' ? 'Salvar alterações' : 'Salvar rascunho'}</button>
                   <button className="link" onClick={() => setPrevia('ver')}>👁 Visualizar prévia</button>
-                  {plano.status !== 'aprovado' && <button onClick={pedirEnvio} disabled={!plano.habilidades.length}>{plano.status === 'devolvido' ? 'Reenviar ao pedagogo' : 'Enviar ao pedagogo'}</button>}
+                  {plano.status !== 'aprovado' && !avulsa && <button onClick={pedirEnvio} disabled={!plano.habilidades.length}>{plano.status === 'devolvido' ? 'Reenviar ao pedagogo' : 'Enviar ao pedagogo'}</button>}
                 </div>
               )}
               {!plano.novo && <p><Link to={`/plano-de-ensino/${plano.id}`} target="_blank">📄 Gerar Plano de Ensino em PDF</Link> <span className="dica">(salve antes de gerar)</span></p>}

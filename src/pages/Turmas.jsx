@@ -16,7 +16,7 @@ export default function Turmas() {
 
   async function carregar() {
     const [t, c, p, l] = await Promise.all([
-      supabase.from('turmas').select('*').order('nome'),
+      supabase.from('turmas').select('*').is('dono_id', null).order('nome'),
       supabase.from('componentes').select('*').order('nome'),
       gestor ? supabase.from('perfis').select('id,nome,email').eq('papel', 'professor').order('nome') : { data: [] },
       supabase.from('vinculos').select('id, perfis(nome,email), turmas(nome), componentes(nome)'),
