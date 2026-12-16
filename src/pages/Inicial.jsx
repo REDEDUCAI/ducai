@@ -41,7 +41,7 @@ export default function Inicial({ logado }) {
         <img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" />
         <h1>Planejamento e acompanhamento pedagógico em um só lugar</h1>
         <p>A DUCAI apoia professores, pedagogos e redes de ensino no planejamento das aulas, no acompanhamento da aplicação e na organização do trimestre escolar.</p>
-        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{rotulo}</Link><Link to="/entrar?cadastro" className="lp-botao claro grande">Criar cadastro</Link></div>
+        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{rotulo}</Link>{!logado && <Link to="/entrar?cadastro" className="lp-botao claro grande">Criar cadastro</Link>}</div>
       </section>
 
       <section id="experimente" className="lp-secao lp-demo">
