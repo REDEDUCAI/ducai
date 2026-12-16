@@ -9,6 +9,7 @@ export default function Turmas() {
   const [turmas, setTurmas] = useState([])
   const [comps, setComps] = useState([])
   const [profs, setProfs] = useState([])
+  const [pedagogos, setPedagogos] = useState([])
   const [vinc, setVinc] = useState([])
   const [nova, setNova] = useState({ nome: '', serie: '', turno: 'Matutino' })
   const [v, setV] = useState({ professor_id: '', turma_id: '', componente_id: '' })
@@ -22,6 +23,7 @@ export default function Turmas() {
       supabase.from('vinculos').select('id, perfis(nome,email), turmas(nome), componentes(nome)'),
     ])
     setTurmas(t.data || []); setComps(c.data || []); setProfs(p.data || []); setVinc(l.data || [])
+    if (gestor) supabase.from('perfis').select('id,nome,email,papel').in('papel', ['pedagogo', 'admin']).order('nome').then(({ data }) => setPedagogos(data || []))
   }
   useEffect(() => { carregar() }, [])
 
@@ -35,6 +37,9 @@ export default function Turmas() {
   async function vincular(e) {
     e.preventDefault()
     erro(await supabase.from('vinculos').insert(v))
+  }
+  async function definirSupervisor(turma, pedagogo_id) {
+    erro(await supabase.from('turmas').update({ pedagogo_id: pedagogo_id || null }).eq('id', turma.id))
   }
   async function remover(id) {
     if (window.confirm('Remover este vínculo?')) erro(await supabase.from('vinculos').delete().eq('id', id))
@@ -55,6 +60,26 @@ export default function Turmas() {
           </select>
           <button>Adicionar turma</button>
         </form>
+      )}
+
+      {gestor && (
+        <>
+          <h2>Pedagogo supervisor de cada turma</h2>
+          <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela.</p>
+          <table>
+            <thead><tr><th>Turma</th><th>Pedagogo supervisor</th></tr></thead>
+            <tbody>
+              {turmas.map((t) => (
+                <tr key={t.id}><td>{t.nome}</td><td>
+                  <select value={t.pedagogo_id || ''} onChange={(e) => definirSupervisor(t, e.target.value)}>
+                    <option value="">Sem supervisor</option>
+                    {pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}
+                  </select>
+                </td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
 
       <h2>{gestor ? 'Professores por turma e componente' : 'Minhas turmas'}</h2>

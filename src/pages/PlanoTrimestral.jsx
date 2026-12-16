@@ -47,6 +47,7 @@ export default function PlanoTrimestral() {
   }, [sel, tri])
 
   const admin = perfil.papel === 'admin'
+  const supervisor = admin || (atual && atual.turma.pedagogo_id === perfil.id)
   const podeEditar = plano && (admin || (!gestor && (plano.novo || (plano.professor_id === perfil.id && ['rascunho', 'devolvido'].includes(plano.status)))))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
@@ -149,13 +150,15 @@ export default function PlanoTrimestral() {
                   <label className="campo">Observações do pedagogo{gestor && ' (obrigatório para devolver)'}
                     <textarea rows={3} value={plano.observacao_pedagogo || ''} disabled={!gestor} onChange={(e) => setPlano({ ...plano, observacao_pedagogo: e.target.value })} />
                   </label>
-                  {gestor && ['enviado', 'devolvido', 'aprovado'].includes(plano.status) && (
+                  {supervisor && ['enviado', 'devolvido', 'aprovado'].includes(plano.status) && (
                     <div className="linha">
                       {plano.status !== 'aprovado' && <button onClick={() => decidir(true)}>✓ Aprovar plano</button>}
                       {plano.status !== 'devolvido' && <button className="devolver" onClick={() => decidir(false)}>↩ Devolver para ajustes</button>}
                     </div>
                   )}
                   {gestor && plano.status === 'rascunho' && <p className="dica">O professor ainda não enviou este plano para aprovação.</p>}
+                  {gestor && !supervisor && plano.status === 'enviado' && <p className="dica">Somente o pedagogo supervisor desta turma pode aprovar ou devolver.</p>}
+                  {admin && !atual.turma.pedagogo_id && <p className="aviso">Esta turma ainda não tem pedagogo supervisor. Defina em Turmas.</p>}
                 </div>
               )}
             </>

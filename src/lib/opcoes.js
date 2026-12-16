@@ -8,7 +8,7 @@ export function useOpcoes(perfil) {
   useEffect(() => {
     if (gestor) {
       Promise.all([
-        supabase.from('turmas').select('id,nome,serie').order('nome'),
+        supabase.from('turmas').select('id,nome,serie,pedagogo_id').order('nome'),
         supabase.from('componentes').select('id,codigo,nome').order('nome'),
         supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
       ]).then(([t, c, v]) => {
@@ -16,7 +16,7 @@ export function useOpcoes(perfil) {
         setOpcoes((t.data || []).flatMap((tu) => (c.data || []).map((co) => ({ turma: tu, comp: co, professor: prof[tu.id + co.id] }))))
       })
     } else {
-      supabase.from('vinculos').select('turmas(id,nome,serie), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
+      supabase.from('vinculos').select('turmas(id,nome,serie,pedagogo_id), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
         .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
     }
   }, [])
