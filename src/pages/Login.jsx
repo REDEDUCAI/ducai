@@ -41,21 +41,16 @@ export default function Login() {
     setExiste(false)
     if (modo === 'criar') {
       if (['professor', 'individual'].includes(f.funcao) && !f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
-      if (!cpfValido(f.cpf)) return setMsg(MSG_CADASTRO.cpf_invalido)
-      if (!f.cpf_uf) return setMsg('Informe o Estado do primeiro cadastro do seu CPF ou marque "Não sei / não lembro".')
-      const v = await supabase.rpc('verificar_cadastro', { p_cpf: f.cpf, p_email: f.email, p_uf: f.cpf_uf, p_nascimento: f.nascimento || null })
-      if (v.error) return setMsg('Erro: ' + v.error.message)
-      if (v.data !== 'ok') { setExiste(v.data === 'cpf_existe'); return setMsg(MSG_CADASTRO[v.data] || v.data) }
     }
     const r = modo === 'entrar'
       ? await supabase.auth.signInWithPassword({ email: f.email, password: f.senha, options: { captchaToken: token || undefined } })
       : await supabase.auth.signUp({
           email: f.email, password: f.senha,
-          options: { captchaToken: token || undefined, data: { nome: f.nome, funcao: f.funcao, escola: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [], cpf: soDigitos(f.cpf), nascimento: f.nascimento, cpf_uf: f.cpf_uf } },
+          options: { captchaToken: token || undefined, data: { nome: f.nome, funcao: f.funcao, escola: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [] } },
         })
     recomeca()
-    if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado na conferência dos dados. Confira CPF, data de nascimento e e-mail.' : r.error.message))
-    else if (modo === 'criar') setMsg('Cadastro enviado. Confirme seu e-mail, se for pedido, e aguarde a autorização do administrador.')
+    if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado. Use um e-mail pessoal válido (e-mails temporários não são aceitos).' : r.error.message))
+    else if (modo === 'criar') setMsg('Cadastro enviado. Confirme seu e-mail, se for pedido, e aguarde a autorização do administrador. Você terá 7 dias para informar CPF, data de nascimento e Estado.')
   }
 
   return (
@@ -74,11 +69,7 @@ export default function Login() {
             <option value="">Sua escola</option>
             {escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
           </select>}
-          <input placeholder="CPF" inputMode="numeric" value={f.cpf} onChange={(e) => setF({ ...f, cpf: formatarCpf(e.target.value) })} required />
-          <label className="campo-rotulo">Data de nascimento<input type="date" value={f.nascimento} onChange={muda('nascimento')} required /></label>
-          <label className="campo-rotulo">Em qual Estado estava o seu endereço quando o CPF foi cadastrado pela primeira vez?
-            <select value={f.cpf_uf} onChange={muda('cpf_uf')} required><option value="">Escolha</option>{UFS.map((u) => <option key={u}>{u}</option>)}<option value="NS">Não sei / não lembro</option></select></label>
-          <p className="dica">🔒 Uma conta por pessoa. O CPF não fica visível para ninguém: guardamos só um código protegido para impedir contas duplicadas (LGPD).</p>
+          <p className="dica">🔒 Depois de entrar, você terá 7 dias para informar CPF, data de nascimento e Estado (uma conta por pessoa).</p>
           {f.funcao === 'individual' && <p className="dica">No uso individual você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia.</p>}
           {(f.funcao === 'professor' || f.funcao === 'individual') && (
             <fieldset className="opcoes">

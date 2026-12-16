@@ -28,6 +28,7 @@ import Turma from './pages/Turma'
 import PlanoTrimestral from './pages/PlanoTrimestral'
 import PlanoSemanal from './pages/PlanoSemanal'
 import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
+import FormCpf, { diasCpf } from './components/FormCpf'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -50,12 +51,26 @@ export default function App() {
     )
   }
 
+  const dias = diasCpf(perfil)
+  if (dias !== null && dias <= 0 && perfil.papel !== 'pendente') {
+    return (
+      <div className="cartao centro bloqueio-cpf">
+        <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
+        <h2>Atualize seus dados para continuar utilizando a DUCAI</h2>
+        <p>O prazo de 7 dias para informar CPF, data de nascimento e Estado terminou. Seu acesso fica bloqueado até completar os dados.</p>
+        <FormCpf titulo="🔒 Completar meus dados" />
+        <button onClick={() => supabase.auth.signOut()}>Sair</button>
+      </div>
+    )
+  }
+
   if (perfil.papel === 'pendente') {
     return (
       <div className="cartao centro">
         <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
         <h2>Cadastro recebido</h2>
-        <p>Seu acesso será liberado pelo administrador da plataforma.</p>
+        <p>Seu acesso será liberado pelo administrador da plataforma{perfil.cpf_mascara ? '.' : ' depois que você informar o seu CPF.'}</p>
+        {!perfil.cpf_mascara && <FormCpf />}
         <button onClick={() => supabase.auth.signOut()}>Sair</button>
       </div>
     )
@@ -76,6 +91,7 @@ export default function App() {
   return (
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
+      {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
         <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>

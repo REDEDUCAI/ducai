@@ -75,7 +75,7 @@ export default function Usuarios() {
               <td>{(u.componentes_solicitados || []).map((c) => comps[c] || c).join(', ')}</td>
               <td>{ident(u)}</td>
               <td>
-                <button disabled={!u.funcao_solicitada || (!u.escola_solicitada && u.modo_trabalho !== 'autonomo') || u.confirmado === false} title={u.confirmado === false ? 'Aguardando a pessoa confirmar o e-mail' : ''}
+                <button disabled={!u.funcao_solicitada || (!u.escola_solicitada && u.modo_trabalho !== 'autonomo') || u.confirmado === false || !u.cpf_mascara} title={u.confirmado === false ? 'Aguardando a pessoa confirmar o e-mail' : !u.cpf_mascara ? 'Aguardando a pessoa informar o CPF' : ''}
                   onClick={() => definir(u, u.funcao_solicitada, u.escola_solicitada)}>Autorizar</button>
               </td>
             </tr>

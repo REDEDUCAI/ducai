@@ -337,3 +337,7 @@ button.verde:hover { background: #17722f; }
 .form-cpf input, .form-cpf select, .form-cpf button { box-sizing: border-box; height: 40px; margin: 0; padding: 0 .7rem; font: inherit; font-size: .95rem; border: 1px solid #c9d2de; border-radius: 6px; width: 100%; }
 .form-cpf input:focus, .form-cpf select:focus { outline: 2px solid #12306b33; border-color: #12306b; }
 .form-cpf button { width: auto; border: none; padding: 0 1.2rem; }
+.faixa-cpf { background: #fff4d6; border-bottom: 1px solid #f0c24b; color: #5b4100; padding: .5rem 1rem; text-align: center; font-size: .9rem; }
+.faixa-cpf a { margin-left: .4rem; font-weight: 600; }
+.bloqueio-cpf { max-width: 760px; }
+.bloqueio-cpf .cartao { text-align: left; box-shadow: none; border: 1px solid #e3e8ef; }
