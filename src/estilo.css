@@ -378,3 +378,5 @@ button.verde:hover { background: #17722f; }
 .q-certa::after { content: ' ✓'; }
 .q-img { display: block; max-width: 100%; width: 640px; margin: .5rem 0; border: 1px solid #e0e0e0; border-radius: 6px; }
 .q-resol summary { cursor: pointer; color: #1a73e8; font-size: .9rem; }
+.q-hab { background: #eef4ff; border-left: 4px solid #1a73e8; border-radius: 4px; padding: .4rem .6rem; margin: .5rem 0; font-size: .88rem; }
+.q-hab div + div { margin-top: .2rem; }
