@@ -129,7 +129,7 @@ export default function Planner() {
           <button onClick={() => setRelatorio({ mes: ref.getMonth(), ano: ref.getFullYear(), titulo: 'Relatório do Planner', pris: ['alta', 'media', 'baixa', 'nd'], sits: Object.keys(SITUACOES), detalhes: true, obs: true, notas: true, comentario: '' })}>Gerar relatório</button>
         </div>
       </div>
-      <h3 className="pl-titulo">{titulo}</h3>
+      <h3 className={vista === 'mes' ? 'pl-titulo cap' : 'pl-titulo'}>{titulo}</h3>
 
       <div className="pl-prioridades">
         <div className="pl-filtro">{[['todos', 'Todos'], ['pendente', 'Pendentes'], ['cumprido', 'Cumpridos'], ['nao_cumprido', 'Não cumpridos']].map(([k, n]) => <button key={k} className={filtro === k ? 'ativo' : ''} onClick={() => setFiltro(k)}>{n}</button>)}</div>

@@ -274,7 +274,7 @@ button.verde:hover { background: #17722f; }
 .pl-vistas { display: inline-flex; border: 1px solid #c8d0da; border-radius: 6px; overflow: hidden; }
 .pl-vistas button, .pl-filtro button { background: #fff; color: #12306b; border: 0; border-radius: 0; }
 .pl-vistas button.ativo, .pl-filtro button.ativo { background: #12306b; color: #fff; }
-.pl-titulo { text-transform: capitalize; margin: .6rem 0; }
+.pl-titulo { margin: .6rem 0; } .pl-titulo.cap { text-transform: capitalize; }
 .pl-prioridades { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-bottom: .8rem; }
 .pl-filtro { grid-column: 1 / -1; display: flex; gap: .3rem; flex-wrap: wrap; }
 .pl-quadro { border-radius: 10px; padding: .5rem .7rem; border-top: 6px solid; background: #fff; min-height: 70px; }
@@ -323,3 +323,4 @@ button.verde:hover { background: #17722f; }
 .pl-agenda-sem { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: .4rem; overflow-x: auto; }
 .pl-ag-dia { background: #f6f8fb; border-radius: 8px; padding: .3rem; min-height: 70px; }
 @media (max-width: 800px) { .pl-prioridades { grid-template-columns: 1fr; } }
+.pl-ag-dia > b { display: block; }

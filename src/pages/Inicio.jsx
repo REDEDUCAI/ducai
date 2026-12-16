@@ -35,7 +35,7 @@ const MODULOS = [
   { id: 'painel', nome: 'Painel do pedagogo', desc: 'Entregas, cobertura e pendências', fase: 'Semana 3', gestor: true },
   { id: 'relatorios', nome: 'Relatórios', desc: 'Estatísticas por turma e componente', fase: 'Semana 4' },
   { id: 'agenda', nome: 'Agenda escolar', desc: 'Calendário 2027 e eventos', fase: 'Semana 4' },
-  { id: 'planner', nome: 'Planner', desc: 'Organização pessoal do professor', fase: 'Semana 4' },
+  { id: 'planner', nome: 'Planner', desc: 'Agenda, prioridades e calendário da rede', rota: '/planner' },
   { id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', fase: 'Semana 5' },
   { id: 'provas', nome: 'Gerador de provas', desc: 'Provas em PDF a partir do banco', fase: 'Semana 5' },
   { id: 'mapa', nome: 'Mapa da aprendizagem', desc: 'Evolução por habilidade e estudante', fase: 'Fase 2' },
