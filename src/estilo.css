@@ -342,3 +342,8 @@ button.verde:hover { background: #17722f; }
 .bloqueio-cpf { max-width: 760px; }
 .bloqueio-cpf .cartao { text-align: left; box-shadow: none; border: 1px solid #e3e8ef; }
 .faixa-demo { background: #e8f0ff; border-bottom: 1px solid #9db7ef; color: #12306b; padding: .5rem 1rem; text-align: center; font-size: .9rem; }
+.lp-demo { background: #e8f0ff; border-radius: 14px; border: 2px solid #9db7ef; }
+.lp-passo > b { display: inline-flex; width: 2.2rem; height: 2.2rem; align-items: center; justify-content: center; border-radius: 50%; background: #12306b; color: #fff; font-size: 1.1rem; }
+.lp-tela { margin: 0; background: #fff; border: 1px solid #e3e8ef; border-radius: 10px; overflow: hidden; }
+.lp-tela img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
+.lp-tela figcaption { padding: .5rem .8rem; font-size: .9rem; color: #3a4452; }
