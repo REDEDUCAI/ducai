@@ -9,7 +9,7 @@ export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo:
 export async function minhasEscolas(perfil) {
   const { data } = await supabase.from('atuacoes').select('escolas(id,nome,inep,municipio,uf,rede_id,redes(nome,municipio,tipo))').eq('perfil_id', perfil.id)
   const lista = (data || []).map((a) => a.escolas).filter(Boolean)
-  if (perfil.escola_id && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, vinculada: true })
+  if (perfil.escola_id && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, redes: perfil.escolas?.redes, vinculada: true })
   return lista
 }
 
