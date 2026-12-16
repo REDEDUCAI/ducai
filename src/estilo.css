@@ -67,7 +67,7 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .pdf .pdf-cab-txt { text-align: center; line-height: 1.4; }
 .pdf-cab img { height: 70px; }
 .pdf-marca { text-align: center; margin-top: .8rem; padding-top: .4rem; border-top: 1px solid #ccc; font-size: 9pt; font-weight: bold; color: #12306b; }
-.pdf-marca img { height: 48px; }
+.pdf-marca img { height: 80px; }
 .pdf h1 { text-align: center; font-size: 13pt; margin: .5rem 0; }
 .pdf table { border-collapse: collapse; width: 100%; }
 .pdf td, .pdf th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; }
