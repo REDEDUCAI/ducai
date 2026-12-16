@@ -40,7 +40,8 @@ export default function PlanoSemanal() {
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
 
-  const podeEditar = plano && !gestor && (plano.novo || plano.professor_id === perfil.id)
+  const admin = perfil.papel === 'admin'
+  const podeEditar = plano && (admin || (!gestor && (plano.novo || plano.professor_id === perfil.id)))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
@@ -90,9 +91,9 @@ export default function PlanoSemanal() {
 
       {atual && plano && (
         <>
-          {gestor && plano.novo && <p className="aviso">O professor ainda não registrou o plano desta semana.</p>}
+          {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou o plano desta semana.</p>}
           {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
-          {!(gestor && plano.novo) && (
+          {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades da semana</h3>
               {!doTrimestre && podeEditar && <p className="aviso">Ainda não há plano trimestral para este trimestre; todas as habilidades do ano aparecem.</p>}

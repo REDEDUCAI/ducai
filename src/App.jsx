@@ -9,6 +9,7 @@ import Escolas from './pages/Escolas'
 import Turma from './pages/Turma'
 import PlanoTrimestral from './pages/PlanoTrimestral'
 import PlanoSemanal from './pages/PlanoSemanal'
+import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -39,6 +40,7 @@ export default function App() {
   }
 
   const admin = perfil.papel === 'admin'
+  if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   return (
     <>
       <header>

@@ -57,3 +57,18 @@ a.modulo:hover { transform: translateY(-2px); box-shadow: 0 4px 10px #0002; }
 .semanas { display: flex; flex-wrap: wrap; gap: .25rem; margin: .5rem 0; }
 .semanas button { padding: .25rem .5rem; font-size: .85rem; }
 textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
+.curto { max-width: 260px; }
+.sistem textarea { width: 100%; box-sizing: border-box; }
+.sistem td { vertical-align: top; font-size: .85rem; }
+.marcar { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+.pdf { background: #fff; padding: 1rem; font-size: 10pt; color: #000; }
+.pdf-cab { display: flex; align-items: center; gap: 1rem; justify-content: center; text-align: center; }
+.pdf-cab img { height: 42px; }
+.pdf h1 { text-align: center; font-size: 13pt; margin: .5rem 0; }
+.pdf table { border-collapse: collapse; width: 100%; }
+.pdf td, .pdf th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; }
+.pdf .faixa { background: #d9d9d9; text-align: center; }
+.pdf .sub th { background: #f2f2f2; font-size: 9pt; }
+.pdf-rodape { font-size: 8pt; color: #555; }
+@page { size: A4 landscape; margin: 1cm; }
+@media print { .nao-imprimir { display: none; } body, :root { background: #fff; } .pdf { padding: 0; } tr { break-inside: avoid; } }

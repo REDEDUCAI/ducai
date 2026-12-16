@@ -4,8 +4,13 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
+import Marcar from '../components/Marcar'
+import { Link } from 'react-router-dom'
+import { carregarBncc } from '../lib/bncc'
+import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 
-const VAZIO = { habilidades: [], objetivos: '', metodologia: '', recursos: '', avaliacao: '', observacao_pedagogo: '', status: 'rascunho' }
+const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
+const CAMPOS = ['habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
 
 export default function PlanoTrimestral() {
@@ -16,9 +21,11 @@ export default function PlanoTrimestral() {
   const [trimestres, setTrimestres] = useState([])
   const [plano, setPlano] = useState(null)
   const [msg, setMsg] = useState('')
+  const [bncc, setBncc] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
 
   useEffect(() => { supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { if (atual) carregarBncc(atual.comp.codigo).then(setBncc) }, [sel])
   useEffect(() => {
     if (!atual) return setPlano(null)
     setMsg('')
@@ -26,7 +33,8 @@ export default function PlanoTrimestral() {
       .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
   }, [sel, tri])
 
-  const podeEditar = plano && !gestor && (plano.novo || plano.professor_id === perfil.id)
+  const admin = perfil.papel === 'admin'
+  const podeEditar = plano && (admin || (!gestor && (plano.novo || plano.professor_id === perfil.id)))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
@@ -34,7 +42,7 @@ export default function PlanoTrimestral() {
   )
 
   async function salvar(status) {
-    const dados = { habilidades: plano.habilidades, objetivos: plano.objetivos, metodologia: plano.metodologia, recursos: plano.recursos, avaliacao: plano.avaliacao, status, atualizado_em: new Date().toISOString() }
+    const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status, atualizado_em: new Date().toISOString() }
     const r = plano.novo
       ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select().single()
       : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select().single()
@@ -64,18 +72,47 @@ export default function PlanoTrimestral() {
 
       {atual && plano && (
         <>
-          {gestor && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
+          {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
-          {!(gestor && plano.novo) && (
+          {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades da BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} valor={plano.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
+              <label className="campo curto">Carga horária trimestral
+                <input value={plano.carga_horaria || ''} disabled={!podeEditar} placeholder="Ex.: 60 aulas" onChange={(e) => setPlano({ ...plano, carga_horaria: e.target.value })} />
+              </label>
+              {plano.habilidades.length > 0 && (
+                <>
+                  <h3>Sistematização das aprendizagens: estratégias por habilidade</h3>
+                  <table className="sistem">
+                    <thead><tr><th>Unidade temática / Campo</th><th>Objeto de conhecimento</th><th>Habilidade</th><th>Estratégias, metodologias e materiais</th></tr></thead>
+                    <tbody>
+                      {bncc.filter((h) => plano.habilidades.includes(h.c)).map((h) => (
+                        <tr key={h.c}>
+                          <td>{h.u}</td><td>{h.o}</td><td><b>{h.c}</b> {h.t}</td>
+                          <td><textarea rows={3} disabled={!podeEditar} value={plano.estrategias?.[h.c] || ''}
+                            onChange={(e) => setPlano({ ...plano, estrategias: { ...plano.estrategias, [h.c]: e.target.value } })} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
               <div className="duas">
-                {campo('objetivos', 'Objetivos de aprendizagem', 'O que os estudantes devem aprender no trimestre')}
-                {campo('metodologia', 'Metodologia e estratégias', 'Como as habilidades serão trabalhadas')}
-                {campo('recursos', 'Recursos', 'Materiais, livros, tecnologias')}
-                {campo('avaliacao', 'Avaliação', 'Instrumentos e critérios (Regimento: 30/30/40 pontos)')}
+                {campo('temas_integradores', 'Temas integradores do trimestre', 'Ex.: Educação em Direitos Humanos')}
+                {campo('interdisciplinaridade', 'Interdisciplinaridade', 'Habilidades correlacionadas com outros componentes')}
+                {campo('nivelamento', 'Nivelamento', 'Ações de nivelamento e recomposição')}
+                {campo('avaliacao', 'Propostas de avaliação', 'Instrumentos e pontuação (Regimento: 30/30/40 pontos)')}
+              </div>
+              <h3>Competências digitais e metodologias inovadoras</h3>
+              <div className="duas">
+                <div><p className="dica">Recursos tecnológicos utilizados</p><Marcar itens={RECURSOS_TEC} valor={plano.recursos_tecnologicos || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, recursos_tecnologicos: v })} /></div>
+                <div><p className="dica">Metodologias ativas aplicadas</p><Marcar itens={METODOLOGIAS} rotuloOutro="Outra" valor={plano.metodologias_ativas || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, metodologias_ativas: v })} /></div>
+              </div>
+              <div className="duas">
+                {campo('referencias_professor', 'Referências do professor', 'Livros, sites, materiais')}
+                {campo('referencias_estudante', 'Referências do estudante', 'Livro didático, materiais')}
               </div>
               {podeEditar && (
                 <div className="linha">
@@ -83,6 +120,7 @@ export default function PlanoTrimestral() {
                   <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>Enviar ao pedagogo</button>
                 </div>
               )}
+              {!plano.novo && <p><Link to={`/plano-de-ensino/${plano.id}`} target="_blank">📄 Gerar Plano de Ensino em PDF</Link> <span className="dica">(salve antes de gerar)</span></p>}
               {(gestor || plano.observacao_pedagogo) && !plano.novo && (
                 <label className="campo">Observação do pedagogo
                   <textarea rows={2} value={plano.observacao_pedagogo || ''} disabled={!gestor} onChange={(e) => setPlano({ ...plano, observacao_pedagogo: e.target.value })} />
