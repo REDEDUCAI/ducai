@@ -12,6 +12,7 @@ export default function Turma() {
   const [nome, setNome] = useState('')
   const [lista, setLista] = useState('')
   const [msg, setMsg] = useState('')
+  const [previa, setPrevia] = useState(null)
 
   async function carregar() {
     const [t, a] = await Promise.all([
@@ -39,6 +40,36 @@ export default function Turma() {
     const { error } = await supabase.from('alunos').insert(nomes.map((nome) => ({ turma_id: id, nome, numero: n++ })))
     if (!error) setLista('')
     fim(error, `${nomes.length} alunos incluídos.`)
+  }
+
+  async function lerPlanilha(e) {
+    const arq = e.target.files[0]
+    e.target.value = ''
+    if (!arq) return
+    if (!/\.xlsx$/i.test(arq.name)) return setMsg('Use uma planilha do Excel no formato .xlsx (em "Salvar como", escolha Pasta de Trabalho do Excel).')
+    try {
+      const { readSheet } = await import('read-excel-file/browser')
+      const linhas = (await readSheet(arq)).map((l) => l.map((c) => (c == null ? '' : String(c).trim())))
+      const iCab = linhas.findIndex((l) => l.some((c) => /^nome/i.test(c)))
+      const cab = iCab >= 0 ? linhas[iCab] : []
+      const cNome = iCab >= 0 ? cab.findIndex((c) => /^nome/i.test(c)) : 0
+      const cNum = cab.findIndex((c) => /^(n[º°o.]?|n[uú]mero)$/i.test(c))
+      const itens = linhas.slice(iCab + 1)
+        .map((l) => ({ nome: l[cNome] || '', numero: cNum >= 0 && /^\d+$/.test(l[cNum]) ? Number(l[cNum]) : null }))
+        .filter((x) => x.nome && !/^exemplo:/i.test(x.nome))
+      if (!itens.length) return setMsg('Não encontrei nomes na planilha. Coloque os nomes em uma coluna com o título "Nome".')
+      let n = proximo()
+      setPrevia(itens.map((x) => ({ ...x, numero: x.numero ?? n++ })))
+      setMsg('')
+    } catch (err) {
+      setMsg('Não foi possível ler a planilha: ' + err.message)
+    }
+  }
+
+  async function confirmarPlanilha() {
+    const { error } = await supabase.from('alunos').insert(previa.map((x) => ({ turma_id: id, nome: x.nome, numero: x.numero })))
+    if (!error) setPrevia(null)
+    fim(error, `${previa.length} alunos importados da planilha.`)
   }
 
   async function alterar(a, campos) {
@@ -71,6 +102,23 @@ export default function Turma() {
             <h3>Incluir vários (colar lista)</h3>
             <textarea rows={5} placeholder={'Um nome por linha, na ordem da chamada'} value={lista} onChange={(e) => setLista(e.target.value)} />
             <button onClick={incluirLista}>Incluir lista</button>
+          </div>
+          <div className="cartao">
+            <h3>Importar planilha do Excel</h3>
+            <p className="dica">Uma coluna com o título "Nome" (e, se quiser, uma coluna "Nº"). <a href="/modelo-alunos.xlsx" download>Baixar modelo</a></p>
+            <input type="file" accept=".xlsx" onChange={lerPlanilha} />
+          </div>
+        </div>
+      )}
+
+      {previa && (
+        <div className="cartao previa">
+          <h3>Prévia: {previa.length} alunos encontrados na planilha</h3>
+          <ol>{previa.slice(0, 60).map((x, i) => <li key={i}>{x.numero} · {x.nome}</li>)}</ol>
+          {previa.length > 60 && <p>... e mais {previa.length - 60}.</p>}
+          <div className="linha">
+            <button onClick={confirmarPlanilha}>Confirmar importação</button>
+            <button className="link" onClick={() => setPrevia(null)}>Cancelar</button>
           </div>
         </div>
       )}
