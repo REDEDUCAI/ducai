@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+
+// Pares turma + componente que o usuário pode planejar (professor) ou acompanhar (gestor)
+export function useOpcoes(perfil) {
+  const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  const [opcoes, setOpcoes] = useState(null)
+  useEffect(() => {
+    if (gestor) {
+      Promise.all([
+        supabase.from('turmas').select('id,nome,serie').order('nome'),
+        supabase.from('componentes').select('id,codigo,nome').order('nome'),
+        supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
+      ]).then(([t, c, v]) => {
+        const prof = Object.fromEntries((v.data || []).map((x) => [x.turma_id + x.componente_id, x.perfis?.nome]))
+        setOpcoes((t.data || []).flatMap((tu) => (c.data || []).map((co) => ({ turma: tu, comp: co, professor: prof[tu.id + co.id] }))))
+      })
+    } else {
+      supabase.from('vinculos').select('turmas(id,nome,serie), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
+        .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
+    }
+  }, [])
+  return { gestor, opcoes }
+}
+
+export const chave = (o) => o.turma.id + '|' + o.comp.id
+export const rotulo = (o) => `${o.turma.nome} · ${o.comp.nome}${o.professor ? ' · ' + o.professor : ''}`

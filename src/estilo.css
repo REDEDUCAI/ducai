@@ -46,3 +46,14 @@ a.modulo:hover { transform: translateY(-2px); box-shadow: 0 4px 10px #0002; }
 .modulo small { color: #616e7c; font-size: .85rem; }
 .modulo em { font-style: normal; font-size: .75rem; color: #b07d00; margin-top: auto; }
 .modulo.breve { border-top-color: #e4b33c; opacity: .85; }
+.abas { display: flex; gap: .25rem; }
+.campo { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; font-size: .9rem; margin: .5rem 0; }
+.campo textarea, .campo input { font-weight: 400; }
+.habilidades { background: #fff; border-radius: 10px; padding: .75rem 1rem; box-shadow: 0 1px 3px #0001; max-height: 460px; overflow: auto; }
+.habilidades summary { cursor: pointer; font-weight: 600; padding: .4rem 0; color: #12306b; }
+.hab { display: flex; gap: .5rem; padding: .35rem .25rem; border-bottom: 1px solid #f0f2f4; font-size: .9rem; align-items: flex-start; }
+.hab.sel { background: #e8f6f5; }
+.hab small { color: #616e7c; }
+.semanas { display: flex; flex-wrap: wrap; gap: .25rem; margin: .5rem 0; }
+.semanas button { padding: .25rem .5rem; font-size: .85rem; }
+textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }

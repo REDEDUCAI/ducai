@@ -7,6 +7,8 @@ import Turmas from './pages/Turmas'
 import Usuarios from './pages/Usuarios'
 import Escolas from './pages/Escolas'
 import Turma from './pages/Turma'
+import PlanoTrimestral from './pages/PlanoTrimestral'
+import PlanoSemanal from './pages/PlanoSemanal'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -44,6 +46,8 @@ export default function App() {
         <nav>
           <NavLink to="/">Início</NavLink>
           <NavLink to="/turmas">Turmas</NavLink>
+          <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+          <NavLink to="/plano-semanal">Plano semanal</NavLink>
           {admin && <NavLink to="/escolas">Escolas</NavLink>}
           {admin && <NavLink to="/usuarios">Usuários</NavLink>}
         </nav>
@@ -55,6 +59,8 @@ export default function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
           <Route path="/turmas/:id" element={<Turma />} />
+          <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
+          <Route path="/plano-semanal" element={<PlanoSemanal />} />
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
           <Route path="*" element={<Navigate to="/" />} />

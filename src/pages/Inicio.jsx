@@ -24,8 +24,8 @@ const I = {
 
 const MODULOS = [
   { id: 'turmas', nome: 'Turmas e alunos', desc: 'Turmas, alunos e vínculos', rota: '/turmas' },
-  { id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades BNCC/DCM por trimestre', fase: 'Semana 2' },
-  { id: 'semanal', nome: 'Plano semanal', desc: 'O que será trabalhado na semana', fase: 'Semana 2' },
+  { id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades da BNCC por trimestre', rota: '/plano-trimestral' },
+  { id: 'semanal', nome: 'Plano semanal', desc: 'O que será trabalhado na semana', rota: '/plano-semanal' },
   { id: 'aplicacao', nome: 'Registro de aplicação', desc: 'O que foi aplicado de fato', fase: 'Semana 3' },
   { id: 'painel', nome: 'Painel do pedagogo', desc: 'Entregas, cobertura e pendências', fase: 'Semana 3', gestor: true },
   { id: 'relatorios', nome: 'Relatórios', desc: 'Estatísticas por turma e componente', fase: 'Semana 4' },
