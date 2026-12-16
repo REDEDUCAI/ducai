@@ -19,7 +19,7 @@ export default function Inicial() {
   return (
     <div className="lp">
       <header className="lp-topo">
-        <img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" />
+        <a href="/" className="logo-link" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></a>
         <nav><a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to="/entrar" className="lp-botao">Acessar</Link></nav>
       </header>
 

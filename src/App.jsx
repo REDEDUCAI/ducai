@@ -76,7 +76,7 @@ export default function App() {
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
       <header>
-        <img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" />
+        <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/" end>Início</NavLink>

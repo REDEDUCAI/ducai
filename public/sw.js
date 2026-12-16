@@ -1,6 +1,6 @@
 // DUCAI: service worker simples. Páginas: rede primeiro (cópia para uso sem internet); arquivos do site: cache.
 // Dados do Supabase nunca são guardados aqui.
-const CACHE = 'ducai-v1'
+const CACHE = 'ducai-v2'
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/icone-192.png', '/logo-horizontal.jpg']))) })
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {

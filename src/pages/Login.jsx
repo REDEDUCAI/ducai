@@ -60,7 +60,7 @@ export default function Login() {
 
   return (
     <form className="cartao centro" onSubmit={enviar}>
-      <img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" className="logo-login" />
+      <Link to="/" title="Página inicial"><img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" className="logo-login" /></Link>
       {modo === 'criar' && (
         <>
           <input placeholder="Nome completo" value={f.nome} onChange={muda('nome')} required />

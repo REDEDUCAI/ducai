@@ -264,3 +264,4 @@ button.verde:hover { background: #17722f; }
 .selo { display: inline-block; font-size: .72rem; border-radius: 4px; padding: 1px 6px; margin: 1px 3px 1px 0; }
 .selo.ok { background: #e6f4ea; color: #17722f; }
 .selo.alerta { background: #fdecea; color: #b3261e; }
+.logo-link { display: inline-flex; line-height: 0; }
