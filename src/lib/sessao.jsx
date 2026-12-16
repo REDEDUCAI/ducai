@@ -14,7 +14,7 @@ export function SessaoProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, modo, redes(nome,municipio,logo,tipo)), ativa:escolas!escola_ativa_id(id, nome, municipio, uf, rede_id, redes(nome,municipio,tipo))').eq('id', sessao.user.id).single()
+  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, modo, redes(nome,municipio,logo,tipo)), ativa:escolas!escola_ativa_id(id, nome, municipio, uf, rede_id, demo, redes(nome,municipio,tipo))').eq('id', sessao.user.id).single()
       .then(({ data, error }) => setPerfil(error ? { erro: error.message } : data))
   useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])
 

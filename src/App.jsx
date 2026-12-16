@@ -29,6 +29,7 @@ import PlanoTrimestral from './pages/PlanoTrimestral'
 import PlanoSemanal from './pages/PlanoSemanal'
 import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 import FormCpf, { diasCpf } from './components/FormCpf'
+import EntrarDemo from './components/EntrarDemo'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -52,7 +53,7 @@ export default function App() {
   }
 
   const dias = diasCpf(perfil)
-  if (dias !== null && dias <= 0 && perfil.papel !== 'pendente') {
+  if (dias !== null && dias <= 0) {
     return (
       <div className="cartao centro bloqueio-cpf">
         <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
@@ -64,23 +65,14 @@ export default function App() {
     )
   }
 
-  if (perfil.papel === 'pendente') {
-    return (
-      <div className="cartao centro">
-        <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
-        <h2>Cadastro recebido</h2>
-        <p>Seu acesso será liberado pelo administrador da plataforma{perfil.cpf_mascara ? '.' : ' depois que você informar o seu CPF.'}</p>
-        {!perfil.cpf_mascara && <FormCpf />}
-        <button onClick={() => supabase.auth.signOut()}>Sair</button>
-      </div>
-    )
-  }
+  const demo = perfil.papel === 'pendente'
+  if (demo && !perfil.ativa?.demo) return <EntrarDemo />
 
   const admin = perfil.papel === 'admin'
   const autonomo = modoDe(perfil) === 'autonomo'
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
-  if (autonomo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
+  if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -91,6 +83,7 @@ export default function App() {
   return (
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
+      {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
         <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
@@ -118,7 +111,7 @@ export default function App() {
           </>)}
         </nav>
         <Sino />
-        <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>
+        {!demo && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
           <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">

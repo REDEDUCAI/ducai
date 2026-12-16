@@ -341,3 +341,4 @@ button.verde:hover { background: #17722f; }
 .faixa-cpf a { margin-left: .4rem; font-weight: 600; }
 .bloqueio-cpf { max-width: 760px; }
 .bloqueio-cpf .cartao { text-align: left; box-shadow: none; border: 1px solid #e3e8ef; }
+.faixa-demo { background: #e8f0ff; border-bottom: 1px solid #9db7ef; color: #12306b; padding: .5rem 1rem; text-align: center; font-size: .9rem; }
