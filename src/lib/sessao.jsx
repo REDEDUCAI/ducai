@@ -13,13 +13,11 @@ export function SessaoProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  useEffect(() => {
-    if (!sessao) { setPerfil(null); return }
-    supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, redes(nome,municipio,logo))').eq('id', sessao.user.id).single()
+  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, redes(nome,municipio,logo))').eq('id', sessao.user.id).single()
       .then(({ data, error }) => setPerfil(error ? { erro: error.message } : data))
-  }, [sessao])
+  useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])
 
-  return <Ctx.Provider value={{ sessao, perfil }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ sessao, perfil, recarregarPerfil: carregarPerfil }}>{children}</Ctx.Provider>
 }
 
 export const useSessao = () => useContext(Ctx)

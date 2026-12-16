@@ -155,3 +155,45 @@ button.devolver { background: #b42318; }
 .botao-tri.aberto { background: #1e8e3e; }
 button.abrir { background: #c0392b; }
 .turnos-cel { display: flex; flex-wrap: wrap; gap: .3rem .7rem; font-size: .85rem; }
+/* Pendências, sino e situação dos planos */
+.sino > span { font-size: 1.2rem; position: relative; }
+.contador { position: absolute; top: -8px; right: -12px; background: #c0392b; color: #fff; border-radius: 10px; font-size: .7rem; padding: 0 5px; }
+.menu-itens.direita { left: auto; right: 0; }
+.menu-itens .item { padding: .4rem .9rem; }
+header .usuario { cursor: pointer; font-size: .9rem; }
+.pendencias { display: flex; flex-direction: column; gap: .5rem; }
+.pend { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem .7rem; border-radius: 8px; border-left: 5px solid; }
+.pend > span { flex: 1 1 320px; }
+.pend input { flex: 1 1 220px; }
+.pend-cad { background: #eaf0fb; border-color: #12306b; }
+.pend-env { background: #fff9dc; border-color: #d4a800; }
+.pend-dev { background: #fdeaea; border-color: #c0392b; }
+.pend-hoje { border-top: 4px solid #1a9e9a; }
+.legenda { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.st { display: inline-block; padding: .15rem .5rem; border-radius: 10px; font-size: .75rem; white-space: nowrap; }
+.st-rascunho { background: #e3e7ee; color: #34405a; }
+.st-enviado { background: #fff1b8; color: #6b5400; }
+.st-aprovado { background: #d6f2df; color: #1e6b37; }
+.st-devolvido { background: #fbd5d1; color: #8e2a1f; }
+.st-falta { background: #fff; color: #999; border: 1px dashed #ccc; }
+.situacao-tab td, .situacao-tab th { text-align: center; font-size: .85rem; }
+.rolagem { overflow-x: auto; }
+.termo { max-width: 640px; }
+.termo li { margin: .3rem 0; }
+/* Celular */
+.hamburguer { display: none; background: none; color: #12306b; font-size: 1.5rem; padding: 0 .4rem; }
+@media (max-width: 820px) {
+  header { gap: .5rem; padding: .5rem .8rem; }
+  .hamburguer { display: block; order: 0; }
+  header .logo-topo { height: 32px; }
+  header nav { display: none; order: 10; flex-basis: 100%; flex-direction: column; gap: .4rem; padding: .5rem 0; }
+  header nav.aberto { display: flex; }
+  header nav .menu-itens { position: static; display: flex; flex-direction: column; box-shadow: none; border: none; padding: 0 0 0 1rem; }
+  header .usuario span { font-size: .8rem; }
+  main { padding: .8rem; }
+  .duas, .tres { grid-template-columns: 1fr !important; }
+  table { font-size: .85rem; }
+  section > table, .cartao > table { display: block; overflow-x: auto; }
+  .modulos { grid-template-columns: repeat(2, 1fr) !important; }
+  .topo-inicio { flex-direction: column; }
+}

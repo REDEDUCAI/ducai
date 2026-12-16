@@ -12,11 +12,11 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
   const lista = useMemo(() => {
     let l = todas.filter((h) => !ano || h.a.includes(ano))
     if (somenteLeitura) return l.filter((h) => valor.includes(h.c))
-    if (!verTodas) {
+    const b = busca.trim().toLowerCase()
+    if (!verTodas && !b) {
       if (limitar?.length) l = l.filter((h) => limitar.includes(h.c) || valor.includes(h.c))
       else if (trimestre) l = l.filter((h) => h.tri.includes(trimestre) || valor.includes(h.c))
     }
-    const b = busca.trim().toLowerCase()
     if (b) l = l.filter((h) => [h.c, h.t, h.o, h.u, h.e, h.d].join(' ').toLowerCase().includes(b))
     return l
   }, [todas, ano, trimestre, busca, limitar, verTodas, somenteLeitura, valor])
@@ -34,7 +34,7 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
     <div className="habilidades">
       {!somenteLeitura && (
         <div className="linha">
-          <input placeholder="Buscar por código, palavra, objeto ou descritor" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder="Buscar por código ou palavra (procura em todo o ano)" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <span className="dica">{valor.length} selecionada(s) · {lista.length} na lista</span>
           {filtroTxt && <label className="dica"><input type="checkbox" checked={verTodas} onChange={(e) => setVerTodas(e.target.checked)} /> mostrar todas do ano (hoje: {filtroTxt})</label>}
         </div>

@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+
+// Termo de ciência no primeiro acesso (Lei nº 13.709/2018 - LGPD)
+export default function TermoLgpd() {
+  const { recarregarPerfil } = useSessao()
+  const [ok, setOk] = useState(false)
+  const [erro, setErro] = useState('')
+  async function aceitar() {
+    const { error } = await supabase.rpc('aceitar_lgpd')
+    if (error) return setErro('Erro: ' + error.message)
+    recarregarPerfil()
+  }
+  return (
+    <div className="modal-fundo">
+      <div className="modal termo">
+        <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
+        <h2>Termo de ciência sobre proteção de dados</h2>
+        <p>A DUCAI trata dados pessoais de profissionais e de estudantes da rede de ensino. Esse tratamento segue a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).</p>
+        <ul>
+          <li>Os dados de estudantes são de crianças e adolescentes. Pelo art. 14 da LGPD, eles devem ser tratados no seu melhor interesse.</li>
+          <li>Os dados aqui registrados servem só à finalidade pedagógica e de gestão escolar (art. 6º, I, da LGPD: princípio da finalidade).</li>
+          <li>Você se compromete a não compartilhar sua senha e a não copiar, divulgar ou repassar dados da plataforma para fins diferentes desses.</li>
+          <li>Seus dados de cadastro (nome, e-mail e informações funcionais) são usados para identificar você e organizar o trabalho da escola.</li>
+        </ul>
+        <label className="caixa"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Li e estou ciente das responsabilidades no uso dos dados.</label>
+        <div className="linha">
+          <button disabled={!ok} onClick={aceitar}>Aceitar e entrar</button>
+          <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
+        </div>
+        {erro && <p className="aviso">{erro}</p>}
+      </div>
+    </div>
+  )
+}

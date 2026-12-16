@@ -1,3 +1,10 @@
+import { useState } from 'react'
+import { PendenciasProvider } from './lib/pendencias'
+import Sino from './components/Sino'
+import TermoLgpd from './components/TermoLgpd'
+import ParaAprovar from './pages/ParaAprovar'
+import Alunos from './pages/Alunos'
+import MeuPerfil from './pages/MeuPerfil'
 import IniciarTrimestre from './pages/IniciarTrimestre'
 import Professores from './pages/Professores'
 import Professor from './pages/Professor'
@@ -21,6 +28,7 @@ const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Profes
 export default function App() {
   const { sessao, perfil } = useSessao()
   const rota = useLocation().pathname
+  const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (!sessao) return <Login />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
@@ -48,34 +56,44 @@ export default function App() {
   const admin = perfil.papel === 'admin'
   const gestor = admin || perfil.papel === 'pedagogo'
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
+  const sub = (titulo, rotas, filhos) => (
+    <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
+      <span>{titulo} ▾</span>
+      <div className="menu-itens">{filhos}</div>
+    </div>
+  )
   return (
-    <>
+    <PendenciasProvider perfil={perfil}>
+      {!perfil.lgpd_aceite_em && <TermoLgpd />}
       <header>
         <img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" />
-        <nav>
-          <NavLink to="/">Início</NavLink>
-          <NavLink to="/turmas">Turmas</NavLink>
-          {gestor && <NavLink to="/professores">Professores</NavLink>}
-          <div className={'menu-sub' + (['/plano-trimestral', '/plano-semanal'].includes(rota) ? ' ativo' : '')} tabIndex={0}>
-            <span>Planos ▾</span>
-            <div className="menu-itens">
-              <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
-              <NavLink to="/plano-semanal">Plano semanal</NavLink>
-            </div>
-          </div>
-          {admin && (
-            <div className={'menu-sub' + (['/rede', '/escolas'].includes(rota) ? ' ativo' : '')} tabIndex={0}>
-              <span>Rede ▾</span>
-              <div className="menu-itens">
-                <NavLink to="/rede">Configuração da rede</NavLink>
-                <NavLink to="/escolas">Escolas</NavLink>
-              </div>
-            </div>
-          )}
-          {admin && <NavLink to="/usuarios">Usuários</NavLink>}
+        <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
+        <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
+          <NavLink to="/" end>Início</NavLink>
+          {sub('Escola', ['/turmas', '/professores', '/alunos'], <>
+            <NavLink to="/turmas">Turmas</NavLink>
+            {gestor && <NavLink to="/professores">Professores</NavLink>}
+            <NavLink to="/alunos">Alunos</NavLink>
+          </>)}
+          {sub('Planos', ['/plano-', '/para-aprovar'], <>
+            <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+            <NavLink to="/plano-semanal">Plano semanal</NavLink>
+            {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
+          </>)}
+          {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
+            <NavLink to="/rede">Rede</NavLink>
+            <NavLink to="/escolas">Escolas</NavLink>
+            <NavLink to="/usuarios">Usuários</NavLink>
+          </>)}
         </nav>
-        <span className="usuario">{perfil.nome || perfil.email} · {NOMES[perfil.papel]}</span>
-        <button onClick={() => supabase.auth.signOut()}>Sair</button>
+        <Sino />
+        <div className="menu-sub usuario" tabIndex={0}>
+          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {NOMES[perfil.papel]} ▾</span>
+          <div className="menu-itens direita">
+            <NavLink to="/meu-perfil">Meu perfil</NavLink>
+            <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut() }}>Sair</a>
+          </div>
+        </div>
       </header>
       <main>
         <Routes>
@@ -92,9 +110,12 @@ export default function App() {
           {admin && <Route path="/rede" element={<Rede />} />}
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
+          {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
+          <Route path="/alunos" element={<Alunos />} />
+          <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
-    </>
+    </PendenciasProvider>
   )
 }

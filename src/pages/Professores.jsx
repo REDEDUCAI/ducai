@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import ImportarProfessores from '../components/ImportarProfessores'
 
 // Lista de professores da escola: com acesso (perfil) e só com ficha (aguardando acesso)
 export default function Professores() {
   const [lista, setLista] = useState(null)
   const [comps, setComps] = useState({})
   const ir = useNavigate()
-  useEffect(() => {
+  const [imp, setImp] = useState(false)
+  const carregar = () => {
     Promise.all([
       supabase.from('perfis').select('id,nome,email,papel,disciplinas,vinculos(id)').in('papel', ['professor', 'pendente']).order('nome'),
       supabase.from('fichas_professores').select('id,nome,email,telefone,disciplinas,perfil_id').order('nome'),
@@ -21,14 +23,19 @@ export default function Professores() {
       setLista([...perfis, ...soFicha].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')))
       setComps(Object.fromEntries((c.data || []).map((x) => [x.codigo, x.nome])))
     })
-  }, [])
+  }
+  useEffect(() => { carregar() }, [])
   if (!lista) return <p>Carregando...</p>
   return (
     <section>
       <div className="linha entre">
         <h2>Professores da escola</h2>
-        <button onClick={() => ir('/professores/novo')}>+ Novo professor</button>
+        <div className="linha">
+          <button className="link" onClick={() => setImp(!imp)}>⇪ Importar planilha</button>
+          <button onClick={() => ir('/professores/novo')}>+ Novo professor</button>
+        </div>
       </div>
+      {imp && <ImportarProfessores onFim={() => { setImp(false); carregar() }} />}
       <p className="dica">Clique no nome para abrir a ficha, definir as disciplinas e vincular as turmas.</p>
       <table>
         <thead><tr><th>Professor</th><th>E-mail</th><th>Telefone</th><th>Disciplinas</th><th>Turmas</th><th>Situação</th></tr></thead>

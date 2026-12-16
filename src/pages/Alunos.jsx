@@ -1,0 +1,34 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+
+// Todos os alunos das turmas que o usuário pode ver
+export default function Alunos() {
+  const [lista, setLista] = useState(null)
+  const [busca, setBusca] = useState('')
+  const [turma, setTurma] = useState('')
+  useEffect(() => {
+    supabase.from('alunos').select('id,nome,numero,ativo,turma_id,turmas(nome)').order('nome').then(({ data }) => setLista(data || []))
+  }, [])
+  if (!lista) return <p>Carregando...</p>
+  const turmas = [...new Map(lista.map((a) => [a.turma_id, a.turmas?.nome])).entries()].sort((a, b) => (a[1] || '').localeCompare(b[1] || ''))
+  const b = busca.trim().toLowerCase()
+  const vis = lista.filter((a) => (!turma || a.turma_id === turma) && (!b || a.nome.toLowerCase().includes(b)))
+  return (
+    <section>
+      <h2>Alunos ({vis.length})</h2>
+      <div className="linha">
+        <input placeholder="Buscar aluno pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+      </div>
+      <p className="dica">Para incluir ou importar alunos, abra a turma em Escola › Turmas.</p>
+      <div className="rolagem">
+        <table>
+          <thead><tr><th>Nº</th><th>Aluno</th><th>Turma</th><th>Situação</th></tr></thead>
+          <tbody>{vis.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td><td><Link to={`/turmas/${a.turma_id}`}>{a.turmas?.nome}</Link></td><td>{a.ativo ? 'Ativo' : 'Inativo'}</td></tr>)}</tbody>
+        </table>
+      </div>
+      {!lista.length && <p>Nenhum aluno cadastrado ainda.</p>}
+    </section>
+  )
+}

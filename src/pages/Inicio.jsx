@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import BotaoTrimestre from '../components/BotaoTrimestre'
+import ListaPendencias from '../components/ListaPendencias'
+import SituacaoPlanos from '../components/SituacaoPlanos'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -71,6 +73,12 @@ export default function Inicio() {
         </div>
         <BotaoTrimestre perfil={perfil} gestor={gestor} />
       </div>
+
+      <div className="cartao pend-hoje">
+        <h3>📋 Pendências de hoje</h3>
+        <ListaPendencias />
+      </div>
+      <SituacaoPlanos perfil={perfil} gestor={gestor} />
 
       <div className="indicadores">
         <div><strong>{n.turmas ?? '…'}</strong><span>turmas</span></div>

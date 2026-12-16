@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
@@ -49,6 +49,9 @@ export default function PlanoTrimestral() {
   const [bncc, setBncc] = useState([])
   const [previa, setPrevia] = useState(null)
   const [abertura, setAbertura] = useState(undefined)
+  const [historico, setHistorico] = useState([])
+  const salvoRef = useRef('')
+  const snap = (p) => JSON.stringify(CAMPOS.map((k) => p?.[k]))
   const escolhidas = (opcoes || []).filter((o) => sel.includes(chave(o)))
   const ids = escolhidas.map((o) => o.turma.id)
   const atual = (plano && !plano.novo && escolhidas.length && opcoes.find((o) => o.turma.id === plano.turma_id && o.comp.id === escolhidas[0].comp.id)) || escolhidas[0]
@@ -61,7 +64,7 @@ export default function PlanoTrimestral() {
     if (!ids.length) return setPlano(null)
     setMsg('')
     supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).limit(1).maybeSingle()
-      .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
+      .then(({ data }) => { const p = data || { ...VAZIO, novo: true }; salvoRef.current = snap(p); setPlano(p) })
     setAbertura(undefined)
     supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', escolhidas[0].turma.turno || 'Matutino').maybeSingle()
       .then(({ data }) => setAbertura(data))
@@ -96,15 +99,39 @@ export default function PlanoTrimestral() {
     perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
   })
 
-  async function salvar(status) {
-    setPrevia(null)
+  // Salvamento automático do rascunho (4 s depois da última alteração)
+  useEffect(() => {
+    if (!plano || !podeEditar || !['rascunho', 'devolvido'].includes(plano.status) || (plano.novo && !plano.habilidades.length)) return
+    if (snap(plano) === salvoRef.current) return
+    const t = setTimeout(() => salvar(plano.status, true), 4000)
+    return () => clearTimeout(t)
+  }, [plano])
+  useEffect(() => {
+    if (!plano?.id) return setHistorico([])
+    supabase.from('planos_historico').select('acao,observacao,em,perfis(nome)').eq('plano_id', plano.id).order('em').then(({ data }) => setHistorico(data || []))
+  }, [plano?.id, plano?.status])
+
+  async function copiarAnterior() {
+    const { data } = await supabase.from('planos_trimestrais').select('*').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri - 1).limit(1).maybeSingle()
+    if (!data) return setMsg(`Não há plano do ${tri - 1}º trimestre para estas turmas.`)
+    const COPIA = ['estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'referencias_professor', 'referencias_estudante']
+    setPlano({ ...plano, ...Object.fromEntries(COPIA.map((k) => [k, data[k]])) })
+    setMsg(`Copiado do ${tri - 1}º trimestre: estratégias, carga horária, temas, interdisciplinaridade, nivelamento, recursos, metodologias e referências. Escolha as habilidades e as avaliações deste trimestre.`)
+  }
+
+  async function salvar(status, auto) {
+    if (!auto) setPrevia(null)
+    const enviado = snap(plano)
     const agora = new Date().toISOString()
     const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: turmasDoPlano, status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
     const r = plano.novo
       ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: ids[0], componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select('*, aprovador:perfis!aprovado_por(nome)').single()
       : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select('*, aprovador:perfis!aprovado_por(nome)').single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
-    setPlano(r.data); setMsg(status === 'enviado' ? 'Plano enviado ao pedagogo.' : 'Rascunho salvo.')
+    salvoRef.current = enviado
+    const meta = ({ id, professor_id, turma_id, turmas_ids, status, atualizado_em, enviado_em, aprovador }) => ({ id, professor_id, turma_id, turmas_ids, status, atualizado_em, enviado_em, aprovador, novo: false })
+    if (auto) return setPlano((p) => ({ ...p, ...meta(r.data) })), setMsg('Rascunho salvo automaticamente às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.')
+    setPlano((p) => ({ ...p, ...meta(r.data) })); setMsg(status === 'enviado' ? 'Plano enviado ao pedagogo.' : 'Rascunho salvo.')
   }
   async function decidir(aprovar) {
     if (!aprovar && !plano.observacao_pedagogo?.trim()) return setMsg('Escreva as observações de ajuste antes de devolver.')
@@ -139,6 +166,8 @@ export default function PlanoTrimestral() {
           <p className="dica">Plano único da série para {turmasDoPlano.length > 1 ? 'as turmas' : 'a turma'}: <b>{nomesTurmas}</b>{plano.novo && turmasDoPlano.length === 1 ? ' (marque mais turmas acima, se este plano valer para elas)' : ''}</p>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}
+          {plano.novo && tri > 1 && podeEditar && <p><button className="link" onClick={copiarAnterior}>⧉ Copiar do {tri - 1}º trimestre</button></p>}
+          {podeEditar && <p className="dica">💾 O rascunho é salvo automaticamente enquanto você preenche.</p>}
           {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades: Currículo do ES e BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
@@ -224,6 +253,14 @@ export default function PlanoTrimestral() {
             </>
           )}
         </>
+      )}
+      {historico.length > 0 && (
+        <div className="cartao historico">
+          <h3>Histórico do plano</h3>
+          {historico.map((h, i) => (
+            <div key={i}><span className={'st st-' + h.acao}>{{ rascunho: 'Criado', enviado: 'Enviado', aprovado: 'Aprovado', devolvido: 'Devolvido' }[h.acao] || h.acao}</span> {quando(h.em)}{h.perfis?.nome && <> · {h.perfis.nome}</>}{h.observacao && <> · <i>{h.observacao}</i></>}</div>
+          ))}
+        </div>
       )}
       {msg && <p className="aviso">{msg}</p>}
       {!podeEditar && atual && plano && !plano.novo && <p><button className="link" onClick={() => setPrevia('ver')}>👁 Visualizar prévia</button></p>}
