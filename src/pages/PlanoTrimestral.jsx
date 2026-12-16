@@ -14,7 +14,7 @@ import { carregarBncc } from '../lib/bncc'
 import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 
 const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
-const CAMPOS = ['habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
+const CAMPOS = ['projeto', 'habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
 
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
@@ -38,6 +38,7 @@ export default function PlanoTrimestral() {
   const [msg, setMsg] = useState('')
   const [bncc, setBncc] = useState([])
   const [previa, setPrevia] = useState(null)
+  const [abertura, setAbertura] = useState(undefined)
   const escolhidas = (opcoes || []).filter((o) => sel.includes(chave(o)))
   const ids = escolhidas.map((o) => o.turma.id)
   const atual = (plano && !plano.novo && escolhidas.length && opcoes.find((o) => o.turma.id === plano.turma_id && o.comp.id === escolhidas[0].comp.id)) || escolhidas[0]
@@ -51,7 +52,16 @@ export default function PlanoTrimestral() {
     setMsg('')
     supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).limit(1).maybeSingle()
       .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
+    setAbertura(undefined)
+    supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
+      .then(({ data }) => setAbertura(data))
   }, [sel.join(), tri])
+  // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
+  useEffect(() => {
+    if (!plano || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
+    const fixas = (abertura.avaliacoes || []).map((a) => ({ ...a, fixa: true }))
+    setPlano({ ...plano, _sinc: abertura.atualizado_em, projeto: abertura.projeto || {}, avaliacoes: [...fixas, ...(plano.avaliacoes || []).filter((a) => !a.fixa)].slice(0, 5) })
+  }, [plano, abertura])
 
   const admin = perfil.papel === 'admin'
   const supervisor = admin || (atual && atual.turma.pedagogo_id === perfil.id)
@@ -107,8 +117,12 @@ export default function PlanoTrimestral() {
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
 
-      {atual && plano && (
+      {atual && plano && abertura !== undefined && !abertura?.iniciado && (
+        <p className="aviso">O pedagogo ainda não iniciou o {tri}º trimestre. {gestor ? <Link to="/iniciar-trimestre">Iniciar trimestre</Link> : 'Aguarde a abertura para montar o plano.'}</p>
+      )}
+      {atual && plano && abertura?.iniciado && (
         <>
+          {(abertura.prazo_entrega || abertura.orientacoes) && <div className="cartao"><b>Orientações do pedagogo</b>{abertura.prazo_entrega && <div>Prazo para enviar o plano: {fmt(abertura.prazo_entrega)}</div>}{abertura.orientacoes && <div>{abertura.orientacoes}</div>}</div>}
           <p className="dica">Plano único da série para {turmasDoPlano.length > 1 ? 'as turmas' : 'a turma'}: <b>{nomesTurmas}</b>{plano.novo && turmasDoPlano.length === 1 ? ' (marque mais turmas acima, se este plano valer para elas)' : ''}</p>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}
@@ -150,6 +164,15 @@ export default function PlanoTrimestral() {
                 <div><p className="dica">Recursos tecnológicos utilizados</p><Marcar itens={RECURSOS_TEC} valor={plano.recursos_tecnologicos || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, recursos_tecnologicos: v })} /></div>
                 <div><p className="dica">Metodologias ativas aplicadas</p><Marcar itens={METODOLOGIAS} rotuloOutro="Outra" valor={plano.metodologias_ativas || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, metodologias_ativas: v })} /></div>
               </div>
+              {abertura.projeto?.nome && (
+                <div className="cartao">
+                  <h3>Projeto interdisciplinar (definido pelo pedagogo)</h3>
+                  <p><b>Nome do projeto:</b> {abertura.projeto.nome}</p>
+                  {abertura.projeto.descricao && <p><b>Descrição:</b> {abertura.projeto.descricao}</p>}
+                  {abertura.projeto.objetivos && <p><b>Objetivos:</b> {abertura.projeto.objetivos}</p>}
+                  {abertura.projeto.metodologia && <p><b>Metodologia:</b> {abertura.projeto.metodologia}</p>}
+                </div>
+              )}
               <div className="duas">
                 {campo('referencias_professor', 'Referências do professor', 'Livros, sites, materiais')}
                 {campo('referencias_estudante', 'Referências do estudante', 'Livro didático, materiais')}

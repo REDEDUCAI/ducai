@@ -55,6 +55,11 @@ export default function DocumentoPlano({ d, bncc }) {
           <tr className="sub"><th colSpan={2}>Recursos tecnológicos utilizados</th><th colSpan={2}>Metodologias ativas aplicadas</th></tr>
           <tr><td colSpan={2}><Caixas itens={RECURSOS_TEC} valor={d.recursos_tecnologicos || []} outro="Outro" /></td>
             <td colSpan={2}><Caixas itens={METODOLOGIAS} valor={d.metodologias_ativas || []} outro="Outra" /></td></tr>
+          <tr><th colSpan={4} className="faixa">PROJETO INTERDISCIPLINAR</th></tr>
+          <tr><td colSpan={4}><b>Nome do projeto:</b> {d.projeto?.nome}</td></tr>
+          <tr><td colSpan={4}><b>Descrição:</b>{linhas(d.projeto?.descricao)}</td></tr>
+          <tr><td colSpan={4}><b>Objetivos:</b>{linhas(d.projeto?.objetivos)}</td></tr>
+          <tr><td colSpan={4}><b>Metodologia:</b>{linhas(d.projeto?.metodologia)}</td></tr>
           <tr><th colSpan={4} className="faixa">PROPOSTAS DE AVALIAÇÃO</th></tr>
           <tr><td colSpan={4} className="aval-doc">
             <table className="aval-tab" cellSpacing="6">

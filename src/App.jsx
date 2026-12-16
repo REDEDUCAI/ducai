@@ -1,3 +1,4 @@
+import IniciarTrimestre from './pages/IniciarTrimestre'
 import { Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
@@ -40,6 +41,7 @@ export default function App() {
   }
 
   const admin = perfil.papel === 'admin'
+  const gestor = admin || perfil.papel === 'pedagogo'
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   return (
     <>
@@ -48,6 +50,7 @@ export default function App() {
         <nav>
           <NavLink to="/">Início</NavLink>
           <NavLink to="/turmas">Turmas</NavLink>
+          {gestor && <NavLink to="/iniciar-trimestre">Iniciar trimestre</NavLink>}
           <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
           <NavLink to="/plano-semanal">Plano semanal</NavLink>
           {admin && <NavLink to="/escolas">Escolas</NavLink>}
@@ -63,6 +66,7 @@ export default function App() {
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
+          {gestor && <Route path="/iniciar-trimestre" element={<IniciarTrimestre />} />}
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
           <Route path="*" element={<Navigate to="/" />} />

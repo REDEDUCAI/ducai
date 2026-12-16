@@ -110,3 +110,4 @@ button.devolver { background: #b42318; }
 @media print { .pdf .cxm { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .logo-rede { display: flex; align-items: center; gap: 1rem; }
 .botao-arquivo { cursor: pointer; background: #12306b; color: #fff; padding: .35rem .8rem; border-radius: 6px; font-size: .9rem; }
+.selo-escola { font-size: .65rem; background: #1a9e9a; color: #fff; border-radius: 4px; padding: 0 3px; }

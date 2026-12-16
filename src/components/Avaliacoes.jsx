@@ -23,7 +23,7 @@ export default function Avaliacoes({ lista, onChange, trimestre, periodo, disabl
   const linhas = [...lista, ...Array(Math.max(0, MAX_AVALIACOES - lista.length)).fill(null)].slice(0, MAX_AVALIACOES).map((a) => a || { tipo: '', nome: '', pontos: '', data: '' })
   const usados = somaPontos(lista.filter((a) => a.tipo))
   const muda = (i, k, v) => {
-    const nova = linhas.map((a, j) => (j === i ? { ...a, [k]: v } : a))
+    const nova = linhas.map((a, j) => (j === i && !a.fixa ? { ...a, [k]: v } : a))
     if (k === 'pontos') {
       const outros = somaPontos(nova.filter((a, j) => j !== i && a.tipo))
       nova[i].pontos = v === '' ? '' : Math.max(0, Math.min(Number(v), total - outros))
@@ -37,13 +37,13 @@ export default function Avaliacoes({ lista, onChange, trimestre, periodo, disabl
         <tbody>
           {linhas.map((a, i) => (
             <tr key={i}>
-              <td>{i + 1}</td>
-              <td><select value={a.tipo} disabled={disabled} onChange={(e) => muda(i, 'tipo', e.target.value)}>
+              <td>{i + 1}{a.fixa && <div className="selo-escola" title="Definida pelo pedagogo ao iniciar o trimestre">escola</div>}</td>
+              <td><select value={a.tipo} disabled={disabled || a.fixa} onChange={(e) => muda(i, 'tipo', e.target.value)}>
                 <option value="">—</option>{TIPOS_AVALIACAO.map((t) => <option key={t}>{t}</option>)}
               </select></td>
-              <td><input value={a.nome} disabled={disabled || !a.tipo} placeholder="Ex.: Prova 1" onChange={(e) => muda(i, 'nome', e.target.value)} /></td>
-              <td><input type="number" min="0" step="0.5" className="num" value={a.pontos} disabled={disabled || !a.tipo} onChange={(e) => muda(i, 'pontos', e.target.value)} /></td>
-              <td><input type="date" value={a.data} min={periodo?.inicio} max={periodo?.fim} disabled={disabled || !a.tipo} onChange={(e) => muda(i, 'data', e.target.value)} /></td>
+              <td><input value={a.nome} disabled={disabled || a.fixa || !a.tipo} placeholder="Ex.: Prova 1" onChange={(e) => muda(i, 'nome', e.target.value)} /></td>
+              <td><input type="number" min="0" step="0.5" className="num" value={a.pontos} disabled={disabled || a.fixa || !a.tipo} onChange={(e) => muda(i, 'pontos', e.target.value)} /></td>
+              <td><input type="date" value={a.data} min={periodo?.inicio} max={periodo?.fim} disabled={disabled || a.fixa || !a.tipo} onChange={(e) => muda(i, 'data', e.target.value)} /></td>
             </tr>
           ))}
         </tbody>
