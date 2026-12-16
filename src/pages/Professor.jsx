@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import FichaProfessor from '../components/FichaProfessor'
 
 // Ficha do professor: dados, disciplinas e vínculo com várias turmas de uma vez
 export default function Professor() {
@@ -49,17 +50,8 @@ export default function Professor() {
   return (
     <section>
       <Link to="/professores">‹ Voltar para professores</Link>
-      <h2>{p.nome || p.email}</h2>
-      <div className="cartao ficha">
-        <h3>Ficha de cadastro</h3>
-        <div><b>Nome:</b> {p.nome}</div>
-        <div><b>E-mail:</b> {p.email}</div>
-        <div><b>Escola:</b> {p.escolas?.nome || '—'}</div>
-        <div><b>Função:</b> Professor(a)</div>
-        <div><b>Disciplinas pedidas no cadastro:</b> {(p.componentes_solicitados || []).map((c) => comps.find((x) => x.codigo === c)?.nome || c).join(', ') || '—'}</div>
-        <div><b>Cadastrado em:</b> {new Date(p.criado_em).toLocaleDateString('pt-BR')}</div>
-      </div>
-
+      <h2>{p.nome || p.email}{p.papel === 'pendente' && <span className="etq pend">Aguardando autorização</span>}</h2>
+      <FichaProfessor perfil={p} />
       <div className="cartao">
         <h3>1. Especificar disciplinas</h3>
         <div className="marcar-grade">{comps.map((c) => (

@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+
+const VINCULOS = ['Efetivo', 'Designação temporária (DT)', 'Outro']
+const VAZIA = { nome: '', email: '', telefone: '', matricula: '', vinculo_funcional: '', formacao: '', pos_graduacao: '', carga_horaria: '', disciplinas: [], observacoes: '' }
+
+// Ficha cadastral do professor (nova, por id da ficha ou pelo perfil já ligado)
+export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalva }) {
+  const { perfil: eu } = useSessao()
+  const [f, setF] = useState(null)
+  const [comps, setComps] = useState([])
+  const [escolas, setEscolas] = useState([])
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || []))
+    supabase.from('escolas').select('id,nome').order('nome').then(({ data }) => setEscolas(data || []))
+    const q = fichaId ? supabase.from('fichas_professores').select('*').eq('id', fichaId).maybeSingle()
+      : perfil ? supabase.from('fichas_professores').select('*').eq('perfil_id', perfil.id).maybeSingle() : null
+    if (!q) return setF({ ...VAZIA, escola_id: eu.escola_id || '' })
+    q.then(({ data }) => setF(data || { ...VAZIA, nome: perfil?.nome || '', email: perfil?.email || '', escola_id: perfil?.escola_id || eu.escola_id || '' }))
+  }, [fichaId, perfil?.id])
+
+  async function salvar(e) {
+    e.preventDefault()
+    const { id, criado_em, atualizado_em, ...dados } = f
+    if (!dados.escola_id) dados.escola_id = escolas[0]?.id || null
+    if (perfil) dados.perfil_id = perfil.id
+    const r = id ? await supabase.from('fichas_professores').update(dados).eq('id', id).select().single()
+      : await supabase.from('fichas_professores').insert({ ...dados, criado_por: eu.id }).select().single()
+    if (r.error) return setMsg('Erro: ' + (r.error.code === '23505' ? 'já existe ficha com este e-mail.' : r.error.message))
+    setF(r.data); setMsg('Ficha salva.'); onSalva?.(r.data)
+  }
+  if (!f) return <p>Carregando ficha...</p>
+  const campo = (k, titulo, props = {}) => <label className="campo">{titulo}<input value={f[k] || ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} /></label>
+  return (
+    <form className="cartao ficha-form" onSubmit={salvar}>
+      <h3>Ficha cadastral</h3>
+      <div className="tres">
+        {campo('nome', 'Nome completo *', { required: true })}
+        {campo('email', 'E-mail *', { required: true, type: 'email', disabled: !!perfil })}
+        {campo('telefone', 'Telefone / WhatsApp', { type: 'tel' })}
+        {campo('matricula', 'Matrícula funcional')}
+        <label className="campo">Vínculo funcional
+          <select value={f.vinculo_funcional || ''} onChange={(e) => setF({ ...f, vinculo_funcional: e.target.value })}>
+            <option value="">—</option>{VINCULOS.map((v) => <option key={v}>{v}</option>)}
+          </select>
+        </label>
+        {campo('carga_horaria', 'Carga horária semanal', { placeholder: 'Ex.: 25 horas' })}
+        {campo('formacao', 'Formação (graduação)', { placeholder: 'Ex.: Licenciatura em Matemática' })}
+        {campo('pos_graduacao', 'Pós-graduação', { placeholder: 'Especialização, mestrado...' })}
+        {escolas.length > 1 && (
+          <label className="campo">Escola
+            <select value={f.escola_id || ''} onChange={(e) => setF({ ...f, escola_id: e.target.value })}>{escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+          </label>
+        )}
+      </div>
+      {comDisciplinas && (
+        <>
+          <p className="dica">Disciplinas</p>
+          <div className="marcar-grade">{comps.map((c) => (
+            <label key={c.codigo} className="caixa"><input type="checkbox" checked={f.disciplinas.includes(c.codigo)} onChange={() => setF({ ...f, disciplinas: f.disciplinas.includes(c.codigo) ? f.disciplinas.filter((x) => x !== c.codigo) : [...f.disciplinas, c.codigo] })} /> {c.nome}</label>
+          ))}</div>
+        </>
+      )}
+      <label className="campo">Observações<textarea rows={2} value={f.observacoes || ''} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></label>
+      <button>Salvar ficha</button>
+      {!perfil && f.id && !f.perfil_id && <p className="dica">O professor ainda não criou o acesso. Quando ele se cadastrar na DUCAI com o e-mail {f.email}, a ficha será ligada automaticamente; depois é só autorizar em Usuários.</p>}
+      {msg && <p className="aviso">{msg}</p>}
+    </form>
+  )
+}

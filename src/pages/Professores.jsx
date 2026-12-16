@@ -1,30 +1,44 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
-// Lista de professores da escola
+// Lista de professores da escola: com acesso (perfil) e só com ficha (aguardando acesso)
 export default function Professores() {
   const [lista, setLista] = useState(null)
   const [comps, setComps] = useState({})
+  const ir = useNavigate()
   useEffect(() => {
     Promise.all([
-      supabase.from('perfis').select('id,nome,email,disciplinas,vinculos(id)').eq('papel', 'professor').order('nome'),
+      supabase.from('perfis').select('id,nome,email,papel,disciplinas,vinculos(id)').in('papel', ['professor', 'pendente']).order('nome'),
+      supabase.from('fichas_professores').select('id,nome,email,telefone,disciplinas,perfil_id').order('nome'),
       supabase.from('componentes').select('codigo,nome'),
-    ]).then(([p, c]) => { setLista(p.data || []); setComps(Object.fromEntries((c.data || []).map((x) => [x.codigo, x.nome]))) })
+    ]).then(([p, f, c]) => {
+      const fichas = f.data || []
+      const comFicha = new Set(fichas.map((x) => x.perfil_id).filter(Boolean))
+      const perfis = (p.data || []).filter((x) => x.papel === 'professor' || comFicha.has(x.id))
+        .map((x) => ({ ...x, tel: fichas.find((y) => y.perfil_id === x.id)?.telefone, link: `/professores/${x.id}`, situacao: x.papel === 'pendente' ? 'Aguardando autorização' : 'Ativo' }))
+      const soFicha = fichas.filter((x) => !x.perfil_id).map((x) => ({ ...x, tel: x.telefone, vinculos: [], link: `/professores/ficha/${x.id}`, situacao: 'Sem acesso ainda' }))
+      setLista([...perfis, ...soFicha].sort((a, b) => (a.nome || '').localeCompare(b.nome || '')))
+      setComps(Object.fromEntries((c.data || []).map((x) => [x.codigo, x.nome])))
+    })
   }, [])
   if (!lista) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Professores da escola</h2>
+      <div className="linha entre">
+        <h2>Professores da escola</h2>
+        <button onClick={() => ir('/professores/novo')}>+ Novo professor</button>
+      </div>
       <p className="dica">Clique no nome para abrir a ficha, definir as disciplinas e vincular as turmas.</p>
       <table>
-        <thead><tr><th>Professor</th><th>E-mail</th><th>Disciplinas</th><th>Turmas vinculadas</th></tr></thead>
+        <thead><tr><th>Professor</th><th>E-mail</th><th>Telefone</th><th>Disciplinas</th><th>Turmas</th><th>Situação</th></tr></thead>
         <tbody>{lista.map((p) => (
-          <tr key={p.id}><td><Link to={`/professores/${p.id}`}><b>{p.nome || '(sem nome)'}</b></Link></td><td>{p.email}</td>
-            <td>{(p.disciplinas || []).map((c) => comps[c] || c).join(', ') || <span className="aviso-mini">a definir</span>}</td><td>{p.vinculos?.length || 0}</td></tr>
+          <tr key={p.link}><td><Link to={p.link}><b>{p.nome || '(sem nome)'}</b></Link></td><td>{p.email}</td><td>{p.tel}</td>
+            <td>{(p.disciplinas || []).map((c) => comps[c] || c).join(', ') || <span className="aviso-mini">a definir</span>}</td><td>{p.vinculos?.length || 0}</td>
+            <td><span className={'etq ' + (p.situacao === 'Ativo' ? 'ok' : 'pend')}>{p.situacao}</span></td></tr>
         ))}</tbody>
       </table>
-      {!lista.length && <p>Nenhum professor autorizado ainda.</p>}
+      {!lista.length && <p>Nenhum professor cadastrado ainda. Use "+ Novo professor".</p>}
     </section>
   )
 }
