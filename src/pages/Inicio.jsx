@@ -64,7 +64,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   return (
     <section>
