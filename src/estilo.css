@@ -75,3 +75,7 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .barra-pdf { position: sticky; top: 0; background: #fff; padding: .5rem 0; display: flex; gap: .75rem; align-items: center; }
 .aval select, .aval input { width: 100%; box-sizing: border-box; }
 .aval td:first-child { width: 2rem; text-align: center; }
+.etiquetas { display: block; color: #616e7c; }
+.etiquetas i { font-style: normal; background: #e8f6f5; color: #0e6e6b; padding: 0 .35rem; border-radius: 4px; }
+.etiquetas i.bncc { background: #fdf3dc; color: #8a6100; }
+.extra { display: block; color: #7b8794; font-size: .78rem; }

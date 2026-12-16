@@ -36,7 +36,8 @@ export default function PlanoEnsinoPdf() {
 
   if (!d) return <p>Preparando o plano...</p>
   if (d.erro) return <p>Não foi possível abrir o plano: {d.erro}</p>
-  const habs = bncc.filter((h) => d.habilidades.includes(h.c))
+  const ano = parseInt(d.turmas.serie || d.turmas.nome, 10)
+  const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
   const turno = d.turmas.turno || ''
 
   return (
@@ -61,7 +62,7 @@ export default function PlanoEnsinoPdf() {
           <tr><th colSpan={4} className="faixa">SISTEMATIZAÇÃO DAS APRENDIZAGENS</th></tr>
           <tr className="sub"><th>Unidade temática / Campo de atuação</th><th>Objeto de conhecimento</th><th>Habilidades</th><th>Estratégias de ensino / Metodologias / Materiais de apoio</th></tr>
           {habs.map((h) => (
-            <tr key={h.c}><td>{h.u}</td><td>{h.o}</td><td><b>({h.c})</b> {h.t}</td><td>{linhas(d.estrategias?.[h.c])}</td></tr>
+            <tr key={h.c}><td>{h.u}</td><td>{h.o?.replace(/^•\s*/, '')}</td><td><b>({h.c})</b> {h.t}</td><td>{linhas(d.estrategias?.[h.c])}</td></tr>
           ))}
           <tr><th colSpan={4} className="faixa">INTERDISCIPLINARIDADE</th></tr>
           <tr><td colSpan={4}><b>Temas integradores a serem desenvolvidos no trimestre</b>{linhas(d.temas_integradores)}</td></tr>
@@ -81,7 +82,7 @@ export default function PlanoEnsinoPdf() {
           <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>
         </tbody>
       </table>
-      <p className="pdf-rodape">Habilidades: BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
+      <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
       
     </div>
   )

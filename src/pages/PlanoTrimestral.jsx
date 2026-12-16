@@ -81,8 +81,8 @@ export default function PlanoTrimestral() {
           {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
           {!(gestor && !admin && plano.novo) && (
             <>
-              <h3>Habilidades da BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
-              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} valor={plano.habilidades}
+              <h3>Habilidades: Currículo do ES e BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
+              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri} valor={plano.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
               <label className="campo curto">Carga horária trimestral
                 <input value={plano.carga_horaria || ''} disabled={!podeEditar} placeholder="Ex.: 60 aulas" onChange={(e) => setPlano({ ...plano, carga_horaria: e.target.value })} />
@@ -93,7 +93,7 @@ export default function PlanoTrimestral() {
                   <table className="sistem">
                     <thead><tr><th>Unidade temática / Campo</th><th>Objeto de conhecimento</th><th>Habilidade</th><th>Estratégias, metodologias e materiais</th></tr></thead>
                     <tbody>
-                      {bncc.filter((h) => plano.habilidades.includes(h.c)).map((h) => (
+                      {bncc.filter((h) => plano.habilidades.includes(h.c) && h.a.includes(anoDaTurma(atual.turma))).map((h) => (
                         <tr key={h.c}>
                           <td>{h.u}</td><td>{h.o}</td><td><b>{h.c}</b> {h.t}</td>
                           <td><textarea rows={3} disabled={!podeEditar} value={plano.estrategias?.[h.c] || ''}

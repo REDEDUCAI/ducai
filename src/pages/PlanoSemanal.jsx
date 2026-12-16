@@ -96,8 +96,8 @@ export default function PlanoSemanal() {
           {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades da semana</h3>
-              {!doTrimestre && podeEditar && <p className="aviso">Ainda não há plano trimestral para este trimestre; todas as habilidades do ano aparecem.</p>}
-              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
+              {!doTrimestre && podeEditar && <p className="aviso">Ainda não há plano trimestral para este trimestre; aparecem as habilidades do trimestre no Currículo do ES.</p>}
+              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
               <div className="duas">
                 {campo('conteudos', 'Conteúdos / objetos de conhecimento', 'O que será trabalhado')}
