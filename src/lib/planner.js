@@ -34,13 +34,14 @@ export const carregarNotas = (perfil, escola, de, ate) =>
   doContexto(supabase.from('notas_dia').select('*').eq('perfil_id', perfil.id), escola).gte('data', iso(de)).lte('data', iso(ate)).order('criado_em')
 
 // Calendário oficial publicado da rede (sobreposto ao planner, sem copiar para cada pessoa)
-export async function eventosDaRede(rede, de, ate) {
+// Datas locais (municipio preenchido) valem só para escolas daquele município
+export async function eventosDaRede(rede, de, ate, municipio) {
   if (!rede) return []
   const { data: cals } = await supabase.from('calendarios').select('ano_letivo').eq('rede_id', rede).eq('situacao', 'publicado')
   const anos = (cals || []).map((c) => c.ano_letivo)
   if (!anos.length) return []
   const { data } = await supabase.from('calendario_eventos').select('*').eq('rede_id', rede).in('ano_letivo', anos).lte('inicio', iso(ate)).gte('fim', iso(de)).order('inicio')
-  return data || []
+  return (data || []).filter((e) => !e.municipio || e.municipio.toLowerCase() === (municipio || '').toLowerCase())
 }
 export const noDia = (lista, dia) => lista.filter((e) => e.inicio <= dia && e.fim >= dia)
 

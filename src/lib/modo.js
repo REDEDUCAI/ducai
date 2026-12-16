@@ -19,6 +19,7 @@ export const selecionarVinculo = (modo, escola) => supabase.rpc('selecionar_vinc
 export const escolaAtiva = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : null)
 // Escola de trabalho atual (contexto do planner e dos materiais) e a rede dela: o calendário vem sempre da rede da escola
 export const escolaDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : perfil?.escola_id || null)
+export const municipioDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.municipio : perfil?.escolas?.municipio) || null
 export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || null)
 
 // Padrão de exibição (decisão do usuário): Rede Cidade - Escola

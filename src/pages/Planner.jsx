@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { escolaDoContexto, redeDoContexto } from '../lib/modo'
+import { escolaDoContexto, municipioDoContexto, redeDoContexto } from '../lib/modo'
 import {
   iso, deIso, soma, segunda, inicioMes, fimMes, hora, DIAS, MESES, PRIORIDADES, SITUACOES, TIPOS_EVENTO,
   periodo, carregarCompromissos, carregarNotas, eventosDaRede, noDia, encerradoSemInfo,
@@ -29,7 +29,7 @@ export default function Planner() {
   const [de, ate] = periodo(vista, ref)
 
   async function carregar() {
-    const [c, n, e] = await Promise.all([carregarCompromissos(perfil, escola, de, ate), carregarNotas(perfil, escola, de, ate), eventosDaRede(rede, de, ate)])
+    const [c, n, e] = await Promise.all([carregarCompromissos(perfil, escola, de, ate), carregarNotas(perfil, escola, de, ate), eventosDaRede(rede, de, ate, municipioDoContexto(perfil))])
     setComps(c.data || []); setNotas(n.data || []); setEventos(e)
   }
   useEffect(() => { carregar() }, [vista, iso(ref)])

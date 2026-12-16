@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { escolaDoContexto, redeDoContexto } from '../lib/modo'
+import { escolaDoContexto, municipioDoContexto, redeDoContexto } from '../lib/modo'
 import { iso, soma, segunda, hora, DIAS, PRIORIDADES, SITUACOES, carregarCompromissos, eventosDaRede, noDia } from '../lib/planner'
 
 // Tela inicial: prioridades da semana em três quadros e a agenda da semana
@@ -10,7 +10,7 @@ export default function PlannerResumo({ perfil }) {
   const de = segunda(new Date(new Date().setHours(0, 0, 0, 0))), ate = soma(de, 6)
   useEffect(() => {
     carregarCompromissos(perfil, escolaDoContexto(perfil), de, ate).then(({ data }) => setComps(data || []))
-    eventosDaRede(redeDoContexto(perfil), de, ate).then(setEventos)
+    eventosDaRede(redeDoContexto(perfil), de, ate, municipioDoContexto(perfil)).then(setEventos)
   }, [])
   if (!comps) return null
   return (
