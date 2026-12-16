@@ -44,6 +44,7 @@ export default function IniciarTrimestre() {
     if (!ab?.id) return setHist([])
     supabase.from('trimestre_historico').select('*, quem:perfis!por(nome)').eq('abertura_id', ab.id).order('em').then(({ data }) => setHist(data || []))
   }, [ab?.id, ab?.iniciado, estados])
+  const t = periodos.find((p) => p.numero === tri)
   const est = estados.find((e) => e.numero === tri)
   const estado = est?.estado || 'aguardando'
   const hojeBr = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
@@ -60,7 +61,6 @@ export default function IniciarTrimestre() {
     setMsg(error ? 'Erro: ' + error.message : `${tri}º trimestre reaberto. O motivo ficou no histórico.`); if (!error) setMotivo(''); recarregarEstado()
   }
 
-  const t = periodos.find((p) => p.numero === tri)
   const total = PONTOS_TRIMESTRE[tri]
   const proj = (k, v) => setAb({ ...ab, projeto: { ...ab.projeto, [k]: v } })
   const cal = ab?.calendario || {}
