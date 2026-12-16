@@ -36,7 +36,7 @@ export default function PlanoSemanal() {
     setMsg('')
     const base = supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
     base.eq('semana_inicio', semana).maybeSingle().then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
-    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri.numero).maybeSingle()
+    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri.numero).maybeSingle()
       .then(({ data }) => setDoTrimestre(data))
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])

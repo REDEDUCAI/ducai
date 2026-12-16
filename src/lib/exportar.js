@@ -5,7 +5,8 @@ body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; }
 table { border-collapse: collapse; width: 100%; }
 td, th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; font-size: 10pt; }
 .faixa { background: #d9d9d9; text-align: center; } .sub th { background: #f2f2f2; }
-h1 { text-align: center; font-size: 13pt; } .pdf-cab { text-align: center; } .pdf-rodape { font-size: 8pt; color: #555; }`
+h1 { text-align: center; font-size: 13pt; } .pdf-cab { text-align: center; } .pdf-rodape { font-size: 8pt; color: #555; }
+table.aval-tab { border-collapse: separate; } .aval-tab th, .aval-tab td { border: none; } .aval-tab td.n { text-align: center; width: 2em; } .aval-tab td.cx { border: 1px solid #999; padding: 5px 8px; } .aval-tab td.pts { text-align: center; width: 4em; }`
 
 export function baixarWord(nome) {
   const el = document.getElementById('documento-plano')

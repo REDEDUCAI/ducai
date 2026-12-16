@@ -17,6 +17,8 @@ export default function PlanoEnsinoPdf() {
       .then(async ({ data, error }) => {
         if (error) return setD({ erro: error.message })
         setBncc(await carregarBncc(data.componentes.codigo))
+        const ts = await supabase.from('turmas').select('nome').in('id', data.turmas_ids?.length ? data.turmas_ids : [data.turma_id])
+        data.turmas_nomes = (ts.data || []).map((x) => x.nome).sort().join(', ')
         setD(data)
       })
   }, [id])

@@ -1,4 +1,4 @@
-import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE } from '../lib/modelo'
+import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
 const C = (sim) => (sim ? '☑' : '☐')
@@ -33,7 +33,7 @@ export default function DocumentoPlano({ d, bncc }) {
           <tr><th colSpan={4} className="faixa">IDENTIFICAÇÃO DO PLANO</th></tr>
           <tr><td colSpan={4}><b>Escola:</b> {d.turmas.escolas?.nome}</td></tr>
           <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> Ensino Fundamental - Anos Finais</td></tr>
-          <tr><td colSpan={2}><b>Turma:</b> {d.turmas.nome}</td>
+          <tr><td colSpan={2}><b>{d.turmas_nomes?.includes(',') ? 'Turmas' : 'Turma'}:</b> {d.turmas_nomes || d.turmas.nome}</td>
             <td colSpan={2}><b>Turno:</b> {C(turno === 'Matutino')} Manhã {C(turno === 'Vespertino')} Tarde {C(turno === 'Noturno')} Noite {C(turno === 'Integral')} Integral</td></tr>
           <tr><td colSpan={4}><b>Trimestre:</b> {C(d.trimestre === 1)} 1º {C(d.trimestre === 2)} 2º {C(d.trimestre === 3)} 3º</td></tr>
           <tr><td colSpan={2}><b>Área de conhecimento:</b> {AREA[d.componentes.codigo]}</td><td colSpan={2}><b>Componente curricular:</b> {d.componentes.nome}</td></tr>
@@ -54,8 +54,15 @@ export default function DocumentoPlano({ d, bncc }) {
           <tr><td colSpan={2}><Caixas itens={RECURSOS_TEC} valor={d.recursos_tecnologicos || []} outro="Outro" /></td>
             <td colSpan={2}><Caixas itens={METODOLOGIAS} valor={d.metodologias_ativas || []} outro="Outra" /></td></tr>
           <tr><th colSpan={4} className="faixa">PROPOSTAS DE AVALIAÇÃO</th></tr>
-          <tr className="sub"><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr>
-          {(d.avaliacoes || []).map((a, i) => <tr key={i}><td>{a.tipo}</td><td>{a.nome}</td><td>{a.pontos}</td><td>{a.data ? a.data.split('-').reverse().join('/') : ''}</td></tr>)}
+          <tr><td colSpan={4} className="aval-doc">
+            <table className="aval-tab" cellSpacing="6">
+              <thead><tr><th>#</th><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr></thead>
+              <tbody>{Array.from({ length: MAX_AVALIACOES }, (_, i) => d.avaliacoes?.[i] || {}).map((a, i) => (
+                <tr key={i}><td className="n">{i + 1}</td><td className="cx">{a.tipo || '—'}</td><td className="cx">{a.nome || ' '}</td>
+                  <td className="cx pts">{a.pontos ?? ' '}</td><td className="cx">{a.data ? a.data.split('-').reverse().join('/') : 'dd/mm/aaaa'}</td></tr>
+              ))}</tbody>
+            </table>
+          </td></tr>
           <tr><td colSpan={4}><b>Total:</b> {soma} de {total} pontos · média: {(total * 0.6).toLocaleString('pt-BR', { minimumFractionDigits: 1 })} pontos (60%){d.avaliacao && <div>{linhas(d.avaliacao)}</div>}</td></tr>
           <tr><th colSpan={4} className="faixa">REFERÊNCIAS</th></tr>
           <tr className="sub"><th colSpan={2}>Professor(a)</th><th colSpan={2}>Estudante</th></tr>

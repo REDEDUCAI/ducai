@@ -93,3 +93,13 @@ button.devolver { background: #b42318; }
 .modal-barra { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; position: sticky; top: -2rem; background: #fff; padding: .5rem 0; border-bottom: 1px solid #e4e7eb; margin-bottom: .5rem; }
 .modal-barra b { flex: 1; color: #12306b; }
 @media print { body:has(.modal) #root > *:not(main), body:has(.modal) main > section > *:not(.modal) { display: none !important; } .modal { position: static; background: none; padding: 0; } .modal-caixa { padding: 0; max-width: none; } main { margin: 0; max-width: none; } }
+.pdf .aval-doc { padding: 0; }
+.pdf .aval-tab { border-collapse: separate; border-spacing: 6px; }
+.pdf .aval-tab th, .pdf .aval-tab td { border: none; }
+.pdf .aval-tab th { font-weight: bold; padding-bottom: 0; }
+.pdf .aval-tab td.n { text-align: center; vertical-align: middle; width: 2em; }
+.pdf .aval-tab td.cx { border: 1px solid #999; border-radius: 5px; padding: 5px 8px; }
+.pdf .aval-tab td.pts { width: 4em; text-align: center; }
+.turmas-marcar { border: 1px solid #c9d3e3; border-radius: 6px; padding: .2rem .6rem; display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.turmas-marcar legend { font-size: .85rem; }
+.turmas-marcar .caixa { display: flex; gap: .3rem; align-items: center; }

@@ -31,23 +31,27 @@ export function Situacao({ p }) {
 export default function PlanoTrimestral() {
   const { perfil } = useSessao()
   const { gestor, opcoes } = useOpcoes(perfil)
-  const [sel, setSel] = useState('')
+  const [sel, setSel] = useState([])
   const [tri, setTri] = useState(1)
   const [trimestres, setTrimestres] = useState([])
   const [plano, setPlano] = useState(null)
   const [msg, setMsg] = useState('')
   const [bncc, setBncc] = useState([])
   const [previa, setPrevia] = useState(null)
-  const atual = opcoes?.find((o) => chave(o) === sel)
+  const escolhidas = (opcoes || []).filter((o) => sel.includes(chave(o)))
+  const ids = escolhidas.map((o) => o.turma.id)
+  const atual = (plano && !plano.novo && escolhidas.length && opcoes.find((o) => o.turma.id === plano.turma_id && o.comp.id === escolhidas[0].comp.id)) || escolhidas[0]
+  const turmasDoPlano = plano?.novo ? ids : [...new Set([...(plano?.turmas_ids || []), ...ids])]
+  const nomesTurmas = turmasDoPlano.map((id) => opcoes?.find((o) => o.turma.id === id)?.turma.nome).filter(Boolean).sort().join(', ')
 
   useEffect(() => { supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setTrimestres(data || [])) }, [])
-  useEffect(() => { if (atual) carregarBncc(atual.comp.codigo).then(setBncc) }, [sel])
+  useEffect(() => { if (escolhidas[0]) carregarBncc(escolhidas[0].comp.codigo).then(setBncc) }, [escolhidas[0]?.comp.id])
   useEffect(() => {
-    if (!atual) return setPlano(null)
+    if (!ids.length) return setPlano(null)
     setMsg('')
-    supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
+    supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).limit(1).maybeSingle()
       .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
-  }, [sel, tri])
+  }, [sel.join(), tri])
 
   const admin = perfil.papel === 'admin'
   const supervisor = admin || (atual && atual.turma.pedagogo_id === perfil.id)
@@ -65,17 +69,17 @@ export default function PlanoTrimestral() {
   }
   const documento = () => ({
     ...plano, ano_letivo: 2027, trimestre: tri,
-    turmas: { ...atual.turma, escolas: { nome: perfil.escolas?.nome } }, componentes: atual.comp,
+    turmas: { ...atual.turma, escolas: { nome: perfil.escolas?.nome } }, turmas_nomes: nomesTurmas, componentes: atual.comp,
     perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
   })
 
   async function salvar(status) {
     setPrevia(null)
     const agora = new Date().toISOString()
-    const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
+    const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: turmasDoPlano, status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
     const r = plano.novo
-      ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select().single()
-      : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select().single()
+      ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: ids[0], componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select('*, aprovador:perfis!aprovado_por(nome)').single()
+      : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select('*, aprovador:perfis!aprovado_por(nome)').single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
     setPlano(r.data); setMsg(status === 'enviado' ? 'Plano enviado ao pedagogo.' : 'Rascunho salvo.')
   }
@@ -98,13 +102,14 @@ export default function PlanoTrimestral() {
     <section>
       <h2>Plano trimestral 2027</h2>
       <div className="linha">
-        <Seletor opcoes={opcoes} onChange={setSel} />
+        <Seletor opcoes={opcoes} onChange={setSel} multiplo />
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
 
       {atual && plano && (
         <>
+          <p className="dica">Plano único da série para {turmasDoPlano.length > 1 ? 'as turmas' : 'a turma'}: <b>{nomesTurmas}</b>{plano.novo && turmasDoPlano.length === 1 ? ' (marque mais turmas acima, se este plano valer para elas)' : ''}</p>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}
           {!(gestor && !admin && plano.novo) && (
