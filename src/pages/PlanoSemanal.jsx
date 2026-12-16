@@ -6,6 +6,7 @@ import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
+import Aplicacao from '../components/Aplicacao'
 
 const VAZIO = { habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -121,6 +122,7 @@ export default function PlanoSemanal() {
                   {gestor && <button onClick={salvarObs}>Registrar observação</button>}
                 </label>
               )}
+              {!plano.novo && (plano.status === 'enviado' || livre) && semana <= segunda(iso(new Date())) && <Aplicacao planoId={plano.id} professor={plano.professor_id === perfil.id} gestor={gestor} />}
             </>
           )}
         </>

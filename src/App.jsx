@@ -31,6 +31,7 @@ import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
 import Estrutura from './pages/Estrutura'
+import Acompanhamento from './pages/Acompanhamento'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -100,10 +101,11 @@ export default function App() {
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
           </>)}
-          {sub('Planos', ['/plano-', '/para-aprovar'], <>
+          {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento'], <>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
+            {gestor && <NavLink to="/acompanhamento">Acompanhamento da aplicação</NavLink>}
           </>)}
           <NavLink to="/planner">Planner</NavLink>
           {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
@@ -139,6 +141,7 @@ export default function App() {
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
+          {gestor && <Route path="/acompanhamento" element={<Acompanhamento />} />}
           <Route path="/alunos" element={<Alunos />} />
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
