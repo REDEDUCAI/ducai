@@ -54,8 +54,8 @@ export default function MeuPerfil() {
       {!perfil.cpf_mascara && <form className="cartao" onSubmit={salvarCpf}>
         <h3>🔒 Informe seu CPF</h3>
         <p className="dica">Cada pessoa pode ter apenas uma conta na DUCAI. O CPF não fica visível para ninguém: guardamos só um código protegido (LGPD).</p>
-        <div className="linha">
-          <input placeholder="CPF" inputMode="numeric" value={c.cpf} onChange={(e) => setC({ ...c, cpf: formatarCpf(e.target.value) })} required />
+        <div className="linha form-cpf">
+          <label className="campo-rotulo">CPF<input placeholder="000.000.000-00" inputMode="numeric" value={c.cpf} onChange={(e) => setC({ ...c, cpf: formatarCpf(e.target.value) })} required /></label>
           <label className="campo-rotulo">Nascimento<input type="date" value={c.nascimento} onChange={(e) => setC({ ...c, nascimento: e.target.value })} required /></label>
           <label className="campo-rotulo">Estado do 1º cadastro do CPF<select value={c.uf} onChange={(e) => setC({ ...c, uf: e.target.value })} required><option value="">Escolha</option>{UFS.map((u) => <option key={u}>{u}</option>)}<option value="NS">Não sei / não lembro</option></select></label>
           <button>Salvar CPF</button>
