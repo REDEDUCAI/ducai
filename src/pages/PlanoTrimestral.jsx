@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { trimestresDaRede } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
@@ -54,7 +55,7 @@ export default function PlanoTrimestral() {
   const turmasDoPlano = plano?.novo ? ids : [...new Set([...(plano?.turmas_ids || []), ...ids])]
   const nomesTurmas = turmasDoPlano.map((id) => opcoes?.find((o) => o.turma.id === id)?.turma.nome).filter(Boolean).sort().join(', ')
 
-  useEffect(() => { supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
   useEffect(() => { if (escolhidas[0]) carregarBncc(escolhidas[0].comp.codigo).then(setBncc) }, [escolhidas[0]?.comp.id])
   useEffect(() => {
     if (!ids.length) return setPlano(null)

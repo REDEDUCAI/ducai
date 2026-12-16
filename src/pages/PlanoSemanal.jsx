@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { trimestresDaRede } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
@@ -25,7 +26,7 @@ export default function PlanoSemanal() {
   const atual = opcoes?.find((o) => chave(o) === sel)
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
-  useEffect(() => { supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
   useEffect(() => {
     if (!atual) return
     supabase.from('planos_semanais').select('id,semana_inicio,status').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).order('semana_inicio')

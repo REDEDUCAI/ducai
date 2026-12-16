@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { trimestreAtual } from '../lib/turnos'
+import { trimestreAtual, trimestresDaRede } from '../lib/turnos'
 
 // Situação do trimestre por turno: vermelho ABRIR TRIMESTRE / verde TRIMESTRE ABERTO
 export default function BotaoTrimestre({ perfil, gestor }) {
@@ -10,7 +10,7 @@ export default function BotaoTrimestre({ perfil, gestor }) {
     const escola = perfil.escola_id
     if (!escola) return
     Promise.all([
-      supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero'),
+      trimestresDaRede(perfil),
       supabase.from('turmas').select('turno').eq('escola_id', escola),
     ]).then(async ([t, tu]) => {
       const tri = trimestreAtual(t.data || [])

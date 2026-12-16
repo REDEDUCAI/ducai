@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+
+const fmt = (d) => (d ? d.split('-').reverse().join('/') : '')
+const ANOS = [2027, 2028]
+
+// Configuração da rede: dados, logo da prefeitura e calendário letivo (trimestres)
+export default function Rede() {
+  const [redes, setRedes] = useState([])
+  const [id, setId] = useState('')
+  const [r, setR] = useState(null)
+  const [ano, setAno] = useState(2027)
+  const [tris, setTris] = useState([])
+  const [msg, setMsg] = useState('')
+
+  async function carregarRedes() {
+    const { data } = await supabase.from('redes').select('*').order('nome')
+    setRedes(data || []); if (!id && data?.length) setId(data[0].id)
+    if (id) setR((data || []).find((x) => x.id === id))
+  }
+  useEffect(() => { carregarRedes() }, [])
+  useEffect(() => { setR(redes.find((x) => x.id === id) || null) }, [id, redes])
+  useEffect(() => {
+    if (!id) return
+    supabase.from('trimestres').select('*').eq('rede_id', id).eq('ano_letivo', ano).order('numero').then(({ data }) => {
+      setTris([1, 2, 3].map((n) => data?.find((t) => t.numero === n) || { numero: n, inicio: '', fim: '' }))
+    })
+  }, [id, ano])
+
+  async function salvarDados(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('redes').update({ nome: r.nome, municipio: r.municipio, uf: r.uf }).eq('id', r.id)
+    setMsg(error ? 'Erro: ' + error.message : 'Dados da rede salvos.'); if (!error) carregarRedes()
+  }
+  async function novaRede() {
+    const { data, error } = await supabase.from('redes').insert({ nome: 'Nova rede', municipio: '', uf: 'ES' }).select().single()
+    if (error) return setMsg('Erro: ' + error.message)
+    await carregarRedes(); setId(data.id)
+  }
+  async function subirLogo(arquivo) {
+    if (!arquivo?.type.startsWith('image/')) return setMsg('Escolha um arquivo de imagem (PNG ou JPG).')
+    const img = await createImageBitmap(arquivo)
+    const k = Math.min(1, 300 / Math.max(img.width, img.height))
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
+    const { error } = await supabase.from('redes').update({ logo: c.toDataURL('image/jpeg', 0.9) }).eq('id', r.id)
+    setMsg(error ? 'Erro: ' + error.message : 'Logo atualizada. Ela sai no topo dos documentos.'); if (!error) carregarRedes()
+  }
+  async function salvarCalendario() {
+    const p = []
+    tris.forEach((t, i) => {
+      if (!t.inicio || !t.fim) p.push(`${t.numero}º trimestre: informe início e fim.`)
+      else if (t.fim < t.inicio) p.push(`${t.numero}º trimestre: o fim vem antes do início.`)
+      if (i > 0 && t.inicio && tris[i - 1].fim && t.inicio <= tris[i - 1].fim) p.push(`${t.numero}º trimestre deve começar depois do fim do ${t.numero - 1}º.`)
+    })
+    if (p.length) return setMsg(p.join(' '))
+    const { error } = await supabase.from('trimestres').upsert(tris.map((t) => ({ rede_id: id, ano_letivo: ano, numero: t.numero, inicio: t.inicio, fim: t.fim })), { onConflict: 'rede_id,ano_letivo,numero' })
+    setMsg(error ? 'Erro: ' + error.message : `Calendário ${ano} salvo. Planos e abertura de trimestre já usam estas datas.`)
+  }
+
+  if (!r) return <p>Carregando...</p>
+  const muda = (i, k, v) => setTris(tris.map((t, j) => (j === i ? { ...t, [k]: v } : t)))
+  return (
+    <section className="abertura">
+      <div className="linha entre">
+        <h2>Configuração da rede</h2>
+        <div className="linha">
+          {redes.length > 1 && <select value={id} onChange={(e) => setId(e.target.value)}>{redes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
+          <button className="link" onClick={novaRede}>+ Nova rede</button>
+        </div>
+      </div>
+
+      <form className="bloco b-azul" onSubmit={salvarDados}>
+        <h3>🏛️ Dados da rede</h3>
+        <div className="tres">
+          <label className="campo">Nome da rede<input value={r.nome || ''} onChange={(e) => setR({ ...r, nome: e.target.value })} required /></label>
+          <label className="campo">Município<input value={r.municipio || ''} onChange={(e) => setR({ ...r, municipio: e.target.value })} required /></label>
+          <label className="campo">UF<input value={r.uf || ''} maxLength={2} onChange={(e) => setR({ ...r, uf: e.target.value.toUpperCase() })} /></label>
+        </div>
+        <p className="dica">Nos documentos sai: PREFEITURA MUNICIPAL DE {(r.municipio || '').toUpperCase()} · SECRETARIA MUNICIPAL DE EDUCAÇÃO · nome da escola.</p>
+        <button>Salvar dados</button>
+      </form>
+
+      <div className="bloco b-verde">
+        <h3>🖼️ Logo da prefeitura</h3>
+        <div className="logo-rede">
+          {r.logo ? <img src={r.logo} alt={'Logo ' + r.nome} height="80" /> : <span className="dica">Sem logo</span>}
+          <label className="botao-arquivo">{r.logo ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden onChange={(e) => subirLogo(e.target.files[0])} /></label>
+        </div>
+      </div>
+
+      <div className="bloco b-laranja">
+        <h3>📅 Calendário letivo: trimestres</h3>
+        <div className="linha">
+          <label className="campo curto">Ano letivo
+            <select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a}>{a}</option>)}</select>
+          </label>
+        </div>
+        <table>
+          <thead><tr><th>Trimestre</th><th>Início</th><th>Fim</th></tr></thead>
+          <tbody>{tris.map((t, i) => (
+            <tr key={t.numero}><td><b>{t.numero}º trimestre</b></td>
+              <td><input type="date" value={t.inicio || ''} onChange={(e) => muda(i, 'inicio', e.target.value)} /></td>
+              <td><input type="date" value={t.fim || ''} onChange={(e) => muda(i, 'fim', e.target.value)} /></td></tr>
+          ))}</tbody>
+        </table>
+        <p className="dica">Copie as datas do Calendário Escolar oficial da Secretaria. Quando sair uma versão ajustada, é só alterar aqui.</p>
+        <button onClick={salvarCalendario}>Salvar calendário {ano}</button>
+        {tris.every((t) => t.inicio) && <p className="dica">Resumo: {tris.map((t) => `${t.numero}º: ${fmt(t.inicio)} a ${fmt(t.fim)}`).join(' · ')}</p>}
+      </div>
+      {msg && <p className="aviso">{msg}</p>}
+    </section>
+  )
+}

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import Avaliacoes, { somaPontos } from '../components/Avaliacoes'
 import { PONTOS_TRIMESTRE } from '../lib/modelo'
-import { TURNOS } from '../lib/turnos'
+import { TURNOS, trimestresDaRede } from '../lib/turnos'
 import { useSearchParams } from 'react-router-dom'
 
 const fmt = (d) => d.split('-').reverse().join('/')
@@ -26,7 +26,7 @@ export default function IniciarTrimestre() {
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setPeriodos(data || []))
+    trimestresDaRede(perfil).then(({ data }) => setPeriodos(data || []))
     supabase.from('escolas').select('id,nome').order('nome').then(({ data }) => { setEscolas(data || []); if (!escola && data?.length) setEscola(data[0].id) })
   }, [])
   useEffect(() => {

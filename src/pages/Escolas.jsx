@@ -37,15 +37,7 @@ export default function Escolas() {
 
   return (
     <section>
-      <h2>Redes de ensino</h2>
-      <table>
-        <thead><tr><th>Rede</th><th>Município</th><th>Logo da prefeitura (sai no topo dos documentos)</th></tr></thead>
-        <tbody>{redes.map((r) => (
-          <tr key={r.id}><td>{r.nome}</td><td>{r.municipio}</td>
-            <td className="logo-rede">{r.logo ? <img src={r.logo} alt={'Logo ' + r.nome} height="60" /> : <span className="dica">Sem logo</span>}
-              <label className="botao-arquivo">{r.logo ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden onChange={(e) => subirLogo(r, e.target.files[0])} /></label></td></tr>
-        ))}</tbody>
-      </table>
+      <p className="dica">Dados, logo e calendário da rede ficam em <a href="/rede">Rede</a>.</p>
       <h2>Escolas</h2>
       <form className="linha" onSubmit={criar}>
         <input placeholder="Nome da escola" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} required />
