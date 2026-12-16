@@ -14,6 +14,15 @@ export default function App() {
   if (!sessao) return <Login />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
 
+  if (perfil.erro) {
+    return (
+      <div className="cartao centro">
+        <p>Não foi possível carregar seu perfil: {perfil.erro}</p>
+        <button onClick={() => supabase.auth.signOut()}>Sair</button>
+      </div>
+    )
+  }
+
   if (perfil.papel === 'pendente') {
     return (
       <div className="cartao centro">

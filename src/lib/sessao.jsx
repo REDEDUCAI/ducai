@@ -16,7 +16,7 @@ export function SessaoProvider({ children }) {
   useEffect(() => {
     if (!sessao) { setPerfil(null); return }
     supabase.from('perfis').select('*, escolas(nome)').eq('id', sessao.user.id).single()
-      .then(({ data }) => setPerfil(data))
+      .then(({ data, error }) => setPerfil(error ? { erro: error.message } : data))
   }, [sessao])
 
   return <Ctx.Provider value={{ sessao, perfil }}>{children}</Ctx.Provider>
