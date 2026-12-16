@@ -81,7 +81,7 @@ export default function PlanoTrimestral() {
   const estado = avulsa ? 'aberto' : estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
   useEffect(() => {
-    if (!plano || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
+    if (!plano || escolhidas[0]?.turma.dono_id || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
     const fixas = (abertura.avaliacoes || []).map((a) => ({ ...a, fixa: true }))
     const temas = abertura.calendario?.temas || (abertura.calendario?.tema ? [abertura.calendario.tema] : [])
     const novos = temas.filter((x) => !(plano.temas_integradores || '').includes(x))
@@ -226,7 +226,7 @@ export default function PlanoTrimestral() {
                 <div><p className="dica">Recursos tecnológicos utilizados</p><Marcar itens={RECURSOS_TEC} valor={plano.recursos_tecnologicos || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, recursos_tecnologicos: v })} /></div>
                 <div><p className="dica">Metodologias ativas aplicadas</p><Marcar itens={METODOLOGIAS} rotuloOutro="Outra" valor={plano.metodologias_ativas || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, metodologias_ativas: v })} /></div>
               </div>
-              {abertura.projeto?.nome && (
+              {!avulsa && abertura?.projeto?.nome && (
                 <div className="cartao">
                   <h3>Projeto interdisciplinar (definido pelo pedagogo)</h3>
                   <p><b>Nome do projeto:</b> {abertura.projeto.nome}</p>
