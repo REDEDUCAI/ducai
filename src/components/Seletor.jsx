@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { chave } from '../lib/opcoes'
+import { anoDaTurma } from '../lib/bncc'
 
 const partes = (nome) => { const m = /^(\d+)\s*º\s*(.*)$/.exec(nome.trim()); return m ? [m[1] + 'º', m[2].trim()] : [nome, ''] }
+const anoDe = (t) => (anoDaTurma(t) ? anoDaTurma(t) + 'º' : partes(t.nome)[0])
+const rot = (t) => (partes(t.nome)[1] || t.nome) + (t.dono_id ? ' (minha turma)' : '')
 
 // Escolha em três campos: Disciplina, Ano e Turma.
 // Com "multiplo", as turmas do ano viram caixas de marcar e onChange recebe uma lista de chaves.
@@ -11,14 +14,20 @@ export default function Seletor({ opcoes, onChange, multiplo }) {
   const [letras, setLetras] = useState([])
   const comps = [...new Map(opcoes.map((o) => [o.comp.id, o.comp])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
   const daComp = opcoes.filter((o) => o.comp.id === comp)
-  const anos = [...new Set(daComp.map((o) => partes(o.turma.nome)[0]))].sort()
-  const doAno = daComp.filter((o) => partes(o.turma.nome)[0] === ano).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))
-  const achadas = doAno.filter((o) => letras.includes(partes(o.turma.nome)[1]))
+  const anos = [...new Set(daComp.map((o) => anoDe(o.turma)))].sort()
+  const doAno = daComp.filter((o) => anoDe(o.turma) === ano).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))
+  const achadas = doAno.filter((o) => letras.includes(o.turma.id))
   const chaves = achadas.map(chave)
 
   useEffect(() => { onChange(multiplo ? chaves : chaves[0] || '') }, [chaves.join()])
   useEffect(() => { if (comps.length === 1 && !comp) setComp(comps[0].id) }, [opcoes])
-  const marcar = (l) => setLetras(letras.includes(l) ? letras.filter((x) => x !== l) : [...letras, l])
+  // Turma própria e turma da rede não se misturam no mesmo plano
+  const marcar = (o) => {
+    const id = o.turma.id
+    if (letras.includes(id)) return setLetras(letras.filter((x) => x !== id))
+    const mesmoTipo = letras.filter((x) => !!doAno.find((d) => d.turma.id === x)?.turma.dono_id === !!o.turma.dono_id)
+    setLetras([...mesmoTipo, id])
+  }
 
   return (
     <div className="linha seletor">
@@ -35,14 +44,14 @@ export default function Seletor({ opcoes, onChange, multiplo }) {
       {multiplo ? (
         <fieldset className="turmas-marcar" disabled={!ano}>
           <legend>Turmas (marque uma ou mais)</legend>
-          {doAno.map((o) => { const l = partes(o.turma.nome)[1]; return (
-            <label key={o.turma.id} className="caixa"><input type="checkbox" checked={letras.includes(l)} onChange={() => marcar(l)} /> {l}{o.professor && <small> · {o.professor}</small>}</label>
-          ) })}
+          {doAno.map((o) => (
+            <label key={o.turma.id} className="caixa"><input type="checkbox" checked={letras.includes(o.turma.id)} onChange={() => marcar(o)} /> {rot(o.turma)}{o.professor && <small> · {o.professor}</small>}</label>
+          ))}
         </fieldset>
       ) : (
         <label>Turma
           <select value={letras[0] || ''} disabled={!ano} onChange={(e) => setLetras(e.target.value ? [e.target.value] : [])}>
-            <option value="">Escolha</option>{doAno.map((o) => partes(o.turma.nome)[1]).map((l) => <option key={l}>{l}</option>)}
+            <option value="">Escolha</option>{doAno.map((o) => <option key={o.turma.id} value={o.turma.id}>{rot(o.turma)}</option>)}
           </select>
         </label>
       )}
