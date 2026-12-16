@@ -347,3 +347,12 @@ button.verde:hover { background: #17722f; }
 .lp-tela { margin: 0; background: #fff; border: 1px solid #e3e8ef; border-radius: 10px; overflow: hidden; }
 .lp-tela img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
 .lp-tela figcaption { padding: .5rem .8rem; font-size: .9rem; color: #3a4452; }
+.est-setor h3 { margin-top: 0; color: #12306b; }
+.est-cargo { border-top: 1px solid #e3e8ef; padding: .6rem 0; }
+.est-cargo.inativo { opacity: .55; }
+.est-cab { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.est-ativo { margin-left: auto; font-size: .85rem; display: flex; gap: .3rem; align-items: center; }
+.est-ocup { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .4rem; }
+.est-ocup select { max-width: 280px; }
+.est-ocup .selo button { margin-left: .3rem; padding: 0 .2rem; }
+.nivel-gestao { background: #12306b; color: #fff; } .nivel-pedagogico { background: #0f766e; color: #fff; }

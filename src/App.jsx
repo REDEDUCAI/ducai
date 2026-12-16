@@ -30,6 +30,7 @@ import PlanoSemanal from './pages/PlanoSemanal'
 import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
+import Estrutura from './pages/Estrutura'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -93,8 +94,9 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos'], <>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura'], <>
             <NavLink to="/turmas">Turmas</NavLink>
+            {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
           </>)}
@@ -127,6 +129,7 @@ export default function App() {
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
+          {gestor && <Route path="/estrutura" element={<Estrutura />} />}
           {gestor && <Route path="/professores" element={<Professores />} />}
           {gestor && <Route path="/professores/novo" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/ficha/:fichaId" element={<NovoProfessor />} />}
