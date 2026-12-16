@@ -367,3 +367,12 @@ button.verde:hover { background: #17722f; }
 .so-imprimir { display: none; }
 @media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; } }
 @media print { body:has(.acomp) header, body:has(.acomp) .faixa-cpf, body:has(.acomp) .faixa-demo { display: none !important; } body:has(.acomp) main { margin: 0; max-width: none; } }
+.q-form textarea, .q-form input:not([type=radio]) { width: 100%; box-sizing: border-box; }
+.q-alt { display: flex; gap: .5rem; align-items: center; margin: .3rem 0; }
+.q-alt input[type=radio] { width: auto; }
+.q-item { padding: .8rem 1rem; }
+.q-cab { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.q-enun { white-space: pre-wrap; margin: .5rem 0; }
+.q-alts li { margin: .15rem 0; }
+.q-certa { font-weight: 700; color: #14632b; }
+.q-certa::after { content: ' ✓'; }

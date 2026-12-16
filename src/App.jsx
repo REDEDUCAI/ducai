@@ -32,6 +32,7 @@ import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
 import Estrutura from './pages/Estrutura'
 import Acompanhamento from './pages/Acompanhamento'
+import Questoes from './pages/Questoes'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -107,6 +108,9 @@ export default function App() {
             {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento">Acompanhamento da aplicação</NavLink>}
           </>)}
+          {sub('Avaliação', ['/questoes'], <>
+            <NavLink to="/questoes">Banco de questões</NavLink>
+          </>)}
           <NavLink to="/planner">Planner</NavLink>
           {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
             <NavLink to="/rede">Rede</NavLink>
@@ -146,6 +150,7 @@ export default function App() {
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
           <Route path="/vinculo" element={<Vinculo />} />
+          <Route path="/questoes" element={<Questoes />} />
           <Route path="/planner" element={<Planner />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/" />} />
