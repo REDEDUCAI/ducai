@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { trimestresDaRede } from '../lib/turnos'
+import { trimestresDaRede, estadosTrimestre, trimestreDoPainel, NOME_ESTADO } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
@@ -50,6 +50,7 @@ export default function PlanoTrimestral() {
   const [previa, setPrevia] = useState(null)
   const [abertura, setAbertura] = useState(undefined)
   const [historico, setHistorico] = useState([])
+  const [estados, setEstados] = useState([])
   const salvoRef = useRef('')
   const snap = (p) => JSON.stringify(CAMPOS.map((k) => p?.[k]))
   const escolhidas = (opcoes || []).filter((o) => sel.includes(chave(o)))
@@ -69,6 +70,13 @@ export default function PlanoTrimestral() {
     supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', escolhidas[0].turma.turno || 'Matutino').maybeSingle()
       .then(({ data }) => setAbertura(data))
   }, [sel.join(), tri])
+  const escolaTurno = escolhidas[0] ? escolhidas[0].turma.escola_id + '|' + (escolhidas[0].turma.turno || 'Matutino') : ''
+  useEffect(() => {
+    if (!escolaTurno) return
+    const [e, tu] = escolaTurno.split('|')
+    estadosTrimestre(e, tu).then(({ data }) => { setEstados(data || []); const p = trimestreDoPainel(data || []); if (p && !estados.length) setTri(p.numero) })
+  }, [escolaTurno])
+  const estado = estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
   useEffect(() => {
     if (!plano || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
@@ -81,7 +89,8 @@ export default function PlanoTrimestral() {
 
   const admin = perfil.papel === 'admin'
   const supervisor = admin || (atual && atual.turma.pedagogo_id === perfil.id)
-  const podeEditar = plano && (admin || (!gestor && (plano.novo || (plano.professor_id === perfil.id && ['rascunho', 'devolvido'].includes(plano.status)))))
+  const podeEditar = plano && estado !== 'fechado' && (estado === 'encerramento' ? supervisor || gestor
+    : admin || (!gestor && (plano.novo || (plano.professor_id === perfil.id && ['rascunho', 'devolvido'].includes(plano.status)))))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
@@ -153,9 +162,11 @@ export default function PlanoTrimestral() {
       <h2>Plano trimestral 2027</h2>
       <div className="linha">
         <Seletor opcoes={opcoes} onChange={setSel} multiplo />
-        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
+        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre{estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
+      {atual && estado === 'fechado' && <p className="aviso">🔒 O {tri}º trimestre está fechado: este plano fica só para consulta e impressão. Só o pedagogo pode reabrir.</p>}
+      {atual && estado === 'encerramento' && <p className="aviso">⏳ O {tri}º trimestre está em encerramento (conselho de classe, recuperação e ajustes): só o pedagogo pode alterar.</p>}
 
       {atual && plano && abertura !== undefined && !abertura?.iniciado && (
         <p className="aviso">O {tri}º trimestre ainda não foi aberto para o turno {atual.turma.turno || 'Matutino'}. {gestor ? <Link to={`/iniciar-trimestre?tri=${tri}&turno=${atual.turma.turno || 'Matutino'}`}>Abrir trimestre</Link> : 'Aguarde a abertura pelo pedagogo para montar o plano.'}</p>

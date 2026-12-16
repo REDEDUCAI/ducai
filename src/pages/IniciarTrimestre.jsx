@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import Avaliacoes, { somaPontos } from '../components/Avaliacoes'
 import { PONTOS_TRIMESTRE } from '../lib/modelo'
-import { TURNOS, trimestresDaRede } from '../lib/turnos'
+import { TURNOS, trimestresDaRede, estadosTrimestre, NOME_ESTADO } from '../lib/turnos'
 import { useSearchParams } from 'react-router-dom'
 
 const fmt = (d) => d.split('-').reverse().join('/')
@@ -24,6 +24,10 @@ export default function IniciarTrimestre() {
   const [periodos, setPeriodos] = useState([])
   const [ab, setAb] = useState(null)
   const [msg, setMsg] = useState('')
+  const [estados, setEstados] = useState([])
+  const [hist, setHist] = useState([])
+  const [motivo, setMotivo] = useState('')
+  const [confirmaFechar, setConfirmaFechar] = useState(false)
 
   useEffect(() => {
     trimestresDaRede(perfil).then(({ data }) => setPeriodos(data || []))
@@ -34,7 +38,27 @@ export default function IniciarTrimestre() {
     setMsg('')
     supabase.from('aberturas_trimestre').select('*, quem:perfis!iniciado_por(nome)').eq('escola_id', escola).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', turno).maybeSingle()
       .then(({ data }) => setAb(data || { ...VAZIA }))
+    estadosTrimestre(escola, turno).then(({ data }) => setEstados(data || []))
   }, [escola, tri, turno])
+  useEffect(() => {
+    if (!ab?.id) return setHist([])
+    supabase.from('trimestre_historico').select('*, quem:perfis!por(nome)').eq('abertura_id', ab.id).order('em').then(({ data }) => setHist(data || []))
+  }, [ab?.id, ab?.iniciado, estados])
+  const est = estados.find((e) => e.numero === tri)
+  const estado = est?.estado || 'aguardando'
+  const hojeBr = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+  const antesDoInicio = t && hojeBr < t.inicio
+  const recarregarEstado = () => estadosTrimestre(escola, turno).then(({ data }) => setEstados(data || []))
+  async function fechar() {
+    const { error } = await supabase.rpc('fechar_trimestre', { p_abertura: ab.id })
+    setConfirmaFechar(false)
+    setMsg(error ? 'Erro: ' + error.message : `${tri}º trimestre fechado. Os planos ficam só para consulta e impressão.`); recarregarEstado()
+  }
+  async function reabrir() {
+    if (!motivo.trim()) return setMsg('Escreva o motivo da reabertura. Ele fica registrado no histórico.')
+    const { error } = await supabase.rpc('reabrir_trimestre', { p_abertura: ab.id, p_motivo: motivo })
+    setMsg(error ? 'Erro: ' + error.message : `${tri}º trimestre reaberto. O motivo ficou no histórico.`); if (!error) setMotivo(''); recarregarEstado()
+  }
 
   const t = periodos.find((p) => p.numero === tri)
   const total = PONTOS_TRIMESTRE[tri]
@@ -67,7 +91,7 @@ export default function IniciarTrimestre() {
     }
     const r = await supabase.from('aberturas_trimestre').upsert(dados, { onConflict: 'escola_id,ano_letivo,trimestre,turno' }).select('*, quem:perfis!iniciado_por(nome)').single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
-    setAb(r.data); setMsg(iniciar ? `${tri}º trimestre aberto para o turno ${turno}. Os professores das turmas deste turno já podem montar os planos.` : 'Alterações salvas.')
+    setAb(r.data); if (iniciar) recarregarEstado(); setMsg(iniciar ? `${tri}º trimestre aberto para o turno ${turno}. Os professores das turmas deste turno já podem montar os planos.` : 'Alterações salvas.')
   }
 
   if (!ab) return <p>Carregando...</p>
@@ -81,9 +105,26 @@ export default function IniciarTrimestre() {
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027). Total do trimestre: {total} pontos.</p>}
-      <p className={'situacao ' + (ab.iniciado ? 's-aprovado' : 's-rascunho')}>
-        {ab.iniciado ? <>Trimestre aberto em {quando(ab.iniciado_em)}{ab.quem?.nome && <> por {ab.quem.nome}</>}</> : `Trimestre fechado para o turno ${turno}: os professores deste turno não conseguem registrar planos.`}
+      <div className="ciclo">{['aguardando', 'aberto', 'encerramento', 'fechado'].map((k, i) => <span key={k} className={estado === k ? 'atual ' + k : ''}>{i + 1}. {NOME_ESTADO[k]}</span>)}</div>
+      <p className="dica">
+        {estado === 'aguardando' && (antesDoInicio ? `A abertura fica disponível a partir de ${fmt(t.inicio)}, data de início no calendário da rede.` : `Trimestre aguardando abertura: os professores do turno ${turno} ainda não conseguem registrar planos.`)}
+        {estado === 'aberto' && <>Aberto em {quando(ab.iniciado_em)}{ab.quem?.nome && <> por {ab.quem.nome}</>}. Planos liberados para os professores.</>}
+        {estado === 'encerramento' && `Em encerramento até ${fmt(est.limite)}: conselho de classe, recuperação e ajustes. Só o pedagogo edita os planos.`}
+        {estado === 'fechado' && 'Fechado: os planos ficam só para consulta e impressão. Só o pedagogo pode reabrir, registrando o motivo.'}
       </p>
+      {ab.id && ['aberto', 'encerramento'].includes(estado) && (
+        <p>{confirmaFechar
+          ? <><b>Fechar o {tri}º trimestre agora?</b> <button className="fechar" onClick={fechar}>Sim, fechar</button> <button className="link" onClick={() => setConfirmaFechar(false)}>Cancelar</button></>
+          : <button className="link" onClick={() => setConfirmaFechar(true)}>■ Fechar trimestre agora</button>}</p>
+      )}
+      {ab.id && estado === 'fechado' && (
+        <div className="bloco b-cinza">
+          <h3>↺ Reabrir trimestre</h3>
+          <label className="campo">Motivo (fica no histórico)<textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: correção de notas após o conselho de classe" /></label>
+          <button onClick={reabrir}>Reabrir {tri}º trimestre</button>
+        </div>
+      )}
+      {hist.length > 0 && <div className="cartao"><b>Histórico do trimestre</b>{hist.map((h) => <div key={h.id}>{quando(h.em)} · {{ aberto: 'Aberto', fechado: 'Fechado', reaberto: 'Reaberto' }[h.acao]}{h.quem?.nome && <> por {h.quem.nome}</>}{h.motivo && <> · motivo: {h.motivo}</>}</div>)}</div>}
 
       <div className="bloco b-azul">
         <h3>📝 Avaliações da escola</h3>
@@ -151,7 +192,8 @@ export default function IniciarTrimestre() {
 
       <div className="linha">
         <button className="link" onClick={() => salvar(false)}>Salvar</button>
-        {!ab.iniciado && <button className="abrir" onClick={() => salvar(true)}>▶ ABRIR {tri}º TRIMESTRE ({turno})</button>}
+        {!ab.iniciado && <button className="abrir" disabled={antesDoInicio && perfil.papel !== 'admin'} onClick={() => salvar(true)}>▶ ABRIR {tri}º TRIMESTRE ({turno})</button>}
+        {!ab.iniciado && antesDoInicio && perfil.papel === 'admin' && <span className="dica">Como administrador, você pode abrir antes da data para configurar e testar.</span>}
       </div>
       {msg && <p className="aviso">{msg}</p>}
     </section>

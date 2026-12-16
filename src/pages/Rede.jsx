@@ -54,6 +54,10 @@ export default function Rede() {
       if (i > 0 && t.inicio && tris[i - 1].fim && t.inicio <= tris[i - 1].fim) p.push(`${t.numero}º trimestre deve começar depois do fim do ${t.numero - 1}º.`)
     })
     if (p.length) return setMsg(p.join(' '))
+    const dias = Number(r.dias_encerramento)
+    if (!(dias >= 0 && dias <= 60)) return setMsg('Prazo de encerramento: de 0 a 60 dias.')
+    const d = await supabase.from('redes').update({ dias_encerramento: dias }).eq('id', id)
+    if (d.error) return setMsg('Erro: ' + d.error.message)
     const { error } = await supabase.from('trimestres').upsert(tris.map((t) => ({ rede_id: id, ano_letivo: ano, numero: t.numero, inicio: t.inicio, fim: t.fim })), { onConflict: 'rede_id,ano_letivo,numero' })
     setMsg(error ? 'Erro: ' + error.message : `Calendário ${ano} salvo. Planos e abertura de trimestre já usam estas datas.`)
   }
@@ -104,6 +108,10 @@ export default function Rede() {
               <td><input type="date" value={t.fim || ''} onChange={(e) => muda(i, 'fim', e.target.value)} /></td></tr>
           ))}</tbody>
         </table>
+        <label className="campo curto">Prazo de encerramento (dias depois do fim)
+          <input type="number" min="0" max="60" value={r?.dias_encerramento ?? 7} onChange={(e) => setR({ ...r, dias_encerramento: e.target.value })} />
+        </label>
+        <p className="dica">Depois do fim de cada trimestre, ele fica "em encerramento" por esse prazo (conselho de classe, recuperação e ajustes; só o pedagogo edita). Em seguida, fecha: os planos ficam só para consulta e impressão.</p>
         <p className="dica">Copie as datas do Calendário Escolar oficial da Secretaria. Quando sair uma versão ajustada, é só alterar aqui.</p>
         <button onClick={salvarCalendario}>Salvar calendário {ano}</button>
         {tris.every((t) => t.inicio) && <p className="dica">Resumo: {tris.map((t) => `${t.numero}º: ${fmt(t.inicio)} a ${fmt(t.fim)}`).join(' · ')}</p>}

@@ -8,6 +8,15 @@ export function trimestreAtual(trimestres) {
   return trimestres.find((t) => hoje <= t.fim) || trimestres[trimestres.length - 1]
 }
 
+// Estado de cada trimestre (aguardando, aberto, encerramento, fechado) para escola + turno
+export const estadosTrimestre = (escola, turno, ano = 2027) =>
+  supabase.rpc('estados_trimestre', { p_escola: escola, p_ano: ano, p_turno: turno || 'Matutino' })
+
+// O painel mostra o primeiro trimestre que ainda não fechou
+export const trimestreDoPainel = (estados) => estados.find((e) => e.estado !== 'fechado') || estados[estados.length - 1]
+
+export const NOME_ESTADO = { aguardando: 'Aguardando abertura', aberto: 'Aberto', encerramento: 'Em encerramento', fechado: 'Fechado' }
+
 // Trimestres do calendário da rede do usuário (configurado em Configuração da rede)
 export const trimestresDaRede = (perfil, ano = 2027) =>
   supabase.from('trimestres').select('*').eq('rede_id', perfil.escolas?.rede_id).eq('ano_letivo', ano).order('numero')

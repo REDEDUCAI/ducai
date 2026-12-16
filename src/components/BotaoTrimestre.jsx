@@ -1,33 +1,38 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { trimestreAtual, trimestresDaRede } from '../lib/turnos'
+import { estadosTrimestre, trimestreDoPainel } from '../lib/turnos'
 
-// Situação do trimestre por turno: vermelho ABRIR TRIMESTRE / verde TRIMESTRE ABERTO
+const fmt = (d) => d.split('-').reverse().join('/')
+const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+
+// Trimestre atual por turno: cinza (aguardando a data), vermelho ABRIR, verde ABERTO, laranja EM ENCERRAMENTO, grafite FECHADO
 export default function BotaoTrimestre({ perfil, gestor }) {
   const [itens, setItens] = useState([])
   useEffect(() => {
     const escola = perfil.escola_id
     if (!escola) return
-    Promise.all([
-      trimestresDaRede(perfil),
-      supabase.from('turmas').select('turno').eq('escola_id', escola),
-    ]).then(async ([t, tu]) => {
-      const tri = trimestreAtual(t.data || [])
-      if (!tri) return
+    supabase.from('turmas').select('turno').eq('escola_id', escola).then(async (tu) => {
       const daEscola = [...new Set((tu.data || []).map((x) => x.turno || 'Matutino'))]
       const meus = (perfil.turnos || []).length ? perfil.turnos.filter((x) => daEscola.includes(x)) : daEscola
-      const { data } = await supabase.from('aberturas_trimestre').select('turno,iniciado').eq('escola_id', escola).eq('ano_letivo', 2027).eq('trimestre', tri.numero)
-      setItens(meus.map((turno) => ({ turno, tri: tri.numero, aberto: !!data?.find((a) => a.turno === turno && a.iniciado) })))
+      const r = await Promise.all(meus.map((turno) => estadosTrimestre(escola, turno).then(({ data }) => ({ turno, e: trimestreDoPainel(data || []) }))))
+      setItens(r.filter((x) => x.e))
     })
   }, [perfil.id])
   if (!itens.length) return null
   return (
     <div className="botoes-tri">
-      {itens.map((i) => {
-        const txt = <><b>{i.aberto ? 'TRIMESTRE ABERTO' : 'ABRIR TRIMESTRE'}</b><small>{i.tri}º trimestre · {i.turno}</small></>
-        const cls = 'botao-tri ' + (i.aberto ? 'aberto' : 'fechado')
-        return gestor ? <Link key={i.turno} to={`/iniciar-trimestre?turno=${i.turno}&tri=${i.tri}`} className={cls}>{txt}</Link> : <div key={i.turno} className={cls}>{txt}</div>
+      {itens.map(({ turno, e }) => {
+        const n = e.numero
+        let cls = e.estado, titulo, sub
+        if (e.estado === 'aguardando' && hoje() < e.inicio) { cls = 'espera'; titulo = `${n}º TRIMESTRE`; sub = `abre em ${fmt(e.inicio)} · ${turno}` }
+        else if (e.estado === 'aguardando') { cls = 'abrir'; titulo = `ABRIR ${n}º TRIMESTRE`; sub = turno }
+        else if (e.estado === 'aberto') { titulo = `${n}º TRIMESTRE ABERTO`; sub = `até ${fmt(e.fim)} · ${turno}` }
+        else if (e.estado === 'encerramento') { titulo = `${n}º TRIMESTRE EM ENCERRAMENTO`; sub = `até ${fmt(e.limite)} · ${turno}` }
+        else { titulo = `${n}º TRIMESTRE FECHADO`; sub = turno }
+        const txt = <><b>{titulo}</b><small>{sub}</small></>
+        const c = 'botao-tri ' + cls
+        return gestor ? <Link key={turno} to={`/iniciar-trimestre?turno=${turno}&tri=${n}`} className={c}>{txt}</Link> : <div key={turno} className={c}>{txt}</div>
       })}
     </div>
   )

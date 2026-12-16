@@ -151,8 +151,16 @@ button.devolver { background: #b42318; }
 .botao-tri { display: flex; flex-direction: column; align-items: center; padding: .6rem 1.1rem; border-radius: 10px; color: #fff !important; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
 .botao-tri b { font-size: 1rem; letter-spacing: .03em; }
 .botao-tri small { font-size: .75rem; opacity: .9; }
-.botao-tri.fechado { background: #c0392b; }
+.botao-tri.abrir { background: #c0392b; }
 .botao-tri.aberto { background: #1e8e3e; }
+.botao-tri.espera { background: #9aa0a6; }
+.botao-tri.encerramento { background: #e67e22; }
+.botao-tri.fechado { background: #3c4043; }
+.ciclo { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0; }
+.ciclo span { padding: .25rem .7rem; border-radius: 999px; background: #eef0f2; color: #5f6368; font-size: .85rem; }
+.ciclo span.atual { color: #fff; font-weight: 600; }
+.ciclo .atual.aguardando { background: #9aa0a6; } .ciclo .atual.aberto { background: #1e8e3e; } .ciclo .atual.encerramento { background: #e67e22; } .ciclo .atual.fechado { background: #3c4043; }
+.abas button small { display: block; font-size: .7rem; opacity: .8; }
 button.abrir { background: #c0392b; }
 .turnos-cel { display: flex; flex-wrap: wrap; gap: .3rem .7rem; font-size: .85rem; }
 /* Pendências, sino e situação dos planos */
@@ -198,3 +206,4 @@ header .usuario { cursor: pointer; font-size: .9rem; }
   .topo-inicio { flex-direction: column; }
 }
 .termo { max-width: 560px; margin: 8vh auto 0; padding: 1.5rem; box-shadow: 0 10px 40px #0005; } .termo .logo-login { display:block; margin: 0 auto 1rem; max-width: 220px; }
+button.fechar { background: #3c4043; } button.abrir:disabled { background: #9aa0a6; cursor: not-allowed; }
