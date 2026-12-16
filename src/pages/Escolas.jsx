@@ -1,16 +1,23 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
+const MODOS = { institucional: 'Institucional', avulsa: 'Avulsa' }
+
+// Escolas da rede: dados do Censo Escolar (INEP) e modo de uso
 export default function Escolas() {
   const [lista, setLista] = useState([])
   const [redes, setRedes] = useState([])
   const [n, setN] = useState({ nome: '', inep: '', rede_id: '' })
+  const [busca, setBusca] = useState('')
+  const [aberta, setAberta] = useState(null)
+  const [censo, setCenso] = useState(null)
+  const [novo, setNovo] = useState(false)
   const [msg, setMsg] = useState('')
 
   async function carregar() {
     const [e, r] = await Promise.all([
-      supabase.from('escolas').select('id,nome,inep,redes(nome)').order('nome'),
-      supabase.from('redes').select('id,nome,municipio,logo').order('nome'),
+      supabase.from('escolas').select('id,nome,inep,modo,etapas,bairro,localizacao,endereco,cep,telefone,matriculas,docentes,turmas_censo,censo_ano,redes(nome)').order('nome'),
+      supabase.from('redes').select('id,nome').order('nome'),
     ])
     setLista(e.data || []); setRedes(r.data || [])
   }
@@ -20,36 +27,64 @@ export default function Escolas() {
     ev.preventDefault()
     const { error } = await supabase.from('escolas').insert({ nome: n.nome, inep: n.inep || null, rede_id: n.rede_id || null })
     setMsg(error ? 'Erro: ' + error.message : 'Escola cadastrada.')
-    if (!error) { setN({ nome: '', inep: '', rede_id: '' }); carregar() }
+    if (!error) { setN({ nome: '', inep: '', rede_id: '' }); setNovo(false); carregar() }
+  }
+  async function mudarModo(e, modo) {
+    const { error } = await supabase.from('escolas').update({ modo }).eq('id', e.id)
+    setMsg(error ? 'Erro: ' + error.message : `${e.nome}: modo ${MODOS[modo].toLowerCase()}.`); if (!error) carregar()
+  }
+  async function abrir(e) {
+    if (aberta === e.id) return setAberta(null)
+    setAberta(e.id); setCenso(null)
+    const { data } = await supabase.from('escolas').select('censo').eq('id', e.id).single()
+    setCenso(data?.censo || {})
   }
 
-  async function subirLogo(rede, arquivo) {
-    if (!arquivo) return
-    if (!arquivo.type.startsWith('image/')) return setMsg('Escolha um arquivo de imagem (PNG ou JPG).')
-    const img = await createImageBitmap(arquivo)
-    const k = Math.min(1, 300 / Math.max(img.width, img.height))
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
-    const { error } = await supabase.from('redes').update({ logo: c.toDataURL('image/jpeg', 0.9) }).eq('id', rede.id)
-    setMsg(error ? 'Erro: ' + error.message : 'Logo da rede atualizada. Ela sai no topo dos documentos.')
-    if (!error) carregar()
-  }
-
+  const f = busca.toLowerCase()
+  const vis = lista.filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
+  const tot = (k) => lista.reduce((s, e) => s + (e[k] || 0), 0).toLocaleString('pt-BR')
   return (
     <section>
       <p className="dica">Dados, logo e calendário da rede ficam em <a href="/rede">Rede</a>.</p>
-      <h2>Escolas</h2>
-      <form className="linha" onSubmit={criar}>
-        <input placeholder="Nome da escola" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} required />
-        <input placeholder="Código INEP" value={n.inep} onChange={(e) => setN({ ...n, inep: e.target.value })} />
-        <select value={n.rede_id} onChange={(e) => setN({ ...n, rede_id: e.target.value })}>
-          <option value="">Rede</option>{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
-        </select>
-        <button>Cadastrar escola</button>
-      </form>
-      <table>
-        <thead><tr><th>Escola</th><th>INEP</th><th>Rede</th></tr></thead>
-        <tbody>{lista.map((e) => <tr key={e.id}><td>{e.nome}</td><td>{e.inep}</td><td>{e.redes?.nome}</td></tr>)}</tbody>
+      <h2>Escolas da rede</h2>
+      <p className="dica">{lista.length} escolas · {tot('matriculas')} matrículas · {tot('docentes')} docentes. Fonte: Censo Escolar {lista.find((e) => e.censo_ano)?.censo_ano || ''} (INEP, microdados), escolas municipais em atividade.
+        <br /><b>Institucional</b>: o trimestre é controlado pelo pedagogo. <b>Avulsa</b>: os professores usam a plataforma de forma autônoma.</p>
+      <div className="linha">
+        <input className="largo" placeholder="Buscar por nome, INEP ou bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <button className="link" onClick={() => setNovo(!novo)}>+ Cadastrar escola fora do Censo</button>
+      </div>
+      {novo && (
+        <form className="linha" onSubmit={criar}>
+          <input placeholder="Nome da escola" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} required />
+          <input placeholder="Código INEP" value={n.inep} onChange={(e) => setN({ ...n, inep: e.target.value })} />
+          <select value={n.rede_id} onChange={(e) => setN({ ...n, rede_id: e.target.value })}>
+            <option value="">Rede</option>{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+          </select>
+          <button>Cadastrar</button>
+        </form>
+      )}
+      <table className="escolas">
+        <thead><tr><th>Escola</th><th>INEP</th><th>Etapas</th><th>Bairro</th><th>Matrículas</th><th>Docentes</th><th>Modo</th></tr></thead>
+        <tbody>{vis.map((e) => (
+          <Fragment key={e.id}>
+            <tr>
+              <td><button className="link" onClick={() => abrir(e)}>{aberta === e.id ? '▾' : '▸'} {e.nome}</button></td>
+              <td>{e.inep}</td><td>{(e.etapas || []).join(', ')}</td><td>{e.bairro}{e.localizacao === 'Rural' && ' (rural)'}</td>
+              <td>{e.matriculas ?? ''}</td><td>{e.docentes ?? ''}</td>
+              <td><select value={e.modo} className={'modo-' + e.modo} onChange={(x) => mudarModo(e, x.target.value)}>{Object.entries(MODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+            </tr>
+            {aberta === e.id && (
+              <tr><td colSpan={7} className="censo-det">
+                <div><b>Endereço:</b> {e.endereco}{e.cep && ` · CEP ${e.cep}`}{e.telefone && ` · Tel. ${e.telefone}`} · Localização: {e.localizacao} · Turmas (Censo): {e.turmas_censo ?? '-'}</div>
+                {!censo ? <p>Carregando...</p> : (
+                  <details><summary>Todos os dados do Censo ({Object.keys(censo).length} campos, códigos conforme o Dicionário de Dados do INEP)</summary>
+                    <div className="censo-grade">{Object.entries(censo).map(([k, v]) => <div key={k}><small>{k}</small>{v}</div>)}</div>
+                  </details>
+                )}
+              </td></tr>
+            )}
+          </Fragment>
+        ))}</tbody>
       </table>
       {msg && <p className="aviso">{msg}</p>}
     </section>

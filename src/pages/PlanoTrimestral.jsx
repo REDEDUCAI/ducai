@@ -76,7 +76,8 @@ export default function PlanoTrimestral() {
     const [e, tu] = escolaTurno.split('|')
     estadosTrimestre(e, tu).then(({ data }) => { setEstados(data || []); const p = trimestreDoPainel(data || []); if (p && !estados.length) setTri(p.numero) })
   }, [escolaTurno])
-  const estado = estados.find((e) => e.numero === tri)?.estado
+  const avulsa = perfil.escolas?.modo === 'avulsa'
+  const estado = avulsa ? 'aberto' : estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
   useEffect(() => {
     if (!plano || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
@@ -162,18 +163,18 @@ export default function PlanoTrimestral() {
       <h2>Plano trimestral 2027</h2>
       <div className="linha">
         <Seletor opcoes={opcoes} onChange={setSel} multiplo />
-        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre{estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
+        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre{!avulsa && estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
       {atual && estado === 'fechado' && <p className="aviso">🔒 O {tri}º trimestre está fechado: este plano fica só para consulta e impressão. Só o pedagogo pode reabrir.</p>}
       {atual && estado === 'encerramento' && <p className="aviso">⏳ O {tri}º trimestre está em encerramento (conselho de classe, recuperação e ajustes): só o pedagogo pode alterar.</p>}
 
-      {atual && plano && abertura !== undefined && !abertura?.iniciado && (
+      {atual && plano && !avulsa && abertura !== undefined && !abertura?.iniciado && (
         <p className="aviso">O {tri}º trimestre ainda não foi aberto para o turno {atual.turma.turno || 'Matutino'}. {gestor ? <Link to={`/iniciar-trimestre?tri=${tri}&turno=${atual.turma.turno || 'Matutino'}`}>Abrir trimestre</Link> : 'Aguarde a abertura pelo pedagogo para montar o plano.'}</p>
       )}
-      {atual && plano && abertura?.iniciado && (
+      {atual && plano && (avulsa || abertura?.iniciado) && (
         <>
-          {(abertura.prazo_entrega || abertura.orientacoes || Object.keys(abertura.calendario || {}).length > 0) && <div className="cartao"><b>Orientações do pedagogo</b>{abertura.prazo_entrega && <div>Prazo para enviar o plano: {fmt(abertura.prazo_entrega)}</div>}{abertura.orientacoes && <div>{abertura.orientacoes}</div>}<Agenda c={abertura.calendario || {}} /></div>}
+          {abertura && (abertura.prazo_entrega || abertura.orientacoes || Object.keys(abertura.calendario || {}).length > 0) && <div className="cartao"><b>Orientações do pedagogo</b>{abertura.prazo_entrega && <div>Prazo para enviar o plano: {fmt(abertura.prazo_entrega)}</div>}{abertura.orientacoes && <div>{abertura.orientacoes}</div>}<Agenda c={abertura.calendario || {}} /></div>}
           <p className="dica">Plano único da série para {turmasDoPlano.length > 1 ? 'as turmas' : 'a turma'}: <b>{nomesTurmas}</b>{plano.novo && turmasDoPlano.length === 1 ? ' (marque mais turmas acima, se este plano valer para elas)' : ''}</p>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}

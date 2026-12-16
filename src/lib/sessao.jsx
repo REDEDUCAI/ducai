@@ -13,7 +13,7 @@ export function SessaoProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, redes(nome,municipio,logo))').eq('id', sessao.user.id).single()
+  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, rede_id, modo, redes(nome,municipio,logo))').eq('id', sessao.user.id).single()
       .then(({ data, error }) => setPerfil(error ? { erro: error.message } : data))
   useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])
 

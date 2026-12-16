@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { estadosTrimestre, trimestreDoPainel } from '../lib/turnos'
+import { estadosTrimestre, trimestreDoPainel, NOME_ESTADO } from '../lib/turnos'
 
 const fmt = (d) => d.split('-').reverse().join('/')
 const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
@@ -19,7 +19,7 @@ export default function BotaoTrimestre({ perfil, gestor }) {
       setItens(r.filter((x) => x.e))
     })
   }, [perfil.id])
-  if (!itens.length) return null
+  if (!itens.length || perfil.escolas?.modo === 'avulsa') return null
   return (
     <div className="botoes-tri">
       {itens.map(({ turno, e }) => {
@@ -30,10 +30,14 @@ export default function BotaoTrimestre({ perfil, gestor }) {
         else if (e.estado === 'aberto') { titulo = `${n}º TRIMESTRE ABERTO`; sub = `até ${fmt(e.fim)} · ${turno}` }
         else if (e.estado === 'encerramento') { titulo = `${n}º TRIMESTRE EM ENCERRAMENTO`; sub = `até ${fmt(e.limite)} · ${turno}` }
         else { titulo = `${n}º TRIMESTRE FECHADO`; sub = turno }
-        const txt = <><b>{titulo}</b><small>{sub}</small></>
+        const txt = <><span className="tri-sit">Situação: {cls === 'espera' ? 'Aguardando a data de início' : cls === 'abrir' ? 'Pronto para abrir' : NOME_ESTADO[e.estado]}</span><b>{titulo}</b><small>{sub}</small></>
         const c = 'botao-tri ' + cls
         return gestor ? <Link key={turno} to={`/iniciar-trimestre?turno=${turno}&tri=${n}`} className={c}>{txt}</Link> : <div key={turno} className={c}>{txt}</div>
       })}
+      <div className="legenda-tri">
+        <span><i className="espera" />Aguardando a data</span><span><i className="abrir" />Pronto para abrir</span>
+        <span><i className="aberto" />Aberto</span><span><i className="encerramento" />Em encerramento</span><span><i className="fechado" />Fechado</span>
+      </div>
     </div>
   )
 }

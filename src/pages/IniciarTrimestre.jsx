@@ -31,7 +31,7 @@ export default function IniciarTrimestre() {
 
   useEffect(() => {
     trimestresDaRede(perfil).then(({ data }) => setPeriodos(data || []))
-    supabase.from('escolas').select('id,nome').order('nome').then(({ data }) => { setEscolas(data || []); if (!escola && data?.length) setEscola(data[0].id) })
+    supabase.from('escolas').select('id,nome').eq('modo', 'institucional').order('nome').then(({ data }) => { setEscolas(data || []); if (!escola && data?.length) setEscola(data[0].id) })
   }, [])
   useEffect(() => {
     if (!escola) return
