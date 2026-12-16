@@ -1,7 +1,8 @@
 import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
-const C = (sim) => (sim ? '☑' : '☐')
+const CX = { display: 'inline-block', width: '14px', height: '14px', lineHeight: '14px', border: '1.5px solid #333', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', verticalAlign: 'middle', marginRight: '4px' }
+const C = (sim) => <span className="cxm" style={{ ...CX, background: sim ? '#b3b3b3' : '#fff' }}>{sim ? '✓' : ' '}</span>
 const linhas = (t) => (t || '').split('\n').map((l, i) => <div key={i}>{l || ' '}</div>)
 const quando = (d) => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
 

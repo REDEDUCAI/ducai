@@ -103,3 +103,4 @@ button.devolver { background: #b42318; }
 .turmas-marcar { border: 1px solid #c9d3e3; border-radius: 6px; padding: .2rem .6rem; display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
 .turmas-marcar legend { font-size: .85rem; }
 .turmas-marcar .caixa { display: flex; gap: .3rem; align-items: center; }
+@media print { .pdf .cxm { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
