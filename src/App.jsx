@@ -63,8 +63,15 @@ export default function App() {
               <NavLink to="/plano-semanal">Plano semanal</NavLink>
             </div>
           </div>
-          {admin && <NavLink to="/rede">Rede</NavLink>}
-          {admin && <NavLink to="/escolas">Escolas</NavLink>}
+          {admin && (
+            <div className={'menu-sub' + (['/rede', '/escolas'].includes(rota) ? ' ativo' : '')} tabIndex={0}>
+              <span>Rede ▾</span>
+              <div className="menu-itens">
+                <NavLink to="/rede">Configuração da rede</NavLink>
+                <NavLink to="/escolas">Escolas</NavLink>
+              </div>
+            </div>
+          )}
           {admin && <NavLink to="/usuarios">Usuários</NavLink>}
         </nav>
         <span className="usuario">{perfil.nome || perfil.email} · {NOMES[perfil.papel]}</span>
