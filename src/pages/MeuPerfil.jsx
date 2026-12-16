@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { Link } from 'react-router-dom'
-import { modoDe, podeRede, trocarModo } from '../lib/modo'
+import { modoDe, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
 import { formatarCpf, cpfValido, UFS, MSG_CADASTRO } from '../lib/cpf'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor' }
@@ -65,7 +65,7 @@ export default function MeuPerfil() {
         <h3>Modo de trabalho</h3>
         <p className="dica"><b>Rede:</b> você trabalha na escola vinculada, com o acompanhamento do pedagogo. <b>Autônomo:</b> você trabalha nas escolas onde atua sem vínculo de rede, com as suas turmas e os seus materiais.</p>
         <div className="abas">
-          <button className={modoDe(perfil) === 'rede' ? '' : 'link'} disabled={!podeRede(perfil)} onClick={() => mudar('rede')}>Rede{perfil.escolas?.nome && podeRede(perfil) ? ` · ${perfil.escolas.nome}` : ''}</button>
+          <button className={modoDe(perfil) === 'rede' ? '' : 'link'} disabled={!podeRede(perfil)} onClick={() => mudar('rede')}>{perfil.escolas?.nome && podeRede(perfil) ? rotuloVinculo(perfil.escolas) : 'Rede'}</button>
           <button className={modoDe(perfil) === 'autonomo' ? '' : 'link'} onClick={() => mudar('autonomo')}>Autônomo</button>
         </div>
         {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha no modo autônomo.</p>}

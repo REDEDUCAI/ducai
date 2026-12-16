@@ -5,7 +5,7 @@ import { useSessao } from '../lib/sessao'
 import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
-import { modoDe } from '../lib/modo'
+import { modoDe, rotuloVinculo } from '../lib/modo'
 import PlannerResumo from '../components/PlannerResumo'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
@@ -72,7 +72,7 @@ export default function Inicio() {
       <div className="linha entre topo-inicio">
         <div>
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-          <p className="dica">{autonomo ? <span className="ativa-escola">Trabalhando em: <b>{perfil.ativa?.nome || 'todas as minhas escolas'}</b> · modo Autônomo · <Link to="/vinculo">trocar</Link></span> : <>{perfil.escolas?.nome}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
+          <p className="dica">{autonomo ? <span className="ativa-escola">Trabalhando em: <b>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'todas as minhas escolas'}</b> · modo Autônomo · <Link to="/vinculo">trocar</Link></span> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
         {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>

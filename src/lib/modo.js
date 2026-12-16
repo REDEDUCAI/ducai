@@ -7,7 +7,7 @@ export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo:
 
 // Escolas em que o professor pode criar turmas próprias: a vinculada + as de atuação autônoma
 export async function minhasEscolas(perfil) {
-  const { data } = await supabase.from('atuacoes').select('escolas(id,nome,inep,municipio,uf,rede_id)').eq('perfil_id', perfil.id)
+  const { data } = await supabase.from('atuacoes').select('escolas(id,nome,inep,municipio,uf,rede_id,redes(nome,municipio,tipo))').eq('perfil_id', perfil.id)
   const lista = (data || []).map((a) => a.escolas).filter(Boolean)
   if (perfil.escola_id && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, vinculada: true })
   return lista
@@ -20,3 +20,7 @@ export const escolaAtiva = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.
 // Escola de trabalho atual (contexto do planner e dos materiais) e a rede dela: o calendário vem sempre da rede da escola
 export const escolaDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : perfil?.escola_id || null)
 export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || null)
+
+// Padrão de exibição (decisão do usuário): Rede Cidade - Escola
+export const rotuloRede = (r) => (r?.tipo === 'municipal' && r.municipio ? `Rede ${r.municipio}` : r?.nome) || 'Rede'
+export const rotuloVinculo = (escola) => escola ? `${rotuloRede(escola.redes)} - ${escola.nome}` : ''
