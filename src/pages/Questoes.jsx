@@ -50,6 +50,7 @@ export default function Questoes() {
     if (r.error) return setMsg('Erro: ' + r.error.message)
     setMsg('Questão salva.'); setQ(null); carregar()
   }
+  const aprovarTodas = async () => { const ids = visiveis.filter((x) => x.situacao !== 'aprovada').map((x) => x.id); if (!ids.length) return; const { error } = await supabase.from('questoes').update({ situacao: 'aprovada', aprovada_por: perfil.id }).in('id', ids); setMsg(error ? 'Erro: ' + error.message : ids.length + ' questões aprovadas.'); carregar() }
   const aprovar = async (x, ok) => { const { error } = await supabase.from('questoes').update({ situacao: ok ? 'aprovada' : 'rascunho', aprovada_por: ok ? perfil.id : null }).eq('id', x.id); setMsg(error ? 'Erro: ' + error.message : ok ? 'Questão aprovada: já pode entrar nas provas.' : 'Questão voltou para rascunho.'); carregar() }
   const excluir = async (x) => { if (!window.confirm('Excluir esta questão?')) return; const { error } = await supabase.from('questoes').delete().eq('id', x.id); setMsg(error ? 'Erro: ' + error.message : 'Questão excluída.'); carregar() }
   const editar = (x) => { const alts = [...x.alternativas]; while (alts.length < 4) alts.push(''); setQ({ ...x, alternativas: alts, fonte: x.fonte || '', descritor: x.descritor || '' }); setHab(x.habilidade) }
@@ -88,6 +89,7 @@ export default function Questoes() {
         <div className="linha"><button>Salvar questão</button><button type="button" className="link" onClick={() => setQ(null)}>Cancelar</button></div>
       </form>}
 
+      {gestor && visiveis.some((x) => x.situacao !== 'aprovada') && <div className="linha"><button className="verde" onClick={aprovarTodas}>✓ Aprovar todas desta lista ({visiveis.filter((x) => x.situacao !== 'aprovada').length})</button></div>}
       <div className="q-lista">
         {visiveis.map((x) => (
           <div key={x.id} className="cartao q-item">
