@@ -1,0 +1,214 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+import { carregarBncc, anoDaTurma } from '../lib/bncc'
+import { escolaDoContexto } from '../lib/modo'
+import { useOpcoes } from '../lib/opcoes'
+import { TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
+
+// Lista das provas montadas (modelos) e das cópias nas turmas
+export function ListaProvas() {
+  const [modelos, setModelos] = useState(null)
+  const [copias, setCopias] = useState([])
+  useEffect(() => {
+    supabase.from('provas').select('id,titulo,tipo,ano,trimestre,data,questoes,modelo_id,turma_id,turmas(nome),componentes(nome)').order('criado_em', { ascending: false })
+      .then(({ data }) => { setModelos((data || []).filter((p) => !p.turma_id)); setCopias((data || []).filter((p) => p.turma_id)) })
+  }, [])
+  if (!modelos) return <p>Carregando...</p>
+  return (
+    <section>
+      <h2>Provas</h2>
+      <p className="dica">Monte a prova uma vez com questões do banco e depois vincule uma cópia a uma ou mais turmas. Cada aluno recebe uma prova com a ordem das questões embaralhada, o nome dele e um QR Code para a correção pela câmera.</p>
+      <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link></div>
+      <h3>Provas montadas</h3>
+      <table><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th></tr></thead>
+        <tbody>{modelos.map((p) => <tr key={p.id}><td><Link to={'/provas/' + p.id}>{p.titulo}</Link></td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
+          <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}</td></tr>)}</tbody></table>
+      {!modelos.length && <p className="dica">Nenhuma prova montada ainda.</p>}
+      <h3>Provas nas turmas</h3>
+      <table><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th></tr></thead>
+        <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link></td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td></tr>)}</tbody></table>
+      {!copias.length && <p className="dica">Nenhuma prova vinculada a turmas.</p>}
+    </section>
+  )
+}
+
+const NOVA = { titulo: '', tipo: 'avaliacao', componente_id: '', ano: 6, trimestre: 1, data: '', questoes: [] }
+
+// Montagem da prova: escolhe questões do banco, adapta (cópia ADAPTADA) e vincula às turmas
+export default function EditorProva() {
+  const { id } = useParams()
+  const [sp] = useSearchParams()
+  const nav = useNavigate()
+  const { perfil } = useSessao()
+  const { gestor, opcoes } = useOpcoes(perfil)
+  const [p, setP] = useState(null)
+  const [comps, setComps] = useState([])
+  const [qs, setQs] = useState({})
+  const [curr, setCurr] = useState([])
+  const [banco, setBanco] = useState([])
+  const [hab, setHab] = useState('')
+  const [triF, setTriF] = useState('')
+  const [adaptar, setAdaptar] = useState(null)
+  const [marcadas, setMarcadas] = useState([])
+  const [copias, setCopias] = useState([])
+  const [msg, setMsg] = useState('')
+  const turmaInicial = sp.get('turma')
+  const comp = comps.find((c) => c.id === p?.componente_id)
+
+  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => {
+    if (id === 'nova' || !id) {
+      if (!opcoes) return
+      const o = turmaInicial && opcoes.find((x) => x.turma.id === turmaInicial)
+      setP({ ...NOVA, componente_id: o?.comp.id || '', ano: anoDaTurma(o?.turma) || 6 })
+      if (turmaInicial) setMarcadas([turmaInicial])
+      return
+    }
+    supabase.from('provas').select('*').eq('id', id).single().then(async ({ data }) => {
+      if (!data) return setMsg('Prova não encontrada.')
+      setP({ ...data, data: data.data || '' })
+      const r = await supabase.from('questoes').select('*').in('id', data.questoes)
+      setQs(Object.fromEntries((r.data || []).map((q) => [q.id, q])))
+      supabase.from('provas').select('id,turma_id,turmas(nome)').eq('modelo_id', id).then(({ data: c }) => setCopias(c || []))
+    })
+  }, [id, opcoes])
+  useEffect(() => { if (comp) carregarBncc(comp.codigo).then(setCurr) }, [comp?.codigo])
+  useEffect(() => { if (p) setTriF(p.tipo === 'monitoramento' && p.trimestre > 1 ? String(p.trimestre - 1) : p.tipo === 'diagnostica' ? '' : String(p.trimestre || '')) }, [p?.tipo, p?.trimestre])
+  useEffect(() => {
+    if (!p?.componente_id) return
+    supabase.from('questoes').select('*').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('situacao', 'aprovada').eq('adaptada', false).order('habilidade').limit(1000).then(({ data }) => setBanco(data || []))
+  }, [p?.componente_id, p?.ano])
+
+  const habs = useMemo(() => curr.filter((h) => h.a?.includes(p?.ano) && (!triF || !h.tri?.length || h.tri.includes(Number(triF)))), [curr, p?.ano, triF])
+  const codHabs = new Set(habs.map((h) => h.c))
+  const lista = banco.filter((q) => (hab ? q.habilidade === hab : codHabs.has(q.habilidade) || !triF) && !p.questoes.includes(q.id))
+  const turmasPossiveis = useMemo(() => {
+    const vistos = {}
+    for (const o of opcoes || []) if (o.comp.id === p?.componente_id && anoDaTurma(o.turma) === p?.ano && !vistos[o.turma.id]) vistos[o.turma.id] = o.turma
+    return Object.values(vistos).sort((a, b) => a.nome.localeCompare(b.nome))
+  }, [opcoes, p?.componente_id, p?.ano])
+
+  if (!p) return <p>{msg || 'Carregando...'}</p>
+  const set = (c) => setP({ ...p, ...c })
+  const incluir = (q) => { if (p.questoes.length >= MAX_QUESTOES) return setMsg(`O cartão-resposta comporta até ${MAX_QUESTOES} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...p.questoes, q.id] }) }
+  const tirar = (qid) => set({ questoes: p.questoes.filter((x) => x !== qid) })
+  const mover = (i, d) => { const v = [...p.questoes]; const j = i + d; if (j < 0 || j >= v.length) return; [v[i], v[j]] = [v[j], v[i]]; set({ questoes: v }) }
+
+  async function salvarAdaptada(e) {
+    e.preventDefault()
+    const o = qs[adaptar.origem]
+    const alts = adaptar.alternativas.map((a) => a.trim())
+    if (alts.some((a) => !a)) return setMsg('Preencha todas as alternativas.')
+    const d = { enunciado: adaptar.enunciado.trim(), alternativas: alts, correta: adaptar.correta }
+    let nova
+    if (o.adaptada && o.autor_id === perfil.id) { const r = await supabase.from('questoes').update(d).eq('id', o.id).select().single(); if (r.error) return setMsg('Erro: ' + r.error.message); nova = r.data }
+    else {
+      const r = await supabase.from('questoes').insert({ ...d, componente_id: o.componente_id, ano: o.ano, habilidade: o.habilidade, trimestre: o.trimestre, nivel: o.nivel, fonte: o.fonte, fonte_link: o.fonte_link, descritor: o.descritor, imagem: o.imagem, uso: o.uso, escola_id: escolaDoContexto(perfil), origem_id: o.origem_id || o.id, adaptada: true }).select().single()
+      if (r.error) return setMsg('Erro: ' + r.error.message)
+      nova = r.data
+    }
+    setQs({ ...qs, [nova.id]: nova }); set({ questoes: p.questoes.map((x) => (x === o.id ? nova.id : x)) }); setAdaptar(null)
+    setMsg('Questão adaptada para esta prova. O original do banco não mudou.')
+  }
+
+  async function salvar() {
+    if (!p.titulo.trim() || !p.componente_id) return setMsg('Preencha o título e o componente.'), null
+    if (!p.questoes.length) return setMsg('Inclua pelo menos uma questão.'), null
+    const d = { titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, questoes: p.questoes,
+      habilidades: [...new Set(p.questoes.map((x) => qs[x]?.habilidade).filter(Boolean))] }
+    const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil) }).select().single()
+    if (r.error) return setMsg('Erro: ' + r.error.message), null
+    setMsg('Prova salva.'); if (!p.id) { setP({ ...p, id: r.data.id }); nav('/provas/' + r.data.id, { replace: true }) }
+    return r.data.id
+  }
+
+  async function vincular() {
+    const pid = await salvar(); if (!pid) return
+    const ts = marcadas.filter((t) => !copias.some((c) => c.turma_id === t))
+    if (!ts.length) return setMsg('Marque pelo menos uma turma ainda sem esta prova.')
+    const { data, error } = await supabase.rpc('vincular_prova', { p_modelo: pid, p_turmas: ts })
+    if (error) return setMsg('Erro: ' + error.message)
+    const c = await supabase.from('provas').select('id,turma_id,turmas(nome)').eq('modelo_id', pid); setCopias(c.data || []); setMarcadas([])
+    setMsg(`Prova vinculada a ${data} turma(s). Cada aluno já tem a sua prova individual.`)
+  }
+
+  const fonteHab = (c) => curr.find((h) => h.c === c)
+  return (
+    <section>
+      <Link to="/provas">‹ Voltar para provas</Link>
+      <h2>{p.id ? 'Editar prova' : 'Nova prova'}</h2>
+      <div className="linha form-cpf">
+        <label className="campo-rotulo">Título<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Ex.: Avaliação de Matemática 1º trimestre" /></label>
+        <label className="campo-rotulo">Tipo<select value={p.tipo} onChange={(e) => set({ tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+        <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{[6, 7, 8, 9].map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+        <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
+        <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>
+      </div>
+      {p.tipo === 'monitoramento' && <p className="dica">Monitoramento: confere o conteúdo do trimestre anterior (o banco abaixo já filtra as habilidades do {p.trimestre > 1 ? p.trimestre - 1 + 'º' : 'trimestre anterior'} trimestre).</p>}
+      {p.questoes.length > 0 && <p className="dica">Para trocar componente ou ano, retire as questões primeiro.</p>}
+
+      <h3>Questões da prova ({p.questoes.length} de até {MAX_QUESTOES})</h3>
+      <ol className="q-lista prova-sel">
+        {p.questoes.map((qid, i) => { const q = qs[qid]; if (!q) return null; return (
+          <li key={qid} className="cartao q-item">
+            <div className="q-cab"><b>{q.habilidade}</b>{q.adaptada && <span className="selo alerta">ADAPTADA</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
+            {adaptar?.origem === qid ? (
+              <form onSubmit={salvarAdaptada}>
+                <label className="campo-rotulo">Enunciado (ajuste à realidade da escola)<textarea rows={4} value={adaptar.enunciado} onChange={(e) => setAdaptar({ ...adaptar, enunciado: e.target.value })} /></label>
+                {adaptar.alternativas.map((a, j) => <label key={j} className="q-alt"><input type="radio" checked={adaptar.correta === j} onChange={() => setAdaptar({ ...adaptar, correta: j })} /><b>{LETRAS[j]})</b><input value={a} onChange={(e) => { const v = [...adaptar.alternativas]; v[j] = e.target.value; setAdaptar({ ...adaptar, alternativas: v }) }} /></label>)}
+                <p className="dica">A cópia leva o selo ADAPTADA e mantém a fonte original. A questão do banco não muda.</p>
+                <div className="linha"><button>Salvar adaptação</button><button type="button" className="link" onClick={() => setAdaptar(null)}>Cancelar</button></div>
+              </form>
+            ) : (<>
+              {q.imagem && <img className="q-img" src={q.imagem} alt="" referrerPolicy="no-referrer" />}
+              {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
+              <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
+              <div className="linha">
+                <button className="link" onClick={() => mover(i, -1)}>↑</button><button className="link" onClick={() => mover(i, 1)}>↓</button>
+                <button className="link" onClick={() => setAdaptar({ origem: qid, enunciado: q.enunciado, alternativas: [...q.alternativas], correta: q.correta })}>Editar (ADAPTADA)</button>
+                <button className="link" onClick={() => tirar(qid)}>Retirar</button>
+              </div>
+            </>)}
+          </li>) })}
+      </ol>
+      <div className="linha"><button onClick={salvar}>Salvar prova</button>{msg && <span className="aviso">{msg}</span>}</div>
+
+      {p.componente_id && <div className="cartao">
+        <h3>Vincular a turmas</h3>
+        <p className="dica">Cada turma marcada recebe uma cópia desta prova, com uma prova individual para cada aluno ativo. Turmas do {p.ano}º ano em {comp?.nome}{gestor ? '' : ' em que você leciona'}.</p>
+        <div className="turmas-marcar">
+          {turmasPossiveis.map((t) => { const ja = copias.find((c) => c.turma_id === t.id); return (
+            <label key={t.id}>{ja ? <Link to={'/provas/turma/' + ja.id}>✓ {t.nome}</Link> : <><input type="checkbox" checked={marcadas.includes(t.id)} onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, t.id] : marcadas.filter((x) => x !== t.id))} /> {t.nome}</>}</label>) })}
+          {!turmasPossiveis.length && <span className="dica">Nenhuma turma do {p.ano}º ano com este componente.</span>}
+        </div>
+        <div className="linha"><button className="verde" onClick={vincular} disabled={!marcadas.length}>Salvar e vincular às turmas marcadas ({marcadas.length})</button></div>
+        {copias.length > 0 && <p className="dica">Mudanças feitas depois na prova montada não alteram as cópias já vinculadas.</p>}
+      </div>}
+
+      {p.componente_id && <div className="cartao">
+        <h3>Banco de questões · {comp?.nome} · {p.ano}º ano</h3>
+        <div className="linha">
+          <select value={triF} onChange={(e) => { setTriF(e.target.value); setHab('') }}><option value="">Todos os trimestres</option>{[1, 2, 3].map((t) => <option key={t} value={t}>Habilidades do {t}º trimestre</option>)}</select>
+          <select value={hab} onChange={(e) => setHab(e.target.value)}><option value="">Todas as habilidades</option>{habs.map((h) => <option key={h.c} value={h.c}>{h.c} ({banco.filter((q) => q.habilidade === h.c).length}) · {h.t.slice(0, 80)}…</option>)}</select>
+        </div>
+        {hab && fonteHab(hab) && <p className="dica"><b>{hab}</b> {fonteHab(hab).t}</p>}
+        <div className="q-lista">
+          {lista.slice(0, 60).map((q) => (
+            <div key={q.id} className="cartao q-item">
+              <div className="q-cab"><b>{q.habilidade}</b>{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
+              {q.imagem && <img className="q-img" src={q.imagem} alt="" referrerPolicy="no-referrer" />}
+              {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
+              <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
+              <button onClick={() => incluir(q)}>+ Incluir na prova</button>
+            </div>
+          ))}
+          {lista.length > 60 && <p className="dica">Mostrando 60 de {lista.length}. Escolha uma habilidade para filtrar.</p>}
+          {!lista.length && <p className="dica">Nenhuma questão aprovada para este filtro.</p>}
+        </div>
+      </div>}
+    </section>
+  )
+}

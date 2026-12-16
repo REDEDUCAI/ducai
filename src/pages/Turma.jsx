@@ -3,6 +3,7 @@ import ProfessoresDaTurma from '../components/ProfessoresDaTurma'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { TIPOS } from '../lib/provas'
 
 export default function Turma() {
   const { id } = useParams()
@@ -14,6 +15,7 @@ export default function Turma() {
   const [lista, setLista] = useState('')
   const [msg, setMsg] = useState('')
   const [previa, setPrevia] = useState(null)
+  const [provas, setProvas] = useState([])
 
   async function carregar() {
     const [t, a] = await Promise.all([
@@ -21,6 +23,7 @@ export default function Turma() {
       supabase.from('alunos').select('*').eq('turma_id', id).order('numero', { nullsFirst: false }).order('nome'),
     ])
     setTurma(t.data); setAlunos(a.data || [])
+    supabase.from('provas').select('id,titulo,tipo,data,questoes,componentes(nome),provas_alunos(acertos)').eq('turma_id', id).order('data', { nullsFirst: false }).then(({ data }) => setProvas(data || []))
   }
   useEffect(() => { carregar() }, [id])
 
@@ -92,6 +95,14 @@ export default function Turma() {
       <Link to="/turmas">‹ Voltar para turmas</Link>
       <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
       <ProfessoresDaTurma turmaId={id} gestor={gestor} />
+
+      <div className="cartao">
+        <h3>Provas da turma</h3>
+        <div className="linha"><Link className="botao" to={'/provas/nova?turma=' + id}>+ Nova prova (Avaliação, Diagnóstica ou Monitoramento)</Link><Link className="botao link" to="/provas">Vincular prova já montada</Link></div>
+        {provas.length > 0 ? <table><thead><tr><th>Prova</th><th>Componente</th><th>Tipo</th><th>Data</th><th>Corrigidas</th></tr></thead>
+          <tbody>{provas.map((p) => <tr key={p.id}><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link></td><td>{p.componentes?.nome}</td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td><td>{p.provas_alunos.filter((x) => x.acertos != null).length} de {p.provas_alunos.length}</td></tr>)}</tbody></table>
+          : <p className="dica">Nenhuma prova nesta turma ainda.</p>}
+      </div>
 
       {gestor && (
         <div className="duas">

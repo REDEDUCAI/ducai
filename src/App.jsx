@@ -33,6 +33,9 @@ import EntrarDemo from './components/EntrarDemo'
 import Estrutura from './pages/Estrutura'
 import Acompanhamento from './pages/Acompanhamento'
 import Questoes from './pages/Questoes'
+import EditorProva, { ListaProvas } from './pages/Provas'
+import ProvaTurma from './pages/ProvaTurma'
+import ProvaImpressao from './pages/ProvaImpressao'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -78,6 +81,7 @@ export default function App() {
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
   if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
+  if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -110,7 +114,8 @@ export default function App() {
             {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento">Acompanhamento da aplicação</NavLink>}
           </>)}
-          {sub('Avaliação', ['/questoes'], <>
+          {sub('Avaliação', ['/questoes', '/provas'], <>
+            <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
           <NavLink to="/planner">Planner</NavLink>
@@ -153,6 +158,9 @@ export default function App() {
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
           <Route path="/vinculo" element={<Vinculo />} />
           <Route path="/questoes" element={<Questoes />} />
+          <Route path="/provas" element={<ListaProvas />} />
+          <Route path="/provas/turma/:id" element={<ProvaTurma />} />
+          <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />

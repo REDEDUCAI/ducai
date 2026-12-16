@@ -27,7 +27,7 @@ export default function Questoes() {
   useEffect(() => { if (c) carregarBncc(c.codigo).then(setCurr); setHab('') }, [comp])
   async function carregar() {
     if (!comp) return
-    const { data } = await supabase.from('questoes').select('*').eq('componente_id', comp).eq('ano', ano).order('criado_em', { ascending: false })
+    const { data } = await supabase.from('questoes').select('*').eq('componente_id', comp).eq('ano', ano).eq('adaptada', false).order('criado_em', { ascending: false })
     setLista(data || [])
   }
   useEffect(() => { carregar() }, [comp, ano])

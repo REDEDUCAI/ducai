@@ -380,3 +380,30 @@ button.verde:hover { background: #17722f; }
 .q-resol summary { cursor: pointer; color: #1a73e8; font-size: .9rem; }
 .q-hab { background: #eef4ff; border-left: 4px solid #1a73e8; border-radius: 4px; padding: .4rem .6rem; margin: .5rem 0; font-size: .88rem; }
 .q-hab div + div { margin-top: .2rem; }
+/* Provas */
+a.botao { display: inline-block; background: #12306b; color: #fff; padding: .45rem .9rem; border-radius: 6px; text-decoration: none; }
+a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
+.prova-sel { padding-left: 1.4rem; }
+.ok { color: #137a77; } .medio { color: #8a6100; } .alerta { color: #b3261e; }
+.selo.alerta { background: #fde8e6; color: #b3261e; font-weight: bold; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; }
+.kpis .cartao { padding: .8rem 1rem; } .kpis b { display: block; font-size: 1.6rem; }
+.barra { display: inline-block; width: 120px; height: 10px; background: #eef1f4; border-radius: 5px; margin-right: .4rem; vertical-align: middle; overflow: hidden; }
+.barra span { display: block; height: 100%; } .barra span.ok { background: #1a9e9a; } .barra span.medio { background: #e3a400; } .barra span.alerta { background: #d9534f; }
+.resultados th.atual { background: #e8f6f5; } .resultados tr.total td { font-weight: bold; border-top: 2px solid #c3cdd7; }
+.grade-resp { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .3rem .8rem; }
+.gr-linha { display: flex; align-items: center; gap: .25rem; } .gr-linha b { width: 1.6rem; text-align: right; }
+.gr-op { width: 2rem; height: 2rem; border-radius: 50%; padding: 0; background: #fff; color: #333; border: 1px solid #9aa5b1; }
+.gr-op.marcada { background: #12306b; color: #fff; }
+.lista-alunos { list-style: none; padding: 0; max-height: 60vh; overflow: auto; } .lista-alunos button { text-align: left; width: 100%; }
+.camera video, .camera canvas { width: 100%; max-width: 640px; border-radius: 8px; }
+.pv { font-family: Arial, sans-serif; font-size: 10.5pt; color: #000; }
+.pv-pag { break-after: page; padding: 4mm 0; }
+.pv-cab { display: flex; gap: 4mm; align-items: center; border-bottom: 1px solid #000; padding-bottom: 2mm; margin-bottom: 3mm; font-size: 9pt; }
+.cartao-resp { display: block; margin: 0 auto 4mm; }
+.pv-qs { padding-left: 6mm; } .pv-qs > li { break-inside: avoid; margin-bottom: 4mm; } .pv-qs img { max-width: 100%; max-height: 110mm; display: block; }
+.pv-qs p { white-space: pre-line; margin: 1mm 0; } .pv-qs ol { margin: 1mm 0; }
+.pv-adapt { font-size: 7.5pt; font-weight: bold; border: 1px solid #000; padding: 0 2px; margin-right: 2mm; }
+.pv-fonte { font-size: 7pt; color: #444; } .pv-rodape { font-size: 7pt; text-align: center; color: #444; }
+.pv-gab { font-size: 9pt; border-collapse: collapse; } .pv-gab td, .pv-gab th { border: 1px solid #999; padding: 1mm 2mm; }
+@media print { @page { size: A4; margin: 10mm 12mm; } .pv-pag { padding: 0; } }
