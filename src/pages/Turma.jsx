@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+
+export default function Turma() {
+  const { id } = useParams()
+  const { perfil } = useSessao()
+  const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  const [turma, setTurma] = useState(null)
+  const [alunos, setAlunos] = useState([])
+  const [nome, setNome] = useState('')
+  const [lista, setLista] = useState('')
+  const [msg, setMsg] = useState('')
+
+  async function carregar() {
+    const [t, a] = await Promise.all([
+      supabase.from('turmas').select('*').eq('id', id).single(),
+      supabase.from('alunos').select('*').eq('turma_id', id).order('numero', { nullsFirst: false }).order('nome'),
+    ])
+    setTurma(t.data); setAlunos(a.data || [])
+  }
+  useEffect(() => { carregar() }, [id])
+
+  const proximo = () => alunos.reduce((m, a) => Math.max(m, a.numero || 0), 0) + 1
+  const fim = (error, ok) => { setMsg(error ? 'Erro: ' + error.message : ok); if (!error) carregar() }
+
+  async function incluir(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('alunos').insert({ turma_id: id, nome: nome.trim(), numero: proximo() })
+    if (!error) setNome('')
+    fim(error, 'Aluno incluído.')
+  }
+
+  async function incluirLista() {
+    const nomes = lista.split('\n').map((n) => n.trim()).filter(Boolean)
+    if (!nomes.length) return
+    let n = proximo()
+    const { error } = await supabase.from('alunos').insert(nomes.map((nome) => ({ turma_id: id, nome, numero: n++ })))
+    if (!error) setLista('')
+    fim(error, `${nomes.length} alunos incluídos.`)
+  }
+
+  async function alterar(a, campos) {
+    const { error } = await supabase.from('alunos').update(campos).eq('id', a.id)
+    fim(error, 'Alteração salva.')
+  }
+
+  async function excluir(a) {
+    if (!window.confirm(`Excluir ${a.nome}? Use "Inativar" se o aluno foi transferido.`)) return
+    const { error } = await supabase.from('alunos').delete().eq('id', a.id)
+    fim(error, 'Aluno excluído.')
+  }
+
+  if (!turma) return <p>Carregando...</p>
+  const ativos = alunos.filter((a) => a.ativo).length
+
+  return (
+    <section>
+      <Link to="/turmas">‹ Voltar para turmas</Link>
+      <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
+
+      {gestor && (
+        <div className="duas">
+          <form onSubmit={incluir} className="cartao">
+            <h3>Incluir um aluno</h3>
+            <input placeholder="Nome completo do aluno" value={nome} onChange={(e) => setNome(e.target.value)} required />
+            <button>Incluir</button>
+          </form>
+          <div className="cartao">
+            <h3>Incluir vários (colar lista)</h3>
+            <textarea rows={5} placeholder={'Um nome por linha, na ordem da chamada'} value={lista} onChange={(e) => setLista(e.target.value)} />
+            <button onClick={incluirLista}>Incluir lista</button>
+          </div>
+        </div>
+      )}
+
+      <table>
+        <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th>{gestor && <th />}</tr></thead>
+        <tbody>
+          {alunos.map((a) => (
+            <tr key={a.id} className={a.ativo ? '' : 'inativo'}>
+              <td>{gestor
+                ? <input type="number" className="num" defaultValue={a.numero ?? ''} onBlur={(e) => Number(e.target.value) !== a.numero && alterar(a, { numero: e.target.value ? Number(e.target.value) : null })} />
+                : a.numero}</td>
+              <td>{gestor
+                ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
+                : a.nome}</td>
+              <td>{a.ativo ? 'Ativo' : 'Inativo'}</td>
+              {gestor && (
+                <td>
+                  <button className="link" onClick={() => alterar(a, { ativo: !a.ativo })}>{a.ativo ? 'Inativar' : 'Reativar'}</button>
+                  <button className="link" onClick={() => excluir(a)}>Excluir</button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!alunos.length && <p>Nenhum aluno cadastrado nesta turma.</p>}
+      {msg && <p className="aviso">{msg}</p>}
+    </section>
+  )
+}

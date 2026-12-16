@@ -6,6 +6,7 @@ import Inicio from './pages/Inicio'
 import Turmas from './pages/Turmas'
 import Usuarios from './pages/Usuarios'
 import Escolas from './pages/Escolas'
+import Turma from './pages/Turma'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -53,6 +54,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
+          <Route path="/turmas/:id" element={<Turma />} />
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
           <Route path="*" element={<Navigate to="/" />} />

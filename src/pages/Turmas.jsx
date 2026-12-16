@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 
@@ -42,7 +43,8 @@ export default function Turmas() {
   return (
     <section>
       <h2>Turmas 2027</h2>
-      <ul className="grade">{turmas.map((t) => <li key={t.id}>{t.nome}<small>{t.turno}</small></li>)}</ul>
+      <p>Clique em uma turma para ver e cadastrar os alunos.</p>
+      <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno} · ver alunos</small></Link></li>)}</ul>
 
       {gestor && (
         <form className="linha" onSubmit={criarTurma}>
