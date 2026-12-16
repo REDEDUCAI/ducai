@@ -1,17 +1,17 @@
 :root { font-family: system-ui, sans-serif; color: #1f2933; background: #f5f7fa; }
 body { margin: 0; }
-header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; background: #0b5d4b; color: #fff; flex-wrap: wrap; }
+header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.25rem; background: #fff; color: #12306b; border-bottom: 3px solid #1a9e9a; flex-wrap: wrap; }
 header nav { display: flex; gap: .75rem; flex: 1; }
-header a { color: #d9f2ec; text-decoration: none; }
-header a.active { color: #fff; font-weight: 600; }
+header a { color: #12306b; text-decoration: none; }
+header a.active { color: #1a9e9a; font-weight: 700; }
 .usuario { font-size: .85rem; }
 main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
 .cartao { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 1px 4px #0002; }
 .centro { max-width: 380px; margin: 10vh auto; display: flex; flex-direction: column; gap: .6rem; text-align: center; }
 input, select, button { font: inherit; padding: .5rem .6rem; border: 1px solid #c3cdd7; border-radius: 6px; }
-button { background: #0b5d4b; color: #fff; border: none; cursor: pointer; }
-button.link { background: none; color: #0b5d4b; text-decoration: underline; }
-header button { background: #ffffff22; }
+button { background: #12306b; color: #fff; border: none; cursor: pointer; }
+button.link { background: none; color: #12306b; text-decoration: underline; }
+header button { background: #1a9e9a; }
 .aviso { color: #7a4b00; }
 .linha { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
 .grade { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .5rem; }
@@ -19,3 +19,8 @@ header button { background: #ffffff22; }
 .grade small { font-weight: 400; color: #616e7c; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { padding: .5rem; border-bottom: 1px solid #e4e7eb; text-align: left; }
+.logo-topo { height: 40px; }
+.logo-login { width: 100%; max-width: 330px; margin: 0 auto .5rem; }
+.opcoes { text-align: left; border: 1px solid #c3cdd7; border-radius: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; }
+.opcoes label { font-size: .9rem; }
+button:disabled { opacity: .5; cursor: default; }

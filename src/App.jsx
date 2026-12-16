@@ -5,8 +5,9 @@ import Login from './pages/Login'
 import Inicio from './pages/Inicio'
 import Turmas from './pages/Turmas'
 import Usuarios from './pages/Usuarios'
+import Escolas from './pages/Escolas'
 
-const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando liberação' }
+const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
 export default function App() {
   const { sessao, perfil } = useSessao()
@@ -26,22 +27,24 @@ export default function App() {
   if (perfil.papel === 'pendente') {
     return (
       <div className="cartao centro">
+        <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
         <h2>Cadastro recebido</h2>
-        <p>Seu acesso será liberado pelo pedagogo da escola.</p>
+        <p>Seu acesso será liberado pelo administrador da plataforma.</p>
         <button onClick={() => supabase.auth.signOut()}>Sair</button>
       </div>
     )
   }
 
-  const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  const admin = perfil.papel === 'admin'
   return (
     <>
       <header>
-        <strong>DUCAI</strong>
+        <img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" />
         <nav>
           <NavLink to="/">Início</NavLink>
           <NavLink to="/turmas">Turmas</NavLink>
-          {gestor && <NavLink to="/usuarios">Usuários</NavLink>}
+          {admin && <NavLink to="/escolas">Escolas</NavLink>}
+          {admin && <NavLink to="/usuarios">Usuários</NavLink>}
         </nav>
         <span className="usuario">{perfil.nome || perfil.email} · {NOMES[perfil.papel]}</span>
         <button onClick={() => supabase.auth.signOut()}>Sair</button>
@@ -50,7 +53,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
-          {gestor && <Route path="/usuarios" element={<Usuarios />} />}
+          {admin && <Route path="/escolas" element={<Escolas />} />}
+          {admin && <Route path="/usuarios" element={<Usuarios />} />}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
