@@ -1,14 +1,92 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+
+// Ícones em traço simples (SVG próprio, sem biblioteca externa)
+const I = {
+  turmas: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
+  trimestral: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 14h3M8 17h6',
+  semanal: 'M4 4h16v16H4zM4 9h16M9 9v11M14 9v11',
+  aplicacao: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  painel: 'M3 3v18h18M7 15l4-4 3 3 6-6',
+  relatorios: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 17v-3M12 17v-6M16 17v-4',
+  questoes: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM9 8h7M9 12h5',
+  provas: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5',
+  agenda: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M12 14v3l2 1',
+  planner: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  mapa: 'M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2M9 21h6',
+  aee: 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9',
+  sala: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  escolas: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6',
+  usuarios: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 12 0v1M18 8v6M15 11h6',
+}
+
+const MODULOS = [
+  { id: 'turmas', nome: 'Turmas e alunos', desc: 'Turmas, alunos e vínculos', rota: '/turmas' },
+  { id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades BNCC/DCM por trimestre', fase: 'Semana 2' },
+  { id: 'semanal', nome: 'Plano semanal', desc: 'O que será trabalhado na semana', fase: 'Semana 2' },
+  { id: 'aplicacao', nome: 'Registro de aplicação', desc: 'O que foi aplicado de fato', fase: 'Semana 3' },
+  { id: 'painel', nome: 'Painel do pedagogo', desc: 'Entregas, cobertura e pendências', fase: 'Semana 3', gestor: true },
+  { id: 'relatorios', nome: 'Relatórios', desc: 'Estatísticas por turma e componente', fase: 'Semana 4' },
+  { id: 'agenda', nome: 'Agenda escolar', desc: 'Calendário 2027 e eventos', fase: 'Semana 4' },
+  { id: 'planner', nome: 'Planner', desc: 'Organização pessoal do professor', fase: 'Semana 4' },
+  { id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', fase: 'Semana 5' },
+  { id: 'provas', nome: 'Gerador de provas', desc: 'Provas em PDF a partir do banco', fase: 'Semana 5' },
+  { id: 'mapa', nome: 'Mapa da aprendizagem', desc: 'Evolução por habilidade e estudante', fase: 'Fase 2' },
+  { id: 'aee', nome: 'AEE e PEI', desc: 'Atendimento educacional especializado', fase: 'Fase 2' },
+  { id: 'sala', nome: 'DUCAI Sala', desc: 'Ferramentas para usar durante a aula', fase: 'Fase 2' },
+  { id: 'escolas', nome: 'Escolas', desc: 'Cadastro de escolas da rede', rota: '/escolas', admin: true },
+  { id: 'usuarios', nome: 'Usuários', desc: 'Autorizar profissionais', rota: '/usuarios', admin: true },
+]
+
+const Icone = ({ d }) => (
+  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
 
 export default function Inicio() {
   const { perfil } = useSessao()
+  const admin = perfil.papel === 'admin'
+  const gestor = admin || perfil.papel === 'pedagogo'
+  const [n, setN] = useState({})
+
+  useEffect(() => {
+    const conta = (q) => q.then((r) => r.count ?? 0)
+    Promise.all([
+      conta(supabase.from('turmas').select('*', { count: 'exact', head: true })),
+      conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
+      admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
+    ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
+  }, [])
+
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor))
+
   return (
     <section>
-      <h2>Olá, {perfil.nome || 'bem-vindo(a)'}!</h2>
-      <p>Escola: {perfil.escolas?.nome || 'não vinculada'}</p>
-      <p><Link to="/turmas">Turmas e alunos ›</Link></p>
-      <p>Em breve: plano trimestral, plano semanal, registro de aplicação, relatórios, banco de questões e agenda.</p>
+      <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
+      <p className="dica">{perfil.escolas?.nome || 'Sem escola vinculada'}</p>
+
+      <div className="indicadores">
+        <div><strong>{n.turmas ?? '…'}</strong><span>turmas</span></div>
+        <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>
+        {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
+      </div>
+
+      <div className="modulos">
+        {visiveis.map((m) => {
+          const conteudo = (
+            <>
+              <span className="icone"><Icone d={I[m.id]} /></span>
+              <strong>{m.nome}</strong>
+              <small>{m.desc}</small>
+              {m.fase && <em>{m.fase === 'Fase 2' ? 'Próxima fase' : `Em breve · ${m.fase}`}</em>}
+            </>
+          )
+          return m.rota
+            ? <Link key={m.id} to={m.rota} className="modulo">{conteudo}</Link>
+            : <div key={m.id} className="modulo breve" title="Em construção">{conteudo}</div>
+        })}
+      </div>
     </section>
   )
 }
