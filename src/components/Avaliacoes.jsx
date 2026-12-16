@@ -49,7 +49,7 @@ export default function Avaliacoes({ lista, onChange, trimestre, periodo, disabl
         </tbody>
       </table>
       <p className={usados > total ? 'aviso' : 'dica'}>
-        Pontos distribuídos: <b>{usados}</b> de {total} · restam {Math.max(0, total - usados)} · média para aprovação: {(total * 0.6).toFixed(1)} pontos (60%) · mínimo de {MIN_AVALIACOES} avaliações.
+        Pontos distribuídos: <b>{usados}</b> de {total} · restam {Math.max(0, total - usados)} · média para aprovação: {(total * 0.6).toLocaleString('pt-BR', { minimumFractionDigits: 1 })} pontos (60%) · mínimo de {MIN_AVALIACOES} avaliações.
       </p>
     </div>
   )

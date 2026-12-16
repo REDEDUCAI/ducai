@@ -75,7 +75,7 @@ export default function PlanoEnsinoPdf() {
           <tr><th colSpan={4} className="faixa">PROPOSTAS DE AVALIAÇÃO</th></tr>
           <tr className="sub"><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr>
           {(d.avaliacoes || []).map((a, i) => <tr key={i}><td>{a.tipo}</td><td>{a.nome}</td><td>{a.pontos}</td><td>{a.data ? a.data.split('-').reverse().join('/') : ''}</td></tr>)}
-          <tr><td colSpan={4}><b>Total:</b> {(d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)} de {PONTOS_TRIMESTRE[d.trimestre]} pontos · média: {(PONTOS_TRIMESTRE[d.trimestre] * 0.6).toFixed(1)} pontos (60%){d.avaliacao && <div>{linhas(d.avaliacao)}</div>}</td></tr>
+          <tr><td colSpan={4}><b>Total:</b> {(d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)} de {PONTOS_TRIMESTRE[d.trimestre]} pontos · média: {(PONTOS_TRIMESTRE[d.trimestre] * 0.6).toLocaleString('pt-BR', { minimumFractionDigits: 1 })} pontos (60%){d.avaliacao && <div>{linhas(d.avaliacao)}</div>}</td></tr>
           <tr><th colSpan={4} className="faixa">REFERÊNCIAS</th></tr>
           <tr className="sub"><th colSpan={2}>Professor(a)</th><th colSpan={2}>Estudante</th></tr>
           <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>
