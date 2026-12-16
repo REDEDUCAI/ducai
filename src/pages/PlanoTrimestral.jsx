@@ -28,6 +28,15 @@ export function Situacao({ p }) {
   return <p className={'situacao s-' + p.status}>{txt}</p>
 }
 
+function Agenda({ c }) {
+  const d = (x) => (x ? fmt(x) : null)
+  const ext = (k, n) => (c[k]?.na ? `${n}: não se aplica` : c[k]?.data ? `${n}: ${fmt(c[k].data)}` : null)
+  const itens = [c.conselho && `Conselho de classe: ${d(c.conselho)}`, c.recuperacao && `Recuperação trimestral: ${d(c.recuperacao)}`,
+    (c.diagnostica_inicio || c.diagnostica_fim) && `Diagnóstica da escola: ${d(c.diagnostica_inicio) || '?'} a ${d(c.diagnostica_fim) || '?'}`,
+    ext('paebes', 'PAEBES'), ext('saev', 'SAEV'), ext('saeb', 'SAEB'), c.tema && `Tema integrador comum: ${c.tema}`].filter(Boolean)
+  return itens.length ? <ul className="agenda-tri">{itens.map((i) => <li key={i}>{i}</li>)}</ul> : null
+}
+
 export default function PlanoTrimestral() {
   const { perfil } = useSessao()
   const { gestor, opcoes } = useOpcoes(perfil)
@@ -60,7 +69,11 @@ export default function PlanoTrimestral() {
   useEffect(() => {
     if (!plano || !abertura?.iniciado || plano._sinc === abertura.atualizado_em) return
     const fixas = (abertura.avaliacoes || []).map((a) => ({ ...a, fixa: true }))
-    setPlano({ ...plano, _sinc: abertura.atualizado_em, projeto: abertura.projeto || {}, avaliacoes: [...fixas, ...(plano.avaliacoes || []).filter((a) => !a.fixa)].slice(0, 5) })
+    const obrig = obrigatorias()
+    const tema = abertura.calendario?.tema
+    setPlano({ ...plano, _sinc: abertura.atualizado_em, projeto: abertura.projeto || {}, avaliacoes: [...fixas, ...(plano.avaliacoes || []).filter((a) => !a.fixa)].slice(0, 5),
+      habilidades: podeEditar ? [...new Set([...obrig, ...plano.habilidades])] : plano.habilidades,
+      temas_integradores: podeEditar && tema && !(plano.temas_integradores || '').includes(tema) ? [tema, plano.temas_integradores].filter(Boolean).join('\n') : plano.temas_integradores })
   }, [plano, abertura])
 
   const admin = perfil.papel === 'admin'
@@ -72,7 +85,13 @@ export default function PlanoTrimestral() {
     </label>
   )
 
+  function obrigatorias() {
+    if (!abertura || !escolhidas[0]) return []
+    return abertura.habilidades_prioritarias?.[escolhidas[0].comp.codigo + '-' + anoDaTurma(escolhidas[0].turma)] || []
+  }
   function pedirEnvio() {
+    const faltam = obrigatorias().filter((c) => !plano.habilidades.includes(c))
+    if (faltam.length) return setMsg('Inclua as habilidades prioritárias da escola: ' + faltam.join(', ') + '.')
     const p = problemasAvaliacoes(plano.avaliacoes || [], tri, t)
     if (p.length) return setMsg('Antes de enviar: ' + p.join(' '))
     setPrevia('enviar')
@@ -122,7 +141,7 @@ export default function PlanoTrimestral() {
       )}
       {atual && plano && abertura?.iniciado && (
         <>
-          {(abertura.prazo_entrega || abertura.orientacoes) && <div className="cartao"><b>Orientações do pedagogo</b>{abertura.prazo_entrega && <div>Prazo para enviar o plano: {fmt(abertura.prazo_entrega)}</div>}{abertura.orientacoes && <div>{abertura.orientacoes}</div>}</div>}
+          {(abertura.prazo_entrega || abertura.orientacoes || Object.keys(abertura.calendario || {}).length > 0 || obrigatorias().length > 0) && <div className="cartao"><b>Orientações do pedagogo</b>{abertura.prazo_entrega && <div>Prazo para enviar o plano: {fmt(abertura.prazo_entrega)}</div>}{abertura.orientacoes && <div>{abertura.orientacoes}</div>}<Agenda c={abertura.calendario || {}} />{obrigatorias().length > 0 && <div>Habilidades prioritárias da escola (obrigatórias): <b>{obrigatorias().join(', ')}</b></div>}</div>}
           <p className="dica">Plano único da série para {turmasDoPlano.length > 1 ? 'as turmas' : 'a turma'}: <b>{nomesTurmas}</b>{plano.novo && turmasDoPlano.length === 1 ? ' (marque mais turmas acima, se este plano valer para elas)' : ''}</p>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}

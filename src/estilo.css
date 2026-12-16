@@ -111,3 +111,6 @@ button.devolver { background: #b42318; }
 .logo-rede { display: flex; align-items: center; gap: 1rem; }
 .botao-arquivo { cursor: pointer; background: #12306b; color: #fff; padding: .35rem .8rem; border-radius: 6px; font-size: .9rem; }
 .selo-escola { font-size: .65rem; background: #1a9e9a; color: #fff; border-radius: 4px; padding: 0 3px; }
+.datas { align-items: flex-start; }
+.datas .campo { display: flex; flex-direction: column; gap: .2rem; }
+.agenda-tri { margin: .3rem 0; padding-left: 1.2rem; }
