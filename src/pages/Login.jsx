@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Link } from 'react-router-dom'
 
 export default function Login() {
-  const [modo, setModo] = useState('entrar')
+  const [modo, setModo] = useState(new URLSearchParams(location.search).has('cadastro') ? 'criar' : 'entrar')
   const [f, setF] = useState({ nome: '', email: '', senha: '', funcao: '', escola: '', componentes: [] })
   const [escolas, setEscolas] = useState([])
   const [comps, setComps] = useState([])
@@ -20,6 +21,10 @@ export default function Login() {
   async function enviar(e) {
     e.preventDefault()
     setMsg('')
+    if (modo === 'recuperar') {
+      const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: location.origin + '/nova-senha' })
+      return setMsg(error ? 'Não foi possível enviar: ' + error.message : 'Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Confira também a caixa de spam.')
+    }
     if (modo === 'criar' && f.funcao === 'professor' && !f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
     const r = modo === 'entrar'
       ? await supabase.auth.signInWithPassword({ email: f.email, password: f.senha })
@@ -57,11 +62,15 @@ export default function Login() {
         </>
       )}
       <input type="email" placeholder="E-mail" value={f.email} onChange={muda('email')} required />
-      <input type="password" placeholder="Senha (mínimo 8 caracteres)" minLength={8} value={f.senha} onChange={muda('senha')} required />
-      <button type="submit">{modo === 'entrar' ? 'Entrar' : 'Enviar cadastro'}</button>
+      {modo === 'recuperar'
+        ? <p className="dica">Informe o e-mail do seu cadastro. Enviaremos um link para você criar uma nova senha.</p>
+        : <input type="password" placeholder="Senha (mínimo 8 caracteres)" minLength={8} value={f.senha} onChange={muda('senha')} required />}
+      <button type="submit">{{ entrar: 'Entrar', criar: 'Enviar cadastro', recuperar: 'Enviar link de recuperação' }[modo]}</button>
+      {modo === 'entrar' && <button type="button" className="link" onClick={() => { setModo('recuperar'); setMsg('') }}>Esqueci minha senha</button>}
       <button type="button" className="link" onClick={() => { setModo(modo === 'entrar' ? 'criar' : 'entrar'); setMsg('') }}>
-        {modo === 'entrar' ? 'Primeiro acesso? Cadastre-se' : 'Já tenho conta'}
+        {modo === 'entrar' ? 'Primeiro acesso? Cadastre-se' : 'Voltar para entrar'}
       </button>
+      <Link to="/" className="link-voltar">← Página inicial</Link>
       {msg && <p className="aviso">{msg}</p>}
     </form>
   )

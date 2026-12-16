@@ -15,7 +15,7 @@ export default function MeuPerfil() {
     setMsg(error ? 'Erro: ' + error.message : 'Nome atualizado.'); if (!error) recarregarPerfil()
   }
   async function trocarSenha() {
-    const { error } = await supabase.auth.resetPasswordForEmail(perfil.email, { redirectTo: location.origin })
+    const { error } = await supabase.auth.resetPasswordForEmail(perfil.email, { redirectTo: location.origin + '/nova-senha' })
     setMsg(error ? 'Erro: ' + error.message : `Enviamos um link para ${perfil.email} para você criar uma nova senha.`)
   }
   return (

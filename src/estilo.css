@@ -216,3 +216,30 @@ table.escolas td { vertical-align: top; } table.escolas .link { text-align: left
 .censo-det { background: #f8f9fb; } .censo-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .3rem .8rem; margin-top: .5rem; font-size: .8rem; }
 .censo-grade small { display: block; color: #80868b; font-size: .68rem; }
 .botoes-tri { justify-content: flex-end; max-width: 440px; margin-left: auto; }
+/* Página inicial pública */
+.lp { background: #fff; min-height: 100vh; }
+.lp-topo { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1.5rem; border-bottom: 3px solid #1aa39a; position: sticky; top: 0; background: #fff; z-index: 5; }
+.lp-topo nav { display: flex; gap: 1.2rem; align-items: center; }
+.lp-topo nav a { color: #12306b; text-decoration: none; font-weight: 600; }
+.lp-botao { background: #12306b; color: #fff !important; padding: .55rem 1.3rem; border-radius: 8px; text-decoration: none; font-weight: 700; display: inline-block; }
+.lp-botao.claro { background: #e8f6f5; color: #12306b !important; }
+.lp-botao.grande { padding: .8rem 2rem; font-size: 1.05rem; }
+.lp-hero { text-align: center; padding: 3rem 1.5rem 3.5rem; background: linear-gradient(180deg, #f3f8fd, #fff); }
+.lp-hero img { max-width: 320px; width: 70%; }
+.lp-hero h1 { color: #12306b; font-size: clamp(1.6rem, 4vw, 2.5rem); margin: 1.2rem auto .8rem; max-width: 820px; }
+.lp-hero p { max-width: 700px; margin: 0 auto; color: #444; font-size: 1.1rem; line-height: 1.6; }
+.lp-acoes { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.8rem; }
+.lp-secao { max-width: 1100px; margin: 0 auto; padding: 3rem 1.5rem; }
+.lp-secao h2 { text-align: center; color: #12306b; font-size: 1.8rem; margin-bottom: 1.8rem; }
+.lp-faixa { max-width: none; background: #f3f8fd; }
+.lp-faixa .lp-grade { max-width: 1100px; margin: 0 auto; }
+.lp-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
+.lp-cartao { background: #fff; border: 1px solid #e4e7eb; border-top: 4px solid #1aa39a; border-radius: 12px; padding: 1.3rem; box-shadow: 0 4px 14px rgba(18,48,107,.06); }
+.lp-cartao span { font-size: 1.8rem; }
+.lp-cartao h3 { color: #12306b; margin: .4rem 0; }
+.lp-cartao p { color: #555; line-height: 1.55; margin: 0; }
+.lp-texto { max-width: 760px; margin: 0 auto; text-align: center; color: #444; line-height: 1.6; font-size: 1.05rem; }
+.lp-rodape { text-align: center; padding: 2rem 1rem; border-top: 1px solid #e4e7eb; color: #5f6368; font-size: .9rem; }
+.lp-rodape img { width: 160px; display: block; margin: 0 auto .6rem; }
+.link-voltar { display: block; text-align: center; margin-top: .6rem; color: #5f6368; font-size: .9rem; }
+@media (max-width: 600px) { .lp-topo nav a:not(.lp-botao) { display: none; } }

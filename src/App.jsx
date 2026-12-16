@@ -15,6 +15,8 @@ import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
+import Inicial from './pages/Inicial'
+import NovaSenha from './pages/NovaSenha'
 import Inicio from './pages/Inicio'
 import Turmas from './pages/Turmas'
 import Usuarios from './pages/Usuarios'
@@ -27,11 +29,13 @@ import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
 export default function App() {
-  const { sessao, perfil } = useSessao()
+  const { sessao, perfil, recuperacao } = useSessao()
   const rota = useLocation().pathname
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
-  if (!sessao) return <Login />
+  if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
+  if (!sessao) return rota === '/entrar' ? <Login /> : <Inicial />
+  if (rota === '/entrar') return <Navigate to="/" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
 
   if (perfil.erro) {

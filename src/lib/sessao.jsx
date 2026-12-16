@@ -6,10 +6,11 @@ const Ctx = createContext(null)
 export function SessaoProvider({ children }) {
   const [sessao, setSessao] = useState(undefined)
   const [perfil, setPerfil] = useState(null)
+  const [recuperacao, setRecuperacao] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s))
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'PASSWORD_RECOVERY') setRecuperacao(true); setSessao(s) })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -17,7 +18,7 @@ export function SessaoProvider({ children }) {
       .then(({ data, error }) => setPerfil(error ? { erro: error.message } : data))
   useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])
 
-  return <Ctx.Provider value={{ sessao, perfil, recarregarPerfil: carregarPerfil }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ sessao, perfil, recarregarPerfil: carregarPerfil, recuperacao, fimRecuperacao: () => setRecuperacao(false) }}>{children}</Ctx.Provider>
 }
 
 export const useSessao = () => useContext(Ctx)
