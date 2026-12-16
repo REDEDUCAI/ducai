@@ -139,3 +139,10 @@ button.devolver { background: #b42318; }
 .etq { font-size: .75rem; padding: .1rem .5rem; border-radius: 10px; margin-left: .5rem; }
 .etq.ok { background: #e6f6f4; color: #137a77; }
 .etq.pend { background: #fff1e3; color: #b35f00; }
+.menu-sub { position: relative; cursor: pointer; }
+.menu-sub > span { color: inherit; }
+.menu-sub.ativo > span { color: #1a9e9a; font-weight: bold; }
+.menu-itens { display: none; position: absolute; top: 100%; left: -.6rem; background: #fff; border: 1px solid #c9d3e3; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); padding: .4rem 0; z-index: 20; min-width: 170px; }
+.menu-sub:hover .menu-itens, .menu-sub:focus-within .menu-itens { display: flex; flex-direction: column; }
+.menu-itens a { padding: .4rem .9rem; white-space: nowrap; }
+.menu-itens a:hover { background: #eaf0fb; }

@@ -2,7 +2,7 @@ import IniciarTrimestre from './pages/IniciarTrimestre'
 import Professores from './pages/Professores'
 import Professor from './pages/Professor'
 import NovoProfessor from './pages/NovoProfessor'
-import { Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
@@ -19,6 +19,7 @@ const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Profes
 
 export default function App() {
   const { sessao, perfil } = useSessao()
+  const rota = useLocation().pathname
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (!sessao) return <Login />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
@@ -55,8 +56,13 @@ export default function App() {
           <NavLink to="/turmas">Turmas</NavLink>
           {gestor && <NavLink to="/professores">Professores</NavLink>}
           {gestor && <NavLink to="/iniciar-trimestre">Iniciar trimestre</NavLink>}
-          <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
-          <NavLink to="/plano-semanal">Plano semanal</NavLink>
+          <div className={'menu-sub' + (['/plano-trimestral', '/plano-semanal'].includes(rota) ? ' ativo' : '')} tabIndex={0}>
+            <span>Planos ▾</span>
+            <div className="menu-itens">
+              <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+              <NavLink to="/plano-semanal">Plano semanal</NavLink>
+            </div>
+          </div>
           {admin && <NavLink to="/escolas">Escolas</NavLink>}
           {admin && <NavLink to="/usuarios">Usuários</NavLink>}
         </nav>
