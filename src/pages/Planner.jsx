@@ -216,8 +216,10 @@ function Nota({ n, escola, fechar }) {
     <div className="modal" onClick={(e) => e.target === e.currentTarget && fechar()}>
       <form className="modal-caixa janela-escola" onSubmit={salvar}>
         <h3>📝 Nota do dia</h3>
-        <label className="campo-rotulo">Data<input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} required /></label>
-        <input placeholder="Título (opcional)" value={f.titulo || ''} onChange={(e) => setF({ ...f, titulo: e.target.value })} />
+        <div className="linha">
+          <label className="campo-rotulo" style={{ flex: '0 1 170px' }}>Data<input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} required /></label>
+          <label className="campo-rotulo">Título (opcional)<input placeholder="Ex.: Reunião com a família" value={f.titulo || ''} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></label>
+        </div>
         <textarea placeholder="Escreva a nota" rows={4} value={f.conteudo} onChange={(e) => setF({ ...f, conteudo: e.target.value })} required />
         <small className="dica">A nota é um registro do dia: não é compromisso e não conta como cumprido ou não cumprido.</small>
         {msg && <p className="aviso">{msg}</p>}

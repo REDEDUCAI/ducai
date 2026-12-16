@@ -324,3 +324,11 @@ button.verde:hover { background: #17722f; }
 .pl-ag-dia { background: #f6f8fb; border-radius: 8px; padding: .3rem; min-height: 70px; }
 @media (max-width: 800px) { .pl-prioridades { grid-template-columns: 1fr; } }
 .pl-ag-dia > b { display: block; }
+/* Janelas pequenas (nota, compromisso, adicionar escola): campos alinhados à borda */
+.modal-caixa, .modal-caixa *, .modal-caixa *::before, .modal-caixa *::after { box-sizing: border-box; }
+.janela-escola input, .janela-escola select, .janela-escola textarea { width: 100%; max-width: 100%; margin: 0; font: inherit; font-size: .95rem; }
+.janela-escola textarea { resize: vertical; min-height: 110px; }
+.janela-escola h3 { margin: -1rem -1rem .2rem; padding: .8rem 1rem; background: #12306b; color: #fff; border-radius: 10px 10px 0 0; }
+.janela-escola .linha { flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.janela-escola .linha > .campo-rotulo { flex: 1 1 120px; }
+.janela-escola small.dica { line-height: 1.35; }
