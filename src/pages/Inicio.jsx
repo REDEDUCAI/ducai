@@ -58,7 +58,7 @@ export default function Inicio() {
   useEffect(() => {
     const conta = (q) => q.then((r) => r.count ?? 0)
     Promise.all([
-      conta(autonomo ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
+      conta(autonomo ? (perfil.escola_ativa_id ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id).eq('escola_id', perfil.escola_ativa_id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id)) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
       conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
       admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
@@ -71,7 +71,7 @@ export default function Inicio() {
       <div className="linha entre topo-inicio">
         <div>
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-          <p className="dica">{autonomo ? 'Modo autônomo: suas escolas, turmas e materiais' : <>{perfil.escolas?.nome}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
+          <p className="dica">{autonomo ? <span className="ativa-escola">Trabalhando em: <b>{perfil.ativa?.nome || 'todas as minhas escolas'}</b> · modo Autônomo · <Link to="/vinculo">trocar</Link></span> : <>{perfil.escolas?.nome}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
         {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>
@@ -80,7 +80,7 @@ export default function Inicio() {
         <div className="cartao">
           <h3>🧭 Trabalho autônomo</h3>
           <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
-          <div className="linha"><Link to="/minhas-escolas">1. Minhas escolas</Link><Link to="/minhas-turmas">2. Minhas turmas</Link><Link to="/plano-trimestral">3. Plano trimestral</Link><Link to="/plano-semanal">4. Plano semanal</Link></div>
+          <div className="linha"><Link to="/vinculo">1. Minhas escolas</Link><Link to="/minhas-turmas">2. Minhas turmas</Link><Link to="/plano-trimestral">3. Plano trimestral</Link><Link to="/plano-semanal">4. Plano semanal</Link></div>
         </div>
       ) : (
         <>

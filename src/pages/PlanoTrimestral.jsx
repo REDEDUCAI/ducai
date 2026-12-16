@@ -122,6 +122,19 @@ export default function PlanoTrimestral() {
     supabase.from('planos_historico').select('acao,observacao,em,perfis(nome)').eq('plano_id', plano.id).order('em').then(({ data }) => setHistorico(data || []))
   }, [plano?.id, plano?.status])
 
+  // Compartilhar com outra escola: copia o plano para uma turma própria da mesma série e disciplina em outra escola minha
+  const [destinos, setDestinos] = useState(null)
+  async function abrirCompartilhar() {
+    const t = escolhidas[0].turma
+    const { data } = await supabase.from('vinculos').select('turmas(id,nome,serie,escola_id,dono_id,escolas(nome))').eq('professor_id', perfil.id).eq('componente_id', escolhidas[0].comp.id)
+    setDestinos((data || []).map((x) => x.turmas).filter((x) => x && x.dono_id === perfil.id && x.serie === t.serie && x.escola_id !== t.escola_id))
+  }
+  async function compartilhar(d) {
+    const { error } = await supabase.from('planos_trimestrais').insert({ ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: [d.id], status: 'rascunho', professor_id: perfil.id, turma_id: d.id, componente_id: escolhidas[0].comp.id, ano_letivo: 2027, trimestre: tri })
+    setMsg(error ? 'Erro: ' + (/plano|turma/i.test(error.message) ? `a turma ${d.nome} já tem plano neste trimestre.` : error.message) : `Plano copiado para ${d.nome} · ${d.escolas?.nome}. Para editar lá, selecione a escola em TROCAR VÍNCULO.`)
+    setDestinos(null)
+  }
+
   async function copiarAnterior() {
     const { data } = await supabase.from('planos_trimestrais').select('*').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri - 1).limit(1).maybeSingle()
     if (!data) return setMsg(`Não há plano do ${tri - 1}º trimestre para estas turmas.`)
@@ -180,6 +193,11 @@ export default function PlanoTrimestral() {
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}
           {plano.novo && tri > 1 && podeEditar && <p><button className="link" onClick={copiarAnterior}>⧉ Copiar do {tri - 1}º trimestre</button></p>}
+          {propria && !plano.novo && <p><button className="link" onClick={abrirCompartilhar}>⇆ Compartilhar com outra escola</button></p>}
+          {destinos && <div className="bloco b-azul"><b>Copiar este plano para:</b>
+            {destinos.map((d) => <div key={d.id} className="linha"><span>{d.nome} · {d.escolas?.nome}</span><button className="link" onClick={() => compartilhar(d)}>Copiar</button></div>)}
+            {!destinos.length && <p className="dica">Nenhuma turma sua de {escolhidas[0].turma.serie} com esta disciplina em outra escola. Crie a turma em Minhas turmas, na outra escola.</p>}
+            <button className="link" onClick={() => setDestinos(null)}>Fechar</button></div>}
           {podeEditar && <p className="dica">💾 O rascunho é salvo automaticamente enquanto você preenche.</p>}
           {!(gestor && !admin && plano.novo) && (
             <>

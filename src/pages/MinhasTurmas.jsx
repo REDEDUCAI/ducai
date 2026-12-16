@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { TURNOS } from '../lib/turnos'
-import { minhasEscolas } from '../lib/modo'
+import { minhasEscolas, escolaAtiva } from '../lib/modo'
 import { Link } from 'react-router-dom'
 
 const SERIES = ['1º ano', '2º ano', '3º ano', '4º ano', '5º ano', '6º ano', '7º ano', '8º ano', '9º ano']
@@ -19,12 +19,12 @@ export default function MinhasTurmas() {
 
   async function carregar() {
     const [t, c] = await Promise.all([
-      supabase.from('turmas').select('id,nome,serie,turno,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id).order('nome'),
+      (escolaAtiva(perfil) ? supabase.from('turmas').select('id,nome,serie,turno,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id).eq('escola_id', escolaAtiva(perfil)) : supabase.from('turmas').select('id,nome,serie,turno,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id)).order('nome'),
       supabase.from('componentes').select('id,codigo,nome').order('nome'),
     ])
     setLista(t.data || []); setComps(c.data || [])
   }
-  useEffect(() => { carregar(); minhasEscolas(perfil).then((l) => { setEscolas(l); if (l.length) setEscola(l[0].id) }) }, [])
+  useEffect(() => { carregar(); minhasEscolas(perfil).then((l) => { setEscolas(l); if (l.length) setEscola(escolaAtiva(perfil) || l[0].id) }) }, [])
 
   async function criar(e) {
     e.preventDefault()
@@ -49,7 +49,7 @@ export default function MinhasTurmas() {
         {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
-        {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/minhas-escolas">Adicione em Minhas escolas</Link>.</p>}
+        {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/vinculo">Adicione em Minhas escolas</Link>.</p>}
         <div className="linha">
           {escolas.length > 0 && <select value={escola} onChange={(e) => setEscola(e.target.value)} title="Escola">{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
           <input placeholder="Nome (ex.: 6º A)" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} />

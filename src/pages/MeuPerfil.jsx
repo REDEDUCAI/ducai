@@ -49,7 +49,7 @@ export default function MeuPerfil() {
           <button className={modoDe(perfil) === 'autonomo' ? '' : 'link'} onClick={() => mudar('autonomo')}>Autônomo</button>
         </div>
         {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha no modo autônomo.</p>}
-        {modoDe(perfil) === 'autonomo' && <p><Link to="/minhas-escolas">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
+        {modoDe(perfil) === 'autonomo' && <p><Link to="/vinculo">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
       </div>
       {msg && <p className="aviso">{msg}</p>}
     </section>

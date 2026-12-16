@@ -4,8 +4,8 @@ import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
 import ParaAprovar from './pages/ParaAprovar'
 import MinhasTurmas from './pages/MinhasTurmas'
-import MinhasEscolas from './pages/MinhasEscolas'
-import { modoDe, podeRede, trocarModo } from './lib/modo'
+import Vinculo from './pages/Vinculo'
+import { modoDe } from './lib/modo'
 import Alunos from './pages/Alunos'
 import MeuPerfil from './pages/MeuPerfil'
 import IniciarTrimestre from './pages/IniciarTrimestre'
@@ -31,7 +31,7 @@ import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
 export default function App() {
-  const { sessao, perfil, recuperacao, recarregarPerfil } = useSessao()
+  const { sessao, perfil, recuperacao } = useSessao()
   const rota = useLocation().pathname
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
@@ -63,7 +63,8 @@ export default function App() {
   const admin = perfil.papel === 'admin'
   const autonomo = modoDe(perfil) === 'autonomo'
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
-  const mudarModo = async (m) => { const { error } = await trocarModo(m); if (error) alert(error.message); else { await recarregarPerfil(); location.assign('/') } }
+  // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
+  if (autonomo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -79,8 +80,8 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/" end>Início</NavLink>
-          {autonomo ? sub('Minhas escolas', ['/minhas-escolas', '/minhas-turmas'], <>
-            <NavLink to="/minhas-escolas">Minhas escolas</NavLink>
+          {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
+            <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
           </>) : sub('Escola', ['/turmas', '/professores', '/alunos'], <>
             <NavLink to="/turmas">Turmas</NavLink>
@@ -99,12 +100,12 @@ export default function App() {
           </>)}
         </nav>
         <Sino />
+        <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>
         <div className="menu-sub usuario" tabIndex={0}>
           <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
-            {podeRede(perfil) && <a href="#" onClick={(e) => { e.preventDefault(); mudarModo(autonomo ? 'rede' : 'autonomo') }}>{autonomo ? '↺ Trabalhar na rede' : '↺ Trabalhar de forma autônoma'}</a>}
-            <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut() }}>Sair</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
           </div>
         </div>
       </header>
@@ -126,7 +127,8 @@ export default function App() {
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
           <Route path="/alunos" element={<Alunos />} />
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
-          <Route path="/minhas-escolas" element={<MinhasEscolas />} />
+          <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
+          <Route path="/vinculo" element={<Vinculo />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

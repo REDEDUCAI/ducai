@@ -12,3 +12,8 @@ export async function minhasEscolas(perfil) {
   if (perfil.escola_id && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, vinculada: true })
   return lista
 }
+
+// TROCAR VÍNCULO: rede (escola vinculada) ou autônomo numa das minhas escolas
+export const selecionarVinculo = (modo, escola) => supabase.rpc('selecionar_vinculo', { p_modo: modo, p_escola: escola || null })
+// Escola em que o autônomo está trabalhando agora (null = todas)
+export const escolaAtiva = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : null)
