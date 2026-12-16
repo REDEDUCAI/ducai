@@ -13,8 +13,8 @@ export default function TermoLgpd() {
     recarregarPerfil()
   }
   return (
-    <div className="modal-fundo">
-      <div className="modal termo">
+    <div className="modal">
+      <div className="modal-caixa termo">
         <img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" />
         <h2>Termo de ciência sobre proteção de dados</h2>
         <p>A DUCAI trata dados pessoais de profissionais e de estudantes da rede de ensino. Esse tratamento segue a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).</p>
