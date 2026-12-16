@@ -27,19 +27,21 @@ const PUBLICO = [
 ]
 
 // Página pública da DUCAI (visitante sem login)
-export default function Inicial() {
+export default function Inicial({ logado }) {
+  const entrar = logado ? '/areadetrabalho' : '/entrar'
+  const rotulo = logado ? 'Área de trabalho' : 'Acessar'
   return (
     <div className="lp">
       <header className="lp-topo">
         <a href="/" className="logo-link" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></a>
-        <nav><a href="#experimente">Experimente</a><a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to="/entrar" className="lp-botao">Acessar</Link></nav>
+        <nav><a href="#experimente">Experimente</a><a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to={entrar} className="lp-botao">{rotulo}</Link></nav>
       </header>
 
       <section className="lp-hero">
         <img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" />
         <h1>Planejamento e acompanhamento pedagógico em um só lugar</h1>
         <p>A DUCAI apoia professores, pedagogos e redes de ensino no planejamento das aulas, no acompanhamento da aplicação e na organização do trimestre escolar.</p>
-        <div className="lp-acoes"><Link to="/entrar" className="lp-botao grande">Acessar</Link><Link to="/entrar?cadastro" className="lp-botao claro grande">Criar cadastro</Link></div>
+        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{rotulo}</Link><Link to="/entrar?cadastro" className="lp-botao claro grande">Criar cadastro</Link></div>
       </section>
 
       <section id="experimente" className="lp-secao lp-demo">
@@ -71,7 +73,7 @@ export default function Inicial() {
       <section className="lp-secao">
         <h2>Dados protegidos</h2>
         <p className="lp-texto">O tratamento de dados segue a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018). Cada usuário confirma um termo de ciência no primeiro acesso, e cada perfil vê apenas o que é necessário para o seu trabalho.</p>
-        <div className="lp-acoes"><Link to="/entrar" className="lp-botao grande">Acessar a plataforma</Link></div>
+        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{logado ? 'Ir para a área de trabalho' : 'Acessar a plataforma'}</Link></div>
       </section>
 
       <footer className="lp-rodape">

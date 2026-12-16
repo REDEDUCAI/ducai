@@ -42,8 +42,10 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
-  if (!sessao) return rota === '/entrar' ? <Login /> : <Inicial />
-  if (rota === '/entrar') return <Navigate to="/" replace />
+  // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
+  if (rota === '/') return <Inicial logado={!!sessao} />
+  if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
+  if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
 
   if (perfil.erro) {
@@ -92,7 +94,7 @@ export default function App() {
         <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
-          <NavLink to="/" end>Início</NavLink>
+          <NavLink to="/areadetrabalho" end>Início</NavLink>
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
@@ -130,7 +132,7 @@ export default function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Inicio />} />
+          <Route path="/areadetrabalho" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
@@ -153,7 +155,7 @@ export default function App() {
           <Route path="/questoes" element={<Questoes />} />
           <Route path="/planner" element={<Planner />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
-          <Route path="*" element={<Navigate to="/" />} />
+          <Route path="*" element={<Navigate to="/areadetrabalho" />} />
         </Routes>
       </main>
     </PendenciasProvider>
