@@ -33,7 +33,6 @@ export default function PlanoEnsinoPdf() {
       })
   }, [id])
 
-  useEffect(() => { if (d && !d.erro && bncc.length) setTimeout(() => window.print(), 600) }, [d, bncc])
 
   if (!d) return <p>Preparando o plano...</p>
   if (d.erro) return <p>Não foi possível abrir o plano: {d.erro}</p>
@@ -42,6 +41,7 @@ export default function PlanoEnsinoPdf() {
 
   return (
     <div className="pdf">
+      <div className="nao-imprimir barra-pdf"><button onClick={() => window.print()}>Salvar em PDF / imprimir</button> <span className="dica">Na janela de impressão, escolha "Salvar como PDF" e orientação paisagem.</span></div>
       <div className="pdf-cab">
         <img src="/logo-horizontal.jpg" alt="DUCAI" />
         <div><b>PREFEITURA MUNICIPAL DE GUARAPARI</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO</div>
@@ -80,7 +80,7 @@ export default function PlanoEnsinoPdf() {
         </tbody>
       </table>
       <p className="pdf-rodape">Habilidades: BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
-      <button className="nao-imprimir" onClick={() => window.print()}>Imprimir / salvar em PDF</button>
+      
     </div>
   )
 }
