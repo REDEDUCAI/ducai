@@ -16,7 +16,7 @@ export default function Rede() {
 
   async function carregarRedes() {
     const { data } = await supabase.from('redes').select('*').order('nome')
-    setRedes(data || []); if (!id && data?.length) setId(data[0].id)
+    setRedes(data || []); if (!id && data?.length) setId((data.find((x) => x.nome === 'Rede Guarapari') || data[0]).id)
     if (id) setR((data || []).find((x) => x.id === id))
   }
   useEffect(() => { carregarRedes() }, [])
