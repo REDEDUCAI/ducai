@@ -3,7 +3,7 @@ import { carregarBncc } from '../lib/bncc'
 
 // Seletor de habilidades: Currículo do ES (Orientações Curriculares SEDU 2026) + BNCC.
 // Por padrão mostra as habilidades do ano e do trimestre; "limitar" restringe às do plano trimestral.
-export default function Habilidades({ componente, ano, trimestre, valor, onChange, somenteLeitura, limitar }) {
+export default function Habilidades({ componente, ano, trimestre, valor, onChange, somenteLeitura, limitar, prioritarias, onPrioritarias }) {
   const [todas, setTodas] = useState([])
   const [busca, setBusca] = useState('')
   const [verTodas, setVerTodas] = useState(false)
@@ -22,7 +22,12 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
   }, [todas, ano, trimestre, busca, limitar, verTodas, somenteLeitura, valor])
 
   const grupos = lista.reduce((g, h) => ((g[h.u || 'Outras'] ||= []).push(h), g), {})
-  const marca = (c) => onChange(valor.includes(c) ? valor.filter((x) => x !== c) : [...valor, c])
+  const marca = (c) => {
+    const sai = valor.includes(c)
+    onChange(sai ? valor.filter((x) => x !== c) : [...valor, c])
+    if (sai && prioritarias?.includes(c)) onPrioritarias(prioritarias.filter((x) => x !== c))
+  }
+  const prio = (e, c) => { e.preventDefault(); onPrioritarias(prioritarias.includes(c) ? prioritarias.filter((x) => x !== c) : [...prioritarias, c]) }
   const filtroTxt = limitar?.length ? 'só as do plano trimestral' : trimestre ? `só as do ${trimestre}º trimestre (Currículo ES)` : ''
 
   return (
@@ -42,6 +47,9 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
               {!somenteLeitura && <input type="checkbox" checked={valor.includes(h.c)} onChange={() => marca(h.c)} />}
               <span>
                 <b>{h.c}</b> {h.t}
+                {prioritarias && valor.includes(h.c) && (somenteLeitura
+                  ? prioritarias.includes(h.c) && <span className="prio on">★ Prioritária</span>
+                  : <button type="button" className={'prio' + (prioritarias.includes(h.c) ? ' on' : '')} title="Marcar como habilidade prioritária" onClick={(e) => prio(e, h.c)}>{prioritarias.includes(h.c) ? '★ Prioritária' : '☆ Marcar como prioritária'}</button>)}
                 <small className="etiquetas">
                   {h.tri.length ? <i>{h.tri.map((n) => n + 'º').join(', ')} tri</i> : <i className="bncc">BNCC · sem trimestre no Currículo ES</i>}
                   {h.o && <> · {h.o}</>}

@@ -46,6 +46,10 @@ export default function DocumentoPlano({ d, bncc }) {
           {habs.map((h) => (
             <tr key={h.c}><td>{h.u}</td><td>{h.o?.replace(/^•\s*/, '')}</td><td><b>({h.c})</b> {h.t}</td><td>{linhas(d.estrategias?.[h.c])}</td></tr>
           ))}
+          {(d.prioritarias || []).length > 0 && <>
+            <tr><th colSpan={4} className="faixa">HABILIDADES PRIORITÁRIAS</th></tr>
+            {habs.filter((h) => d.prioritarias.includes(h.c)).map((h) => <tr key={'p' + h.c}><td colSpan={4}><b>({h.c})</b> {h.t}</td></tr>)}
+          </>}
           <tr><th colSpan={4} className="faixa">INTERDISCIPLINARIDADE</th></tr>
           <tr><td colSpan={4}><b>Temas integradores a serem desenvolvidos no trimestre</b>{linhas(d.temas_integradores)}</td></tr>
           <tr><td colSpan={4}><b>Habilidades (objetos de conhecimento) correlacionadas com habilidades de outros componentes</b>{linhas(d.interdisciplinaridade)}</td></tr>

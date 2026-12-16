@@ -126,3 +126,6 @@ button.devolver { background: #b42318; }
 .abertura .b-azul-claro { background: #e8f6fd; border-color: #2a8fc7; }
 .blocos-datas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 .8rem; }
 .abertura .largo { flex: 1; }
+.prio { margin-left: .5rem; font-size: .75rem; padding: .1rem .5rem; border-radius: 12px; border: 1px solid #d4a800; background: #fff; color: #8a6d00; cursor: pointer; }
+.prio.on { background: #ffd84d; color: #4a3a00; font-weight: bold; }
+.prio-quadro { background: #fff9dc; border-left: 6px solid #d4a800; }

@@ -13,8 +13,8 @@ import { Link } from 'react-router-dom'
 import { carregarBncc } from '../lib/bncc'
 import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 
-const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
-const CAMPOS = ['projeto', 'habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
+const VAZIO = { prioritarias: [], habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
+const CAMPOS = ['projeto', 'prioritarias', 'habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
 
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
@@ -142,7 +142,14 @@ export default function PlanoTrimestral() {
             <>
               <h3>Habilidades: Currículo do ES e BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri} valor={plano.habilidades}
-                somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
+                somenteLeitura={!podeEditar} onChange={(v) => setPlano((p) => ({ ...p, habilidades: v }))}
+                prioritarias={plano.prioritarias || []} onPrioritarias={(v) => setPlano((p) => ({ ...p, prioritarias: v }))} />
+              {(plano.prioritarias || []).length > 0 && (
+                <div className="cartao prio-quadro">
+                  <h3>★ Habilidades prioritárias</h3>
+                  {bncc.filter((h) => plano.prioritarias.includes(h.c) && h.a.includes(anoDaTurma(atual.turma))).map((h) => <div key={h.c}><b>{h.c}</b> {h.t}</div>)}
+                </div>
+              )}
               <label className="campo curto">Carga horária trimestral
                 <input value={plano.carga_horaria || ''} disabled={!podeEditar} placeholder="Ex.: 60 aulas" onChange={(e) => setPlano({ ...plano, carga_horaria: e.target.value })} />
               </label>
