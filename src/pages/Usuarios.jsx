@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { TURNOS } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 
 const PAPEIS = { pendente: 'Aguardando autorização', professor: 'Professor', pedagogo: 'Pedagogo', admin: 'Administrador' }
@@ -11,6 +12,11 @@ export default function Usuarios() {
   const [comps, setComps] = useState({})
   const [msg, setMsg] = useState('')
 
+  async function turnos(u, t) {
+    const lista = (u.turnos || []).includes(t) ? u.turnos.filter((x) => x !== t) : [...(u.turnos || []), t]
+    const { error } = await supabase.rpc('definir_turnos', { usuario: u.id, lista })
+    setMsg(error ? 'Erro: ' + error.message : 'Turnos salvos.'); if (!error) carregar()
+  }
   async function carregar() {
     const [u, e, c] = await Promise.all([
       supabase.from('perfis').select('*').order('criado_em', { ascending: false }),
@@ -53,7 +59,7 @@ export default function Usuarios() {
 
       <h2>Profissionais ativos</h2>
       <table>
-        <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Escola</th></tr></thead>
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Escola</th><th>Turno(s)</th></tr></thead>
         <tbody>
           {ativos.map((u) => (
             <tr key={u.id}>
@@ -69,6 +75,9 @@ export default function Usuarios() {
                   {escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
                 </select>
               </td>
+              <td className="turnos-cel">{TURNOS.map((t) => (
+                <label key={t} className="caixa"><input type="checkbox" checked={(u.turnos || []).includes(t)} onChange={() => turnos(u, t)} /> {t}</label>
+              ))}</td>
             </tr>
           ))}
         </tbody>

@@ -62,7 +62,7 @@ export default function PlanoTrimestral() {
     supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).limit(1).maybeSingle()
       .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
     setAbertura(undefined)
-    supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
+    supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', escolhidas[0].turma.turno || 'Matutino').maybeSingle()
       .then(({ data }) => setAbertura(data))
   }, [sel.join(), tri])
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
@@ -130,7 +130,7 @@ export default function PlanoTrimestral() {
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
 
       {atual && plano && abertura !== undefined && !abertura?.iniciado && (
-        <p className="aviso">O pedagogo ainda não iniciou o {tri}º trimestre. {gestor ? <Link to="/iniciar-trimestre">Iniciar trimestre</Link> : 'Aguarde a abertura para montar o plano.'}</p>
+        <p className="aviso">O {tri}º trimestre ainda não foi aberto para o turno {atual.turma.turno || 'Matutino'}. {gestor ? <Link to={`/iniciar-trimestre?tri=${tri}&turno=${atual.turma.turno || 'Matutino'}`}>Abrir trimestre</Link> : 'Aguarde a abertura pelo pedagogo para montar o plano.'}</p>
       )}
       {atual && plano && abertura?.iniciado && (
         <>

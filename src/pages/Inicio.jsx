@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import BotaoTrimestre from '../components/BotaoTrimestre'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -63,8 +64,13 @@ export default function Inicio() {
 
   return (
     <section>
-      <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-      <p className="dica">{perfil.escolas?.nome || 'Sem escola vinculada'}</p>
+      <div className="linha entre topo-inicio">
+        <div>
+          <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
+          <p className="dica">{perfil.escolas?.nome || 'Sem escola vinculada'}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''}</p>
+        </div>
+        <BotaoTrimestre perfil={perfil} gestor={gestor} />
+      </div>
 
       <div className="indicadores">
         <div><strong>{n.turmas ?? '…'}</strong><span>turmas</span></div>

@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import Avaliacoes, { somaPontos } from '../components/Avaliacoes'
 import { PONTOS_TRIMESTRE } from '../lib/modelo'
+import { TURNOS } from '../lib/turnos'
+import { useSearchParams } from 'react-router-dom'
 
 const fmt = (d) => d.split('-').reverse().join('/')
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
@@ -16,7 +18,9 @@ export default function IniciarTrimestre() {
   const { perfil } = useSessao()
   const [escolas, setEscolas] = useState([])
   const [escola, setEscola] = useState(perfil.escola_id || '')
-  const [tri, setTri] = useState(1)
+  const [q] = useSearchParams()
+  const [tri, setTri] = useState(Number(q.get('tri')) || 1)
+  const [turno, setTurno] = useState(q.get('turno') || perfil.turnos?.[0] || 'Matutino')
   const [periodos, setPeriodos] = useState([])
   const [ab, setAb] = useState(null)
   const [msg, setMsg] = useState('')
@@ -28,9 +32,9 @@ export default function IniciarTrimestre() {
   useEffect(() => {
     if (!escola) return
     setMsg('')
-    supabase.from('aberturas_trimestre').select('*, quem:perfis!iniciado_por(nome)').eq('escola_id', escola).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
+    supabase.from('aberturas_trimestre').select('*, quem:perfis!iniciado_por(nome)').eq('escola_id', escola).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', turno).maybeSingle()
       .then(({ data }) => setAb(data || { ...VAZIA }))
-  }, [escola, tri])
+  }, [escola, tri, turno])
 
   const t = periodos.find((p) => p.numero === tri)
   const total = PONTOS_TRIMESTRE[tri]
@@ -56,27 +60,29 @@ export default function IniciarTrimestre() {
     if (p.length) return setMsg(p.join(' '))
     const agora = new Date().toISOString()
     const dados = {
-      escola_id: escola, ano_letivo: 2027, trimestre: tri,
+      escola_id: escola, ano_letivo: 2027, trimestre: tri, turno,
       avaliacoes: ab.avaliacoes.filter((a) => a.tipo).map(({ fixa, ...a }) => a), projeto: ab.projeto,
       prazo_entrega: ab.prazo_entrega || null, orientacoes: ab.orientacoes, calendario: { ...cal, temas: temas.map((x) => x.trim()).filter(Boolean), tema: undefined }, atualizado_em: agora,
       ...(iniciar ? { iniciado: true, iniciado_em: agora, iniciado_por: perfil.id } : {}),
     }
-    const r = await supabase.from('aberturas_trimestre').upsert(dados, { onConflict: 'escola_id,ano_letivo,trimestre' }).select('*, quem:perfis!iniciado_por(nome)').single()
+    const r = await supabase.from('aberturas_trimestre').upsert(dados, { onConflict: 'escola_id,ano_letivo,trimestre,turno' }).select('*, quem:perfis!iniciado_por(nome)').single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
-    setAb(r.data); setMsg(iniciar ? `${tri}º trimestre iniciado. Os professores já podem montar os planos.` : 'Alterações salvas.')
+    setAb(r.data); setMsg(iniciar ? `${tri}º trimestre aberto para o turno ${turno}. Os professores das turmas deste turno já podem montar os planos.` : 'Alterações salvas.')
   }
 
   if (!ab) return <p>Carregando...</p>
   return (
     <section className="abertura">
-      <h2>Iniciar trimestre 2027</h2>
+      <h2>Abrir trimestre 2027 · turno {turno}</h2>
+      <p className="dica">A abertura vale para todas as turmas do turno {turno} da escola.</p>
       <div className="linha">
         {escolas.length > 1 && <select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
+        <select value={turno} onChange={(e) => setTurno(e.target.value)} title="Turno">{TURNOS.map((x) => <option key={x}>{x}</option>)}</select>
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027). Total do trimestre: {total} pontos.</p>}
       <p className={'situacao ' + (ab.iniciado ? 's-aprovado' : 's-rascunho')}>
-        {ab.iniciado ? <>Trimestre iniciado em {quando(ab.iniciado_em)}{ab.quem?.nome && <> por {ab.quem.nome}</>}</> : 'Trimestre ainda não iniciado: os professores não conseguem registrar planos.'}
+        {ab.iniciado ? <>Trimestre aberto em {quando(ab.iniciado_em)}{ab.quem?.nome && <> por {ab.quem.nome}</>}</> : `Trimestre fechado para o turno ${turno}: os professores deste turno não conseguem registrar planos.`}
       </p>
 
       <div className="bloco b-azul">
@@ -145,7 +151,7 @@ export default function IniciarTrimestre() {
 
       <div className="linha">
         <button className="link" onClick={() => salvar(false)}>Salvar</button>
-        {!ab.iniciado && <button onClick={() => salvar(true)}>▶ Iniciar {tri}º trimestre</button>}
+        {!ab.iniciado && <button className="abrir" onClick={() => salvar(true)}>▶ ABRIR {tri}º TRIMESTRE ({turno})</button>}
       </div>
       {msg && <p className="aviso">{msg}</p>}
     </section>

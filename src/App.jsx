@@ -55,7 +55,6 @@ export default function App() {
           <NavLink to="/">Início</NavLink>
           <NavLink to="/turmas">Turmas</NavLink>
           {gestor && <NavLink to="/professores">Professores</NavLink>}
-          {gestor && <NavLink to="/iniciar-trimestre">Iniciar trimestre</NavLink>}
           <div className={'menu-sub' + (['/plano-trimestral', '/plano-semanal'].includes(rota) ? ' ativo' : '')} tabIndex={0}>
             <span>Planos ▾</span>
             <div className="menu-itens">

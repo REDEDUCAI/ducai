@@ -48,7 +48,7 @@ export default function Turmas() {
           <input placeholder="Nova turma (ex.: 6º C)" value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} required />
           <input placeholder="Série (ex.: 6º ano)" value={nova.serie} onChange={(e) => setNova({ ...nova, serie: e.target.value })} />
           <select value={nova.turno} onChange={(e) => setNova({ ...nova, turno: e.target.value })}>
-            <option>Matutino</option><option>Vespertino</option><option>Noturno</option>
+            <option>Matutino</option><option>Vespertino</option><option>Noturno</option><option>Integral</option>
           </select>
           <button>Adicionar turma</button>
         </form>

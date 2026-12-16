@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { TURNOS } from '../lib/turnos'
 
 const VINCULOS = ['Efetivo', 'Designação temporária (DT)', 'Outro']
-const VAZIA = { nome: '', email: '', telefone: '', matricula: '', vinculo_funcional: '', formacao: '', pos_graduacao: '', carga_horaria: '', disciplinas: [], observacoes: '' }
+const VAZIA = { turnos: [], nome: '', email: '', telefone: '', matricula: '', vinculo_funcional: '', formacao: '', pos_graduacao: '', carga_horaria: '', disciplinas: [], observacoes: '' }
 
 // Ficha cadastral do professor (nova, por id da ficha ou pelo perfil já ligado)
 export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalva }) {
@@ -56,6 +57,10 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
           </label>
         )}
       </div>
+      <p className="dica">Turno(s) de trabalho</p>
+      <div className="marcar-grade">{TURNOS.map((t) => (
+        <label key={t} className="caixa"><input type="checkbox" checked={(f.turnos || []).includes(t)} onChange={() => setF({ ...f, turnos: (f.turnos || []).includes(t) ? f.turnos.filter((x) => x !== t) : [...(f.turnos || []), t] })} /> {t}</label>
+      ))}</div>
       {comDisciplinas && (
         <>
           <p className="dica">Disciplinas</p>

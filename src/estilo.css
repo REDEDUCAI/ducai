@@ -146,3 +146,12 @@ button.devolver { background: #b42318; }
 .menu-sub:hover .menu-itens, .menu-sub:focus-within .menu-itens { display: flex; flex-direction: column; }
 .menu-itens a { padding: .4rem .9rem; white-space: nowrap; }
 .menu-itens a:hover { background: #eaf0fb; }
+.topo-inicio { align-items: flex-start; }
+.botoes-tri { display: flex; gap: .6rem; flex-wrap: wrap; }
+.botao-tri { display: flex; flex-direction: column; align-items: center; padding: .6rem 1.1rem; border-radius: 10px; color: #fff !important; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+.botao-tri b { font-size: 1rem; letter-spacing: .03em; }
+.botao-tri small { font-size: .75rem; opacity: .9; }
+.botao-tri.fechado { background: #c0392b; }
+.botao-tri.aberto { background: #1e8e3e; }
+button.abrir { background: #c0392b; }
+.turnos-cel { display: flex; flex-wrap: wrap; gap: .3rem .7rem; font-size: .85rem; }
