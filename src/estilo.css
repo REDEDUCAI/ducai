@@ -73,3 +73,5 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 @page { size: A4 landscape; margin: 1cm; }
 @media print { .nao-imprimir { display: none; } body, :root { background: #fff; } .pdf { padding: 0; } tr { break-inside: avoid; } }
 .barra-pdf { position: sticky; top: 0; background: #fff; padding: .5rem 0; display: flex; gap: .75rem; align-items: center; }
+.aval select, .aval input { width: 100%; box-sizing: border-box; }
+.aval td:first-child { width: 2rem; text-align: center; }

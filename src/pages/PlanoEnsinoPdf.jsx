@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { carregarBncc } from '../lib/bncc'
-import { RECURSOS_TEC, METODOLOGIAS, AREA } from '../lib/modelo'
+import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE } from '../lib/modelo'
 
 const X = (sim) => (sim ? '( X )' : '(   )')
 const linhas = (t) => (t || '').split('\n').map((l, i) => <div key={i}>{l || ' '}</div>)
@@ -73,7 +73,9 @@ export default function PlanoEnsinoPdf() {
           <tr><td colSpan={2}><Caixas itens={RECURSOS_TEC} valor={d.recursos_tecnologicos || []} outro="Outro" /></td>
             <td colSpan={2}><Caixas itens={METODOLOGIAS} valor={d.metodologias_ativas || []} outro="Outra" /></td></tr>
           <tr><th colSpan={4} className="faixa">PROPOSTAS DE AVALIAÇÃO</th></tr>
-          <tr><td colSpan={4}>{linhas(d.avaliacao)}</td></tr>
+          <tr className="sub"><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr>
+          {(d.avaliacoes || []).map((a, i) => <tr key={i}><td>{a.tipo}</td><td>{a.nome}</td><td>{a.pontos}</td><td>{a.data ? a.data.split('-').reverse().join('/') : ''}</td></tr>)}
+          <tr><td colSpan={4}><b>Total:</b> {(d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)} de {PONTOS_TRIMESTRE[d.trimestre]} pontos · média: {(PONTOS_TRIMESTRE[d.trimestre] * 0.6).toFixed(1)} pontos (60%){d.avaliacao && <div>{linhas(d.avaliacao)}</div>}</td></tr>
           <tr><th colSpan={4} className="faixa">REFERÊNCIAS</th></tr>
           <tr className="sub"><th colSpan={2}>Professor(a)</th><th colSpan={2}>Estudante</th></tr>
           <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>

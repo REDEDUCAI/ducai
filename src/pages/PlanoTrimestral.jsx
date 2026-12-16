@@ -5,12 +5,13 @@ import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
 import Marcar from '../components/Marcar'
+import Avaliacoes, { problemasAvaliacoes } from '../components/Avaliacoes'
 import { Link } from 'react-router-dom'
 import { carregarBncc } from '../lib/bncc'
 import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 
-const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
-const CAMPOS = ['habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'referencias_professor', 'referencias_estudante']
+const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
+const CAMPOS = ['habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
 
 export default function PlanoTrimestral() {
@@ -42,6 +43,10 @@ export default function PlanoTrimestral() {
   )
 
   async function salvar(status) {
+    if (status === 'enviado') {
+      const p = problemasAvaliacoes(plano.avaliacoes || [], tri, t)
+      if (p.length) return setMsg('Antes de enviar: ' + p.join(' '))
+    }
     const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status, atualizado_em: new Date().toISOString() }
     const r = plano.novo
       ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select().single()
@@ -103,8 +108,10 @@ export default function PlanoTrimestral() {
                 {campo('temas_integradores', 'Temas integradores do trimestre', 'Ex.: Educação em Direitos Humanos')}
                 {campo('interdisciplinaridade', 'Interdisciplinaridade', 'Habilidades correlacionadas com outros componentes')}
                 {campo('nivelamento', 'Nivelamento', 'Ações de nivelamento e recomposição')}
-                {campo('avaliacao', 'Propostas de avaliação', 'Instrumentos e pontuação (Regimento: 30/30/40 pontos)')}
               </div>
+              <h3>Propostas de avaliação</h3>
+              <Avaliacoes lista={plano.avaliacoes || []} trimestre={tri} periodo={t} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, avaliacoes: v })} />
+              {campo('avaliacao', 'Observações sobre a avaliação (opcional)', 'Critérios, recuperação paralela etc.')}
               <h3>Competências digitais e metodologias inovadoras</h3>
               <div className="duas">
                 <div><p className="dica">Recursos tecnológicos utilizados</p><Marcar itens={RECURSOS_TEC} valor={plano.recursos_tecnologicos || []} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, recursos_tecnologicos: v })} /></div>
