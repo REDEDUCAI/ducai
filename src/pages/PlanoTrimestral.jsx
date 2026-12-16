@@ -69,7 +69,7 @@ export default function PlanoTrimestral() {
   }
   const documento = () => ({
     ...plano, ano_letivo: 2027, trimestre: tri,
-    turmas: { ...atual.turma, escolas: { nome: perfil.escolas?.nome } }, turmas_nomes: nomesTurmas, componentes: atual.comp,
+    turmas: { ...atual.turma, escolas: perfil.escolas }, turmas_nomes: nomesTurmas, componentes: atual.comp,
     perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
   })
 

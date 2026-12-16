@@ -20,14 +20,15 @@ export default function DocumentoPlano({ d, bncc }) {
   const ano = parseInt(d.turmas.serie || d.turmas.nome, 10)
   const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
   const turno = d.turmas.turno || ''
+  const rede = d.turmas.escolas?.redes
   const total = PONTOS_TRIMESTRE[d.trimestre]
   const soma = (d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)
   return (
     <div className="pdf" id="documento-plano">
-      <div className="pdf-cab">
-        <img src={location.origin + '/logo-horizontal.jpg'} alt="DUCAI" height="42" />
-        <div><b>PREFEITURA MUNICIPAL DE GUARAPARI</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO</div>
-      </div>
+      <table className="pdf-cab"><tbody><tr>
+        {rede?.logo && <td className="pdf-cab-logo"><img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="Logo da rede" height="70" /></td>}
+        <td className="pdf-cab-txt"><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || 'Guarapari').toUpperCase()}</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO<br />{(d.turmas.escolas?.nome || '').toUpperCase()}</td>
+      </tr></tbody></table>
       <h1>PLANO DE ENSINO - {d.ano_letivo}</h1>
       <table>
         <tbody>
@@ -72,6 +73,7 @@ export default function DocumentoPlano({ d, bncc }) {
       </table>
       <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>
       <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
+      <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="48" /><br />www.ducai.com.br</div>
     </div>
   )
 }
