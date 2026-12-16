@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { TURNOS } from '../lib/turnos'
+import { minhasEscolas } from '../lib/modo'
+import { Link } from 'react-router-dom'
 
 const SERIES = ['1º ano', '2º ano', '3º ano', '4º ano', '5º ano', '6º ano', '7º ano', '8º ano', '9º ano']
 
@@ -12,21 +14,23 @@ export default function MinhasTurmas() {
   const [comps, setComps] = useState([])
   const [n, setN] = useState({ nome: '', serie: '6º ano', turno: perfil.turnos?.[0] || 'Matutino', comps: [] })
   const [msg, setMsg] = useState('')
+  const [escolas, setEscolas] = useState([])
+  const [escola, setEscola] = useState('')
 
   async function carregar() {
     const [t, c] = await Promise.all([
-      supabase.from('turmas').select('id,nome,serie,turno,vinculos(componentes(nome))').eq('dono_id', perfil.id).order('nome'),
+      supabase.from('turmas').select('id,nome,serie,turno,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id).order('nome'),
       supabase.from('componentes').select('id,codigo,nome').order('nome'),
     ])
     setLista(t.data || []); setComps(c.data || [])
   }
-  useEffect(() => { carregar() }, [])
+  useEffect(() => { carregar(); minhasEscolas(perfil).then((l) => { setEscolas(l); if (l.length) setEscola(l[0].id) }) }, [])
 
   async function criar(e) {
     e.preventDefault()
-    if (!perfil.escola_id) return setMsg('Seu cadastro ainda não tem escola. Fale com o administrador.')
+    if (!escola) return setMsg('Adicione primeiro uma escola em Minhas escolas.')
     if (!n.nome.trim() || !n.comps.length) return setMsg('Informe o nome da turma e marque pelo menos uma disciplina.')
-    const t = await supabase.from('turmas').insert({ nome: n.nome.trim(), serie: n.serie, turno: n.turno, escola_id: perfil.escola_id, ano_letivo: 2027, dono_id: perfil.id }).select().single()
+    const t = await supabase.from('turmas').insert({ nome: n.nome.trim(), serie: n.serie, turno: n.turno, escola_id: escola, ano_letivo: 2027, dono_id: perfil.id }).select().single()
     if (t.error) return setMsg('Erro: ' + (t.error.code === '23505' ? 'você já tem uma turma com esse nome.' : t.error.message))
     const v = await supabase.from('vinculos').insert(n.comps.map((c) => ({ professor_id: perfil.id, turma_id: t.data.id, componente_id: c })))
     setMsg(v.error ? 'Erro: ' + v.error.message : `Turma ${n.nome} criada. Ela já aparece nos seus planos.`)
@@ -42,10 +46,12 @@ export default function MinhasTurmas() {
     <section>
       <h2>Minhas turmas</h2>
       <p className="dica">Turmas para o seu uso individual. Só você as vê; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
-        {perfil.escolas?.modo === 'institucional' && ' As turmas da rede (com acompanhamento do pedagogo) continuam em Turmas.'}</p>
+        {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
+        {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/minhas-escolas">Adicione em Minhas escolas</Link>.</p>}
         <div className="linha">
+          {escolas.length > 0 && <select value={escola} onChange={(e) => setEscola(e.target.value)} title="Escola">{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
           <input placeholder="Nome (ex.: 6º A)" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} />
           <select value={n.serie} onChange={(e) => setN({ ...n, serie: e.target.value })}>{SERIES.map((s) => <option key={s}>{s}</option>)}</select>
           <select value={n.turno} onChange={(e) => setN({ ...n, turno: e.target.value })}>{TURNOS.map((s) => <option key={s}>{s}</option>)}</select>
@@ -55,9 +61,9 @@ export default function MinhasTurmas() {
         <button>Criar turma</button>
       </form>
       <table>
-        <thead><tr><th>Turma</th><th>Série</th><th>Turno</th><th>Disciplinas</th><th></th></tr></thead>
+        <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th><th></th></tr></thead>
         <tbody>{lista.map((t) => (
-          <tr key={t.id}><td><b>{t.nome}</b></td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
+          <tr key={t.id}><td><b>{t.nome}</b></td><td>{t.escolas?.nome}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
             <td><button className="link" onClick={() => excluir(t)}>Excluir</button></td></tr>
         ))}</tbody>
       </table>

@@ -5,6 +5,7 @@ import { useSessao } from '../lib/sessao'
 import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
+import { modoDe } from '../lib/modo'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -50,13 +51,14 @@ const Icone = ({ d }) => (
 export default function Inicio() {
   const { perfil } = useSessao()
   const admin = perfil.papel === 'admin'
-  const gestor = admin || perfil.papel === 'pedagogo'
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   const [n, setN] = useState({})
 
   useEffect(() => {
     const conta = (q) => q.then((r) => r.count ?? 0)
     Promise.all([
-      conta(supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
+      conta(autonomo ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
       conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
       admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
@@ -69,20 +71,30 @@ export default function Inicio() {
       <div className="linha entre topo-inicio">
         <div>
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-          <p className="dica">{perfil.escolas?.nome || 'Sem escola vinculada'}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''}</p>
+          <p className="dica">{autonomo ? 'Modo autônomo: suas escolas, turmas e materiais' : <>{perfil.escolas?.nome}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
-        <BotaoTrimestre perfil={perfil} gestor={gestor} />
+        {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>
 
-      <div className="cartao pend-hoje">
-        <h3>📋 Pendências de hoje</h3>
-        <ListaPendencias />
-      </div>
-      <SituacaoPlanos perfil={perfil} gestor={gestor} />
+      {autonomo ? (
+        <div className="cartao">
+          <h3>🧭 Trabalho autônomo</h3>
+          <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
+          <div className="linha"><Link to="/minhas-escolas">1. Minhas escolas</Link><Link to="/minhas-turmas">2. Minhas turmas</Link><Link to="/plano-trimestral">3. Plano trimestral</Link><Link to="/plano-semanal">4. Plano semanal</Link></div>
+        </div>
+      ) : (
+        <>
+          <div className="cartao pend-hoje">
+            <h3>📋 Pendências de hoje</h3>
+            <ListaPendencias />
+          </div>
+          <SituacaoPlanos perfil={perfil} gestor={gestor} />
+        </>
+      )}
 
       <div className="indicadores">
         <div><strong>{n.turmas ?? '…'}</strong><span>turmas</span></div>
-        <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>
+        {!autonomo && <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>}
         {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
       </div>
 

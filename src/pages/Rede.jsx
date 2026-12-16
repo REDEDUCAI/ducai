@@ -29,7 +29,7 @@ export default function Rede() {
 
   async function salvarDados(e) {
     e.preventDefault()
-    const { error } = await supabase.from('redes').update({ nome: r.nome, municipio: r.municipio, uf: r.uf }).eq('id', r.id)
+    const { error } = await supabase.from('redes').update({ nome: r.nome, municipio: r.municipio, uf: r.uf, tipo: r.tipo || 'municipal' }).eq('id', r.id)
     setMsg(error ? 'Erro: ' + error.message : 'Dados da rede salvos.'); if (!error) carregarRedes()
   }
   async function novaRede() {
@@ -79,6 +79,11 @@ export default function Rede() {
         <div className="tres">
           <label className="campo">Nome da rede<input value={r.nome || ''} onChange={(e) => setR({ ...r, nome: e.target.value })} required /></label>
           <label className="campo">Município<input value={r.municipio || ''} onChange={(e) => setR({ ...r, municipio: e.target.value })} required /></label>
+          <label className="campo">Tipo de rede
+            <select value={r.tipo || 'municipal'} onChange={(e) => setR({ ...r, tipo: e.target.value })}>
+              <option value="municipal">Municipal</option><option value="estadual">Estadual</option><option value="privada">Privada</option><option value="outra">Outra</option>
+            </select>
+          </label>
           <label className="campo">UF<input value={r.uf || ''} maxLength={2} onChange={(e) => setR({ ...r, uf: e.target.value.toUpperCase() })} /></label>
         </div>
         <p className="dica">Nos documentos sai: PREFEITURA MUNICIPAL DE {(r.municipio || '').toUpperCase()} · SECRETARIA MUNICIPAL DE EDUCAÇÃO · nome da escola.</p>

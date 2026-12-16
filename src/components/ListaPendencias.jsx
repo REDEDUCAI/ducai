@@ -34,7 +34,7 @@ export default function ListaPendencias({ so }) {
       {(!so || so === 'cadastros') && cadastros.map((u) => (
         <div key={u.id} className="pend pend-cad">
           <span>👤 <b>{u.nome || u.email}</b> pediu acesso como {FUNCAO[u.funcao_solicitada] || '—'}</span>
-          <button disabled={!u.funcao_solicitada || !u.escola_solicitada} onClick={() => autorizar(u)}>Autorizar</button>
+          <button disabled={!u.funcao_solicitada || (!u.escola_solicitada && u.modo_trabalho !== 'autonomo')} onClick={() => autorizar(u)}>Autorizar</button>
           <Link to="/usuarios" className="dica">ver em Usuários</Link>
         </div>
       ))}

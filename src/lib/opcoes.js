@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { modoDe } from './modo'
 
 // Pares turma + componente que o usuário pode planejar (professor) ou acompanhar (gestor)
 export function useOpcoes(perfil) {
-  const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const gestor = !autonomo && (perfil.papel === 'pedagogo' || perfil.papel === 'admin')
   const [opcoes, setOpcoes] = useState(null)
   useEffect(() => {
     if (gestor) {
       Promise.all([
-        supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').or(`dono_id.is.null,dono_id.eq.${perfil.id}`).order('nome'),
+        supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').is('dono_id', null).order('nome'),
         supabase.from('componentes').select('id,codigo,nome').order('nome'),
         supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
       ]).then(([t, c, v]) => {
@@ -17,7 +19,7 @@ export function useOpcoes(perfil) {
       })
     } else {
       supabase.from('vinculos').select('turmas(id,nome,serie,turno,pedagogo_id,escola_id,dono_id), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
-        .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
+        .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).filter((o) => o.turma && !!o.turma.dono_id === autonomo).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
     }
   }, [])
   return { gestor, opcoes }

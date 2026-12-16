@@ -4,6 +4,8 @@ import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
 import ParaAprovar from './pages/ParaAprovar'
 import MinhasTurmas from './pages/MinhasTurmas'
+import MinhasEscolas from './pages/MinhasEscolas'
+import { modoDe, podeRede, trocarModo } from './lib/modo'
 import Alunos from './pages/Alunos'
 import MeuPerfil from './pages/MeuPerfil'
 import IniciarTrimestre from './pages/IniciarTrimestre'
@@ -29,7 +31,7 @@ import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
 export default function App() {
-  const { sessao, perfil, recuperacao } = useSessao()
+  const { sessao, perfil, recuperacao, recarregarPerfil } = useSessao()
   const rota = useLocation().pathname
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
@@ -59,7 +61,9 @@ export default function App() {
   }
 
   const admin = perfil.papel === 'admin'
-  const gestor = admin || perfil.papel === 'pedagogo'
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
+  const mudarModo = async (m) => { const { error } = await trocarModo(m); if (error) alert(error.message); else { await recarregarPerfil(); location.assign('/') } }
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -75,9 +79,11 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/" end>Início</NavLink>
-          {sub('Escola', ['/turmas', '/minhas-turmas', '/professores', '/alunos'], <>
-            {perfil.escolas?.modo !== 'avulsa' && <NavLink to="/turmas">Turmas da rede</NavLink>}
+          {autonomo ? sub('Minhas escolas', ['/minhas-escolas', '/minhas-turmas'], <>
+            <NavLink to="/minhas-escolas">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos'], <>
+            <NavLink to="/turmas">Turmas</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
           </>)}
@@ -94,9 +100,10 @@ export default function App() {
         </nav>
         <Sino />
         <div className="menu-sub usuario" tabIndex={0}>
-          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {NOMES[perfil.papel]} ▾</span>
+          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
+            {podeRede(perfil) && <a href="#" onClick={(e) => { e.preventDefault(); mudarModo(autonomo ? 'rede' : 'autonomo') }}>{autonomo ? '↺ Trabalhar na rede' : '↺ Trabalhar de forma autônoma'}</a>}
             <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut() }}>Sair</a>
           </div>
         </div>
@@ -119,6 +126,7 @@ export default function App() {
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
           <Route path="/alunos" element={<Alunos />} />
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
+          <Route path="/minhas-escolas" element={<MinhasEscolas />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

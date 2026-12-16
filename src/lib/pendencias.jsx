@@ -10,7 +10,7 @@ export function PendenciasProvider({ perfil, children }) {
   const gestor = admin || perfil.papel === 'pedagogo'
   async function recarregar() {
     const [c, a, d] = await Promise.all([
-      admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada').eq('papel', 'pendente').order('criado_em') : { data: [] },
+      admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada,modo_trabalho').eq('papel', 'pendente').order('criado_em') : { data: [] },
       gestor ? supabase.from('planos_trimestrais').select('id,trimestre,turmas_ids,enviado_em,observacao_pedagogo,componentes(nome),perfis!professor_id(nome),turmas(nome,pedagogo_id)').eq('status', 'enviado').order('enviado_em') : { data: [] },
       supabase.from('planos_trimestrais').select('id,trimestre,devolvido_em,observacao_pedagogo,componentes(nome),turmas(nome)').eq('status', 'devolvido').eq('professor_id', perfil.id),
     ])

@@ -25,12 +25,12 @@ export default function Login() {
       const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: location.origin + '/nova-senha' })
       return setMsg(error ? 'Não foi possível enviar: ' + error.message : 'Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Confira também a caixa de spam.')
     }
-    if (modo === 'criar' && f.funcao === 'professor' && !f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
+    if (modo === 'criar' && ['professor', 'individual'].includes(f.funcao) && !f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
     const r = modo === 'entrar'
       ? await supabase.auth.signInWithPassword({ email: f.email, password: f.senha })
       : await supabase.auth.signUp({
           email: f.email, password: f.senha,
-          options: { data: { nome: f.nome, funcao: f.funcao, escola: f.escola, componentes: f.funcao === 'professor' ? f.componentes : [] } },
+          options: { data: { nome: f.nome, funcao: f.funcao, escola: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [] } },
         })
     if (r.error) setMsg('Não foi possível concluir: ' + r.error.message)
     else if (modo === 'criar') setMsg('Cadastro enviado. Confirme seu e-mail, se for pedido, e aguarde a autorização do administrador.')
@@ -46,12 +46,14 @@ export default function Login() {
             <option value="">Sua função</option>
             <option value="professor">Professor(a)</option>
             <option value="pedagogo">Pedagogo(a)</option>
+            <option value="individual">Professor(a) em uso individual (sem vínculo com rede)</option>
           </select>
-          <select value={f.escola} onChange={muda('escola')} required>
+          {f.funcao !== 'individual' && <select value={f.escola} onChange={muda('escola')} required>
             <option value="">Sua escola</option>
             {escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
-          </select>
-          {f.funcao === 'professor' && (
+          </select>}
+          {f.funcao === 'individual' && <p className="dica">No uso individual você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia.</p>}
+          {(f.funcao === 'professor' || f.funcao === 'individual') && (
             <fieldset className="opcoes">
               <legend>Componentes curriculares que leciona</legend>
               {comps.map((c) => (

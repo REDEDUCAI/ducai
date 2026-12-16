@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { Link } from 'react-router-dom'
+import { modoDe, podeRede, trocarModo } from '../lib/modo'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor' }
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
@@ -18,6 +20,12 @@ export default function MeuPerfil() {
     const { error } = await supabase.auth.resetPasswordForEmail(perfil.email, { redirectTo: location.origin + '/nova-senha' })
     setMsg(error ? 'Erro: ' + error.message : `Enviamos um link para ${perfil.email} para você criar uma nova senha.`)
   }
+  async function mudar(m) {
+    if (modoDe(perfil) === m) return
+    const { error } = await trocarModo(m)
+    if (error) return setMsg('Erro: ' + error.message)
+    await recarregarPerfil(); setMsg(m === 'rede' ? 'Você está no modo Rede.' : 'Você está no modo autônomo.')
+  }
   return (
     <section>
       <h2>Meu perfil</h2>
@@ -32,6 +40,16 @@ export default function MeuPerfil() {
         <div><b>Turno(s):</b> {(perfil.turnos || []).join(', ') || '—'}</div>
         <div><b>Termo de proteção de dados aceito em:</b> {quando(perfil.lgpd_aceite_em) || '—'}</div>
         <button className="link" onClick={trocarSenha}>Trocar minha senha</button>
+      </div>
+      <div className="cartao">
+        <h3>Modo de trabalho</h3>
+        <p className="dica"><b>Rede:</b> você trabalha na escola vinculada, com o acompanhamento do pedagogo. <b>Autônomo:</b> você trabalha nas escolas onde atua sem vínculo de rede, com as suas turmas e os seus materiais.</p>
+        <div className="abas">
+          <button className={modoDe(perfil) === 'rede' ? '' : 'link'} disabled={!podeRede(perfil)} onClick={() => mudar('rede')}>Rede{perfil.escolas?.nome && podeRede(perfil) ? ` · ${perfil.escolas.nome}` : ''}</button>
+          <button className={modoDe(perfil) === 'autonomo' ? '' : 'link'} onClick={() => mudar('autonomo')}>Autônomo</button>
+        </div>
+        {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha no modo autônomo.</p>}
+        {modoDe(perfil) === 'autonomo' && <p><Link to="/minhas-escolas">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
       </div>
       {msg && <p className="aviso">{msg}</p>}
     </section>
