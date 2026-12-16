@@ -79,3 +79,5 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .etiquetas i { font-style: normal; background: #e8f6f5; color: #0e6e6b; padding: 0 .35rem; border-radius: 4px; }
 .etiquetas i.bncc { background: #fdf3dc; color: #8a6100; }
 .extra { display: block; color: #7b8794; font-size: .78rem; }
+.aval input, .aval select, .sistem textarea { border: 1px solid #c3cdd7; }
+.aval input:focus, .sistem textarea:focus { border-color: #1a9e9a; outline: none; }
