@@ -374,5 +374,7 @@ button.verde:hover { background: #17722f; }
 .q-cab { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .q-enun { white-space: pre-wrap; margin: .5rem 0; }
 .q-alts li { margin: .15rem 0; }
-.q-certa { font-weight: 700; color: #14632b; }
+.q-certa { font-weight: 700; color: #14632b; background: #c8f0d2; border-radius: 4px; padding: 0 .3rem; }
 .q-certa::after { content: ' ✓'; }
+.q-img { display: block; max-width: 100%; width: 640px; margin: .5rem 0; border: 1px solid #e0e0e0; border-radius: 6px; }
+.q-resol summary { cursor: pointer; color: #1a73e8; font-size: .9rem; }
