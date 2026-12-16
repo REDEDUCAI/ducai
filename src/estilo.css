@@ -366,3 +366,4 @@ button.verde:hover { background: #17722f; }
 .acomp-tab th { background: #eef2f8; }
 .so-imprimir { display: none; }
 @media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; } }
+@media print { body:has(.acomp) header, body:has(.acomp) .faixa-cpf, body:has(.acomp) .faixa-demo { display: none !important; } body:has(.acomp) main { margin: 0; max-width: none; } }
