@@ -4,6 +4,7 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
+import Seletor from '../components/Seletor'
 
 const VAZIO = { habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -35,13 +36,14 @@ export default function PlanoSemanal() {
     setMsg('')
     const base = supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
     base.eq('semana_inicio', semana).maybeSingle().then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
-    if (tri) supabase.from('planos_trimestrais').select('id,habilidades').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri.numero).maybeSingle()
+    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri.numero).maybeSingle()
       .then(({ data }) => setDoTrimestre(data))
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
 
   const admin = perfil.papel === 'admin'
-  const podeEditar = plano && (admin || (!gestor && (plano.novo || plano.professor_id === perfil.id)))
+  const liberado = doTrimestre?.status === 'aprovado'
+  const podeEditar = plano && (admin || (!gestor && liberado && (plano.novo || plano.professor_id === perfil.id)))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
@@ -71,10 +73,7 @@ export default function PlanoSemanal() {
     <section>
       <h2>Plano semanal</h2>
       <div className="linha">
-        <select value={sel} onChange={(e) => setSel(e.target.value)}>
-          <option value="">Escolha a turma e o componente</option>
-          {opcoes.map((o) => <option key={chave(o)} value={chave(o)}>{rotulo(o)}</option>)}
-        </select>
+        <Seletor opcoes={opcoes} onChange={setSel} />
         <label className="dica">Semana de <input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
       </div>
       <p className="dica">Semana de {fmt(semana)} a {fmt(sexta(semana))} · {tri ? `${tri.numero}º trimestre` : 'fora do período letivo de 2027'}</p>
@@ -96,7 +95,7 @@ export default function PlanoSemanal() {
           {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades da semana</h3>
-              {!doTrimestre && podeEditar && <p className="aviso">Ainda não há plano trimestral para este trimestre; aparecem as habilidades do trimestre no Currículo do ES.</p>}
+              {!liberado && !gestor && <p className="aviso">O plano semanal fica liberado depois que o pedagogo aprovar o plano trimestral deste trimestre{doTrimestre ? '' : ' (ainda não criado)'}.</p>}
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
               <div className="duas">

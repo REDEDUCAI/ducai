@@ -24,7 +24,7 @@ export default function PlanoEnsinoPdf() {
 
   useEffect(() => {
     supabase.from('planos_trimestrais')
-      .select('*, turmas(nome,serie,turno,escolas(nome)), componentes(codigo,nome), perfis!professor_id(nome)')
+      .select('*, turmas(nome,serie,turno,escolas(nome)), componentes(codigo,nome), perfis!professor_id(nome), aprovador:perfis!aprovado_por(nome)')
       .eq('id', id).single()
       .then(async ({ data, error }) => {
         if (error) return setD({ erro: error.message })
@@ -82,6 +82,7 @@ export default function PlanoEnsinoPdf() {
           <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>
         </tbody>
       </table>
+      <p className="pdf-aprov">{d.status === 'aprovado' ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${new Date(d.aprovado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>
       <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
       
     </div>

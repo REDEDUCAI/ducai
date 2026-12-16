@@ -4,6 +4,7 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
+import Seletor from '../components/Seletor'
 import Marcar from '../components/Marcar'
 import Avaliacoes, { problemasAvaliacoes } from '../components/Avaliacoes'
 import { Link } from 'react-router-dom'
@@ -13,6 +14,17 @@ import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 const VAZIO = { habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
 const CAMPOS = ['habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
+
+const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
+export function Situacao({ p }) {
+  const txt = {
+    rascunho: <>Rascunho · salvo em {quando(p.atualizado_em)}</>,
+    enviado: <>Enviado ao pedagogo em {quando(p.enviado_em || p.atualizado_em)} · aguardando aprovação</>,
+    devolvido: <>Devolvido para ajustes em {quando(p.devolvido_em)}</>,
+    aprovado: <>Aprovado em {quando(p.aprovado_em)}{p.aprovador?.nome && <> por {p.aprovador.nome}</>}</>,
+  }[p.status]
+  return <p className={'situacao s-' + p.status}>{txt}</p>
+}
 
 export default function PlanoTrimestral() {
   const { perfil } = useSessao()
@@ -30,12 +42,12 @@ export default function PlanoTrimestral() {
   useEffect(() => {
     if (!atual) return setPlano(null)
     setMsg('')
-    supabase.from('planos_trimestrais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
+    supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).maybeSingle()
       .then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
   }, [sel, tri])
 
   const admin = perfil.papel === 'admin'
-  const podeEditar = plano && (admin || (!gestor && (plano.novo || plano.professor_id === perfil.id)))
+  const podeEditar = plano && (admin || (!gestor && (plano.novo || (plano.professor_id === perfil.id && ['rascunho', 'devolvido'].includes(plano.status)))))
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
@@ -47,16 +59,23 @@ export default function PlanoTrimestral() {
       const p = problemasAvaliacoes(plano.avaliacoes || [], tri, t)
       if (p.length) return setMsg('Antes de enviar: ' + p.join(' '))
     }
-    const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status, atualizado_em: new Date().toISOString() }
+    const agora = new Date().toISOString()
+    const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
     const r = plano.novo
       ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select().single()
       : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
     setPlano(r.data); setMsg(status === 'enviado' ? 'Plano enviado ao pedagogo.' : 'Rascunho salvo.')
   }
-  async function salvarObs() {
-    const { error } = await supabase.from('planos_trimestrais').update({ observacao_pedagogo: plano.observacao_pedagogo }).eq('id', plano.id)
-    setMsg(error ? 'Erro: ' + error.message : 'Observação registrada.')
+  async function decidir(aprovar) {
+    if (!aprovar && !plano.observacao_pedagogo?.trim()) return setMsg('Escreva as observações de ajuste antes de devolver.')
+    const agora = new Date().toISOString()
+    const campos = aprovar
+      ? { status: 'aprovado', aprovado_em: agora, aprovado_por: perfil.id, observacao_pedagogo: plano.observacao_pedagogo }
+      : { status: 'devolvido', devolvido_em: agora, observacao_pedagogo: plano.observacao_pedagogo }
+    const r = await supabase.from('planos_trimestrais').update(campos).eq('id', plano.id).select('*, aprovador:perfis!aprovado_por(nome)').single()
+    if (r.error) return setMsg('Erro: ' + r.error.message)
+    setPlano(r.data); setMsg(aprovar ? 'Plano aprovado. O professor já pode montar os planos semanais.' : 'Plano devolvido ao professor com as observações.')
   }
 
   if (!opcoes) return <p>Carregando...</p>
@@ -67,10 +86,7 @@ export default function PlanoTrimestral() {
     <section>
       <h2>Plano trimestral 2027</h2>
       <div className="linha">
-        <select value={sel} onChange={(e) => setSel(e.target.value)}>
-          <option value="">Escolha a turma e o componente</option>
-          {opcoes.map((o) => <option key={chave(o)} value={chave(o)}>{rotulo(o)}</option>)}
-        </select>
+        <Seletor opcoes={opcoes} onChange={setSel} />
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
@@ -78,7 +94,7 @@ export default function PlanoTrimestral() {
       {atual && plano && (
         <>
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
-          {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
+          {!plano.novo && <Situacao p={plano} />}
           {!(gestor && !admin && plano.novo) && (
             <>
               <h3>Habilidades: Currículo do ES e BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
@@ -123,16 +139,24 @@ export default function PlanoTrimestral() {
               </div>
               {podeEditar && (
                 <div className="linha">
-                  <button className="link" onClick={() => salvar('rascunho')}>Salvar rascunho</button>
-                  <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>Enviar ao pedagogo</button>
+                  <button className="link" onClick={() => salvar('rascunho')}>{plano.status === 'aprovado' ? 'Salvar alterações' : 'Salvar rascunho'}</button>
+                  {plano.status !== 'aprovado' && <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>{plano.status === 'devolvido' ? 'Reenviar ao pedagogo' : 'Enviar ao pedagogo'}</button>}
                 </div>
               )}
               {!plano.novo && <p><Link to={`/plano-de-ensino/${plano.id}`} target="_blank">📄 Gerar Plano de Ensino em PDF</Link> <span className="dica">(salve antes de gerar)</span></p>}
               {(gestor || plano.observacao_pedagogo) && !plano.novo && (
-                <label className="campo">Observação do pedagogo
-                  <textarea rows={2} value={plano.observacao_pedagogo || ''} disabled={!gestor} onChange={(e) => setPlano({ ...plano, observacao_pedagogo: e.target.value })} />
-                  {gestor && <button onClick={salvarObs}>Registrar observação</button>}
-                </label>
+                <div className="cartao decisao">
+                  <label className="campo">Observações do pedagogo{gestor && ' (obrigatório para devolver)'}
+                    <textarea rows={3} value={plano.observacao_pedagogo || ''} disabled={!gestor} onChange={(e) => setPlano({ ...plano, observacao_pedagogo: e.target.value })} />
+                  </label>
+                  {gestor && ['enviado', 'devolvido', 'aprovado'].includes(plano.status) && (
+                    <div className="linha">
+                      {plano.status !== 'aprovado' && <button onClick={() => decidir(true)}>✓ Aprovar plano</button>}
+                      {plano.status !== 'devolvido' && <button className="devolver" onClick={() => decidir(false)}>↩ Devolver para ajustes</button>}
+                    </div>
+                  )}
+                  {gestor && plano.status === 'rascunho' && <p className="dica">O professor ainda não enviou este plano para aprovação.</p>}
+                </div>
               )}
             </>
           )}
