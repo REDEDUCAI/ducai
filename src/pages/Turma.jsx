@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ProfessoresDaTurma from '../components/ProfessoresDaTurma'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -90,6 +91,7 @@ export default function Turma() {
     <section>
       <Link to="/turmas">‹ Voltar para turmas</Link>
       <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
+      <ProfessoresDaTurma turmaId={id} gestor={gestor} />
 
       {gestor && (
         <div className="duas">

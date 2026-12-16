@@ -129,3 +129,8 @@ button.devolver { background: #b42318; }
 .prio { margin-left: .5rem; font-size: .75rem; padding: .1rem .5rem; border-radius: 12px; border: 1px solid #d4a800; background: #fff; color: #8a6d00; cursor: pointer; }
 .prio.on { background: #ffd84d; color: #4a3a00; font-weight: bold; }
 .prio-quadro { background: #fff9dc; border-left: 6px solid #d4a800; }
+.marcar-grade { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .5rem 0; }
+.marcar-grade .caixa { display: flex; align-items: center; gap: .3rem; padding: .3rem .6rem; border: 1px solid #c9d3e3; border-radius: 6px; background: #fff; }
+.marcar-grade .caixa.ocupada { background: #f1f3f6; color: #888; }
+.ficha div { margin: .15rem 0; }
+.aviso-mini { color: #c0392b; font-size: .85rem; }

@@ -12,7 +12,6 @@ export default function Turmas() {
   const [pedagogos, setPedagogos] = useState([])
   const [vinc, setVinc] = useState([])
   const [nova, setNova] = useState({ nome: '', serie: '', turno: 'Matutino' })
-  const [v, setV] = useState({ professor_id: '', turma_id: '', componente_id: '' })
   const [msg, setMsg] = useState('')
 
   async function carregar() {
@@ -34,22 +33,15 @@ export default function Turmas() {
     erro(await supabase.from('turmas').insert({ ...nova, escola_id: perfil.escola_id, ano_letivo: 2027 }))
     setNova({ nome: '', serie: '', turno: 'Matutino' })
   }
-  async function vincular(e) {
-    e.preventDefault()
-    erro(await supabase.from('vinculos').insert(v))
-  }
   async function definirSupervisor(turma, pedagogo_id) {
     erro(await supabase.from('turmas').update({ pedagogo_id: pedagogo_id || null }).eq('id', turma.id))
-  }
-  async function remover(id) {
-    if (window.confirm('Remover este vínculo?')) erro(await supabase.from('vinculos').delete().eq('id', id))
   }
 
   return (
     <section>
       <h2>Turmas 2027</h2>
-      <p>Clique em uma turma para ver e cadastrar os alunos.</p>
-      <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno} · ver alunos</small></Link></li>)}</ul>
+      <p>Clique em uma turma para ver os alunos e os professores de cada disciplina.</p>
+      <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno} · alunos e professores</small></Link></li>)}</ul>
 
       {gestor && (
         <form className="linha" onSubmit={criarTurma}>
@@ -82,32 +74,13 @@ export default function Turmas() {
         </>
       )}
 
-      <h2>{gestor ? 'Professores por turma e componente' : 'Minhas turmas'}</h2>
-      {gestor && (
-        <form className="linha" onSubmit={vincular}>
-          <select value={v.professor_id} onChange={(e) => setV({ ...v, professor_id: e.target.value })} required>
-            <option value="">Professor</option>{profs.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}</option>)}
-          </select>
-          <select value={v.turma_id} onChange={(e) => setV({ ...v, turma_id: e.target.value })} required>
-            <option value="">Turma</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
-          </select>
-          <select value={v.componente_id} onChange={(e) => setV({ ...v, componente_id: e.target.value })} required>
-            <option value="">Componente</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
-          <button>Vincular</button>
-        </form>
+      {!gestor && (
+        <>
+          <h2>Minhas turmas</h2>
+          <table><thead><tr><th>Turma</th><th>Disciplina</th></tr></thead>
+            <tbody>{vinc.map((x) => <tr key={x.id}><td>{x.turmas?.nome}</td><td>{x.componentes?.nome}</td></tr>)}</tbody></table>
+        </>
       )}
-      <table>
-        <thead><tr><th>Professor</th><th>Turma</th><th>Componente</th>{gestor && <th />}</tr></thead>
-        <tbody>
-          {vinc.map((x) => (
-            <tr key={x.id}>
-              <td>{x.perfis?.nome || x.perfis?.email}</td><td>{x.turmas?.nome}</td><td>{x.componentes?.nome}</td>
-              {gestor && <td><button className="link" onClick={() => remover(x.id)}>Remover</button></td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )

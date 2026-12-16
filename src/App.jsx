@@ -1,4 +1,6 @@
 import IniciarTrimestre from './pages/IniciarTrimestre'
+import Professores from './pages/Professores'
+import Professor from './pages/Professor'
 import { Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
@@ -50,6 +52,7 @@ export default function App() {
         <nav>
           <NavLink to="/">Início</NavLink>
           <NavLink to="/turmas">Turmas</NavLink>
+          {gestor && <NavLink to="/professores">Professores</NavLink>}
           {gestor && <NavLink to="/iniciar-trimestre">Iniciar trimestre</NavLink>}
           <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
           <NavLink to="/plano-semanal">Plano semanal</NavLink>
@@ -66,6 +69,8 @@ export default function App() {
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
+          {gestor && <Route path="/professores" element={<Professores />} />}
+          {gestor && <Route path="/professores/:id" element={<Professor />} />}
           {gestor && <Route path="/iniciar-trimestre" element={<IniciarTrimestre />} />}
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
