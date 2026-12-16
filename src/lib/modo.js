@@ -17,3 +17,6 @@ export async function minhasEscolas(perfil) {
 export const selecionarVinculo = (modo, escola) => supabase.rpc('selecionar_vinculo', { p_modo: modo, p_escola: escola || null })
 // Escola em que o autônomo está trabalhando agora (null = todas)
 export const escolaAtiva = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : null)
+// Escola de trabalho atual (contexto do planner e dos materiais) e a rede dela: o calendário vem sempre da rede da escola
+export const escolaDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : perfil?.escola_id || null)
+export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || null)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import CalendarioRede from '../components/CalendarioRede'
 
 const fmt = (d) => (d ? d.split('-').reverse().join('/') : '')
 const ANOS = [2027, 2028]
@@ -121,6 +122,7 @@ export default function Rede() {
         <button onClick={salvarCalendario}>Salvar calendário {ano}</button>
         {tris.every((t) => t.inicio) && <p className="dica">Resumo: {tris.map((t) => `${t.numero}º: ${fmt(t.inicio)} a ${fmt(t.fim)}`).join(' · ')}</p>}
       </div>
+      <CalendarioRede rede={id} ano={ano} />
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )

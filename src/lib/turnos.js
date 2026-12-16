@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { redeDoContexto } from './modo'
 
 export const TURNOS = ['Matutino', 'Vespertino', 'Noturno', 'Integral']
 
@@ -19,4 +20,4 @@ export const NOME_ESTADO = { aguardando: 'Aguardando abertura', aberto: 'Aberto'
 
 // Trimestres do calendário da rede do usuário (configurado em Configuração da rede)
 export const trimestresDaRede = (perfil, ano = 2027) =>
-  supabase.from('trimestres').select('*').eq('rede_id', perfil.escolas?.rede_id).eq('ano_letivo', ano).order('numero')
+  supabase.from('trimestres').select('*').eq('rede_id', redeDoContexto(perfil)).eq('ano_letivo', ano).order('numero')

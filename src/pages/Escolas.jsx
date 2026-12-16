@@ -9,6 +9,7 @@ export default function Escolas() {
   const [redes, setRedes] = useState([])
   const [n, setN] = useState({ nome: '', inep: '', rede_id: '' })
   const [busca, setBusca] = useState('')
+  const [redeF, setRedeF] = useState('')
   const [aberta, setAberta] = useState(null)
   const [censo, setCenso] = useState(null)
   const [novo, setNovo] = useState(false)
@@ -16,10 +17,10 @@ export default function Escolas() {
 
   async function carregar() {
     const [e, r] = await Promise.all([
-      supabase.from('escolas').select('id,nome,inep,modo,etapas,bairro,localizacao,endereco,cep,telefone,matriculas,docentes,turmas_censo,censo_ano,redes(nome)').order('nome'),
+      supabase.from('escolas').select('id,nome,inep,modo,etapas,bairro,localizacao,endereco,cep,telefone,matriculas,docentes,turmas_censo,censo_ano,rede_id,redes(nome)').order('nome'),
       supabase.from('redes').select('id,nome').order('nome'),
     ])
-    setLista(e.data || []); setRedes(r.data || [])
+    setLista(e.data || []); setRedes(r.data || []); if (!redeF && r.data?.length) setRedeF((r.data.find((x) => x.nome === 'Rede Guarapari') || r.data[0]).id)
   }
   useEffect(() => { carregar() }, [])
 
@@ -41,7 +42,7 @@ export default function Escolas() {
   }
 
   const f = busca.toLowerCase()
-  const vis = lista.filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
+  const vis = lista.filter((e) => (!redeF || e.rede_id === redeF)).filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
   const tot = (k) => lista.reduce((s, e) => s + (e[k] || 0), 0).toLocaleString('pt-BR')
   return (
     <section>
@@ -50,6 +51,7 @@ export default function Escolas() {
       <p className="dica">{lista.length} escolas · {tot('matriculas')} matrículas · {tot('docentes')} docentes. Fonte: Censo Escolar {lista.find((e) => e.censo_ano)?.censo_ano || ''} (INEP, microdados), escolas municipais em atividade.
         <br /><b>Institucional</b>: o trimestre é controlado pelo pedagogo. <b>Avulsa</b>: os professores usam a plataforma de forma autônoma.</p>
       <div className="linha">
+        <select value={redeF} onChange={(e) => setRedeF(e.target.value)} title="Rede">{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}<option value="">Todas as redes</option></select>
         <input className="largo" placeholder="Buscar por nome, INEP ou bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <button className="link" onClick={() => setNovo(!novo)}>+ Cadastrar escola fora do Censo</button>
       </div>

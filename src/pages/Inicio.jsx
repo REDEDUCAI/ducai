@@ -6,6 +6,7 @@ import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
 import { modoDe } from '../lib/modo'
+import PlannerResumo from '../components/PlannerResumo'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -75,6 +76,7 @@ export default function Inicio() {
         </div>
         {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>
+      <PlannerResumo perfil={perfil} />
 
       {autonomo ? (
         <div className="cartao">

@@ -5,6 +5,7 @@ import TermoLgpd from './components/TermoLgpd'
 import ParaAprovar from './pages/ParaAprovar'
 import MinhasTurmas from './pages/MinhasTurmas'
 import Vinculo from './pages/Vinculo'
+import Planner from './pages/Planner'
 import { modoDe } from './lib/modo'
 import Alunos from './pages/Alunos'
 import MeuPerfil from './pages/MeuPerfil'
@@ -93,6 +94,7 @@ export default function App() {
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
           </>)}
+          <NavLink to="/planner">Planner</NavLink>
           {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
             <NavLink to="/rede">Rede</NavLink>
             <NavLink to="/escolas">Escolas</NavLink>
@@ -129,6 +131,7 @@ export default function App() {
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
           <Route path="/vinculo" element={<Vinculo />} />
+          <Route path="/planner" element={<Planner />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
