@@ -88,3 +88,8 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .decisao { margin-top: 1rem; border-left: 4px solid #12306b; }
 button.devolver { background: #b42318; }
 .pdf-aprov { font-weight: 600; margin-top: .5rem; }
+.modal { position: fixed; inset: 0; background: #0008; z-index: 50; overflow: auto; padding: 2rem 1rem; }
+.modal-caixa { background: #fff; max-width: 1150px; margin: 0 auto; border-radius: 10px; padding: 1rem; }
+.modal-barra { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; position: sticky; top: -2rem; background: #fff; padding: .5rem 0; border-bottom: 1px solid #e4e7eb; margin-bottom: .5rem; }
+.modal-barra b { flex: 1; color: #12306b; }
+@media print { body:has(.modal) #root > *:not(main), body:has(.modal) main > section > *:not(.modal) { display: none !important; } .modal { position: static; background: none; padding: 0; } .modal-caixa { padding: 0; max-width: none; } main { margin: 0; max-width: none; } }

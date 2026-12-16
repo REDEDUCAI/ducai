@@ -5,6 +5,8 @@ import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
+import DocumentoPlano from '../components/DocumentoPlano'
+import { baixarWord, baixarPdf, nomeArquivo } from '../lib/exportar'
 import Marcar from '../components/Marcar'
 import Avaliacoes, { problemasAvaliacoes } from '../components/Avaliacoes'
 import { Link } from 'react-router-dom'
@@ -35,6 +37,7 @@ export default function PlanoTrimestral() {
   const [plano, setPlano] = useState(null)
   const [msg, setMsg] = useState('')
   const [bncc, setBncc] = useState([])
+  const [previa, setPrevia] = useState(null)
   const atual = opcoes?.find((o) => chave(o) === sel)
 
   useEffect(() => { supabase.from('trimestres').select('*').eq('ano_letivo', 2027).order('numero').then(({ data }) => setTrimestres(data || [])) }, [])
@@ -55,11 +58,19 @@ export default function PlanoTrimestral() {
     </label>
   )
 
+  function pedirEnvio() {
+    const p = problemasAvaliacoes(plano.avaliacoes || [], tri, t)
+    if (p.length) return setMsg('Antes de enviar: ' + p.join(' '))
+    setPrevia('enviar')
+  }
+  const documento = () => ({
+    ...plano, ano_letivo: 2027, trimestre: tri,
+    turmas: { ...atual.turma, escolas: { nome: perfil.escolas?.nome } }, componentes: atual.comp,
+    perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
+  })
+
   async function salvar(status) {
-    if (status === 'enviado') {
-      const p = problemasAvaliacoes(plano.avaliacoes || [], tri, t)
-      if (p.length) return setMsg('Antes de enviar: ' + p.join(' '))
-    }
+    setPrevia(null)
     const agora = new Date().toISOString()
     const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
     const r = plano.novo
@@ -141,7 +152,8 @@ export default function PlanoTrimestral() {
               {podeEditar && (
                 <div className="linha">
                   <button className="link" onClick={() => salvar('rascunho')}>{plano.status === 'aprovado' ? 'Salvar alterações' : 'Salvar rascunho'}</button>
-                  {plano.status !== 'aprovado' && <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>{plano.status === 'devolvido' ? 'Reenviar ao pedagogo' : 'Enviar ao pedagogo'}</button>}
+                  <button className="link" onClick={() => setPrevia('ver')}>👁 Visualizar prévia</button>
+                  {plano.status !== 'aprovado' && <button onClick={pedirEnvio} disabled={!plano.habilidades.length}>{plano.status === 'devolvido' ? 'Reenviar ao pedagogo' : 'Enviar ao pedagogo'}</button>}
                 </div>
               )}
               {!plano.novo && <p><Link to={`/plano-de-ensino/${plano.id}`} target="_blank">📄 Gerar Plano de Ensino em PDF</Link> <span className="dica">(salve antes de gerar)</span></p>}
@@ -166,6 +178,21 @@ export default function PlanoTrimestral() {
         </>
       )}
       {msg && <p className="aviso">{msg}</p>}
+      {!podeEditar && atual && plano && !plano.novo && <p><button className="link" onClick={() => setPrevia('ver')}>👁 Visualizar prévia</button></p>}
+      {previa && (
+        <div className="modal">
+          <div className="modal-caixa">
+            <div className="modal-barra nao-imprimir">
+              <b>{previa === 'enviar' ? 'Confira o plano antes de enviar ao pedagogo' : 'Prévia do Plano de Ensino'}</b>
+              <button className="link" onClick={baixarPdf}>Baixar em PDF</button>
+              <button className="link" onClick={() => baixarWord(nomeArquivo(documento()))}>Baixar em Word</button>
+              {previa === 'enviar' && <button onClick={() => salvar('enviado')}>✓ Confirmar envio</button>}
+              <button className="link" onClick={() => setPrevia(null)}>{previa === 'enviar' ? 'Voltar e ajustar' : 'Fechar'}</button>
+            </div>
+            <DocumentoPlano d={documento()} bncc={bncc} />
+          </div>
+        </div>
+      )}
     </section>
   )
 }

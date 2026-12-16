@@ -1,0 +1,69 @@
+import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE } from '../lib/modelo'
+
+// Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
+const C = (sim) => (sim ? '☑' : '☐')
+const linhas = (t) => (t || '').split('\n').map((l, i) => <div key={i}>{l || ' '}</div>)
+const quando = (d) => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
+
+function Caixas({ itens, valor, outro }) {
+  const extra = valor.find((v) => v.startsWith(outro + ': '))
+  return (
+    <>
+      {itens.map((i) => <div key={i}>{C(valor.includes(i))} {i}</div>)}
+      <div>{C(!!extra)} {outro}. Especifique: {extra ? extra.slice(outro.length + 2) : '______________________'}</div>
+    </>
+  )
+}
+
+export default function DocumentoPlano({ d, bncc }) {
+  const ano = parseInt(d.turmas.serie || d.turmas.nome, 10)
+  const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
+  const turno = d.turmas.turno || ''
+  const total = PONTOS_TRIMESTRE[d.trimestre]
+  const soma = (d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)
+  return (
+    <div className="pdf" id="documento-plano">
+      <div className="pdf-cab">
+        <img src={location.origin + '/logo-horizontal.jpg'} alt="DUCAI" height="42" />
+        <div><b>PREFEITURA MUNICIPAL DE GUARAPARI</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO</div>
+      </div>
+      <h1>PLANO DE ENSINO - {d.ano_letivo}</h1>
+      <table>
+        <tbody>
+          <tr><th colSpan={4} className="faixa">IDENTIFICAÇÃO DO PLANO</th></tr>
+          <tr><td colSpan={4}><b>Escola:</b> {d.turmas.escolas?.nome}</td></tr>
+          <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> Ensino Fundamental - Anos Finais</td></tr>
+          <tr><td colSpan={2}><b>Turma:</b> {d.turmas.nome}</td>
+            <td colSpan={2}><b>Turno:</b> {C(turno === 'Matutino')} Manhã {C(turno === 'Vespertino')} Tarde {C(turno === 'Noturno')} Noite {C(turno === 'Integral')} Integral</td></tr>
+          <tr><td colSpan={4}><b>Trimestre:</b> {C(d.trimestre === 1)} 1º {C(d.trimestre === 2)} 2º {C(d.trimestre === 3)} 3º</td></tr>
+          <tr><td colSpan={2}><b>Área de conhecimento:</b> {AREA[d.componentes.codigo]}</td><td colSpan={2}><b>Componente curricular:</b> {d.componentes.nome}</td></tr>
+          <tr><td colSpan={4}><b>Professor(a):</b> {d.perfis?.nome}</td></tr>
+          <tr><td colSpan={4}><b>Carga horária trimestral:</b> {d.carga_horaria}</td></tr>
+          <tr><th colSpan={4} className="faixa">SISTEMATIZAÇÃO DAS APRENDIZAGENS</th></tr>
+          <tr className="sub"><th>Unidade temática / Campo de atuação</th><th>Objeto de conhecimento</th><th>Habilidades</th><th>Estratégias de ensino / Metodologias / Materiais de apoio</th></tr>
+          {habs.map((h) => (
+            <tr key={h.c}><td>{h.u}</td><td>{h.o?.replace(/^•\s*/, '')}</td><td><b>({h.c})</b> {h.t}</td><td>{linhas(d.estrategias?.[h.c])}</td></tr>
+          ))}
+          <tr><th colSpan={4} className="faixa">INTERDISCIPLINARIDADE</th></tr>
+          <tr><td colSpan={4}><b>Temas integradores a serem desenvolvidos no trimestre</b>{linhas(d.temas_integradores)}</td></tr>
+          <tr><td colSpan={4}><b>Habilidades (objetos de conhecimento) correlacionadas com habilidades de outros componentes</b>{linhas(d.interdisciplinaridade)}</td></tr>
+          <tr><th colSpan={4} className="faixa">NIVELAMENTO</th></tr>
+          <tr><td colSpan={4}>{linhas(d.nivelamento)}</td></tr>
+          <tr><th colSpan={4} className="faixa">COMPETÊNCIAS DIGITAIS &amp; METODOLOGIAS INOVADORAS</th></tr>
+          <tr className="sub"><th colSpan={2}>Recursos tecnológicos utilizados</th><th colSpan={2}>Metodologias ativas aplicadas</th></tr>
+          <tr><td colSpan={2}><Caixas itens={RECURSOS_TEC} valor={d.recursos_tecnologicos || []} outro="Outro" /></td>
+            <td colSpan={2}><Caixas itens={METODOLOGIAS} valor={d.metodologias_ativas || []} outro="Outra" /></td></tr>
+          <tr><th colSpan={4} className="faixa">PROPOSTAS DE AVALIAÇÃO</th></tr>
+          <tr className="sub"><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr>
+          {(d.avaliacoes || []).map((a, i) => <tr key={i}><td>{a.tipo}</td><td>{a.nome}</td><td>{a.pontos}</td><td>{a.data ? a.data.split('-').reverse().join('/') : ''}</td></tr>)}
+          <tr><td colSpan={4}><b>Total:</b> {soma} de {total} pontos · média: {(total * 0.6).toLocaleString('pt-BR', { minimumFractionDigits: 1 })} pontos (60%){d.avaliacao && <div>{linhas(d.avaliacao)}</div>}</td></tr>
+          <tr><th colSpan={4} className="faixa">REFERÊNCIAS</th></tr>
+          <tr className="sub"><th colSpan={2}>Professor(a)</th><th colSpan={2}>Estudante</th></tr>
+          <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>
+        </tbody>
+      </table>
+      <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>
+      <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
+    </div>
+  )
+}
