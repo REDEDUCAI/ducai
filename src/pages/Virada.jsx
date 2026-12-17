@@ -94,7 +94,7 @@ function Organizar({ escola, ano, onFim }) {
   const incluir = async (t) => {
     const nome = (novo[t] || '').trim(); if (nome.length < 3) return
     const num = Math.max(0, ...alunos.filter((a) => a.turma_id === t).map((a) => a.numero || 0)) + 1
-    const { error } = await supabase.from('alunos').insert({ turma_id: t, nome, numero: num }); setNovo({ ...novo, [t]: '' }); feito(error, 'Aluno incluído.')
+    const { error } = await supabase.from('alunos').insert({ turma_id: t, nome, numero: num }); setNovo({ ...novo, [t]: '' }); feito(error, 'Matrícula incluída.')
   }
   const criar = async () => {
     if (!nt.nome.trim() || !nt.serie.trim()) return setMsg('Erro: informe o nome e a série da turma.')
