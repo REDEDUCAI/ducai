@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { LETRAS, ImgQuestao } from '../lib/provas'
+
+// Prova online: o aluno entra com o código da prova dele (sem login), responde e envia. A correção é automática.
+export default function Responder() {
+  const [codigo, setCodigo] = useState(new URLSearchParams(location.search).get('c') || '')
+  const [prova, setProva] = useState(null)
+  const [resp, setResp] = useState([])
+  const [msg, setMsg] = useState('')
+  const [enviada, setEnviada] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function abrir(e) {
+    e.preventDefault(); setMsg(''); setOcupado(true)
+    const { data, error } = await supabase.rpc('prova_online_abrir', { p_codigo: codigo })
+    setOcupado(false)
+    if (error) return setMsg(error.message)
+    setProva(data); setResp(Array(data.questoes.length).fill(null)); window.scrollTo(0, 0)
+  }
+  async function enviar() {
+    const faltam = resp.filter((r) => r == null).length
+    if (!window.confirm(faltam ? `Ainda há ${faltam} questão(ões) sem resposta. Enviar mesmo assim? Depois de enviar, não dá para mudar.` : 'Enviar a prova? Depois de enviar, não dá para mudar.')) return
+    setOcupado(true)
+    const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: codigo, p_respostas: resp })
+    setOcupado(false)
+    if (error) return setMsg(error.message)
+    setEnviada(true); window.scrollTo(0, 0)
+  }
+  const feitas = resp.filter((r) => r != null).length
+
+  return (
+    <div className="responder">
+      <div className="resp-topo"><img src="/logo-horizontal.jpg" alt="DUCAI" height="40" /><span>Prova online</span></div>
+      {enviada ? (
+        <div className="cartao centro"><h2>✅ Prova enviada!</h2><p>Obrigado, {prova.aluno}. Suas respostas foram registradas e o professor já pode ver o resultado.</p></div>
+      ) : !prova ? (
+        <form className="cartao centro resp-codigo" onSubmit={abrir}>
+          <h2>Digite o código da sua prova</h2>
+          <p className="dica">O código está com o professor (8 letras e números).</p>
+          <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: 3FA9C21B" autoFocus required />
+          <button disabled={ocupado}>Começar</button>
+          {msg && <p className="aviso">{msg}</p>}
+        </form>
+      ) : (
+        <>
+          <div className="cartao"><h2>{prova.titulo}</h2><p>{prova.componente} · Turma {prova.turma} · Aluno(a): <b>{prova.aluno}</b></p><p className="dica">Toque na alternativa escolhida em cada questão. No fim, toque em "Enviar prova".</p></div>
+          <ol className="resp-qs">
+            {prova.questoes.map((q, i) => (
+              <li key={i} className="cartao">
+                {q.adaptada && <span className="selo alerta">ADAPTADA</span>}
+                {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
+                {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
+                <div className="resp-alts">{q.alternativas.map((a, j) => (
+                  <button key={j} type="button" className={resp[i] === j ? 'marcada' : ''} onClick={() => { const v = [...resp]; v[i] = j; setResp(v) }}><b>{LETRAS[j]}</b> {a}</button>))}</div>
+              </li>
+            ))}
+          </ol>
+          <div className="resp-rodape"><span>{feitas} de {resp.length} respondidas</span><button className="verde" disabled={ocupado} onClick={enviar}>Enviar prova</button></div>
+          {msg && <p className="aviso">{msg}</p>}
+        </>
+      )}
+    </div>
+  )
+}

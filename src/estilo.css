@@ -432,3 +432,23 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: .8rem 0; }
 .dest { padding: 1rem; border-top: 5px solid #e3a400; } .dest small { display: block; color: #616e7c; } .dest b { display: block; font-size: 1.25rem; margin: .2rem 0; } .dest.mini b { font-size: 1rem; }
 @media print { body:has(.nota10) header, .nota10 > .linha, .nota10 > .dica, .nota10 .aviso { display: none !important; } }
+.rr-roxo{background:#6a1b9a;color:#fff}
+.md-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.md-barra{display:grid;grid-template-columns:130px 1fr 30px;gap:6px;align-items:center;font-size:.9em;margin:3px 0}
+.md-barra i{display:block;height:12px;background:#6a1b9a;border-radius:3px;min-width:2px}
+.responder{max-width:760px;margin:0 auto;padding:16px}
+.resp-topo{display:flex;align-items:center;gap:12px;border-bottom:2px solid #1a3d6d;padding-bottom:8px;margin-bottom:12px}
+.resp-topo img{height:40px}
+.resp-codigo{display:flex;flex-direction:column;gap:10px;max-width:360px;margin:40px auto;text-align:center}
+.resp-codigo input{font-size:1.4em;text-align:center;letter-spacing:2px;text-transform:uppercase}
+.resp-qs{list-style:none;padding:0}
+.resp-qs>li{border:1px solid #ccd;border-radius:8px;padding:12px;margin:12px 0;background:#fff}
+.resp-qs img{max-width:100%}
+.resp-alts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.resp-alts button{text-align:left;background:#f3f5f9;color:#222;border:1px solid #ccd;white-space:normal}
+.resp-alts button.marcada{background:#1a3d6d;color:#fff;border-color:#1a3d6d}
+.resp-rodape{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #ccd;display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media print{.so-tela{display:none!important}.so-impressao{display:block!important}}
+.so-impressao{display:none}
+.tiras{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.tiras div{border:1px dashed #888;padding:8px;font-size:12px}

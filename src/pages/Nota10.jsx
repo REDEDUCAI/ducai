@@ -14,6 +14,8 @@ const ACOES = [
   { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
 ]
 export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
+export const DISCRIM = { bullying: 'Bullying', racismo: 'Racismo', discriminacao: 'Discriminação', lgbtfobia: 'Homofobia/LGBTfobia', outra: 'Outra discriminação' }
+const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminacao', categoria: k, pontos: -15, rot: v + ' (−15)', cls: 'roxo', aluno: true }))
 
 async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
@@ -44,7 +46,8 @@ export function RegistroRapido() {
   async function registrar(a) {
     if (!sel.length) return setMsg('Toque no aluno ou em "Turma toda" primeiro.')
     if (a.aluno && todaTurma) return setMsg('Ocorrência é sempre de um aluno. Escolha o(s) aluno(s).')
-    const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, pontos: a.pontos, descricao: desc.trim() || null }))
+    if (a.categoria && !window.confirm(`Registrar ${DISCRIM[a.categoria]} (−15 do aluno e da turma)? O pedagogo e a direção serão avisados.`)) return
+    const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
     const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
     if (error) return setMsg('Erro: ' + error.message)
     const nomes = todaTurma ? 'Turma ' + turma.nome : sel.map((id) => alunos.find((x) => x.id === id)?.nome.split(' ')[0]).join(', ')
@@ -69,9 +72,11 @@ export function RegistroRapido() {
         </div>
         <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
         <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+        <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
+        <div className="rr-acoes">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
         {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
         {msg && <p className="aviso">{msg}</p>}
-        <p className="dica">Ocorrências grave e gravíssima avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
+        <p className="dica">Ocorrências grave, gravíssima e de discriminação avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
       </>}
     </section>
   )
@@ -108,7 +113,7 @@ export default function Nota10() {
   const nomePessoa = (id) => pessoas.find((p) => p.id === id)?.nome
 
   async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
-  async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,gravidade,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').eq('tipo', 'ocorrencia').in('gravidade', ['grave', 'gravissima']).is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
+  async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,tipo,gravidade,categoria,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
   useEffect(() => { if (escola) { carregarFech(); carregarOcorr(); carregarPad() } }, [escola])
   useEffect(() => {
     if (!escola) return
@@ -196,10 +201,37 @@ export default function Nota10() {
       </>}
 
       {gestor && <div className="cartao nao-imprimir">
-        <h3>Ocorrências graves e gravíssimas para ciência ({ocorr.length})</h3>
-        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
+        <h3>Ocorrências graves, gravíssimas e de discriminação para ciência ({ocorr.length})</h3>
+        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
         {!ocorr.length && <p className="dica">Nenhuma ocorrência aguardando ciência.</p>}
       </div>}
+      {gestor && escola && <MonitorDiscriminacao escola={escola} />}
     </section>
+  )
+}
+
+// Monitoramento de Combate à Discriminação (só pedagogo, direção e admin; dados agregados)
+function MonitorDiscriminacao({ escola }) {
+  const [d, setD] = useState(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => { supabase.rpc('monitor_discriminacao', { p_escola: escola, p_ano: ANO }).then(({ data, error }) => error ? setErro(error.message) : setD(data)) }, [escola])
+  const barras = (obj, rot = (k) => k) => { const e = Object.entries(obj || {}); const max = Math.max(1, ...e.map(([, n]) => n)); return e.length ? e.map(([k, n]) => <div key={k} className="md-barra"><span>{rot(k)}</span><i style={{ width: (n / max) * 100 + '%' }} /><b>{n}</b></div>) : <p className="dica">Sem registros.</p> }
+  const tri = d?.por_trimestre || {}
+  const tend = [1, 2, 3].map((t) => tri[t] || 0)
+  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  return (
+    <div className="cartao nao-imprimir monitor-disc">
+      <h3>🛡 Monitoramento de Combate à Discriminação ({ANO})</h3>
+      <p className="dica">Indicador separado do ranking: o objetivo é ver os casos diminuírem. Cada registro (bullying, racismo, discriminação, LGBTfobia ou outra) vale −15 para o aluno e para a turma. Acesso restrito ao pedagogo e à direção (LGPD, art. 14). O registro não substitui as providências legais (ECA; Lei 13.185/2015; Lei 7.716/1989).</p>
+      {erro && <p className="aviso">Erro: {erro}</p>}
+      {d && <>
+        <p><b>{d.total}</b> registro(s) no ano. Tendência por trimestre: {tend.map((n, i) => <span key={i}>{i ? ' → ' : ''}{i + 1}º: <b>{n}</b>{i && n < tend[i - 1] ? ' ▼' : i && n > tend[i - 1] ? ' ▲' : ''}</span>)}</p>
+        <div className="md-grade">
+          <div><h4>Por tipo</h4>{barras(d.por_tipo, (k) => DISCRIM[k] || k)}</div>
+          <div><h4>Por turma</h4>{barras(d.por_turma)}</div>
+          <div><h4>Por mês</h4>{barras(d.por_mes, (k) => MES[+k - 1])}</div>
+        </div>
+      </>}
+    </div>
   )
 }

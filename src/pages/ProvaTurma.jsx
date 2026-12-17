@@ -33,6 +33,13 @@ export default function ProvaTurma() {
   const semProva = alunos.filter((a) => a.ativo && !pa.some((x) => x.aluno_id === a.id)).length
 
   async function incluirNovos() { const { data, error } = await supabase.rpc('atualizar_alunos_prova', { p_prova: id }); setMsg(error ? 'Erro: ' + error.message : `${data} aluno(s) incluído(s).`); carregar() }
+  async function alternarOnline() { const { error } = await supabase.from('provas').update({ online_aberta: !p.online_aberta }).eq('id', id); setMsg(error ? 'Erro: ' + error.message : ''); carregar() }
+  function imprimirTiras() {
+    const w = window.open('', '_blank'); if (!w) return
+    const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+    w.document.write(`<html><head><title>Códigos - ${esc(p.titulo)}</title><style>body{font-family:sans-serif}div{display:inline-block;width:46%;border:1px dashed #888;margin:4px;padding:10px;font-size:13px;vertical-align:top}b{font-size:18px;letter-spacing:2px}</style></head><body>${linhas.map((x) => `<div>${esc(x.aluno.nome)}<br>${esc(p.titulo)} · Turma ${esc(p.turmas?.nome || '')}<br>Acesse: ${location.origin}/responder<br>Código: <b>${esc(x.codigo)}</b></div>`).join('')}<script>print()</script></body></html>`)
+    w.document.close()
+  }
   async function excluir() { if (!window.confirm('Excluir esta prova da turma, com as correções já lançadas?')) return; const { error } = await supabase.from('provas').delete().eq('id', id); if (error) return setMsg('Erro: ' + error.message); history.back() }
 
   return (
@@ -51,8 +58,18 @@ export default function ProvaTurma() {
           {semProva > 0 && <button onClick={incluirNovos}>Incluir {semProva} aluno(s) novo(s) da turma</button>}
           <button className="link" onClick={excluir}>Excluir prova da turma</button>
         </div>
+        <div className="cartao">
+          <h3>💻 Aplicação online</h3>
+          <p className="dica">O aluno abre <b>{location.origin}/responder</b>, digita o próprio código e responde na tela. A correção e as estatísticas saem na hora. Cada código só pode enviar uma vez.</p>
+          <div className="linha">
+            <button onClick={alternarOnline}>{p.online_aberta ? '⏹ Encerrar prova online' : '▶ Liberar prova online'}</button>
+            <span className={'selo ' + (p.online_aberta ? 'ok' : '')}>{p.online_aberta ? 'Liberada' : 'Fechada'}</span>
+            <button className="link" onClick={imprimirTiras}>🖨 Tiras com os códigos dos alunos</button>
+            <span className="dica">{linhas.filter((x) => x.online_enviado_em).length} de {linhas.length} enviaram online</span>
+          </div>
+        </div>
         <table><thead><tr><th>Nº</th><th>Aluno</th><th>Código</th><th>Acertos</th></tr></thead>
-          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${x.acertos}/${q.length} · ${(Math.round((x.acertos / q.length) * p.valor * 10) / 10).toLocaleString('pt-BR')} de ${p.valor} pontos` : '—'}</td></tr>)}</tbody></table>
+          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}{x.online_enviado_em ? ' 💻' : ''}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${x.acertos}/${q.length} · ${(Math.round((x.acertos / q.length) * p.valor * 10) / 10).toLocaleString('pt-BR')} de ${p.valor} pontos` : '—'}</td></tr>)}</tbody></table>
         {!linhas.length && <p className="dica">A turma não tinha alunos ativos quando a prova foi vinculada. Cadastre os alunos e use "Incluir aluno(s) novo(s)".</p>}
       </>}
       {aba === 'manual' && <CorrecaoManual linhas={linhas} q={q} p={p} onSalvo={carregar} />}

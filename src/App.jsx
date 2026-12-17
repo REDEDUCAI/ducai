@@ -37,6 +37,7 @@ import EditorProva, { ListaProvas } from './pages/Provas'
 import ProvaTurma from './pages/ProvaTurma'
 import ProvaImpressao from './pages/ProvaImpressao'
 import Nota10, { RegistroRapido } from './pages/Nota10'
+import Responder from './pages/Responder'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -48,6 +49,7 @@ export default function App() {
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
   if (rota === '/') return <Inicial logado={!!sessao} />
+  if (rota.startsWith('/responder')) return <Responder />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
