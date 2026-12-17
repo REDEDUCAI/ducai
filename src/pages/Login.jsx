@@ -16,10 +16,19 @@ export default function Login() {
   const [msg, setMsg] = useState('')
   const [enviado, setEnviado] = useState(null)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  // Escola em etapas: Estado › Cidade › Rede › Escola (para encontrar fácil)
+  const [loc, setLoc] = useState({ uf: '', cidade: '', rede: '' })
+  const redeDe = (x) => x.rede_id ? (x.redes?.nome || 'Rede ' + (x.municipio || '')) : 'Escolas sem rede'
+  const unicos = (l) => [...new Set(l.filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const ufs = unicos(escolas.map((x) => x.uf))
+  const cidades = unicos(escolas.filter((x) => x.uf === loc.uf).map((x) => x.municipio))
+  const redesC = unicos(escolas.filter((x) => x.uf === loc.uf && x.municipio === loc.cidade).map(redeDe))
+  const escolasR = escolas.filter((x) => x.uf === loc.uf && x.municipio === loc.cidade && redeDe(x) === loc.rede)
+  const escolhe = (k) => (e) => { const v = e.target.value; setLoc(k === 'uf' ? { uf: v, cidade: '', rede: '' } : k === 'cidade' ? { ...loc, cidade: v, rede: '' } : { ...loc, rede: v }); setF({ ...f, escola: '' }) }
 
   useEffect(() => {
     if (modo !== 'criar' || escolas.length) return
-    supabase.from('escolas').select('id,nome').order('nome').then(({ data }) => setEscolas(data || []))
+    supabase.from('escolas').select('id,nome,uf,municipio,rede_id,redes(nome)').not('demo', 'is', true).order('nome').then(({ data }) => setEscolas(data || []))
     supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || []))
   }, [modo])
 
@@ -78,10 +87,12 @@ export default function Login() {
             <option value="pedagogo">Pedagogo(a)</option>
             <option value="individual">Professor(a) em uso individual (sem vínculo com rede)</option>
           </select>
-          {f.funcao !== 'individual' && <select value={f.escola} onChange={muda('escola')} required>
-            <option value="">Sua escola</option>
-            {escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
-          </select>}
+          {f.funcao !== 'individual' && <>
+            <select value={loc.uf} onChange={escolhe('uf')} required><option value="">Estado</option>{ufs.map((u) => <option key={u}>{u}</option>)}</select>
+            {loc.uf && <select value={loc.cidade} onChange={escolhe('cidade')} required><option value="">Cidade</option>{cidades.map((c) => <option key={c}>{c}</option>)}</select>}
+            {loc.cidade && <select value={loc.rede} onChange={escolhe('rede')} required><option value="">Rede</option>{redesC.map((r) => <option key={r}>{r}</option>)}</select>}
+            {loc.rede && <select value={f.escola} onChange={muda('escola')} required><option value="">Sua escola</option>{escolasR.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
+          </>}
           <p className="dica">🔒 Depois de entrar, você terá 7 dias para informar CPF, data de nascimento e Estado (uma conta por pessoa).</p>
           {f.funcao === 'individual' && <p className="dica">No uso individual você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia.</p>}
           {(f.funcao === 'professor' || f.funcao === 'individual') && (
