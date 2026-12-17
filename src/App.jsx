@@ -1,44 +1,51 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
-import ParaAprovar from './pages/ParaAprovar'
-import MinhasTurmas from './pages/MinhasTurmas'
-import Vinculo from './pages/Vinculo'
-import Planner from './pages/Planner'
 import { modoDe } from './lib/modo'
-import Alunos from './pages/Alunos'
-import MeuPerfil from './pages/MeuPerfil'
-import IniciarTrimestre from './pages/IniciarTrimestre'
-import Professores from './pages/Professores'
-import Professor from './pages/Professor'
-import NovoProfessor from './pages/NovoProfessor'
-import Rede from './pages/Rede'
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
-import Login from './pages/Login'
-import Inicial from './pages/Inicial'
-import NovaSenha from './pages/NovaSenha'
-import Inicio from './pages/Inicio'
-import Turmas from './pages/Turmas'
-import Usuarios from './pages/Usuarios'
-import Escolas from './pages/Escolas'
-import Turma from './pages/Turma'
-import PlanoTrimestral from './pages/PlanoTrimestral'
-import PlanoSemanal from './pages/PlanoSemanal'
-import PlanoEnsinoPdf from './pages/PlanoEnsinoPdf'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
-import Estrutura from './pages/Estrutura'
-import Acompanhamento from './pages/Acompanhamento'
-import Questoes from './pages/Questoes'
-import EditorProva, { ListaProvas } from './pages/Provas'
-import ProvaTurma from './pages/ProvaTurma'
-import ProvaImpressao from './pages/ProvaImpressao'
-import Nota10, { RegistroRapido } from './pages/Nota10'
-import Responder from './pages/Responder'
-import RelatorioOcorrencias from './pages/RelatorioOcorrencias'
+
+
+// Cada tela é baixada só quando é aberta. Se o site foi atualizado e a parte antiga sumiu, recarrega uma vez.
+const carregar = (f) => lazy(() => f().catch((e) => { if (!sessionStorage.getItem('ducai-recarga')) { sessionStorage.setItem('ducai-recarga', '1'); location.reload() } throw e }))
+const ParaAprovar = carregar(() => import('./pages/ParaAprovar'))
+const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
+const Vinculo = carregar(() => import('./pages/Vinculo'))
+const Planner = carregar(() => import('./pages/Planner'))
+const Alunos = carregar(() => import('./pages/Alunos'))
+const MeuPerfil = carregar(() => import('./pages/MeuPerfil'))
+const IniciarTrimestre = carregar(() => import('./pages/IniciarTrimestre'))
+const Professores = carregar(() => import('./pages/Professores'))
+const Professor = carregar(() => import('./pages/Professor'))
+const NovoProfessor = carregar(() => import('./pages/NovoProfessor'))
+const Rede = carregar(() => import('./pages/Rede'))
+const Login = carregar(() => import('./pages/Login'))
+const Inicial = carregar(() => import('./pages/Inicial'))
+const NovaSenha = carregar(() => import('./pages/NovaSenha'))
+const Inicio = carregar(() => import('./pages/Inicio'))
+const Turmas = carregar(() => import('./pages/Turmas'))
+const Usuarios = carregar(() => import('./pages/Usuarios'))
+const Escolas = carregar(() => import('./pages/Escolas'))
+const Turma = carregar(() => import('./pages/Turma'))
+const PlanoTrimestral = carregar(() => import('./pages/PlanoTrimestral'))
+const PlanoSemanal = carregar(() => import('./pages/PlanoSemanal'))
+const PlanoEnsinoPdf = carregar(() => import('./pages/PlanoEnsinoPdf'))
+const Estrutura = carregar(() => import('./pages/Estrutura'))
+const Acompanhamento = carregar(() => import('./pages/Acompanhamento'))
+const Questoes = carregar(() => import('./pages/Questoes'))
+const EditorProva = carregar(() => import('./pages/Provas'))
+const ListaProvas = carregar(() => import('./pages/Provas').then((m) => ({ default: m.ListaProvas })))
+const ProvaTurma = carregar(() => import('./pages/ProvaTurma'))
+const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
+const Nota10 = carregar(() => import('./pages/Nota10'))
+const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
+const Privacidade = carregar(() => import('./pages/Privacidade'))
+const Responder = carregar(() => import('./pages/Responder'))
+const RelatorioOcorrencias = carregar(() => import('./pages/RelatorioOcorrencias'))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -51,6 +58,7 @@ export default function App() {
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
   if (rota === '/') return <Inicial logado={!!sessao} />
   if (rota.startsWith('/responder')) return <Responder />
+  if (rota === '/privacidade') return <Privacidade />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>
@@ -142,7 +150,7 @@ export default function App() {
         </div>
       </header>
       <main>
-        <Routes>
+        <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
           <Route path="/turmas/:id" element={<Turma />} />
@@ -173,7 +181,7 @@ export default function App() {
           <Route path="/planner" element={<Planner />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />
-        </Routes>
+        </Routes></Suspense>
       </main>
     </PendenciasProvider>
   )

@@ -24,6 +24,7 @@ export default function TermoLgpd() {
           <li>Você se compromete a não compartilhar sua senha e a não copiar, divulgar ou repassar dados da plataforma para fins diferentes desses.</li>
           <li>Seus dados de cadastro (nome, e-mail e informações funcionais) são usados para identificar você e organizar o trabalho da escola.</li>
         </ul>
+        <p className="dica">Leia a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a> completa.</p>
         <label className="caixa"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Li e estou ciente das responsabilidades no uso dos dados.</label>
         <div className="linha">
           <button disabled={!ok} onClick={aceitar}>Aceitar e entrar</button>

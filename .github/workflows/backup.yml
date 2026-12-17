@@ -1,0 +1,34 @@
+# Cópia de segurança do banco (Supabase) duas vezes por semana, gratuita (GitHub Actions).
+# Também mantém o projeto ativo: o plano gratuito do Supabase pausa após 7 dias sem uso.
+# Requer o segredo SUPABASE_DB_URL (Settings > Secrets and variables > Actions), com a
+# "Session pooler connection string" do Supabase (Connect), já com a senha do banco.
+name: Backup do banco
+on:
+  schedule:
+    - cron: '0 6 * * 1,4'   # segunda e quinta, 3h da manhã em Brasília
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Instalar pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Gerar cópia
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$DB" || { echo "Falta o segredo SUPABASE_DB_URL"; exit 1; }
+          D=$(date -u +%Y-%m-%d)
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" -n public -n auth --no-owner --no-privileges -Fc -f ducai-$D.dump
+          /usr/lib/postgresql/17/bin/pg_restore -l ducai-$D.dump | grep -c "TABLE DATA" 
+          ls -lh ducai-$D.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-ducai-${{ github.run_number }}
+          path: ducai-*.dump
+          retention-days: 90

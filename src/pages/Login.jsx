@@ -100,6 +100,7 @@ export default function Login() {
         {modo === 'entrar' ? 'Primeiro acesso? Cadastre-se' : 'Voltar para entrar'}
       </button>
       <Link to="/" className="link-voltar">← Página inicial</Link>
+      <a href="/privacidade" className="link-voltar">Política de Privacidade</a>
       {msg && <p className="aviso">{msg}</p>}
     </form>
   )

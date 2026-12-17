@@ -1,4 +1,4 @@
-import { Component } from 'react'
+import { Component, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { SessaoProvider } from './lib/sessao'
@@ -17,9 +17,12 @@ class Falha extends Component {
 
 createRoot(document.getElementById('root')).render(
   <Falha><BrowserRouter>
-    <SessaoProvider><App /></SessaoProvider>
+    <SessaoProvider><Suspense fallback={<p className="centro">Carregando...</p>}><App /></Suspense></SessaoProvider>
   </BrowserRouter></Falha>
 )
+
+// Depois de abrir uma tela com sucesso, permite nova recarga automática em atualizações futuras
+window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('ducai-recarga'), 10000))
 
 // App instalável (PWA)
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js')

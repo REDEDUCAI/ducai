@@ -1,0 +1,76 @@
+import { Link } from 'react-router-dom'
+
+// Política de Privacidade (pública). Base: Lei nº 13.709/2018 (LGPD).
+export default function Privacidade() {
+  return (
+    <section className="privacidade">
+      <Link to="/"><img src="/logo-horizontal.jpg" alt="DUCAI" style={{ height: 44 }} /></Link>
+      <h1>Política de Privacidade</h1>
+      <p className="dica">Atualizada em 17/12/2026.</p>
+
+      <h2>1. Quem somos e a quem se aplica</h2>
+      <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento pedagógico usada por profissionais de redes de ensino e por professores em uso individual. Esta política explica quais dados pessoais a plataforma trata, para quê e como eles são protegidos, conforme a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018, LGPD).</p>
+      <p>A plataforma não é aberta ao público: só acessa os dados quem tem conta autorizada e vínculo com a escola ou a turma. Os dados não são vendidos, não são usados para publicidade e não são divulgados.</p>
+
+      <h2>2. Dados tratados</h2>
+      <ul>
+        <li><b>Profissionais:</b> nome, e-mail, função, escola, turno, disciplinas e dados funcionais informados no cadastro. O CPF é usado só para confirmar que cada pessoa tem uma única conta: a plataforma guarda apenas uma versão cifrada e irreversível e uma máscara (***.XXX.XXX-**), nunca o número completo. Também são pedidos a data de nascimento e o estado do primeiro cadastro.</li>
+        <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar.</li>
+        <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>
+      </ul>
+      <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>
+
+      <h2>3. Para que os dados são usados</h2>
+      <ul>
+        <li>Identificar cada usuário e liberar só o que a sua função permite.</li>
+        <li>Planejar, registrar e acompanhar o trabalho pedagógico: planos de ensino, aplicação das aulas, provas, resultados, evolução da aprendizagem e convivência escolar.</li>
+        <li>Gerar relatórios para professores, pedagogos e direção da própria escola.</li>
+        <li>Proteger a plataforma contra fraudes e acessos automáticos.</li>
+      </ul>
+      <p>Os dados não são usados para nenhuma finalidade diferente dessas (art. 6º, I, da LGPD). A plataforma não usa inteligência artificial para avaliar estudantes.</p>
+
+      <h2>4. Bases legais</h2>
+      <ul>
+        <li>Uso por redes públicas: execução de políticas públicas e das competências legais da administração pública na educação (arts. 7º, III, 11, II, "b", e 23 da LGPD).</li>
+        <li>Cadastro e uso individual: execução do serviço solicitado pelo próprio usuário (art. 7º, V) e prevenção a fraudes (art. 11, II, "g").</li>
+        <li>Crianças e adolescentes: todo tratamento é feito no seu melhor interesse (art. 14 da LGPD) e respeita o Estatuto da Criança e do Adolescente (Lei nº 8.069/1990, arts. 17 e 18).</li>
+      </ul>
+
+      <h2>5. Quem pode ver os dados</h2>
+      <ul>
+        <li>Cada pessoa vê apenas os dados da sua escola e das turmas em que atua. Essas regras ficam no próprio banco de dados, e não só nas telas.</li>
+        <li>Ocorrências e registros de discriminação: só quem registrou, o pedagogo, a orientação escolar, a direção e o administrador.</li>
+        <li>A posição individual no ranking do Programa Nota 10 é vista só por professores e pedagogos da escola. O que é divulgado mostra apenas destaques positivos.</li>
+        <li>Na prova online, o estudante entra com um código individual e vê só a própria prova, sem o gabarito.</li>
+        <li>Turmas criadas em uso individual são privadas do professor que as criou.</li>
+      </ul>
+
+      <h2>6. Onde os dados ficam</h2>
+      <p>O banco de dados fica no Supabase, em servidores na cidade de São Paulo. O site é entregue pela Cloudflare, que também faz a verificação contra robôs (Turnstile) nas telas de entrada e cadastro. Esses serviços processam os dados apenas para manter a plataforma funcionando. Cópias de segurança do banco são guardadas de forma privada, com acesso restrito à administração da plataforma.</p>
+
+      <h2>7. Segurança</h2>
+      <ul>
+        <li>Conexão sempre cifrada (HTTPS).</li>
+        <li>Senhas guardadas pelo serviço de autenticação, sem acesso da equipe da DUCAI.</li>
+        <li>Confirmação de e-mail, autorização manual de contas e bloqueio de e-mails descartáveis.</li>
+        <li>Cada usuário se compromete, no primeiro acesso, a não compartilhar a senha nem repassar dados da plataforma.</li>
+      </ul>
+
+      <h2>8. Cookies e armazenamento no navegador</h2>
+      <p>A DUCAI não usa cookies de publicidade nem de rastreamento. O navegador guarda apenas o necessário para manter você conectado e lembrar escolhas de uso, como a escola em uso.</p>
+
+      <h2>9. Por quanto tempo os dados ficam guardados</h2>
+      <p>Os dados ficam guardados enquanto a conta ou o vínculo com a escola estiver ativo e enquanto forem necessários para a finalidade pedagógica ou para cumprir obrigação legal da escola. Depois disso, podem ser eliminados ou anonimizados (arts. 15 e 16 da LGPD).</p>
+
+      <h2>10. Seus direitos</h2>
+      <p>Você pode pedir confirmação de tratamento, acesso, correção, anonimização ou eliminação dos seus dados, além de informações sobre com quem eles são compartilhados (art. 18 da LGPD). Pais e responsáveis podem fazer esses pedidos sobre os dados de estudantes. No uso por redes de ensino, o pedido também pode ser feito à própria escola ou à secretaria de educação.</p>
+
+      <h2>11. Contato</h2>
+      <p>Dúvidas e pedidos sobre dados pessoais: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a>.</p>
+
+      <h2>12. Alterações</h2>
+      <p>Esta política pode ser atualizada. A data da última versão aparece no início da página.</p>
+      <p><Link to="/">← Página inicial</Link></p>
+    </section>
+  )
+}

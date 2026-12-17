@@ -86,7 +86,7 @@ export default function Inicial({ logado }) {
 
       <footer className="lp-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
-        <div>www.ducai.com.br · Contato: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · © {new Date().getFullYear()} DUCAI</div>
+        <div>www.ducai.com.br · Contato: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · <a href="/privacidade">Política de Privacidade</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
       {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
         <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
