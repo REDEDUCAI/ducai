@@ -33,6 +33,9 @@ export default function Turmas() {
     erro(await supabase.from('turmas').insert({ ...nova, escola_id: perfil.escola_id, ano_letivo: 2027 }))
     setNova({ nome: '', serie: '', turno: 'Matutino' })
   }
+  async function definirOrientador(turma, orientador_id) {
+    erro(await supabase.from('turmas').update({ orientador_id: orientador_id || null }).eq('id', turma.id))
+  }
   async function definirSupervisor(turma, pedagogo_id) {
     erro(await supabase.from('turmas').update({ pedagogo_id: pedagogo_id || null }).eq('id', turma.id))
   }
@@ -56,15 +59,20 @@ export default function Turmas() {
 
       {gestor && (
         <>
-          <h2>Pedagogo supervisor de cada turma</h2>
-          <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela.</p>
+          <h2>Pedagogo supervisor e orientador escolar de cada turma</h2>
+          <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela. O orientador escolar recebe as ocorrências e o relatório semanal da turma.</p>
           <table>
-            <thead><tr><th>Turma</th><th>Pedagogo supervisor</th></tr></thead>
+            <thead><tr><th>Turma</th><th>Pedagogo supervisor</th><th>Pedagogo orientador escolar</th></tr></thead>
             <tbody>
               {turmas.map((t) => (
                 <tr key={t.id}><td>{t.nome}</td><td>
                   <select value={t.pedagogo_id || ''} onChange={(e) => definirSupervisor(t, e.target.value)}>
                     <option value="">Sem supervisor</option>
+                    {pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}
+                  </select>
+                </td><td>
+                  <select value={t.orientador_id || ''} onChange={(e) => definirOrientador(t, e.target.value)}>
+                    <option value="">Sem orientador</option>
                     {pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}
                   </select>
                 </td></tr>

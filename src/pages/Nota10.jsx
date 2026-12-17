@@ -78,7 +78,7 @@ export function RegistroRapido() {
         <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
         <div className="rr-acoes">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
         <div className="rr-acoes"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
-        <p className="dica">Cada caso de discriminação gera encaminhamento obrigatório à orientação escolar. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
+        <p className="dica">Cada caso de discriminação já é encaminhado à orientação escolar no registro. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
         {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
         {msg && <p className="aviso">{msg}</p>}
         <p className="dica">Ocorrências grave, gravíssima e de discriminação avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
@@ -207,9 +207,10 @@ export default function Nota10() {
 
       {gestor && <div className="cartao nao-imprimir">
         <h3>Ocorrências graves, gravíssimas e de discriminação para ciência ({ocorr.length})</h3>
-        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}{o.tipo === 'discriminacao' ? <Encaminhar o={o} onFeito={() => { carregarOcorr(); recarregar?.() }} perfil={perfil} /> : <button className="link" onClick={() => ciente(o)}>✓ Ciente</button>}</div>)}
+        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}{o.encaminhamento ? <small> · {o.encaminhamento}</small> : null}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
         {!ocorr.length && <p className="dica">Nenhuma ocorrência aguardando ciência.</p>}
       </div>}
+      {gestor && <p className="nao-imprimir"><Link className="botao" to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências (orientação escolar)</Link></p>}
       {gestor && escola && <MonitorDiscriminacao escola={escola} />}
     </section>
   )
@@ -242,14 +243,3 @@ function MonitorDiscriminacao({ escola }) {
   )
 }
 
-// Encaminhamento pedagógico obrigatório à orientação escolar (casos de discriminação)
-function Encaminhar({ o, onFeito, perfil }) {
-  const [txt, setTxt] = useState('')
-  async function salvar(e) {
-    e.preventDefault()
-    const agora = new Date().toISOString()
-    const { error } = await supabase.from('registros_conduta').update({ encaminhamento: txt.trim(), encaminhado_em: agora, encaminhado_por: perfil.id, ciente_em: agora, ciente_por: perfil.id }).eq('id', o.id)
-    if (error) alert('Erro: ' + error.message); else onFeito()
-  }
-  return <form className="linha" style={{ width: '100%' }} onSubmit={salvar}><input style={{ flex: 1, minWidth: 220 }} required minLength={10} placeholder="Encaminhamento à orientação escolar (obrigatório): acolhimento, escuta, família, rede de proteção..." value={txt} onChange={(e) => setTxt(e.target.value)} /><button>Registrar encaminhamento</button></form>
-}
