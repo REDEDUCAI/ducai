@@ -5,7 +5,7 @@ import { useSessao } from '../lib/sessao'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
-import { TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
+import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
@@ -163,7 +163,7 @@ export default function EditorProva() {
                 <div className="linha"><button>Salvar adaptação</button><button type="button" className="link" onClick={() => setAdaptar(null)}>Cancelar</button></div>
               </form>
             ) : (<>
-              {q.imagem && <img className="q-img" src={q.imagem} alt="" referrerPolicy="no-referrer" />}
+              {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
               {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
               <div className="linha">
@@ -199,7 +199,7 @@ export default function EditorProva() {
           {lista.slice(0, 60).map((q) => (
             <div key={q.id} className="cartao q-item">
               <div className="q-cab"><b>{q.habilidade}</b>{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
-              {q.imagem && <img className="q-img" src={q.imagem} alt="" referrerPolicy="no-referrer" />}
+              {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
               {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
               <button onClick={() => incluir(q)}>+ Incluir na prova</button>

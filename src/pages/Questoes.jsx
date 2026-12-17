@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto } from '../lib/modo'
+import { ImgQuestao } from '../lib/provas'
 
 const ANOS = [6, 7, 8, 9]
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
@@ -95,7 +96,7 @@ export default function Questoes() {
           <div key={x.id} className="cartao q-item">
             <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span> <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
             {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div><div><b>Descritor:</b> {ds || 'sem correspondência na matriz'}</div></div> })()}
-            {x.imagem && <img className="q-img" src={x.imagem} alt={x.enunciado} referrerPolicy="no-referrer" />}
+            {x.imagem && <ImgQuestao className="q-img" src={x.imagem} />}
             {(!x.imagem || !/^(Encceja|OBMEP)/.test(x.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{x.enunciado}</p>}
             <ol type="A" className="q-alts">{x.alternativas.map((a, i) => <li key={i} className={i === x.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
             {x.resolucao && <details className="q-resol"><summary>Ver resolução</summary>{/^(https?:|\/)/.test(x.resolucao) ? <img className="q-img" src={x.resolucao} alt="Resolução" referrerPolicy="no-referrer" /> : <p style={{ whiteSpace: 'pre-line' }}>{x.resolucao}</p>}</details>}

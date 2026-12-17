@@ -115,3 +115,10 @@ export function lerCartao(img, jsQR, nalts) {
   })
   return { codigo, respostas, duvidas }
 }
+
+// Imagem externa da questão: se sair do ar, mostra aviso no lugar
+export function ImgQuestao({ src, className, alt = '' }) {
+  const [erro, setErro] = useState(false)
+  if (erro) return <p className="img-indisponivel">Imagem indisponível (o site de origem não respondeu).</p>
+  return <img className={className} src={src} alt={alt} referrerPolicy="no-referrer" onError={() => setErro(true)} />
+}

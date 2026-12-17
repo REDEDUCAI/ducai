@@ -417,3 +417,4 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .lp-lightbox img { max-width: 96vw; max-height: 86vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px #0008; background: #fff; }
 .lp-lightbox figcaption { color: #fff; margin-top: .6rem; font-size: .95rem; text-align: center; }
 .lp-fechar { position: absolute; top: 1rem; right: 1.2rem; background: #fff; color: #12306b; border: 0; border-radius: 50%; width: 2.6rem; height: 2.6rem; font-size: 1.3rem; cursor: pointer; }
+.img-indisponivel { color: #8a6100; background: #fdf3dc; border: 1px dashed #e3a400; padding: .4rem .6rem; border-radius: 6px; font-size: .85rem; }
