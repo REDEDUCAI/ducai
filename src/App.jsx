@@ -53,6 +53,8 @@ const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ defa
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
+const Virada = carregar(() => import('./pages/Virada'))
+const NotasIniciais = carregar(() => import('./pages/NotasIniciais'))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -124,11 +126,12 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura'], <>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
+            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
           {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento'], <>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
@@ -142,7 +145,8 @@ export default function App() {
           </>)}
           {!autonomo && sub('Diário', ['/frequencia', '/notas'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
-            <NavLink to="/notas">Notas</NavLink>
+            <NavLink to="/notas" end>Notas</NavLink>
+            {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
           </>)}
           {!autonomo && sub('Relatórios', ['/panorama', '/relatorios'], <>
             <NavLink to="/panorama">Panorama das turmas</NavLink>
@@ -198,6 +202,8 @@ export default function App() {
           <Route path="/nota10" element={<Nota10 />} />
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
+          {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
+          {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
           {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
           {(admin || perfil.semedGestao) && <Route path="/ativacao" element={<Ativacao />} />}

@@ -25,13 +25,15 @@ export const TIPOS_ATESTADO = {
 }
 
 // Frequência = aulas assistidas / aulas dadas. Faltas em período de exercícios domiciliares são compensadas.
-export function calcularFrequencia(aulas, alunos, atestados) {
+// Faltas iniciais (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
+export function calcularFrequencia(aulas, alunos, atestados, ini = []) {
   const comp = (id, d) => atestados.some((x) => x.tipo === 'exercicios_domiciliares' && x.aluno_id === id && d >= x.inicio && d <= x.fim)
   const total = aulas.reduce((s, a) => s + a.aulas, 0)
   return Object.fromEntries(alunos.map((al) => {
     let faltas = 0, compensadas = 0
     aulas.forEach((a) => { const f = a.diario_faltas.find((x) => x.aluno_id === al.id); if (f) { faltas += f.faltas; if (comp(al.id, a.data)) compensadas += f.faltas } })
-    const pct = total ? Math.round(((total - faltas + compensadas) / total) * 1000) / 10 : null
+    ini.forEach((x) => { if (x.aluno_id === al.id) faltas += x.faltas || 0 })
+    const pct = total ? Math.max(0, Math.round(((total - faltas + compensadas) / total) * 1000) / 10) : null
     return [al.id, { total, faltas, compensadas, pct }]
   }))
 }
@@ -40,8 +42,9 @@ export function calcularFrequencia(aulas, alunos, atestados) {
 // Nota do trimestre = maior entre a soma das avaliações e a recuperação trimestral (decisão do usuário, 17/12/2026)
 export function notaTrimestreAluno(d, alunoId, tri, compId) {
   const avs = d.avs.filter((a) => a.trimestre === tri && (!compId || a.componente_id === compId))
-  if (!avs.length) return null
-  const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === alunoId)?.nota || 0), 0)
+  const i = (d.ini || []).find((x) => x.aluno_id === alunoId && x.trimestre === tri && (!compId || x.componente_id === compId) && x.nota !== null)
+  if (!avs.length && !i) return null
+  const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === alunoId)?.nota || 0), 0) + Number(i?.nota || 0)
   const r = d.rec.find((x) => x.aluno_id === alunoId && x.trimestre === tri && (!compId || x.componente_id === compId))
   return r && Number(r.nota) > s ? Number(r.nota) : s
 }

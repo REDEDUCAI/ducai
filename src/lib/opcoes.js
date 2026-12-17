@@ -12,7 +12,7 @@ export function useOpcoes(perfil) {
   useEffect(() => {
     if (listaTudo) {
       Promise.all([
-        supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
+        supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).eq('liberada', true).order('nome'),
         supabase.from('componentes').select('id,codigo,nome').order('nome'),
         supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
       ]).then(([t, c, v]) => {

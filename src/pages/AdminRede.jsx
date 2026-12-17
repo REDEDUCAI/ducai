@@ -137,8 +137,8 @@ export function AnoLetivo() {
     setMsg(error ? 'Erro: ' + error.message : `Ano ${ano} encerrado e arquivado.`); ler()
   }
   async function abrir(ano) {
-    const { data, error } = await supabase.rpc('abrir_ano_letivo', { p_rede: rede, p_ano: ano, p_copiar: true })
-    setMsg(error ? 'Erro: ' + error.message : `Ano ${ano} aberto. ${data} turma(s) criada(s) a partir do ano anterior. Cadastre ou remaneje os alunos em cada turma.`); ler()
+    const { error } = await supabase.rpc('abrir_ano_letivo', { p_rede: rede, p_ano: ano })
+    setMsg(error ? 'Erro: ' + error.message : `Ano ${ano} aberto na rede. Cada escola faz a virada em Escola › Virada do ano letivo (secretaria escolar).`); ler()
   }
   async function reabrir(ano) {
     const motivo = prompt('Motivo da reabertura:'); if (!motivo) return
@@ -149,7 +149,7 @@ export function AnoLetivo() {
   return (
     <section>
       <h2>Ano letivo</h2>
-      <p className="dica">Cada ano letivo é separado. Ao encerrar, o ano vira arquivo (só consulta) e o próximo ano passa a ser o ano em uso. Para encerrar, todos os diários precisam do "Conferido" do pedagogo. Para abrir o próximo ano, cadastre antes os trimestres dele em Administração › Rede.</p>
+      <p className="dica">Cada ano letivo é separado. Ao encerrar, o ano vira arquivo (só consulta) e o próximo ano passa a ser o ano em uso. Para encerrar, todos os diários precisam do "Conferido" do pedagogo. Para abrir o próximo ano, cadastre antes os trimestres dele em Administração › Rede. Cada escola encerra o próprio ano e migra as turmas em Escola › Virada do ano letivo (secretaria escolar).</p>
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <Msg m={msg} />
       <table><thead><tr><th>Ano</th><th>Situação</th><th>Pendências</th><th></th></tr></thead>

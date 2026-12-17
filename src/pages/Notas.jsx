@@ -51,6 +51,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const [editar, setEditar] = useState(false)
   const [notas, setNotas] = useState({})
   const [rec, setRec] = useState({})
+  const [ini, setIni] = useState({})
   const [recInfo, setRecInfo] = useState({ data: '', conteudos: '' })
   const [msg, setMsg] = useState('')
 
@@ -58,10 +59,12 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
     const { data: a } = await supabase.from('notas_avaliacoes').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).eq('trimestre', tri).order('ordem')
     setAvs(a || [])
     const ids = (a || []).map((x) => x.id)
-    const [l, r] = await Promise.all([
+    const [l, r, n] = await Promise.all([
       ids.length ? supabase.from('notas_lancamentos').select('*').in('avaliacao_id', ids) : { data: [] },
       supabase.from('notas_recuperacao').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).eq('trimestre', tri),
+      supabase.from('notas_iniciais').select('aluno_id,nota,faltas').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).eq('trimestre', tri),
     ])
+    setIni(Object.fromEntries((n.data || []).map((x) => [x.aluno_id, x])))
     setNotas(Object.fromEntries((l.data || []).map((x) => [x.avaliacao_id + x.aluno_id, String(x.nota)])))
     setRec(Object.fromEntries((r.data || []).map((x) => [x.aluno_id, String(x.nota)])))
     const r0 = (r.data || [])[0]
@@ -70,7 +73,9 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   }
   useEffect(() => { ler() }, [])
 
-  const soma = (id) => avs.reduce((s, a) => s + (num(notas[a.id + id]) || 0), 0)
+  // Nota inicial (aluno vindo de outra escola) soma com as avaliações do trimestre
+  const inicial = (id) => (ini[id]?.nota === null || ini[id]?.nota === undefined ? null : Number(ini[id].nota))
+  const soma = (id) => avs.reduce((s, a) => s + (num(notas[a.id + id]) || 0), 0) + (inicial(id) || 0)
 
   async function salvarNotas() {
     setMsg('Salvando...')
@@ -109,12 +114,13 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       <div className="rolagem"><table className="notas">
         <thead><tr><th>Nº</th><th>Aluno</th>
           {avs.map((a) => <th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>)}
-          <th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
+          <th title="Lançada pelo pedagógico em Diário › Notas e faltas iniciais">Nota inicial</th><th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? num(rec[al.id]) : null, final = notaTri(s, r)
           return (
             <tr key={al.id}><td>{al.numero}</td><td>{al.nome}</td>
               {avs.map((a) => <td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => setNotas({ ...notas, [a.id + al.id]: e.target.value })} /></td>)}
+              <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>
               <td><b>{arred(s)}</b></td>
               <td>{podeRec ? <input className="nota" inputMode="decimal" disabled={travado} value={rec[al.id] ?? ''} onChange={(e) => setRec({ ...rec, [al.id]: e.target.value })} /> : <small>—</small>}</td>
               <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td></tr>
@@ -209,8 +215,10 @@ function Anual({ atual, alunos }) {
       supabase.from('diario_aulas').select('data,aulas,componente_id,diario_faltas(aluno_id,faltas)').eq('turma_id', t),
       supabase.from('atestados').select('aluno_id,tipo,inicio,fim').eq('turma_id', t),
       supabase.from('notas_recuperacao_final').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
-    ]).then(([a, r, f, at, x]) => {
-      setD({ avs: a.data || [], rec: r.data || [], freq: calcularFrequencia((f.data || []).filter((y) => y.componente_id === c), alunos, at.data || []), geral: calcularFrequencia(f.data || [], alunos, at.data || []) })
+      supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,nota,faltas').eq('turma_id', t).eq('ano_letivo', ANO),
+    ]).then(([a, r, f, at, x, ni]) => {
+      const iniC = (ni.data || []).filter((y) => y.componente_id === c)
+      setD({ avs: a.data || [], rec: r.data || [], ini: iniC, freq: calcularFrequencia((f.data || []).filter((y) => y.componente_id === c), alunos, at.data || [], iniC), geral: calcularFrequencia(f.data || [], alunos, at.data || [], ni.data || []) })
       setRf(Object.fromEntries((x.data || []).map((y) => [y.aluno_id, String(y.nota)])))
       if (x.data?.[0]) setInfo({ data: x.data[0].data || '', conteudos: x.data[0].conteudos || '' })
     })

@@ -5,7 +5,7 @@ import { useOpcoes, chave } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
-import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia } from '../lib/diario'
+import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
 export default function Frequencia() {
@@ -183,14 +183,17 @@ function Atestados({ turma, alunos, lista, recarregar, perfil }) {
 function Resumo({ atual, alunos, atestados, trimestres }) {
   const [tri, setTri] = useState(0)
   const [aulas, setAulas] = useState(null)
+  const [ini, setIni] = useState([])
   useEffect(() => {
     supabase.from('diario_aulas').select('data,aulas,componente_id,diario_faltas(aluno_id,faltas)').eq('turma_id', atual.turma.id).then(({ data }) => setAulas(data || []))
+    supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,faltas').eq('turma_id', atual.turma.id).eq('ano_letivo', ANO).then(({ data }) => setIni(data || []))
   }, [atual.turma.id])
   if (!aulas) return <p>Carregando...</p>
   const per = trimestres.find((x) => x.numero === tri)
   const doPeriodo = aulas.filter((a) => !per || (a.data >= per.inicio && a.data <= per.fim))
-  const comp = calcularFrequencia(doPeriodo.filter((a) => a.componente_id === atual.comp.id), alunos, atestados)
-  const geral = calcularFrequencia(doPeriodo, alunos, atestados)
+  const iniP = ini.filter((x) => !tri || x.trimestre === tri)
+  const comp = calcularFrequencia(doPeriodo.filter((a) => a.componente_id === atual.comp.id), alunos, atestados, iniP.filter((x) => x.componente_id === atual.comp.id))
+  const geral = calcularFrequencia(doPeriodo, alunos, atestados, iniP)
   const cor = (p) => (p === null ? '' : p < 75 ? 'st-devolvido' : p < 92.5 ? 'st-enviado' : '')
   return (
     <>

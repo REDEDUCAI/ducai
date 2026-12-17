@@ -21,14 +21,16 @@ export function SessaoProvider({ children }) {
         // Acessos além do papel: SEMED da rede e lotações (habilitação na escola)
         const a = (await supabase.rpc('meus_acessos')).data || { semed: [], escolas: [] }
         data.semed = a.semed || []
-        data.secretaria = (a.escolas || []).some((x) => x.nivel === 'secretaria')
+        data.secretariaEscolas = (a.escolas || []).filter((x) => x.nivel === 'secretaria').map((x) => x.escola_id)
+        data.secretaria = data.secretariaEscolas.length > 0
         data.semedGestao = data.semed.some((x) => x.nivel === 'gestao')
         if (data.papel === 'professor' && (data.semed.length || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
         if (!data.escolas && data.semed.length) data.escolas = { nome: 'SEMED · ' + data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
-        // Ano letivo: ativo da rede, ou o ano escolhido no arquivo
-        const rede = data.escolas?.rede_id || data.ativa?.rede_id
+        // Ano letivo: ativo da escola (virada feita pela secretaria) ou da rede, ou o ano escolhido no arquivo
+        const rede = data.escolas?.rede_id || data.ativa?.rede_id, esc = data.escola_id || data.ativa?.id
         let ativo = 2027
-        if (rede) { const r = await supabase.rpc('ano_ativo', { p_rede: rede }); if (r.data) ativo = r.data }
+        if (rede && esc) { const r = await supabase.rpc('ano_ativo_escola', { p_escola: esc }); if (r.data) ativo = r.data }
+        else if (rede) { const r = await supabase.rpc('ano_ativo', { p_rede: rede }); if (r.data) ativo = r.data }
         else { const r = await supabase.from('turmas').select('ano_letivo').eq('dono_id', data.id).order('ano_letivo', { ascending: false }).limit(1); if (r.data?.[0]) ativo = r.data[0].ano_letivo }
         const ver = Number(localStorage.getItem('ducai-ano')) || ativo
         data.ano_ativo = ativo; data.ano = ver; data.arquivo = ver !== ativo
