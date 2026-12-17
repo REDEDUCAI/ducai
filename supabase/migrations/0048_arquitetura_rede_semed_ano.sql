@@ -196,7 +196,7 @@ begin
     select t.escola_id, p_ano, t.nome, t.serie, t.turno, t.pedagogo_id, t.orientador_id
       from turmas t join escolas e on e.id = t.escola_id
      where e.rede_id = p_rede and e.modo = 'institucional' and t.dono_id is null and t.ano_letivo = p_ano - 1
-    on conflict (escola_id, ano_letivo, nome) do nothing;
+    on conflict (escola_id, ano_letivo, nome) where dono_id is null do nothing;
     get diagnostics n = row_count;
   end if;
   return n;
