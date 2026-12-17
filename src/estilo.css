@@ -456,3 +456,6 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 /* Celular: tabela larga rola dentro dela mesma, sem empurrar a página para o lado */
 @media (max-width: 760px) { main table, section table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; } }
 @media print { main table, section table { display: table; overflow: visible; } }
+.rr-acoes button { min-width: 0; overflow-wrap: anywhere; }
+.rr-acoes.rr-disc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rr-acoes.rr-disc button:last-child { grid-column: 1 / -1; }
+.rr-acoes.rr-um { grid-template-columns: 1fr; margin-top: .5rem; }
