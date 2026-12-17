@@ -6,6 +6,7 @@ import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
+import { MAX_AVALIACOES } from '../lib/modelo'
 import DocumentoPlano from '../components/DocumentoPlano'
 import { baixarWord, baixarPdf, nomeArquivo } from '../lib/exportar'
 import Marcar from '../components/Marcar'
@@ -85,7 +86,7 @@ export default function PlanoTrimestral() {
     const fixas = (abertura.avaliacoes || []).map((a) => ({ ...a, fixa: true }))
     const temas = abertura.calendario?.temas || (abertura.calendario?.tema ? [abertura.calendario.tema] : [])
     const novos = temas.filter((x) => !(plano.temas_integradores || '').includes(x))
-    setPlano({ ...plano, _sinc: abertura.atualizado_em, projeto: abertura.projeto || {}, avaliacoes: [...fixas, ...(plano.avaliacoes || []).filter((a) => !a.fixa)].slice(0, 5),
+    setPlano({ ...plano, _sinc: abertura.atualizado_em, projeto: abertura.projeto || {}, avaliacoes: [...fixas, ...(plano.avaliacoes || []).filter((a) => !a.fixa)].slice(0, MAX_AVALIACOES),
       temas_integradores: podeEditar && novos.length ? [...novos, plano.temas_integradores].filter(Boolean).join('\n') : plano.temas_integradores })
   }, [plano, abertura])
 

@@ -36,3 +36,20 @@ export function calcularFrequencia(aulas, alunos, atestados) {
   }))
 }
 
+
+// Nota do trimestre = maior entre a soma das avaliações e a recuperação trimestral (decisão do usuário, 17/12/2026)
+export function notaTrimestreAluno(d, alunoId, tri, compId) {
+  const avs = d.avs.filter((a) => a.trimestre === tri && (!compId || a.componente_id === compId))
+  if (!avs.length) return null
+  const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === alunoId)?.nota || 0), 0)
+  const r = d.rec.find((x) => x.aluno_id === alunoId && x.trimestre === tri && (!compId || x.componente_id === compId))
+  return r && Number(r.nota) > s ? Number(r.nota) : s
+}
+// Regimento, arts. 137, 144 e 146
+export function situacaoFinal({ completo, total, fr, recf }) {
+  if (!completo) return 'Em curso'
+  if (fr !== null && fr !== undefined && fr < 75) return 'Reprovado por frequência'
+  if (total >= 60) return 'Aprovado'
+  if (recf === null || recf === undefined || isNaN(recf)) return 'Recuperação final'
+  return recf >= 60 ? 'Aprovado após recuperação final' : 'Reprovado'
+}

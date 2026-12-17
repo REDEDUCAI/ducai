@@ -3,7 +3,7 @@ import { usePendencias } from '../lib/pendencias'
 
 // Sino com o total de pendências
 export default function Sino() {
-  const { cadastros, paraAprovar, devolvidos, ocorrencias = [], relatorio, total } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, ocorrencias = [], relatorio, alertas = [], total } = usePendencias()
   return (
     <div className="menu-sub sino" tabIndex={0} title="Pendências">
       <span>🔔{total > 0 && <b className="contador">{total}</b>}</span>
@@ -13,6 +13,7 @@ export default function Sino() {
         {paraAprovar.length > 0 && <Link to="/para-aprovar">📨 {paraAprovar.length} plano(s) enviado(s) para aprovar</Link>}
         {devolvidos.length > 0 && <Link to="/plano-trimestral">↩ {devolvidos.length} plano(s) devolvido(s) para ajuste</Link>}
         {ocorrencias.length > 0 && <Link to="/nota10">⚠ {ocorrencias.length} ocorrência(s) grave(s) ou de discriminação para ciência</Link>}
+        {alertas.map((x) => <Link key={x.turma_id + x.componente_id} to={x.nota_baixa ? '/notas' : '/frequencia'}>📉 {x.turma} · {x.componente}: {[x.freq_baixa && `${x.freq_baixa} aluno(s) com frequência abaixo de 75%`, x.nota_baixa && `${x.nota_baixa} aluno(s) com nota abaixo de 60%`].filter(Boolean).join(' e ')}</Link>)}
         {relatorio && <Link to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências ({relatorio.map((s) => s.slice(8, 10) + '/' + s.slice(5, 7)).join(' a ')})</Link>}
       </div>
     </div>

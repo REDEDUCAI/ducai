@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react'
+import { useSessao } from '../lib/sessao'
+import { useOpcoes } from '../lib/opcoes'
+import { trimestresDaRede } from '../lib/turnos'
+import { carregarTurma, TabelaPanorama } from '../lib/relatorios'
+
+const TIPOS = {
+  resultados: 'Resultados da turma (panorama de notas e faltas)',
+  diario: 'Diário de classe (frequência, conteúdos, notas e visto)',
+  frequencia: 'Frequência da turma',
+  notas: 'Notas do trimestre (todas as disciplinas)',
+  boletim: 'Boletins dos alunos (1 página por aluno)',
+}
+const turmasDe = (opcoes) => [...new Map((opcoes || []).map((o) => [o.turma.id, o.turma])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
+
+// Menu Relatórios › Relatórios em PDF
+export default function Relatorios() {
+  const { perfil } = useSessao()
+  const { opcoes } = useOpcoes(perfil)
+  const [f, setF] = useState({ tipo: 'resultados', turma: '', comp: '', tri: '1' })
+  const turmas = turmasDe(opcoes)
+  const comps = [...new Map((opcoes || []).filter((o) => o.turma.id === f.turma).map((o) => [o.comp.id, o.comp])).values()]
+  const precisaComp = f.tipo === 'diario', precisaTri = f.tipo === 'diario' || f.tipo === 'notas'
+  const pronto = f.turma && (!precisaComp || f.comp)
+  const abrir = () => window.open(`/relatorios/imprimir?tipo=${f.tipo}&turma=${f.turma}&comp=${f.comp}&tri=${precisaTri && f.tri === '0' ? '1' : f.tri}`, '_blank')
+  if (!opcoes) return <p>Carregando...</p>
+  return (
+    <section>
+      <h2>Relatórios em PDF</h2>
+      <div className="cartao">
+        <label className="campo">Relatório<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <div className="linha">
+          <label className="campo">Turma<select value={f.turma} onChange={(e) => setF({ ...f, turma: e.target.value, comp: '' })}><option value="">Escolha</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          {precisaComp && <label className="campo">Disciplina<select value={f.comp} onChange={(e) => setF({ ...f, comp: e.target.value })}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+          {f.tipo !== 'boletim' && <label className="campo">Período<select value={f.tri} onChange={(e) => setF({ ...f, tri: e.target.value })}>
+            {!precisaTri && <option value="0">Ano letivo</option>}{[1, 2, 3].map((n) => <option key={n} value={n}>{n}º trimestre</option>)}</select></label>}
+        </div>
+        <button disabled={!pronto} onClick={abrir}>Gerar PDF</button>
+        <p className="dica">O relatório abre em outra aba, pronto para imprimir ou salvar em PDF (em "Destino", escolha "Salvar como PDF").</p>
+      </div>
+    </section>
+  )
+}
+
+// Menu Relatórios › Panorama das turmas (modelo do usuário: notas e faltas por disciplina, total e % de faltas, resultado)
+export function Panorama() {
+  const { perfil } = useSessao()
+  const { opcoes } = useOpcoes(perfil)
+  const [turma, setTurma] = useState('')
+  const [tri, setTri] = useState(0)
+  const [trimestres, setTrimestres] = useState([])
+  const [dados, setDados] = useState(null)
+  const turmas = turmasDe(opcoes)
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => {
+    if (!turma) return setDados(null)
+    setDados('carregando')
+    const lista = turma === 'todas' ? turmas : turmas.filter((t) => t.id === turma)
+    Promise.all(lista.map((t) => carregarTurma(t.id))).then(setDados)
+  }, [turma])
+  if (!opcoes) return <p>Carregando...</p>
+  return (
+    <section>
+      <h2>Panorama das turmas</h2>
+      <div className="linha">
+        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option><option value="todas">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+        <div className="abas" style={{ alignSelf: 'end' }}>{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
+        {turma && turma !== 'todas' && <button style={{ alignSelf: 'end' }} onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}`, '_blank')}>Gerar PDF</button>}
+      </div>
+      {dados === 'carregando' && <p>Carregando...</p>}
+      {Array.isArray(dados) && dados.map((d) => (
+        <div key={d.turma.id} className="cartao">
+          <h3>{d.turma.nome} <small>· {d.alunos.length} alunos</small></h3>
+          {!d.alunos.length ? <p className="dica">Sem alunos cadastrados.</p> : <div className="rolagem"><TabelaPanorama d={d} tri={tri} trimestres={trimestres} /></div>}
+        </div>
+      ))}
+      <p className="dica">Nota em vermelho: abaixo de 60% do valor. % de faltas sobre as aulas dadas em todas as disciplinas; acima de 25%, a frequência fica abaixo do mínimo de 75% (Regimento, art. 137).</p>
+    </section>
+  )
+}

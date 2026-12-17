@@ -48,6 +48,9 @@ const Responder = carregar(() => import('./pages/Responder'))
 const RelatorioOcorrencias = carregar(() => import('./pages/RelatorioOcorrencias'))
 const Frequencia = carregar(() => import('./pages/Frequencia'))
 const Notas = carregar(() => import('./pages/Notas'))
+const Relatorios = carregar(() => import('./pages/Relatorios'))
+const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
+const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -96,6 +99,7 @@ export default function App() {
   // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
   if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
+  if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<ImprimirRelatorio />} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -135,6 +139,10 @@ export default function App() {
           {!autonomo && sub('Diário', ['/frequencia', '/notas'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/notas">Notas</NavLink>
+          </>)}
+          {!autonomo && sub('Relatórios', ['/panorama', '/relatorios'], <>
+            <NavLink to="/panorama">Panorama das turmas</NavLink>
+            <NavLink to="/relatorios">Relatórios em PDF</NavLink>
           </>)}
           <NavLink to="/nota10">🏆 Nota 10</NavLink>
           <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
@@ -182,6 +190,8 @@ export default function App() {
           <Route path="/nota10" element={<Nota10 />} />
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
+          <Route path="/panorama" element={<Panorama />} />
+          <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />
           <Route path="/registro" element={<RegistroRapido />} />
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />

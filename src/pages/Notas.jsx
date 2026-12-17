@@ -5,7 +5,8 @@ import { useOpcoes, chave } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE } from '../lib/modelo'
 import Seletor from '../components/Seletor'
-import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia } from '../lib/diario'
+import SituacaoDiario from '../components/SituacaoDiario'
+import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal } from '../lib/diario'
 
 // Regimento Comum (Guarapari, 2010): art. 125, I (mínimo 3 instrumentos), art. 134 §4º (30/30/40),
 // art. 137 (60 pontos e 75%), art. 142 (recuperação trimestral até 60% do valor do trimestre), art. 144 (recuperação final)
@@ -15,7 +16,7 @@ const notaTri = (soma, rec) => (rec !== null && rec !== undefined && rec > soma 
 
 export default function Notas() {
   const { perfil } = useSessao()
-  const { opcoes } = useOpcoes(perfil)
+  const { opcoes, gestor } = useOpcoes(perfil)
   const [sel, setSel] = useState('')
   const [tri, setTri] = useState(1)
   const [trimestres, setTrimestres] = useState([])
@@ -35,14 +36,15 @@ export default function Notas() {
           <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Resultado anual<small>100 pontos</small></button>
         </div>
         {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
-        {tri ? <Trimestre key={sel + tri} atual={atual} tri={tri} alunos={alunos} periodo={trimestres.find((t) => t.numero === tri)} />
+        {tri ? <Trimestre key={sel + tri} atual={atual} tri={tri} alunos={alunos} gestor={gestor} periodo={trimestres.find((t) => t.numero === tri)} />
           : <Anual key={sel} atual={atual} alunos={alunos} />}
       </>}
     </section>
   )
 }
 
-function Trimestre({ atual, tri, alunos, periodo }) {
+function Trimestre({ atual, tri, alunos, periodo, gestor }) {
+  const [travado, setTravado] = useState(false)
   const t = atual.turma.id, c = atual.comp.id, lim = PONTOS_TRIMESTRE[tri]
   const [avs, setAvs] = useState(null)
   const [editar, setEditar] = useState(false)
@@ -94,13 +96,15 @@ function Trimestre({ atual, tri, alunos, periodo }) {
   }
 
   if (!avs) return <p>Carregando...</p>
-  if (editar) return <EditorAvaliacoes atual={atual} tri={tri} periodo={periodo} atuais={avs} onFim={(ok) => { setEditar(false); if (ok) ler() }} />
+  if (editar && !travado) return <EditorAvaliacoes atual={atual} tri={tri} periodo={periodo} atuais={avs} onFim={(ok) => { setEditar(false); if (ok) ler() }} />
 
   const algumaRec = alunos.some((al) => soma(al.id) < minimo(tri))
   return (
     <>
+      <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} onTrava={setTravado} />
+      {!avs.length && <p className="aviso">Nenhuma avaliação criada neste trimestre.</p>}
       <div className="linha"><span>Avaliações do {tri}º trimestre: <b>{arred(avs.reduce((s, a) => s + Number(a.valor), 0))}</b> de {lim} pontos distribuídos · mínimo para aprovação no trimestre: {minimo(tri)}</span>
-        <button className="link" onClick={() => setEditar(true)}>Editar avaliações</button></div>
+        {!travado && <button className="link" onClick={() => setEditar(true)}>Editar avaliações</button>}</div>
       <div className="rolagem"><table className="notas">
         <thead><tr><th>Nº</th><th>Aluno</th>
           {avs.map((a) => <th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>)}
@@ -109,9 +113,9 @@ function Trimestre({ atual, tri, alunos, periodo }) {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? num(rec[al.id]) : null, final = notaTri(s, r)
           return (
             <tr key={al.id}><td>{al.numero}</td><td>{al.nome}</td>
-              {avs.map((a) => <td key={a.id}><input className="nota" inputMode="decimal" value={notas[a.id + al.id] ?? ''} onChange={(e) => setNotas({ ...notas, [a.id + al.id]: e.target.value })} /></td>)}
+              {avs.map((a) => <td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => setNotas({ ...notas, [a.id + al.id]: e.target.value })} /></td>)}
               <td><b>{arred(s)}</b></td>
-              <td>{podeRec ? <input className="nota" inputMode="decimal" value={rec[al.id] ?? ''} onChange={(e) => setRec({ ...rec, [al.id]: e.target.value })} /> : <small>—</small>}</td>
+              <td>{podeRec ? <input className="nota" inputMode="decimal" disabled={travado} value={rec[al.id] ?? ''} onChange={(e) => setRec({ ...rec, [al.id]: e.target.value })} /> : <small>—</small>}</td>
               <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td></tr>
           )
         })}</tbody>
@@ -124,7 +128,7 @@ function Trimestre({ atual, tri, alunos, periodo }) {
         </div>
         <p className="dica">A nota do trimestre fica com o maior valor entre a soma das avaliações e a recuperação.</p>
       </div>}
-      <div className="linha"><button onClick={salvarNotas} disabled={!alunos.length}>Salvar notas</button>{msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}</div>
+      <div className="linha"><button onClick={salvarNotas} disabled={!alunos.length || travado}>Salvar notas</button>{msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}</div>
     </>
   )
 }
@@ -193,37 +197,62 @@ function EditorAvaliacoes({ atual, tri, periodo, atuais, onFim }) {
 
 function Anual({ atual, alunos }) {
   const [d, setD] = useState(null)
-  useEffect(() => {
-    const t = atual.turma.id, c = atual.comp.id
+  const [rf, setRf] = useState({})
+  const [info, setInfo] = useState({ data: '', conteudos: '' })
+  const [msg, setMsg] = useState('')
+  const t = atual.turma.id, c = atual.comp.id
+  function ler() {
     Promise.all([
       supabase.from('notas_avaliacoes').select('id,trimestre,notas_lancamentos(aluno_id,nota)').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
       supabase.from('notas_recuperacao').select('aluno_id,trimestre,nota').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
-      supabase.from('diario_aulas').select('data,aulas,diario_faltas(aluno_id,faltas)').eq('turma_id', t).eq('componente_id', c),
+      supabase.from('diario_aulas').select('data,aulas,componente_id,diario_faltas(aluno_id,faltas)').eq('turma_id', t),
       supabase.from('atestados').select('aluno_id,tipo,inicio,fim').eq('turma_id', t),
-    ]).then(([a, r, f, at]) => setD({ avs: a.data || [], rec: r.data || [], freq: calcularFrequencia(f.data || [], alunos, at.data || []) }))
-  }, [alunos.length])
-  if (!d) return <p>Carregando...</p>
-  const triNota = (al, n) => {
-    const avs = d.avs.filter((a) => a.trimestre === n)
-    if (!avs.length) return null
-    const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === al)?.nota || 0), 0)
-    const r = d.rec.find((x) => x.aluno_id === al && x.trimestre === n)
-    return notaTri(s, r ? Number(r.nota) : null)
+      supabase.from('notas_recuperacao_final').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
+    ]).then(([a, r, f, at, x]) => {
+      setD({ avs: a.data || [], rec: r.data || [], freq: calcularFrequencia((f.data || []).filter((y) => y.componente_id === c), alunos, at.data || []), geral: calcularFrequencia(f.data || [], alunos, at.data || []) })
+      setRf(Object.fromEntries((x.data || []).map((y) => [y.aluno_id, String(y.nota)])))
+      if (x.data?.[0]) setInfo({ data: x.data[0].data || '', conteudos: x.data[0].conteudos || '' })
+    })
   }
+  useEffect(ler, [alunos.length])
+  if (!d) return <p>Carregando...</p>
+  const linhas = alunos.map((al) => {
+    const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
+    const fr = d.freq[al.id]?.pct, recf = num(rf[al.id])
+    return { al, n, total, completo, fr, recf, sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf }) }
+  })
+  async function salvarRf() {
+    const up = [], del = []
+    for (const l of linhas) {
+      const v = num(rf[l.al.id])
+      if (v === null || !(l.completo && l.total < 60)) del.push(l.al.id)
+      else if (isNaN(v) || v < 0 || v > 100) return setMsg(`Erro: recuperação final de ${l.al.nome} vai de 0 a 100.`)
+      else up.push({ turma_id: t, componente_id: c, ano_letivo: ANO, aluno_id: l.al.id, nota: v, data: info.data || null, conteudos: info.conteudos || null, atualizado_em: new Date().toISOString() })
+    }
+    if (up.length) { const r = await supabase.from('notas_recuperacao_final').upsert(up); if (r.error) return setMsg('Erro: ' + r.error.message) }
+    if (del.length) await supabase.from('notas_recuperacao_final').delete().eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).in('aluno_id', del)
+    setMsg('Recuperação final salva.'); ler()
+  }
+  const algumaRf = linhas.some((l) => l.completo && l.total < 60)
   return (
     <>
       <div className="rolagem"><table>
-        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Frequência</th><th>Situação</th></tr></thead>
-        <tbody>{alunos.map((al) => {
-          const n = [1, 2, 3].map((x) => triNota(al.id, x)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
-          const fr = d.freq[al.id]?.pct
-          const sit = !completo ? 'Em andamento' : total >= 60 && (fr === null || fr >= 75) ? 'Aprovado' : total < 60 ? 'Recuperação final' : 'Frequência abaixo de 75%'
-          return <tr key={al.id}><td>{al.numero}</td><td>{al.nome}</td>{n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
-            <td><b>{arred(total)}</b></td><td>{fr === null || fr === undefined ? '—' : fr + '%'}</td>
-            <td className={sit === 'Aprovado' ? 'st-aprovado' : sit === 'Em andamento' ? '' : 'st-devolvido'}>{sit}</td></tr>
-        })}</tbody>
+        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>Frequência no componente</th><th>Situação</th></tr></thead>
+        <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
+          <td><b>{arred(l.total)}</b></td>
+          <td>{l.completo && l.total < 60 ? <input className="nota" inputMode="decimal" value={rf[l.al.id] ?? ''} onChange={(e) => setRf({ ...rf, [l.al.id]: e.target.value })} /> : <small>—</small>}</td>
+          <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
+          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit === 'Em curso' ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
       </table></div>
-      <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos vai para a recuperação final, que vale 100 pontos (arts. 144 e 146). A frequência aqui é a deste componente.</p>
+      {algumaRf && <div className="cartao">
+        <b>Recuperação final</b> <small>(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)</small>
+        <div className="linha">
+          <label className="campo">Data<input type="date" value={info.data} onChange={(e) => setInfo({ ...info, data: e.target.value })} /></label>
+          <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={info.conteudos} onChange={(e) => setInfo({ ...info, conteudos: e.target.value })} /></label>
+        </div>
+        <button onClick={salvarRf}>Salvar recuperação final</button> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
+      </div>}
+      <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos faz a recuperação final, que vale 100 pontos e aprova com 60 (arts. 144 e 146). A coluna mostra a frequência neste componente; a situação usa a frequência sobre o total da carga horária (art. 137).</p>
     </>
   )
 }

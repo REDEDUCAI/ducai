@@ -4,12 +4,13 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import Seletor from '../components/Seletor'
+import SituacaoDiario from '../components/SituacaoDiario'
 import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia } from '../lib/diario'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
 export default function Frequencia() {
   const { perfil } = useSessao()
-  const { opcoes } = useOpcoes(perfil)
+  const { opcoes, gestor } = useOpcoes(perfil)
   const [sel, setSel] = useState('')
   const [aba, setAba] = useState('chamada')
   const [trimestres, setTrimestres] = useState([])
@@ -33,7 +34,7 @@ export default function Frequencia() {
           {[['chamada', 'Chamada'], ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
         </div>
         {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
-        {aba === 'chamada' && <Chamada atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
+        {aba === 'chamada' && <Chamada atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
       </>}
@@ -41,7 +42,8 @@ export default function Frequencia() {
   )
 }
 
-function Chamada({ atual, alunos, atestados, trimestres }) {
+function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
+  const [travado, setTravado] = useState(false)
   const [data, setData] = useState(hoje())
   const [aula, setAula] = useState(null)
   const [faltas, setFaltas] = useState({})
@@ -74,6 +76,13 @@ function Chamada({ atual, alunos, atestados, trimestres }) {
     if (linhas.length) { const i = await supabase.from('diario_faltas').insert(linhas); if (i.error) return setMsg('Erro: ' + i.error.message) }
     setAula(r.data); setMsg(`Chamada de ${fmtData(data)} salva: ${linhas.length} aluno(s) com falta.`); lerLista()
   }
+  async function puxarPlano() {
+    const d = new Date(data + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    const seg = d.toLocaleDateString('sv-SE')
+    const { data: p } = await supabase.from('planos_semanais').select('conteudos,atividades').eq('turma_id', t).eq('componente_id', c).eq('semana_inicio', seg).maybeSingle()
+    if (!p || !(p.conteudos || p.atividades)) return setMsg('Não há plano semanal com conteúdos para esta semana.')
+    setAula({ ...aula, conteudo: [p.conteudos, p.atividades && 'Atividades: ' + p.atividades].filter(Boolean).join('\n') }); setMsg('Conteúdo trazido do plano semanal. Ajuste se precisar e salve.')
+  }
   async function apagar() {
     if (!confirm(`Apagar a chamada de ${fmtData(data)}?`)) return
     const { error } = await supabase.from('diario_aulas').delete().eq('id', aula.id)
@@ -85,15 +94,17 @@ function Chamada({ atual, alunos, atestados, trimestres }) {
   return (
     <>
       <div className="linha">
-        <label className="campo">Data<input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} /></label>
+        <label className="campo">Data<input type="date" value={data} max={hoje()} onChange={(e) => e.target.value && setData(e.target.value > hoje() ? hoje() : e.target.value)} /></label>
         <label className="campo">Aulas no dia
-          <select value={aula.aulas} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
+          <select value={aula.aulas} disabled={travado} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
         </label>
         <span className="dica">{tri ? `${tri.numero}º trimestre` : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
       </div>
-      <label className="campo">Conteúdo da aula (o professor registra frequência e conteúdos diariamente)
-        <textarea rows={2} value={aula.conteudo || ''} onChange={(e) => setAula({ ...aula, conteudo: e.target.value })} />
+      <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} onTrava={setTravado} />
+      <label className="campo">Conteúdo da aula (registro do dia; só no dia da aula ou depois)
+        <textarea rows={2} value={aula.conteudo || ''} disabled={travado} onChange={(e) => setAula({ ...aula, conteudo: e.target.value })} />
       </label>
+      <div className="linha" style={{ marginTop: 0 }}><button className="link" disabled={travado} onClick={puxarPlano}>⇩ Puxar do plano semanal</button></div>
       <p className="dica">Toque no aluno para marcar falta. Todos começam presentes.</p>
       <div className="rolagem"><table className="chamada">
         <thead><tr><th>Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
@@ -104,7 +115,7 @@ function Chamada({ atual, alunos, atestados, trimestres }) {
               <td>{a.numero}</td>
               <td>{a.nome}{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
               <td>
-                <button className={f ? 'btn-falta' : 'btn-presente'} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
+                <button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
                 {f && aula.aulas > 1 && <select value={f} onChange={(e) => setFaltas({ ...faltas, [a.id]: Number(e.target.value) })} title="Quantas aulas faltou">
                   {Array.from({ length: aula.aulas }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} de {aula.aulas}</option>)}
                 </select>}
@@ -114,8 +125,8 @@ function Chamada({ atual, alunos, atestados, trimestres }) {
         })}</tbody>
       </table></div>
       <div className="linha">
-        <button onClick={salvar} disabled={!alunos.length}>Salvar chamada</button>
-        {!aula.novo && <button className="link" onClick={apagar}>Apagar esta chamada</button>}
+        <button onClick={salvar} disabled={!alunos.length || travado}>Salvar chamada</button>
+        {!aula.novo && !travado && <button className="link" onClick={apagar}>Apagar esta chamada</button>}
         <span>{Object.keys(faltas).length} falta(s) · {alunos.length - Object.keys(faltas).length} presente(s)</span>
       </div>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
