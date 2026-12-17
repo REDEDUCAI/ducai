@@ -407,3 +407,13 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .pv-fonte { font-size: 7pt; color: #444; } .pv-rodape { font-size: 7pt; text-align: center; color: #444; }
 .pv-gab { font-size: 9pt; border-collapse: collapse; } .pv-gab td, .pv-gab th { border: 1px solid #999; padding: 1mm 2mm; }
 @media print { @page { size: A4; margin: 10mm 12mm; } .pv-pag { padding: 0; } }
+/* Página inicial: ampliar telas na mesma página */
+.lp-amplia { display: block; position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; }
+.lp-amplia img { display: block; width: 100%; }
+.lp-amplia span { position: absolute; right: .5rem; bottom: .5rem; background: #12306bcc; color: #fff; font-size: .8rem; padding: .2rem .5rem; border-radius: 6px; opacity: 0; transition: opacity .2s; }
+.lp-amplia:hover span, .lp-amplia:focus span { opacity: 1; }
+.lp-lightbox { position: fixed; inset: 0; z-index: 1000; background: #0b1a33e6; display: flex; align-items: center; justify-content: center; padding: 3vh 2vw; cursor: zoom-out; }
+.lp-lightbox figure { margin: 0; max-width: 96vw; max-height: 94vh; display: flex; flex-direction: column; align-items: center; cursor: default; }
+.lp-lightbox img { max-width: 96vw; max-height: 86vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px #0008; background: #fff; }
+.lp-lightbox figcaption { color: #fff; margin-top: .6rem; font-size: .95rem; text-align: center; }
+.lp-fechar { position: absolute; top: 1rem; right: 1.2rem; background: #fff; color: #12306b; border: 0; border-radius: 50%; width: 2.6rem; height: 2.6rem; font-size: 1.3rem; cursor: pointer; }

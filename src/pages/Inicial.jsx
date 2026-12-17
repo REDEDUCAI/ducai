@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 const RECURSOS = [
@@ -16,9 +17,9 @@ const PASSOS = [
   ['3', 'Trabalhe de verdade', 'Autorizado pelo administrador, você passa a trabalhar na sua escola real, com as suas turmas.'],
 ]
 const TELAS = [
-  ['/telas/plano.jpg', 'Plano de ensino trimestral'],
-  ['/telas/painel.jpg', 'Painel inicial com pendências e prioridades'],
-  ['/telas/planner.jpg', 'Planner semanal do professor'],
+  ['/telas/plano.jpg?v=2', 'Plano de ensino trimestral'],
+  ['/telas/painel.jpg?v=2', 'Painel inicial com pendências e prioridades'],
+  ['/telas/planner.jpg?v=2', 'Planner semanal do professor'],
 ]
 const PUBLICO = [
   ['Professores', 'Planejam com o currículo à mão, reaproveitam o trimestre anterior e têm o rascunho salvo automaticamente.'],
@@ -30,6 +31,13 @@ const PUBLICO = [
 export default function Inicial({ logado }) {
   const entrar = logado ? '/areadetrabalho' : '/entrar'
   const rotulo = logado ? 'Área de trabalho' : 'Acessar'
+  const [amplia, setAmplia] = useState(null)
+  useEffect(() => {
+    if (!amplia) return
+    const esc = (e) => e.key === 'Escape' && setAmplia(null)
+    document.addEventListener('keydown', esc); document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
+  }, [amplia])
   return (
     <div className="lp">
       <header className="lp-topo">
@@ -57,7 +65,7 @@ export default function Inicial({ logado }) {
 
       <section className="lp-secao">
         <h2>Veja as telas</h2>
-        <div className="lp-grade tres">{TELAS.map(([src, t]) => <figure key={src} className="lp-tela"><a href={src} target="_blank" rel="noreferrer"><img src={src} alt={t} loading="lazy" /></a><figcaption>{t}</figcaption></figure>)}</div>
+        <div className="lp-grade tres">{TELAS.map(([src, t]) => <figure key={src} className="lp-tela"><button type="button" className="lp-amplia" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src} alt={t} loading="lazy" /><span>🔍 Ampliar</span></button><figcaption>{t}</figcaption></figure>)}</div>
       </section>
 
       <section id="recursos" className="lp-secao">
@@ -80,6 +88,10 @@ export default function Inicial({ logado }) {
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
         <div>www.ducai.com.br · Contato: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
+      {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
+        <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
+        <figure onClick={(e) => e.stopPropagation()}><img src={amplia[0]} alt={amplia[1]} /><figcaption>{amplia[1]} · clique fora da imagem ou tecle Esc para fechar</figcaption></figure>
+      </div>}
     </div>
   )
 }
