@@ -15,6 +15,7 @@ const ACOES = [
 ]
 export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
 export const DISCRIM = { bullying: 'Bullying', racismo: 'Racismo', discriminacao: 'Discriminação', lgbtfobia: 'Homofobia/LGBTfobia', outra: 'Outra discriminação' }
+const ACAO_CONSC = { tipo: 'conscientizacao', pontos: 5, rot: '🌍 Ação de conscientização da turma (+5)', turma: true }
 const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminacao', categoria: k, pontos: -15, rot: v + ' (−15)', cls: 'roxo', aluno: true }))
 
 async function minhasTurmas(perfil) {
@@ -46,6 +47,8 @@ export function RegistroRapido() {
   async function registrar(a) {
     if (!sel.length) return setMsg('Toque no aluno ou em "Turma toda" primeiro.')
     if (a.aluno && todaTurma) return setMsg('Ocorrência é sempre de um aluno. Escolha o(s) aluno(s).')
+    if (a.turma && !todaTurma) return setMsg('Ação de conscientização vale para a turma toda. Toque em "Turma toda".')
+    if (a.turma && desc.trim().length < 10) return setMsg('Descreva a ação de conscientização no campo Motivo (projeto, campanha, roda de conversa...).')
     if (a.categoria && !window.confirm(`Registrar ${DISCRIM[a.categoria]} (−15 do aluno e da turma)? O pedagogo e a direção serão avisados.`)) return
     const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
     const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
@@ -74,6 +77,8 @@ export function RegistroRapido() {
         <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
         <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
         <div className="rr-acoes">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+        <div className="rr-acoes"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
+        <p className="dica">Cada caso de discriminação gera encaminhamento obrigatório à orientação escolar. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
         {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
         {msg && <p className="aviso">{msg}</p>}
         <p className="dica">Ocorrências grave, gravíssima e de discriminação avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
@@ -113,7 +118,7 @@ export default function Nota10() {
   const nomePessoa = (id) => pessoas.find((p) => p.id === id)?.nome
 
   async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
-  async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,tipo,gravidade,categoria,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
+  async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,tipo,gravidade,categoria,encaminhamento,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
   useEffect(() => { if (escola) { carregarFech(); carregarOcorr(); carregarPad() } }, [escola])
   useEffect(() => {
     if (!escola) return
@@ -202,7 +207,7 @@ export default function Nota10() {
 
       {gestor && <div className="cartao nao-imprimir">
         <h3>Ocorrências graves, gravíssimas e de discriminação para ciência ({ocorr.length})</h3>
-        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
+        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}{o.tipo === 'discriminacao' ? <Encaminhar o={o} onFeito={() => { carregarOcorr(); recarregar?.() }} perfil={perfil} /> : <button className="link" onClick={() => ciente(o)}>✓ Ciente</button>}</div>)}
         {!ocorr.length && <p className="dica">Nenhuma ocorrência aguardando ciência.</p>}
       </div>}
       {gestor && escola && <MonitorDiscriminacao escola={escola} />}
@@ -225,13 +230,26 @@ function MonitorDiscriminacao({ escola }) {
       <p className="dica">Indicador separado do ranking: o objetivo é ver os casos diminuírem. Cada registro (bullying, racismo, discriminação, LGBTfobia ou outra) vale −15 para o aluno e para a turma. Acesso restrito ao pedagogo e à direção (LGPD, art. 14). O registro não substitui as providências legais (ECA; Lei 13.185/2015; Lei 7.716/1989).</p>
       {erro && <p className="aviso">Erro: {erro}</p>}
       {d && <>
-        <p><b>{d.total}</b> registro(s) no ano. Tendência por trimestre: {tend.map((n, i) => <span key={i}>{i ? ' → ' : ''}{i + 1}º: <b>{n}</b>{i && n < tend[i - 1] ? ' ▼' : i && n > tend[i - 1] ? ' ▲' : ''}</span>)}</p>
+        <p><b>{d.total}</b> caso(s) no ano · <b>{d.encaminhados}</b> encaminhado(s) à orientação escolar · <b>{d.acoes}</b> ação(ões) de conscientização. Tendência por trimestre: {tend.map((n, i) => <span key={i}>{i ? ' → ' : ''}{i + 1}º: <b>{n}</b>{i && n < tend[i - 1] ? ' ▼' : i && n > tend[i - 1] ? ' ▲' : ''}</span>)}</p>
         <div className="md-grade">
           <div><h4>Por tipo</h4>{barras(d.por_tipo, (k) => DISCRIM[k] || k)}</div>
           <div><h4>Por turma</h4>{barras(d.por_turma)}</div>
           <div><h4>Por mês</h4>{barras(d.por_mes, (k) => MES[+k - 1])}</div>
+          <div><h4>Ações de conscientização por turma</h4>{barras(d.acoes_por_turma)}</div>
         </div>
       </>}
     </div>
   )
+}
+
+// Encaminhamento pedagógico obrigatório à orientação escolar (casos de discriminação)
+function Encaminhar({ o, onFeito, perfil }) {
+  const [txt, setTxt] = useState('')
+  async function salvar(e) {
+    e.preventDefault()
+    const agora = new Date().toISOString()
+    const { error } = await supabase.from('registros_conduta').update({ encaminhamento: txt.trim(), encaminhado_em: agora, encaminhado_por: perfil.id, ciente_em: agora, ciente_por: perfil.id }).eq('id', o.id)
+    if (error) alert('Erro: ' + error.message); else onFeito()
+  }
+  return <form className="linha" style={{ width: '100%' }} onSubmit={salvar}><input style={{ flex: 1, minWidth: 220 }} required minLength={10} placeholder="Encaminhamento à orientação escolar (obrigatório): acolhimento, escuta, família, rede de proteção..." value={txt} onChange={(e) => setTxt(e.target.value)} /><button>Registrar encaminhamento</button></form>
 }
