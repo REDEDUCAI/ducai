@@ -34,7 +34,7 @@ export function ListaProvas() {
   )
 }
 
-const NOVA = { titulo: '', tipo: 'avaliacao', componente_id: '', ano: 6, trimestre: 1, data: '', questoes: [] }
+const NOVA = { titulo: '', tipo: 'avaliacao', componente_id: '', ano: 6, trimestre: 1, data: '', valor: 10, questoes: [] }
 
 // Montagem da prova: escolhe questões do banco, adapta (cópia ADAPTADA) e vincula às turmas
 export default function EditorProva() {
@@ -116,7 +116,8 @@ export default function EditorProva() {
   async function salvar() {
     if (!p.titulo.trim() || !p.componente_id) return setMsg('Preencha o título e o componente.'), null
     if (!p.questoes.length) return setMsg('Inclua pelo menos uma questão.'), null
-    const d = { titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, questoes: p.questoes,
+    if (!(Number(p.valor) > 0)) return setMsg('Toda prova deve ter pontuação: informe o valor em pontos.'), null
+    const d = { titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor: Number(p.valor), questoes: p.questoes,
       habilidades: [...new Set(p.questoes.map((x) => qs[x]?.habilidade).filter(Boolean))] }
     const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil) }).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message), null
@@ -145,6 +146,7 @@ export default function EditorProva() {
         <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{[6, 7, 8, 9].map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
         <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
+        <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.valor} onChange={(e) => set({ valor: e.target.value })} required /></label>
         <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>
       </div>
       {p.tipo === 'monitoramento' && <p className="dica">Monitoramento: confere o conteúdo do trimestre anterior (o banco abaixo já filtra as habilidades do {p.trimestre > 1 ? p.trimestre - 1 + 'º' : 'trimestre anterior'} trimestre).</p>}

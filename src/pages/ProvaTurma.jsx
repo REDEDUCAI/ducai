@@ -39,7 +39,7 @@ export default function ProvaTurma() {
     <section>
       <Link to={'/turmas/' + p.turma_id}>‹ Voltar para a turma {p.turmas?.nome}</Link>
       <h2>{p.titulo}</h2>
-      <p className="dica">{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''} · {p.componentes?.nome} · Turma {p.turmas?.nome} · {q.length} questões · {corrigidos} de {linhas.length} corrigidas{p.data ? ' · ' + new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</p>
+      <p className="dica">{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''} · {p.componentes?.nome} · Turma {p.turmas?.nome} · {q.length} questões · vale {p.valor} pontos · {corrigidos} de {linhas.length} corrigidas{p.data ? ' · ' + new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</p>
       <div className="abas linha">{[['alunos', 'Alunos e impressão'], ['manual', 'Correção manual'], ['camera', '📷 Correção pela câmera'], ['resultados', 'Resultados']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}</div>
       {msg && <p className="aviso">{msg}</p>}
 
@@ -52,7 +52,7 @@ export default function ProvaTurma() {
           <button className="link" onClick={excluir}>Excluir prova da turma</button>
         </div>
         <table><thead><tr><th>Nº</th><th>Aluno</th><th>Código</th><th>Acertos</th></tr></thead>
-          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${x.acertos}/${q.length}` : '—'}</td></tr>)}</tbody></table>
+          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${x.acertos}/${q.length} · ${(Math.round((x.acertos / q.length) * p.valor * 10) / 10).toLocaleString('pt-BR')} de ${p.valor} pontos` : '—'}</td></tr>)}</tbody></table>
         {!linhas.length && <p className="dica">A turma não tinha alunos ativos quando a prova foi vinculada. Cadastre os alunos e use "Incluir aluno(s) novo(s)".</p>}
       </>}
       {aba === 'manual' && <CorrecaoManual linhas={linhas} q={q} p={p} onSalvo={carregar} />}

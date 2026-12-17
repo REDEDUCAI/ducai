@@ -1,0 +1,176 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+import { escolaDoContexto } from '../lib/modo'
+import { usePendencias } from '../lib/pendencias'
+
+const ANO = 2027
+const ACOES = [
+  { tipo: 'positivo', pontos: 1, rot: '+1', cls: 'verde' }, { tipo: 'positivo', pontos: 2, rot: '+2', cls: 'verde' }, { tipo: 'positivo', pontos: 3, rot: '+3', cls: 'verde' },
+  { tipo: 'negativo', pontos: -1, rot: '−1', cls: 'amarelo' }, { tipo: 'negativo', pontos: -2, rot: '−2', cls: 'amarelo' }, { tipo: 'negativo', pontos: -3, rot: '−3', cls: 'amarelo' },
+  { tipo: 'ocorrencia', gravidade: 'leve', pontos: -2, rot: 'Ocorrência leve (−2)', cls: 'laranja', aluno: true },
+  { tipo: 'ocorrencia', gravidade: 'grave', pontos: -5, rot: 'Ocorrência grave (−5)', cls: 'vermelho', aluno: true },
+  { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
+]
+export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
+
+async function minhasTurmas(perfil) {
+  const escola = escolaDoContexto(perfil)
+  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
+  if (gestor) { const { data } = await supabase.from('turmas').select('id,nome').eq('escola_id', escola).is('dono_id', null).order('nome'); return data || [] }
+  const { data } = await supabase.from('vinculos').select('turmas(id,nome,escola_id,dono_id)').eq('professor_id', perfil.id)
+  const m = {}; for (const v of data || []) if (v.turmas && !v.turmas.dono_id && (!escola || v.turmas.escola_id === escola)) m[v.turmas.id] = v.turmas
+  return Object.values(m).sort((a, b) => a.nome.localeCompare(b.nome))
+}
+
+// Registro rápido pelo celular: turma › aluno(s) ou turma toda › ação
+export function RegistroRapido() {
+  const { perfil } = useSessao()
+  const [turmas, setTurmas] = useState([])
+  const [turma, setTurma] = useState(null)
+  const [alunos, setAlunos] = useState([])
+  const [sel, setSel] = useState([])
+  const [desc, setDesc] = useState('')
+  const [feito, setFeito] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { minhasTurmas(perfil).then(setTurmas) }, [])
+  useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]) }, [turma])
+  const todaTurma = sel.includes('turma')
+  const marcar = (id) => setSel(id === 'turma' ? (todaTurma ? [] : ['turma']) : sel.includes(id) ? sel.filter((x) => x !== id) : [...sel.filter((x) => x !== 'turma'), id])
+
+  async function registrar(a) {
+    if (!sel.length) return setMsg('Toque no aluno ou em "Turma toda" primeiro.')
+    if (a.aluno && todaTurma) return setMsg('Ocorrência é sempre de um aluno. Escolha o(s) aluno(s).')
+    const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, pontos: a.pontos, descricao: desc.trim() || null }))
+    const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
+    if (error) return setMsg('Erro: ' + error.message)
+    const nomes = todaTurma ? 'Turma ' + turma.nome : sel.map((id) => alunos.find((x) => x.id === id)?.nome.split(' ')[0]).join(', ')
+    setFeito({ ids: data.map((x) => x.id), texto: `${a.rot} · ${nomes}` }); setMsg(''); setSel([]); setDesc('')
+    if (navigator.vibrate) navigator.vibrate(80)
+  }
+  async function desfazer() { const { error } = await supabase.from('registros_conduta').delete().in('id', feito.ids); setMsg(error ? 'Erro: ' + error.message : 'Registro desfeito.'); setFeito(null) }
+
+  return (
+    <section className="registro-rapido">
+      <h2>⚡ Registro rápido</h2>
+      {!turma ? <>
+        <p className="dica">1. Escolha a turma.</p>
+        <div className="rr-grade">{turmas.map((t) => <button key={t.id} onClick={() => setTurma(t)}>{t.nome}</button>)}</div>
+        {!turmas.length && <p className="dica">Você ainda não tem turmas vinculadas.</p>}
+      </> : <>
+        <div className="linha"><button className="link" onClick={() => setTurma(null)}>‹ Trocar turma</button><b>Turma {turma.nome}</b></div>
+        <p className="dica">2. Toque no(s) aluno(s) ou em "Turma toda". 3. Toque na ação: o registro é salvo na hora.</p>
+        <div className="rr-grade alunos">
+          <button className={todaTurma ? 'marcado' : ''} onClick={() => marcar('turma')}>👥 Turma toda</button>
+          {alunos.map((a) => <button key={a.id} className={sel.includes(a.id) ? 'marcado' : ''} onClick={() => marcar(a.id)}>{a.numero ? a.numero + '. ' : ''}{a.nome.split(' ').slice(0, 2).join(' ')}</button>)}
+        </div>
+        <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
+        <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+        {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
+        {msg && <p className="aviso">{msg}</p>}
+        <p className="dica">Ocorrências grave e gravíssima avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
+      </>}
+    </section>
+  )
+}
+
+// Programa Nota 10: ranking por turma, destaques, fechamento trimestral e anual
+export default function Nota10() {
+  const { perfil } = useSessao()
+  const { recarregar } = usePendencias() || {}
+  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
+  const escola = escolaDoContexto(perfil)
+  const [tri, setTri] = useState(1)
+  const [dados, setDados] = useState(null)
+  const [fech, setFech] = useState({})
+  const [anterior, setAnterior] = useState(null)
+  const [turmaSel, setTurmaSel] = useState('')
+  const [ocorr, setOcorr] = useState([])
+  const [msg, setMsg] = useState('')
+
+  async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
+  async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,gravidade,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').eq('tipo', 'ocorrencia').in('gravidade', ['grave', 'gravissima']).is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
+  useEffect(() => { if (escola) { carregarFech(); carregarOcorr() } }, [escola])
+  useEffect(() => {
+    if (!escola) return
+    setDados(null); setAnterior(null)
+    if (tri === 0) { setDados(fech[0]?.resultado || null); return }
+    if (fech[tri]) setDados(fech[tri].resultado); else supabase.rpc('nota10', { p_escola: escola, p_ano: ANO, p_tri: tri }).then(({ data, error }) => setDados(error ? { erro: error.message } : data))
+    if (tri > 1) (fech[tri - 1] ? Promise.resolve({ data: fech[tri - 1].resultado }) : supabase.rpc('nota10', { p_escola: escola, p_ano: ANO, p_tri: tri - 1 })).then(({ data }) => setAnterior(data))
+  }, [tri, escola, fech])
+
+  async function fechar() {
+    const rot = tri === 0 ? 'o Nota 10 ANUAL' : `o Nota 10 do ${tri}º trimestre`
+    if (!window.confirm(`Fechar ${rot}? O resultado será gravado com as estatísticas do sistema neste momento. Se fechar de novo, o resultado é recalculado.`)) return
+    const { error } = await supabase.rpc('fechar_nota10', { p_escola: escola, p_ano: ANO, p_tri: tri })
+    setMsg(error ? 'Erro: ' + error.message : `Nota 10 ${tri === 0 ? 'anual' : 'do ' + tri + 'º trimestre'} fechado.`); carregarFech()
+  }
+  async function ciente(o) { const { error } = await supabase.from('registros_conduta').update({ ciente_em: new Date().toISOString(), ciente_por: perfil.id }).eq('id', o.id); if (!error) { carregarOcorr(); recarregar?.() } }
+
+  const alunos = dados?.alunos || []; const turmas = dados?.turmas || []
+  const comNota = alunos.filter((a) => a.nota != null)
+  const nomeTurma = Object.fromEntries(turmas.map((t) => [t.id, t.nome]))
+  const topEscola = comNota[0]
+  const topTurmas = turmas.map((t) => ({ t, a: comNota.find((a) => a.turma_id === t.id) })).filter((x) => x.a)
+  const turma10 = turmas.find((t) => t.nota != null)
+  const evolDiag = turmas.filter((t) => t.diagnostica != null && t.ultima != null).map((t) => ({ ...t, d: +(t.ultima - t.diagnostica).toFixed(1) })).sort((a, b) => b.d - a.d)
+  const evolTri = useMemo(() => !anterior ? [] : turmas.filter((t) => t.nota != null).map((t) => { const p = anterior.turmas?.find((x) => x.id === t.id); return p?.nota != null ? { ...t, d: +(t.nota - p.nota).toFixed(1), antes: p.nota } : null }).filter(Boolean).sort((a, b) => b.d - a.d), [anterior, dados])
+  const lista = turmaSel ? alunos.filter((a) => a.turma_id === turmaSel) : []
+  const fechado = fech[tri]
+
+  if (!escola) return <section><h2>Programa Nota 10</h2><p className="dica">Selecione uma escola em TROCAR VÍNCULO.</p></section>
+  return (
+    <section className="nota10">
+      <h2>🏆 Programa Nota 10 · {ANO}</h2>
+      <p className="dica">Nota de cada aluno = 70% aprendizagem (pontos das provas do sistema) + 30% comportamento (começa em 80; positivos somam, negativos e ocorrências descontam; 30 dias sem registro negativo devolvem 50% do que foi perdido). Nota da turma = 70% média de aprendizagem + 30% comportamento da turma (registros da turma e ocorrências dos alunos).</p>
+      <div className="linha abas">
+        {[1, 2, 3].map((t) => <button key={t} className={tri === t ? '' : 'link'} onClick={() => setTri(t)}>{t}º trimestre {fech[t] ? '🔒' : ''}</button>)}
+        <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Anual {fech[0] ? '🔒' : ''}</button>
+        <Link className="botao" to="/registro">⚡ Registro rápido</Link>
+      </div>
+      <div className="linha">
+        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Anual ainda não fechado' : 'Prévia (resultado parcial, ainda não fechado)'}</span>
+        {gestor && <button className="verde" onClick={fechar}>{tri === 0 ? 'Fechar Nota 10 anual' : `Fechar Nota 10 do ${tri}º trimestre`}</button>}
+        {dados && !dados.erro && <button className="link" onClick={() => window.print()}>🖨 Imprimir quadro de destaques</button>}
+      </div>
+      {tri === 0 && <p className="dica">O anual usa os pesos 30/30/40 dos três trimestres fechados (os mesmos do Regimento Comum).</p>}
+      {msg && <p className="aviso">{msg}</p>}
+      {dados?.erro && <p className="aviso">Erro: {dados.erro}</p>}
+      {!dados && tri !== 0 && <p>Calculando...</p>}
+      {tri === 0 && !dados && <p className="dica">Feche os três trimestres e depois clique em "Fechar Nota 10 anual".</p>}
+
+      {dados && !dados.erro && <>
+        <div className="destaques">
+          <div className="cartao dest"><small>🏆 Turma Nota 10</small><b>{turma10 ? turma10.nome : '—'}</b>{turma10 && <span>{turma10.nota} pontos</span>}</div>
+          <div className="cartao dest"><small>⭐ Aluno Nota 10 da escola</small><b>{topEscola ? topEscola.nome : '—'}</b>{topEscola && <span>{nomeTurma[topEscola.turma_id] || ''} · {topEscola.nota} pontos</span>}</div>
+          {tri !== 0 && <div className="cartao dest"><small>📈 Turma que mais evoluiu (diagnóstica → última prova)</small><b>{evolDiag[0] ? evolDiag[0].nome : '—'}</b>{evolDiag[0] && <span>{evolDiag[0].d >= 0 ? '+' : ''}{evolDiag[0].d} p.p.</span>}</div>}
+          {tri > 1 && <div className="cartao dest"><small>📈 Turma que mais evoluiu desde o {tri - 1}º trimestre</small><b>{evolTri[0] ? evolTri[0].nome : '—'}</b>{evolTri[0] && <span>{evolTri[0].d >= 0 ? '+' : ''}{evolTri[0].d} pontos</span>}</div>}
+        </div>
+
+        <h3>⭐ Aluno Nota 10 de cada turma</h3>
+        <div className="destaques">{topTurmas.map(({ t, a }) => <div key={t.id} className="cartao dest mini"><small>{t.nome}</small><b>{a.nome}</b><span>{a.nota} pontos</span></div>)}</div>
+        {!topTurmas.length && <p className="dica">Ainda não há provas corrigidas neste período.</p>}
+
+        <div className="nao-imprimir">
+          <h3>Ranking das turmas</h3>
+          <table><thead><tr><th>#</th><th>Turma</th><th>Nota</th><th>Aprendizagem</th><th>Comportamento</th><th>Diagnóstica → última</th>{tri > 1 && <th>Variação desde o {tri - 1}º tri</th>}</tr></thead>
+            <tbody>{turmas.map((t, i) => { const ev = evolTri.find((x) => x.id === t.id); return <tr key={t.id}><td>{t.nota != null ? i + 1 : '—'}</td><td><button className="link" onClick={() => setTurmaSel(t.id)}>{t.nome}</button></td><td><b>{t.nota ?? '—'}</b></td><td>{t.aprendizagem ?? '—'}</td><td>{t.comportamento ?? '—'}</td><td>{t.diagnostica != null && t.ultima != null ? `${t.diagnostica}% → ${t.ultima}%` : '—'}</td>{tri > 1 && <td>{ev ? `${ev.d >= 0 ? '+' : ''}${ev.d}` : '—'}</td>}</tr> })}</tbody></table>
+
+          <h3>Ranking dentro da turma</h3>
+          <select value={turmaSel} onChange={(e) => setTurmaSel(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
+          {turmaSel && <table><thead><tr><th>#</th><th>Aluno</th><th>Nota</th>{tri !== 0 ? <><th>Aprendizagem</th><th>Comportamento</th><th>Positivos</th><th>Perdas</th><th>Recuperado</th></> : <><th>1º</th><th>2º</th><th>3º</th></>}</tr></thead>
+            <tbody>{lista.map((a, i) => <tr key={a.id}><td>{a.nota != null ? i + 1 : '—'}</td><td>{a.nome}</td><td><b>{a.nota ?? '—'}</b></td>
+              {tri !== 0 ? <><td>{a.aprendizagem ?? '—'}</td><td>{a.comportamento}</td><td>{a.positivos}</td><td>{a.perdas}</td><td>{a.recuperado}</td></> : [1, 2, 3].map((k) => <td key={k}>{a.por_trimestre?.[k] ?? '—'}</td>)}</tr>)}</tbody></table>}
+          <p className="dica">A posição de cada aluno é visível só para professores e pedagogos da escola (ECA, arts. 17 e 18; LGPD, art. 14). Para divulgar, use o quadro de destaques, que mostra só os destaques positivos.</p>
+        </div>
+      </>}
+
+      {gestor && <div className="cartao nao-imprimir">
+        <h3>Ocorrências graves e gravíssimas para ciência ({ocorr.length})</h3>
+        {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
+        {!ocorr.length && <p className="dica">Nenhuma ocorrência aguardando ciência.</p>}
+      </div>}
+    </section>
+  )
+}

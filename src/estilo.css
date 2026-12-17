@@ -418,3 +418,17 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .lp-lightbox figcaption { color: #fff; margin-top: .6rem; font-size: .95rem; text-align: center; }
 .lp-fechar { position: absolute; top: 1rem; right: 1.2rem; background: #fff; color: #12306b; border: 0; border-radius: 50%; width: 2.6rem; height: 2.6rem; font-size: 1.3rem; cursor: pointer; }
 .img-indisponivel { color: #8a6100; background: #fdf3dc; border: 1px dashed #e3a400; padding: .4rem .6rem; border-radius: 6px; font-size: .85rem; }
+/* Nota 10 e registro rápido */
+.registro-rapido { max-width: 640px; margin: 0 auto; }
+.rr-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; margin: .6rem 0; }
+.rr-grade button { padding: .9rem .5rem; font-size: 1rem; background: #fff; color: #12306b; border: 2px solid #c3cdd7; border-radius: 10px; }
+.rr-grade.alunos button { padding: .6rem .4rem; font-size: .9rem; text-align: left; }
+.rr-grade button.marcado { background: #12306b; color: #fff; border-color: #12306b; }
+.rr-desc { width: 100%; box-sizing: border-box; margin: .4rem 0; }
+.rr-acoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.rr-acoes button { padding: .9rem .3rem; font-size: 1rem; border: 0; border-radius: 10px; color: #fff; }
+.rr-acoes button:nth-child(n+7) { grid-column: 1 / -1; }
+.rr-verde { background: #1e8e3e; } .rr-amarelo { background: #c58b00; } .rr-laranja { background: #e67e22; } .rr-vermelho { background: #c0392b; } .rr-vermelho-escuro { background: #7b1111; }
+.destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: .8rem 0; }
+.dest { padding: 1rem; border-top: 5px solid #e3a400; } .dest small { display: block; color: #616e7c; } .dest b { display: block; font-size: 1.25rem; margin: .2rem 0; } .dest.mini b { font-size: 1rem; }
+@media print { body:has(.nota10) header, .nota10 > .linha, .nota10 > .dica, .nota10 .aviso { display: none !important; } }

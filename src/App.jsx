@@ -36,6 +36,7 @@ import Questoes from './pages/Questoes'
 import EditorProva, { ListaProvas } from './pages/Provas'
 import ProvaTurma from './pages/ProvaTurma'
 import ProvaImpressao from './pages/ProvaImpressao'
+import Nota10, { RegistroRapido } from './pages/Nota10'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -118,6 +119,8 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
+          <NavLink to="/nota10">🏆 Nota 10</NavLink>
+          <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
           <NavLink to="/planner">Planner</NavLink>
           {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
             <NavLink to="/rede">Rede</NavLink>
@@ -159,6 +162,8 @@ export default function App() {
           <Route path="/vinculo" element={<Vinculo />} />
           <Route path="/questoes" element={<Questoes />} />
           <Route path="/provas" element={<ListaProvas />} />
+          <Route path="/nota10" element={<Nota10 />} />
+          <Route path="/registro" element={<RegistroRapido />} />
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />
