@@ -92,10 +92,14 @@ create policy perfis_ler on public.perfis for select to authenticated using (
   or exists (select 1 from lotacoes l where l.perfil_id = perfis.id and eh_pedagogo_da(l.escola_id))
   or exists (select 1 from semed_membros m where m.perfil_id = perfis.id and eh_semed(m.rede_id))
 );
+create or replace function public.tem_vinculo_turma(p_turma uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from vinculos where turma_id = p_turma and professor_id = auth.uid())
+$$;
+grant execute on function public.tem_vinculo_turma(uuid) to authenticated;
 drop policy if exists turmas_ler on public.turmas;
 create policy turmas_ler on public.turmas for select to authenticated using (
   (dono_id is null and (escola_id = minha_escola() or eh_admin() or eh_pedagogo_da(escola_id) or tem_nivel(escola_id, array['secretaria'])
-     or exists (select 1 from vinculos v where v.turma_id = turmas.id and v.professor_id = auth.uid())))
+     or tem_vinculo_turma(id)))
   or dono_id = auth.uid());
 -- Calendário, trimestres e dados da rede: SEMED gestão administra a própria rede
 drop policy if exists trimestres_semed on public.trimestres;
@@ -118,7 +122,7 @@ create table if not exists public.anos_letivos (
   encerrado_em timestamptz, encerrado_por uuid references public.perfis(id), motivo_reabertura text,
   primary key (rede_id, ano)
 );
-insert into public.anos_letivos (rede_id, ano) select distinct rede_id, ano_letivo from public.trimestres where rede_id is not null on conflict do nothing;
+insert into public.anos_letivos (rede_id, ano) select rede_id, min(ano_letivo) from public.trimestres where rede_id is not null group by rede_id on conflict do nothing;
 alter table public.anos_letivos enable row level security;
 create policy anos_ler on public.anos_letivos for select to authenticated using (true);
 grant select on public.anos_letivos to authenticated;
