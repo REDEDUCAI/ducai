@@ -28,7 +28,7 @@ export default function RelatorioOcorrencias() {
   }, [semana])
   const mover = (dias) => setSemana(semana.map((s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + dias); return iso(d) }))
   const lista = turmas.filter((t) => !soMinhas || t.orientador_id === perfil.id)
-  const porTurma = lista.map((t) => ({ t, rs: regs.filter((r) => r.turma_id === t.id) })).filter((x) => x.rs.length)
+  const porTurma = lista.map((t) => ({ t, rs: regs.filter((r) => r.turma_id === t.id).sort((a, b) => (a.alunos?.nome || '').localeCompare(b.alunos?.nome || '') || a.data.localeCompare(b.data)) })).filter((x) => x.rs.length)
   const total = porTurma.reduce((s, x) => s + x.rs.length, 0)
   const conta = (f) => porTurma.reduce((s, x) => s + x.rs.filter(f).length, 0)
   const tipoDe = (r) => r.tipo === 'discriminacao' ? DISCRIM[r.categoria] : 'Ocorrência ' + GRAV[r.gravidade]
@@ -47,8 +47,8 @@ export default function RelatorioOcorrencias() {
       {porTurma.map(({ t, rs }) => (
         <div key={t.id} className="cartao">
           <h3>Turma {t.nome} <small>· orientador(a): {t.perfis?.nome || 'não definido'}</small></h3>
-          <table><thead><tr><th>Data</th><th>Aluno</th><th>Tipo</th><th>Pontos</th><th>Motivo</th><th>Registrado por</th><th>Encaminhamento</th></tr></thead>
-            <tbody>{rs.map((r) => <tr key={r.id}><td>{br(r.data)}</td><td>{r.alunos?.nome}</td><td>{tipoDe(r)}</td><td>{r.pontos}</td><td>{r.descricao || '—'}</td><td>{r.perfis?.nome}</td><td>{r.encaminhamento || '—'}</td></tr>)}</tbody></table>
+          <table><thead><tr><th>Aluno</th><th>Data</th><th>Tipo</th><th>Pontos</th><th>Motivo</th><th>Registrado por</th><th>Encaminhamento</th></tr></thead>
+            <tbody>{rs.map((r) => <tr key={r.id}><td>{r.alunos?.nome}</td><td>{br(r.data)}</td><td>{tipoDe(r)}</td><td>{r.pontos}</td><td>{r.descricao || '—'}</td><td>{r.perfis?.nome}</td><td>{r.encaminhamento || '—'}</td></tr>)}</tbody></table>
         </div>))}
       {!total && <p className="dica">Nenhuma ocorrência registrada nesta semana{soMinhas ? ' nas turmas que você orienta' : ''}.</p>}
       <p className="dica">Documento restrito à equipe pedagógica e à direção (ECA, arts. 17 e 18; LGPD, art. 14). O relatório de cada semana fica disponível a partir da segunda-feira seguinte.</p>
