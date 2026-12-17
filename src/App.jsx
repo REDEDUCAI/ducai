@@ -53,6 +53,7 @@ const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ defa
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
+const Matricula = carregar(() => import('./pages/Matricula'))
 const Virada = carregar(() => import('./pages/Virada'))
 const NotasIniciais = carregar(() => import('./pages/NotasIniciais'))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
@@ -126,11 +127,12 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada'], <>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
+            {(gestor || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
           {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento'], <>
@@ -203,6 +205,7 @@ export default function App() {
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
+          {(gestor || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
           {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
