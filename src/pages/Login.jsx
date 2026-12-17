@@ -14,6 +14,7 @@ export default function Login() {
   const [escolas, setEscolas] = useState([])
   const [comps, setComps] = useState([])
   const [msg, setMsg] = useState('')
+  const [enviado, setEnviado] = useState(null)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => {
@@ -36,7 +37,8 @@ export default function Login() {
     if (modo === 'recuperar') {
       const { error } = await supabase.auth.resetPasswordForEmail(f.email, { redirectTo: location.origin + '/nova-senha', captchaToken: token || undefined })
       recomeca()
-      return setMsg(error ? 'Não foi possível enviar: ' + error.message : 'Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Confira também a caixa de spam.')
+      if (error) return setMsg('Não foi possível enviar: ' + error.message)
+      return setEnviado({ titulo: 'Verifique seu e-mail', texto: `Se ${f.email} estiver cadastrado na DUCAI, você vai receber em instantes um e-mail com o link para criar uma nova senha. O link vale por 1 hora. Confira também a caixa de spam e as abas Promoções ou Atualizações.` })
     }
     setExiste(false)
     if (modo === 'criar') {
@@ -50,8 +52,19 @@ export default function Login() {
         })
     recomeca()
     if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado. Use um e-mail pessoal válido (e-mails temporários não são aceitos).' : r.error.message))
-    else if (modo === 'criar') setMsg('Cadastro enviado. Confirme seu e-mail, se for pedido, e aguarde a autorização do administrador. Você terá 7 dias para informar CPF, data de nascimento e Estado.')
+    else if (modo === 'criar') setEnviado({ titulo: 'Cadastro recebido', texto: `Enviamos um e-mail para ${f.email} com o link de confirmação. Depois de confirmar, você já pode entrar e conhecer a DUCAI no modo demonstração enquanto o administrador autoriza o seu acesso. Você terá 7 dias para informar CPF, data de nascimento e Estado.` })
   }
+
+  if (enviado) return (
+    <div className="cartao centro login-enviado">
+      <Link to="/" title="Página inicial"><img src="/logo-assinatura.jpg" alt="DUCAI" className="logo-login" /></Link>
+      <div className="enviado-icone">✉️</div>
+      <h2>{enviado.titulo}</h2>
+      <p>{enviado.texto}</p>
+      <button type="button" onClick={() => { setEnviado(null); setModo('entrar'); setMsg(''); recomeca() }}>Voltar para entrar</button>
+      <Link to="/" className="link-voltar">← Página inicial</Link>
+    </div>
+  )
 
   return (
     <form className="cartao centro" onSubmit={enviar}>

@@ -1,0 +1,6 @@
+confirmation: Confirme seu cadastro na DUCAI
+recovery: Redefinição de senha da DUCAI
+invite: Convite para acessar a DUCAI
+magic_link: Seu link de acesso à DUCAI
+email_change: Confirme a troca de e-mail na DUCAI
+reauthentication: Código de confirmação da DUCAI
