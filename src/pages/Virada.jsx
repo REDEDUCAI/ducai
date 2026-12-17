@@ -78,7 +78,6 @@ function Organizar({ escola, ano, onFim }) {
   const [turmas, setTurmas] = useState(null)
   const [alunos, setAlunos] = useState([])
   const [nomes, setNomes] = useState({})
-  const [novo, setNovo] = useState({})
   const [nt, setNt] = useState({ nome: '', serie: '', turno: 'Matutino' })
   const [msg, setMsg] = useState('')
   const ler = async () => {
@@ -91,10 +90,6 @@ function Organizar({ escola, ano, onFim }) {
   const feito = (error, ok) => { setMsg(error ? 'Erro: ' + error.message : ok); ler() }
   const renomear = async (id) => { const { error } = await supabase.rpc('renomear_turma', { p_turma: id, p_nome: nomes[id] }); feito(error, 'Nome alterado.') }
   const mover = async (al, dest) => { if (!dest) return; const { error } = await supabase.rpc('remanejar_aluno', { p_aluno: al, p_destino: dest }); feito(error, 'Aluno remanejado.') }
-  const incluir = async (t) => {
-    const nome = (novo[t] || '').trim(); if (nome.length < 3) return
-    const { error } = await supabase.rpc('matricular_aluno', { p_turma: t, p_nome: nome }); setNovo({ ...novo, [t]: '' }); feito(error, 'Matrícula incluída.')
-  }
   const criar = async () => {
     if (!nt.nome.trim() || !nt.serie.trim()) return setMsg('Erro: informe o nome e a série da turma.')
     const { error } = await supabase.rpc('criar_turma_virada', { p_escola: escola, p_ano: ano, p_nome: nt.nome, p_serie: nt.serie, p_turno: nt.turno })
@@ -120,7 +115,6 @@ function Organizar({ escola, ano, onFim }) {
             <table><tbody>{da.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
               <td><select value="" onChange={(e) => mover(a.id, e.target.value)}><option value="">Mover para…</option>
                 {turmas.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.nome} ({x.serie})</option>)}</select></td></tr>)}</tbody></table>
-            <div className="linha"><input placeholder="Nova matrícula: nome completo do aluno" value={novo[t.id] || ''} onChange={(e) => setNovo({ ...novo, [t.id]: e.target.value })} /><button className="link" onClick={() => incluir(t.id)}>+ Matricular</button></div>
           </div>
         )
       })}</div>
@@ -132,7 +126,7 @@ function Organizar({ escola, ano, onFim }) {
           <button onClick={criar}>Criar turma</button>
         </div>
       </div>
-      <p className="dica">Remanejamento: só para turma da mesma série; aluno retido vai para uma turma da série que cursou no ano anterior.</p>
+      <p className="dica">Novos alunos: Escola › <a href="/matricula">Nova matrícula</a> (cadastro completo e enturmação). Remanejamento: só para turma da mesma série; aluno retido vai para uma turma da série que cursou no ano anterior.</p>
       <button onClick={consolidar}>✓ Consolidar e liberar as turmas para a equipe</button>
     </>
   )

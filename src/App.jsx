@@ -132,7 +132,7 @@ export default function App() {
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
-            {(gestor || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
+            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
           {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento'], <>
@@ -205,7 +205,7 @@ export default function App() {
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
-          {(gestor || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
+          {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
           {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
