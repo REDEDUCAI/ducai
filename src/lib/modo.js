@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 // Rede: trabalha na escola vinculada, com acompanhamento. Autônomo: minhas escolas e turmas, sem vínculo de rede.
-export const modoDe = (perfil) => (perfil?.escola_id && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa' ? 'rede' : 'autonomo')
+export const modoDe = (perfil) => ((perfil?.escola_id || perfil?.semed?.length) && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa' ? 'rede' : 'autonomo')
 export const podeRede = (perfil) => !!perfil?.escola_id && perfil.escolas?.modo !== 'avulsa'
 export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo: m })
 
@@ -20,7 +20,7 @@ export const escolaAtiva = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.
 // Escola de trabalho atual (contexto do planner e dos materiais) e a rede dela: o calendário vem sempre da rede da escola
 export const escolaDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.escola_ativa_id || null : perfil?.escola_id || null)
 export const municipioDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.municipio : perfil?.escolas?.municipio) || null
-export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || null)
+export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || perfil?.semed?.[0]?.rede_id || null)
 
 // Padrão de exibição (decisão do usuário): Rede Cidade - Escola
 export const rotuloRede = (r) => (r?.tipo === 'municipal' && r.municipio ? `Rede ${r.municipio}` : r?.nome) || 'Rede'

@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -36,7 +37,7 @@ export default function IniciarTrimestre() {
   useEffect(() => {
     if (!escola) return
     setMsg('')
-    supabase.from('aberturas_trimestre').select('*, quem:perfis!iniciado_por(nome)').eq('escola_id', escola).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', turno).maybeSingle()
+    supabase.from('aberturas_trimestre').select('*, quem:perfis!iniciado_por(nome)').eq('escola_id', escola).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri).eq('turno', turno).maybeSingle()
       .then(({ data }) => setAb(data || { ...VAZIA }))
     estadosTrimestre(escola, turno).then(({ data }) => setEstados(data || []))
   }, [escola, tri, turno])
@@ -84,7 +85,7 @@ export default function IniciarTrimestre() {
     if (p.length) return setMsg(p.join(' '))
     const agora = new Date().toISOString()
     const dados = {
-      escola_id: escola, ano_letivo: 2027, trimestre: tri, turno,
+      escola_id: escola, ano_letivo: ANO_LETIVO, trimestre: tri, turno,
       avaliacoes: ab.avaliacoes.filter((a) => a.tipo).map(({ fixa, ...a }) => a), projeto: ab.projeto,
       prazo_entrega: ab.prazo_entrega || null, orientacoes: ab.orientacoes, calendario: { ...cal, temas: temas.map((x) => x.trim()).filter(Boolean), tema: undefined }, atualizado_em: agora,
       ...(iniciar ? { iniciado: true, iniciado_em: agora, iniciado_por: perfil.id } : {}),
@@ -97,14 +98,14 @@ export default function IniciarTrimestre() {
   if (!ab) return <p>Carregando...</p>
   return (
     <section className="abertura">
-      <h2>Abrir trimestre 2027 · turno {turno}</h2>
+      <h2>Abrir trimestre {ANO_LETIVO} · turno {turno}</h2>
       <p className="dica">A abertura vale para todas as turmas do turno {turno} da escola.</p>
       <div className="linha">
         {escolas.length > 1 && <select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
         <select value={turno} onChange={(e) => setTurno(e.target.value)} title="Turno">{TURNOS.map((x) => <option key={x}>{x}</option>)}</select>
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
       </div>
-      {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027). Total do trimestre: {total} pontos.</p>}
+      {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar {ANO_LETIVO}). Total do trimestre: {total} pontos.</p>}
       <div className="ciclo">{['aguardando', 'aberto', 'encerramento', 'fechado'].map((k, i) => <span key={k} className={estado === k ? 'atual ' + k : ''}>{i + 1}. {NOME_ESTADO[k]}</span>)}</div>
       <p className="dica">
         {estado === 'aguardando' && (antesDoInicio ? `A abertura fica disponível a partir de ${fmt(t.inicio)}, data de início no calendário da rede.` : `Trimestre aguardando abertura: os professores do turno ${turno} ainda não conseguem registrar planos.`)}

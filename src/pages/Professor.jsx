@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -19,7 +20,7 @@ export default function Professor() {
     const [a, c, t, v] = await Promise.all([
       supabase.from('perfis').select('*, escolas!escola_id(nome)').eq('id', id).single(),
       supabase.from('componentes').select('id,codigo,nome').order('nome'),
-      supabase.from('turmas').select('id,nome').is('dono_id', null).order('nome'),
+      supabase.from('turmas').select('id,nome').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
       supabase.from('vinculos').select('id,professor_id,turma_id,componente_id,perfis(nome)'),
     ])
     setP(a.data); setDisc(a.data?.disciplinas || []); setComps(c.data || []); setTurmas(t.data || []); setVinc(v.data || [])

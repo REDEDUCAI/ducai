@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede, estadosTrimestre, trimestreDoPainel, NOME_ESTADO } from '../lib/turnos'
@@ -65,10 +66,10 @@ export default function PlanoTrimestral() {
   useEffect(() => {
     if (!ids.length) return setPlano(null)
     setMsg('')
-    supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri).limit(1).maybeSingle()
+    supabase.from('planos_trimestrais').select('*, aprovador:perfis!aprovado_por(nome)').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri).limit(1).maybeSingle()
       .then(({ data }) => { const p = data || { ...VAZIO, novo: true }; salvoRef.current = snap(p); setPlano(p) })
     setAbertura(undefined)
-    supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', 2027).eq('trimestre', tri).eq('turno', escolhidas[0].turma.turno || 'Matutino').maybeSingle()
+    supabase.from('aberturas_trimestre').select('*').eq('escola_id', escolhidas[0].turma.escola_id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri).eq('turno', escolhidas[0].turma.turno || 'Matutino').maybeSingle()
       .then(({ data }) => setAbertura(data))
   }, [sel.join(), tri])
   const escolaTurno = escolhidas[0] ? escolhidas[0].turma.escola_id + '|' + (escolhidas[0].turma.turno || 'Matutino') : ''
@@ -106,7 +107,7 @@ export default function PlanoTrimestral() {
     setPrevia('enviar')
   }
   const documento = () => ({
-    ...plano, ano_letivo: 2027, trimestre: tri,
+    ...plano, ano_letivo: ANO_LETIVO, trimestre: tri,
     turmas: { ...atual.turma, escolas: perfil.escolas }, turmas_nomes: nomesTurmas, componentes: atual.comp,
     perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
   })
@@ -131,13 +132,13 @@ export default function PlanoTrimestral() {
     setDestinos((data || []).map((x) => x.turmas).filter((x) => x && x.dono_id === perfil.id && x.serie === t.serie && x.escola_id !== t.escola_id))
   }
   async function compartilhar(d) {
-    const { error } = await supabase.from('planos_trimestrais').insert({ ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: [d.id], status: 'rascunho', professor_id: perfil.id, turma_id: d.id, componente_id: escolhidas[0].comp.id, ano_letivo: 2027, trimestre: tri })
+    const { error } = await supabase.from('planos_trimestrais').insert({ ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: [d.id], status: 'rascunho', professor_id: perfil.id, turma_id: d.id, componente_id: escolhidas[0].comp.id, ano_letivo: {ANO_LETIVO}, trimestre: tri })
     setMsg(error ? 'Erro: ' + (/plano|turma/i.test(error.message) ? `a turma ${d.nome} já tem plano neste trimestre.` : error.message) : `Plano copiado para ${d.nome} · ${d.escolas?.nome}. Para editar lá, selecione a escola em TROCAR VÍNCULO.`)
     setDestinos(null)
   }
 
   async function copiarAnterior() {
-    const { data } = await supabase.from('planos_trimestrais').select('*').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', 2027).eq('trimestre', tri - 1).limit(1).maybeSingle()
+    const { data } = await supabase.from('planos_trimestrais').select('*').overlaps('turmas_ids', ids).eq('componente_id', escolhidas[0].comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri - 1).limit(1).maybeSingle()
     if (!data) return setMsg(`Não há plano do ${tri - 1}º trimestre para estas turmas.`)
     const COPIA = ['estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'referencias_professor', 'referencias_estudante']
     setPlano({ ...plano, ...Object.fromEntries(COPIA.map((k) => [k, data[k]])) })
@@ -150,7 +151,7 @@ export default function PlanoTrimestral() {
     const agora = new Date().toISOString()
     const dados = { ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: turmasDoPlano, status: plano.status === 'aprovado' && admin ? 'aprovado' : status, atualizado_em: agora, ...(status === 'enviado' ? { enviado_em: agora } : {}) }
     const r = plano.novo
-      ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: ids[0], componente_id: atual.comp.id, ano_letivo: 2027, trimestre: tri }).select('*, aprovador:perfis!aprovado_por(nome)').single()
+      ? await supabase.from('planos_trimestrais').insert({ ...dados, professor_id: perfil.id, turma_id: ids[0], componente_id: atual.comp.id, ano_letivo: ANO_LETIVO, trimestre: tri }).select('*, aprovador:perfis!aprovado_por(nome)').single()
       : await supabase.from('planos_trimestrais').update(dados).eq('id', plano.id).select('*, aprovador:perfis!aprovado_por(nome)').single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
     salvoRef.current = enviado
@@ -175,12 +176,12 @@ export default function PlanoTrimestral() {
 
   return (
     <section>
-      <h2>Plano trimestral 2027</h2>
+      <h2>Plano trimestral {ANO_LETIVO}</h2>
       <div className="linha">
         <Seletor opcoes={opcoes} onChange={setSel} multiplo />
         <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre{!avulsa && estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
       </div>
-      {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar 2027).</p>}
+      {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar {ANO_LETIVO}).</p>}
       {atual && estado === 'fechado' && <p className="aviso">🔒 O {tri}º trimestre está fechado: este plano fica só para consulta e impressão. Só o pedagogo pode reabrir.</p>}
       {atual && estado === 'encerramento' && <p className="aviso">⏳ O {tri}º trimestre está em encerramento (conselho de classe, recuperação e ajustes): só o pedagogo pode alterar.</p>}
 

@@ -4,7 +4,7 @@ import { ANO } from '../lib/diario'
 
 // Situação do diário do trimestre: aberto, desbloqueado, fechado (conferido) ou travado (trimestre encerrado).
 // O "Conferido" do pedagogo fecha o diário; pedagogo e administração desbloqueiam para ajustes.
-export default function SituacaoDiario({ turma, comp, tri, gestor, onTrava }) {
+export default function SituacaoDiario({ turma, comp, tri, gestor, secretaria, onTrava }) {
   const [f, setF] = useState(null)
   const [travado, setTravado] = useState(false)
   const [msg, setMsg] = useState('')
@@ -37,8 +37,8 @@ export default function SituacaoDiario({ turma, comp, tri, gestor, onTrava }) {
   return (
     <div className={'situacao-diario ' + (travado ? 'travado' : 'aberto')}>
       <span>{tri}º trimestre: {texto}</span>
-      {gestor && <span className="linha" style={{ margin: 0 }}>
-        {f?.estado !== 'conferido' && <button onClick={conferir}>✓ Conferido</button>}
+      {(gestor || secretaria) && <span className="linha" style={{ margin: 0 }}>
+        {gestor && f?.estado !== 'conferido' && <button onClick={conferir}>✓ Conferido</button>}
         {travado && <button className="link" onClick={desbloquear}>Desbloquear para ajustes</button>}
       </span>}
       {msg && <span className="aviso">{msg}</span>}

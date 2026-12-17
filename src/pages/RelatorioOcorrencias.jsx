@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -18,7 +19,7 @@ export default function RelatorioOcorrencias() {
   const [soMinhas, setSoMinhas] = useState(false)
   const [escolaNome, setEscolaNome] = useState('')
   useEffect(() => {
-    supabase.from('turmas').select('id,nome,orientador_id,perfis!orientador_id(nome)').eq('escola_id', escola).is('dono_id', null).order('nome').then(({ data }) => { setTurmas(data || []); setSoMinhas((data || []).some((t) => t.orientador_id === perfil.id)) })
+    supabase.from('turmas').select('id,nome,orientador_id,perfis!orientador_id(nome)').eq('escola_id', escola).is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome').then(({ data }) => { setTurmas(data || []); setSoMinhas((data || []).some((t) => t.orientador_id === perfil.id)) })
     supabase.from('escolas').select('nome').eq('id', escola).single().then(({ data }) => setEscolaNome(data?.nome || ''))
   }, [escola])
   useEffect(() => {

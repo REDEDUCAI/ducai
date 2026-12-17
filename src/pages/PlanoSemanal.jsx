@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
@@ -38,7 +39,7 @@ export default function PlanoSemanal() {
     setMsg('')
     const base = supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
     base.eq('semana_inicio', semana).maybeSingle().then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
-    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', 2027).eq('trimestre', tri.numero).maybeSingle()
+    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri.numero).maybeSingle()
       .then(({ data }) => setDoTrimestre(data))
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
@@ -79,7 +80,7 @@ export default function PlanoSemanal() {
         <Seletor opcoes={opcoes} onChange={setSel} />
         <label className="dica">Semana de <input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
       </div>
-      <p className="dica">Semana de {fmt(semana)} a {fmt(sexta(semana))} · {tri ? `${tri.numero}º trimestre` : 'fora do período letivo de 2027'}</p>
+      <p className="dica">Semana de {fmt(semana)} a {fmt(sexta(semana))} · {tri ? `${tri.numero}º trimestre` : `fora do período letivo de ${ANO_LETIVO}`}</p>
 
       {atual && semanas.length > 0 && (
         <div className="semanas">

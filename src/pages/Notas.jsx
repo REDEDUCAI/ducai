@@ -44,6 +44,7 @@ export default function Notas() {
 }
 
 function Trimestre({ atual, tri, alunos, periodo, gestor }) {
+  const { perfil } = useSessao()
   const [travado, setTravado] = useState(false)
   const t = atual.turma.id, c = atual.comp.id, lim = PONTOS_TRIMESTRE[tri]
   const [avs, setAvs] = useState(null)
@@ -101,7 +102,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const algumaRec = alunos.some((al) => soma(al.id) < minimo(tri))
   return (
     <>
-      <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} onTrava={setTravado} />
+      <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
       {!avs.length && <p className="aviso">Nenhuma avaliação criada neste trimestre.</p>}
       <div className="linha"><span>Avaliações do {tri}º trimestre: <b>{arred(avs.reduce((s, a) => s + Number(a.valor), 0))}</b> de {lim} pontos distribuídos · mínimo para aprovação no trimestre: {minimo(tri)}</span>
         {!travado && <button className="link" onClick={() => setEditar(true)}>Editar avaliações</button>}</div>

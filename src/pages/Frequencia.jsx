@@ -43,6 +43,7 @@ export default function Frequencia() {
 }
 
 function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
+  const { perfil } = useSessao()
   const [travado, setTravado] = useState(false)
   const [data, setData] = useState(hoje())
   const [aula, setAula] = useState(null)
@@ -100,7 +101,7 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
         </label>
         <span className="dica">{tri ? `${tri.numero}º trimestre` : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
       </div>
-      <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} onTrava={setTravado} />
+      <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
       <label className="campo">Conteúdo da aula (registro do dia; só no dia da aula ou depois)
         <textarea rows={2} value={aula.conteudo || ''} disabled={travado} onChange={(e) => setAula({ ...aula, conteudo: e.target.value })} />
       </label>

@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -14,7 +15,7 @@ export default function ResumoNota10({ perfil }) {
       const hoje = new Date().toISOString().slice(0, 10)
       const t = (data || []).find((x) => hoje <= x.fim) || (data || []).at(-1)
       const n = t?.numero || 1
-      const { data: d } = await supabase.rpc('nota10', { p_escola: escola, p_ano: 2027, p_tri: n })
+      const { data: d } = await supabase.rpc('nota10', { p_escola: escola, p_ano: ANO_LETIVO, p_tri: n })
       setR({ tri: n, turma: d?.turmas?.find((x) => x.nota != null), aluno: d?.alunos?.find((x) => x.nota != null), nomes: Object.fromEntries((d?.turmas || []).map((x) => [x.id, x.nome])) })
     })
   }, [escola])

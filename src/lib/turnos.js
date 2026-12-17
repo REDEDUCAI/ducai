@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from './ano'
 import { supabase } from './supabase'
 import { redeDoContexto } from './modo'
 
@@ -10,7 +11,7 @@ export function trimestreAtual(trimestres) {
 }
 
 // Estado de cada trimestre (aguardando, aberto, encerramento, fechado) para escola + turno
-export const estadosTrimestre = (escola, turno, ano = 2027) =>
+export const estadosTrimestre = (escola, turno, ano = ANO_LETIVO) =>
   supabase.rpc('estados_trimestre', { p_escola: escola, p_ano: ano, p_turno: turno || 'Matutino' })
 
 // O painel mostra o primeiro trimestre que ainda não fechou
@@ -19,5 +20,5 @@ export const trimestreDoPainel = (estados) => estados.find((e) => e.estado !== '
 export const NOME_ESTADO = { aguardando: 'Aguardando abertura', aberto: 'Aberto', encerramento: 'Em encerramento', fechado: 'Fechado' }
 
 // Trimestres do calendário da rede do usuário (configurado em Configuração da rede)
-export const trimestresDaRede = (perfil, ano = 2027) =>
+export const trimestresDaRede = (perfil, ano = ANO_LETIVO) =>
   supabase.from('trimestres').select('*').eq('rede_id', redeDoContexto(perfil)).eq('ano_letivo', ano).order('numero')

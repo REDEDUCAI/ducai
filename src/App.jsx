@@ -51,6 +51,9 @@ const Notas = carregar(() => import('./pages/Notas'))
 const Relatorios = carregar(() => import('./pages/Relatorios'))
 const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
+const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
+const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
+const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -111,6 +114,7 @@ export default function App() {
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
       {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
+      {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
         <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
@@ -147,10 +151,13 @@ export default function App() {
           <NavLink to="/nota10">🏆 Nota 10</NavLink>
           <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
           <NavLink to="/planner">Planner</NavLink>
-          {admin && sub('Administração', ['/rede', '/escolas', '/usuarios'], <>
-            <NavLink to="/rede">Rede</NavLink>
-            <NavLink to="/escolas">Escolas</NavLink>
-            <NavLink to="/usuarios">Usuários</NavLink>
+          {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo'], <>
+            {admin && <NavLink to="/rede">Rede</NavLink>}
+            {admin && <NavLink to="/escolas">Escolas</NavLink>}
+            {admin && <NavLink to="/usuarios">Usuários</NavLink>}
+            <NavLink to="/semed">Equipe da SEMED</NavLink>
+            <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
+            <NavLink to="/ano-letivo">Ano letivo</NavLink>
           </>)}
         </nav>
         <Sino />
@@ -159,6 +166,7 @@ export default function App() {
           <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
+            <a href="#" onClick={(e) => { e.preventDefault(); const a = prompt(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
             <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
           </div>
         </div>
@@ -191,6 +199,9 @@ export default function App() {
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
           <Route path="/panorama" element={<Panorama />} />
+          {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
+          {(admin || perfil.semedGestao) && <Route path="/ativacao" element={<Ativacao />} />}
+          {(admin || perfil.semedGestao) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />
           <Route path="/registro" element={<RegistroRapido />} />

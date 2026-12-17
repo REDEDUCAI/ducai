@@ -1,3 +1,4 @@
+import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -16,7 +17,7 @@ export default function Turmas() {
 
   async function carregar() {
     const [t, c, p, l] = await Promise.all([
-      supabase.from('turmas').select('*').is('dono_id', null).order('nome'),
+      supabase.from('turmas').select('*').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
       supabase.from('componentes').select('*').order('nome'),
       gestor ? supabase.from('perfis').select('id,nome,email').eq('papel', 'professor').order('nome') : { data: [] },
       supabase.from('vinculos').select('id, perfis(nome,email), turmas(nome), componentes(nome)'),
@@ -30,7 +31,7 @@ export default function Turmas() {
 
   async function criarTurma(e) {
     e.preventDefault()
-    erro(await supabase.from('turmas').insert({ ...nova, escola_id: perfil.escola_id, ano_letivo: 2027 }))
+    erro(await supabase.from('turmas').insert({ ...nova, escola_id: perfil.escola_id, ano_letivo: ANO_LETIVO }))
     setNova({ nome: '', serie: '', turno: 'Matutino' })
   }
   async function definirOrientador(turma, orientador_id) {
@@ -42,7 +43,7 @@ export default function Turmas() {
 
   return (
     <section>
-      <h2>Turmas 2027</h2>
+      <h2>Turmas {ANO_LETIVO}</h2>
       <p>Clique em uma turma para ver os alunos e os professores de cada disciplina.</p>
       <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno} · alunos e professores</small></Link></li>)}</ul>
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-export const ANO = 2027
+export { ANO_LETIVO as ANO } from './ano'
 export const fmtData = (s) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '')
 export const hoje = () => new Date().toLocaleDateString('sv-SE')
 export const num = (v) => (v === '' || v === null || v === undefined ? null : Number(String(v).replace(',', '.')))

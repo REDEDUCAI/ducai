@@ -1,3 +1,4 @@
+import { ANO_LETIVO as ANO } from '../lib/ano'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -5,7 +6,6 @@ import { useSessao } from '../lib/sessao'
 import { escolaDoContexto } from '../lib/modo'
 import { usePendencias } from '../lib/pendencias'
 
-const ANO = 2027
 const ACOES = [
   { tipo: 'positivo', pontos: 1, rot: '+1', cls: 'verde' }, { tipo: 'positivo', pontos: 2, rot: '+2', cls: 'verde' }, { tipo: 'positivo', pontos: 3, rot: '+3', cls: 'verde' },
   { tipo: 'negativo', pontos: -1, rot: '−1', cls: 'amarelo' }, { tipo: 'negativo', pontos: -2, rot: '−2', cls: 'amarelo' }, { tipo: 'negativo', pontos: -3, rot: '−3', cls: 'amarelo' },
@@ -21,11 +21,11 @@ const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminac
 async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
   const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
-  if (gestor) { const { data } = await supabase.from('turmas').select('id,nome').eq('escola_id', escola).is('dono_id', null).order('nome'); return data || [] }
-  const { data } = await supabase.from('vinculos').select('turmas(id,nome,escola_id,dono_id)').eq('professor_id', perfil.id)
-  const { data: pad } = await supabase.from('turmas').select('id,nome,escola_id,dono_id').eq('padrinho_id', perfil.id)
+  if (gestor) { const { data } = await supabase.from('turmas').select('id,nome').eq('escola_id', escola).is('dono_id', null).eq('ano_letivo', ANO).order('nome'); return data || [] }
+  const { data } = await supabase.from('vinculos').select('turmas(id,nome,escola_id,dono_id,ano_letivo)').eq('professor_id', perfil.id)
+  const { data: pad } = await supabase.from('turmas').select('id,nome,escola_id,dono_id').eq('padrinho_id', perfil.id).eq('ano_letivo', ANO)
   const m = {}; for (const t of pad || []) m[t.id] = t
-  for (const v of data || []) if (v.turmas && !v.turmas.dono_id && (!escola || v.turmas.escola_id === escola)) m[v.turmas.id] = v.turmas
+  for (const v of data || []) if (v.turmas && v.turmas.ano_letivo === ANO && !v.turmas.dono_id && (!escola || v.turmas.escola_id === escola)) m[v.turmas.id] = v.turmas
   return Object.values(m).sort((a, b) => a.nome.localeCompare(b.nome))
 }
 
@@ -106,7 +106,7 @@ export default function Nota10() {
   const [dev, setDev] = useState({ aluno: '', texto: '' })
 
   async function carregarPad() {
-    const { data } = await supabase.from('turmas').select('id,padrinho_id').eq('escola_id', escola).is('dono_id', null)
+    const { data } = await supabase.from('turmas').select('id,padrinho_id').eq('escola_id', escola).is('dono_id', null).eq('ano_letivo', ANO)
     setPad(Object.fromEntries((data || []).map((t) => [t.id, t.padrinho_id])))
     const { data: p } = await supabase.from('perfis').select('id,nome').eq('escola_id', escola).in('papel', ['professor', 'pedagogo']).order('nome')
     setPessoas(p || [])
