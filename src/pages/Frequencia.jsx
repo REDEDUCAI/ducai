@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+import { useOpcoes, chave } from '../lib/opcoes'
+import { trimestresDaRede } from '../lib/turnos'
+import Seletor from '../components/Seletor'
+import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia } from '../lib/diario'
+
+// Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
+export default function Frequencia() {
+  const { perfil } = useSessao()
+  const { opcoes } = useOpcoes(perfil)
+  const [sel, setSel] = useState('')
+  const [aba, setAba] = useState('chamada')
+  const [trimestres, setTrimestres] = useState([])
+  const [atestados, setAtestados] = useState([])
+  const atual = opcoes?.find((o) => chave(o) === sel)
+  const turma = atual?.turma.id
+  const alunos = useAlunos(turma)
+
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
+  const lerAtestados = () => turma && supabase.from('atestados').select('*').eq('turma_id', turma).order('inicio', { ascending: false }).then(({ data }) => setAtestados(data || []))
+  useEffect(() => { lerAtestados() }, [turma])
+
+  if (!opcoes) return <p>Carregando...</p>
+  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma.</p>
+  return (
+    <section>
+      <h2>Frequência</h2>
+      <Seletor opcoes={opcoes} onChange={setSel} />
+      {atual && <>
+        <div className="abas">
+          {[['chamada', 'Chamada'], ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
+        </div>
+        {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
+        {aba === 'chamada' && <Chamada atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
+        {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
+        {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
+      </>}
+    </section>
+  )
+}
+
+function Chamada({ atual, alunos, atestados, trimestres }) {
+  const [data, setData] = useState(hoje())
+  const [aula, setAula] = useState(null)
+  const [faltas, setFaltas] = useState({})
+  const [lista, setLista] = useState([])
+  const [msg, setMsg] = useState('')
+  const t = atual.turma.id, c = atual.comp.id
+  const tri = trimestres.find((x) => data >= x.inicio && data <= x.fim)
+
+  const lerLista = () => supabase.from('diario_aulas').select('id,data,aulas,conteudo,diario_faltas(faltas)').eq('turma_id', t).eq('componente_id', c).order('data', { ascending: false }).then(({ data: d }) => setLista(d || []))
+  useEffect(() => { lerLista() }, [t, c])
+  useEffect(() => {
+    setMsg('')
+    supabase.from('diario_aulas').select('*, diario_faltas(aluno_id,faltas)').eq('turma_id', t).eq('componente_id', c).eq('data', data).maybeSingle().then(({ data: a }) => {
+      setAula(a || { aulas: 1, conteudo: '', novo: true })
+      setFaltas(Object.fromEntries((a?.diario_faltas || []).map((f) => [f.aluno_id, f.faltas])))
+    })
+  }, [t, c, data])
+
+  const comAtestado = (id) => atestados.find((x) => x.aluno_id === id && data >= x.inicio && data <= x.fim)
+  const alternar = (id) => setFaltas((f) => { const n = { ...f }; if (n[id]) delete n[id]; else n[id] = aula.aulas; return n })
+  const mudarAulas = (q) => { setAula({ ...aula, aulas: q }); setFaltas((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Math.min(v, q)]))) }
+
+  async function salvar() {
+    setMsg('Salvando...')
+    const r = await supabase.from('diario_aulas').upsert({ turma_id: t, componente_id: c, data, aulas: aula.aulas, conteudo: aula.conteudo || null, atualizado_em: new Date().toISOString() }, { onConflict: 'turma_id,componente_id,data' }).select().single()
+    if (r.error) return setMsg('Erro: ' + r.error.message)
+    const d = await supabase.from('diario_faltas').delete().eq('aula_id', r.data.id)
+    if (d.error) return setMsg('Erro: ' + d.error.message)
+    const linhas = Object.entries(faltas).map(([aluno_id, f]) => ({ aula_id: r.data.id, aluno_id, faltas: f }))
+    if (linhas.length) { const i = await supabase.from('diario_faltas').insert(linhas); if (i.error) return setMsg('Erro: ' + i.error.message) }
+    setAula(r.data); setMsg(`Chamada de ${fmtData(data)} salva: ${linhas.length} aluno(s) com falta.`); lerLista()
+  }
+  async function apagar() {
+    if (!confirm(`Apagar a chamada de ${fmtData(data)}?`)) return
+    const { error } = await supabase.from('diario_aulas').delete().eq('id', aula.id)
+    if (error) return setMsg('Erro: ' + error.message)
+    setAula({ aulas: 1, conteudo: '', novo: true }); setFaltas({}); setMsg('Chamada apagada.'); lerLista()
+  }
+
+  if (!aula) return <p>Carregando...</p>
+  return (
+    <>
+      <div className="linha">
+        <label className="campo">Data<input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} /></label>
+        <label className="campo">Aulas no dia
+          <select value={aula.aulas} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
+        </label>
+        <span className="dica">{tri ? `${tri.numero}º trimestre` : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
+      </div>
+      <label className="campo">Conteúdo da aula (o professor registra frequência e conteúdos diariamente)
+        <textarea rows={2} value={aula.conteudo || ''} onChange={(e) => setAula({ ...aula, conteudo: e.target.value })} />
+      </label>
+      <p className="dica">Toque no aluno para marcar falta. Todos começam presentes.</p>
+      <div className="rolagem"><table className="chamada">
+        <thead><tr><th>Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
+        <tbody>{alunos.map((a) => {
+          const f = faltas[a.id], at = comAtestado(a.id)
+          return (
+            <tr key={a.id} className={f ? 'falta' : ''}>
+              <td>{a.numero}</td>
+              <td>{a.nome}{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
+              <td>
+                <button className={f ? 'btn-falta' : 'btn-presente'} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
+                {f && aula.aulas > 1 && <select value={f} onChange={(e) => setFaltas({ ...faltas, [a.id]: Number(e.target.value) })} title="Quantas aulas faltou">
+                  {Array.from({ length: aula.aulas }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} de {aula.aulas}</option>)}
+                </select>}
+              </td>
+            </tr>
+          )
+        })}</tbody>
+      </table></div>
+      <div className="linha">
+        <button onClick={salvar} disabled={!alunos.length}>Salvar chamada</button>
+        {!aula.novo && <button className="link" onClick={apagar}>Apagar esta chamada</button>}
+        <span>{Object.keys(faltas).length} falta(s) · {alunos.length - Object.keys(faltas).length} presente(s)</span>
+      </div>
+      {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
+      <h3>Aulas registradas</h3>
+      {!lista.length ? <p className="dica">Nenhuma aula registrada ainda.</p> : <div className="rolagem"><table>
+        <thead><tr><th>Data</th><th>Aulas</th><th>Faltas</th><th>Conteúdo</th></tr></thead>
+        <tbody>{lista.map((l) => <tr key={l.id} className="clicavel" onClick={() => setData(l.data)}><td>{fmtData(l.data)}</td><td>{l.aulas}</td><td>{l.diario_faltas.reduce((s, f) => s + f.faltas, 0)}</td><td>{l.conteudo}</td></tr>)}</tbody>
+      </table></div>}
+    </>
+  )
+}
+
+function Atestados({ turma, alunos, lista, recarregar, perfil }) {
+  const vazio = { aluno_id: '', tipo: 'atestado_medico', inicio: hoje(), fim: hoje(), descricao: '' }
+  const [f, setF] = useState(vazio)
+  const [msg, setMsg] = useState('')
+  const nome = Object.fromEntries(alunos.map((a) => [a.id, a.nome]))
+  async function salvar() {
+    if (!f.aluno_id) return setMsg('Escolha o aluno.')
+    if (f.fim < f.inicio) return setMsg('A data final não pode ser antes da inicial.')
+    const { error } = await supabase.from('atestados').insert({ ...f, turma_id: turma, descricao: f.descricao || null })
+    if (error) return setMsg('Erro: ' + error.message)
+    setF(vazio); setMsg('Atestado registrado.'); recarregar()
+  }
+  async function apagar(id) {
+    if (!confirm('Apagar este registro?')) return
+    const { error } = await supabase.from('atestados').delete().eq('id', id)
+    setMsg(error ? 'Erro: ' + error.message : 'Registro apagado.'); recarregar()
+  }
+  return (
+    <>
+      <div className="cartao">
+        <h3>Registrar atestado</h3>
+        <div className="linha">
+          <label className="campo">Aluno<select value={f.aluno_id} onChange={(e) => setF({ ...f, aluno_id: e.target.value })}><option value="">Escolha</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero ? a.numero + ' · ' : ''}{a.nome}</option>)}</select></label>
+          <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>{Object.entries(TIPOS_ATESTADO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="campo">De<input type="date" value={f.inicio} onChange={(e) => setF({ ...f, inicio: e.target.value })} /></label>
+          <label className="campo">Até<input type="date" value={f.fim} onChange={(e) => setF({ ...f, fim: e.target.value })} /></label>
+        </div>
+        <label className="campo">Observação<input value={f.descricao} placeholder="Ex.: entregue pela mãe na secretaria. Não registre diagnóstico nem CID." onChange={(e) => setF({ ...f, descricao: e.target.value })} /></label>
+        <p className="dica">O atestado médico justifica a falta, mas ela continua contando na frequência. Só o regime de exercícios domiciliares (Decreto-Lei 1.044/1969; Lei 6.202/1975, para estudantes gestantes) compensa as faltas do período. O documento original fica na pasta do estudante (Regimento, art. 80).</p>
+        <button onClick={salvar}>Registrar</button> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
+      </div>
+      {!lista.length ? <p className="dica">Nenhum atestado registrado nesta turma.</p> : <div className="rolagem"><table>
+        <thead><tr><th>Aluno</th><th>Tipo</th><th>Período</th><th>Observação</th><th></th></tr></thead>
+        <tbody>{lista.map((x) => <tr key={x.id}><td>{nome[x.aluno_id] || '—'}</td><td>{TIPOS_ATESTADO[x.tipo]}</td><td>{fmtData(x.inicio)}{x.fim !== x.inicio && ' a ' + fmtData(x.fim)}</td><td>{x.descricao}</td>
+          <td>{(x.registrado_por === perfil.id || perfil.papel !== 'professor') && <button className="link" onClick={() => apagar(x.id)}>Apagar</button>}</td></tr>)}</tbody>
+      </table></div>}
+    </>
+  )
+}
+
+function Resumo({ atual, alunos, atestados, trimestres }) {
+  const [tri, setTri] = useState(0)
+  const [aulas, setAulas] = useState(null)
+  useEffect(() => {
+    supabase.from('diario_aulas').select('data,aulas,componente_id,diario_faltas(aluno_id,faltas)').eq('turma_id', atual.turma.id).then(({ data }) => setAulas(data || []))
+  }, [atual.turma.id])
+  if (!aulas) return <p>Carregando...</p>
+  const per = trimestres.find((x) => x.numero === tri)
+  const doPeriodo = aulas.filter((a) => !per || (a.data >= per.inicio && a.data <= per.fim))
+  const comp = calcularFrequencia(doPeriodo.filter((a) => a.componente_id === atual.comp.id), alunos, atestados)
+  const geral = calcularFrequencia(doPeriodo, alunos, atestados)
+  const cor = (p) => (p === null ? '' : p < 75 ? 'st-devolvido' : p < 92.5 ? 'st-enviado' : '')
+  return (
+    <>
+      <div className="abas">{[[0, 'Ano todo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
+      <div className="rolagem"><table>
+        <thead><tr><th>Nº</th><th>Aluno</th><th>{atual.comp.nome}: faltas</th><th>{atual.comp.nome}: frequência</th><th>Todas as disciplinas: faltas</th><th>Frequência geral</th><th>Alerta</th></tr></thead>
+        <tbody>{alunos.map((a) => {
+          const c = comp[a.id], g = geral[a.id]
+          return (
+            <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
+              <td>{c.faltas}{c.compensadas > 0 && <small> ({c.compensadas} comp.)</small>}</td><td className={cor(c.pct)}>{c.pct === null ? '—' : c.pct + '%'}</td>
+              <td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : g.pct + '%'}</td>
+              <td>{g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
+          )
+        })}</tbody>
+      </table></div>
+      <p className="dica">Aprovação exige no mínimo 75% de frequência (LDB, art. 24, VI; Regimento, art. 137). A escola deve notificar o Conselho Tutelar quando as faltas passam de 30% do percentual permitido, ou seja, mais de 7,5% das aulas (LDB, art. 12, VIII). O cálculo usa as aulas já registradas na DUCAI.</p>
+    </>
+  )
+}

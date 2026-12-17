@@ -460,3 +460,11 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .rr-acoes.rr-disc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rr-acoes.rr-disc button:last-child { grid-column: 1 / -1; }
 .rr-acoes.rr-um { grid-template-columns: 1fr; margin-top: .5rem; }
 .login-enviado { text-align: center; } .login-enviado .enviado-icone { font-size: 3rem; margin: .5rem 0; } .login-enviado p { line-height: 1.55; color: #444; }
+/* Diário: frequência e notas */
+table.chamada tr.falta { background: #fdecea; }
+.btn-presente { background: #2e7d32; min-width: 6.5rem; } .btn-falta { background: #c0392b; min-width: 6.5rem; }
+table.chamada select { margin-left: .4rem; }
+tr.clicavel { cursor: pointer; } tr.clicavel:hover { background: #f3f6fb; }
+input.nota { width: 4.2rem; text-align: center; }
+table.notas th small, .abas button small { display: block; font-weight: 400; font-size: .72rem; opacity: .8; }
+table.notas td, table.notas th { white-space: nowrap; }

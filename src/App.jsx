@@ -46,6 +46,8 @@ const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ de
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Responder = carregar(() => import('./pages/Responder'))
 const RelatorioOcorrencias = carregar(() => import('./pages/RelatorioOcorrencias'))
+const Frequencia = carregar(() => import('./pages/Frequencia'))
+const Notas = carregar(() => import('./pages/Notas'))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
 
@@ -130,6 +132,10 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
+          {!autonomo && sub('Diário', ['/frequencia', '/notas'], <>
+            <NavLink to="/frequencia">Frequência</NavLink>
+            <NavLink to="/notas">Notas</NavLink>
+          </>)}
           <NavLink to="/nota10">🏆 Nota 10</NavLink>
           <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
           <NavLink to="/planner">Planner</NavLink>
@@ -174,6 +180,8 @@ export default function App() {
           <Route path="/questoes" element={<Questoes />} />
           <Route path="/provas" element={<ListaProvas />} />
           <Route path="/nota10" element={<Nota10 />} />
+          <Route path="/frequencia" element={<Frequencia />} />
+          <Route path="/notas" element={<Notas />} />
           <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />
           <Route path="/registro" element={<RegistroRapido />} />
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
