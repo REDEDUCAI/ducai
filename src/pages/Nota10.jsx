@@ -20,7 +20,9 @@ async function minhasTurmas(perfil) {
   const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
   if (gestor) { const { data } = await supabase.from('turmas').select('id,nome').eq('escola_id', escola).is('dono_id', null).order('nome'); return data || [] }
   const { data } = await supabase.from('vinculos').select('turmas(id,nome,escola_id,dono_id)').eq('professor_id', perfil.id)
-  const m = {}; for (const v of data || []) if (v.turmas && !v.turmas.dono_id && (!escola || v.turmas.escola_id === escola)) m[v.turmas.id] = v.turmas
+  const { data: pad } = await supabase.from('turmas').select('id,nome,escola_id,dono_id').eq('padrinho_id', perfil.id)
+  const m = {}; for (const t of pad || []) m[t.id] = t
+  for (const v of data || []) if (v.turmas && !v.turmas.dono_id && (!escola || v.turmas.escola_id === escola)) m[v.turmas.id] = v.turmas
   return Object.values(m).sort((a, b) => a.nome.localeCompare(b.nome))
 }
 
@@ -88,10 +90,26 @@ export default function Nota10() {
   const [turmaSel, setTurmaSel] = useState('')
   const [ocorr, setOcorr] = useState([])
   const [msg, setMsg] = useState('')
+  const [pad, setPad] = useState({})
+  const [pessoas, setPessoas] = useState([])
+  const [devs, setDevs] = useState([])
+  const [dev, setDev] = useState({ aluno: '', texto: '' })
+
+  async function carregarPad() {
+    const { data } = await supabase.from('turmas').select('id,padrinho_id').eq('escola_id', escola).is('dono_id', null)
+    setPad(Object.fromEntries((data || []).map((t) => [t.id, t.padrinho_id])))
+    const { data: p } = await supabase.from('perfis').select('id,nome').eq('escola_id', escola).in('papel', ['professor', 'pedagogo']).order('nome')
+    setPessoas(p || [])
+  }
+  async function definirPadrinho(turma, id) { const { error } = await supabase.rpc('definir_padrinho', { p_turma: turma, p_padrinho: id || null }); setMsg(error ? 'Erro: ' + error.message : 'Padrinho definido.'); carregarPad() }
+  async function carregarDevs(t) { if (!t) return setDevs([]); const { data } = await supabase.from('devolutivas').select('id,texto,criado_em,aluno_id,autor_id,alunos(nome),perfis!autor_id(nome)').eq('turma_id', t).order('criado_em', { ascending: false }).limit(50); setDevs(data || []) }
+  async function enviarDev(e) { e.preventDefault(); const { error } = await supabase.from('devolutivas').insert({ turma_id: turmaSel, aluno_id: dev.aluno || null, texto: dev.texto.trim() }); if (error) return setMsg('Erro: ' + error.message); setDev({ aluno: '', texto: '' }); carregarDevs(turmaSel) }
+  useEffect(() => { carregarDevs(turmaSel) }, [turmaSel])
+  const nomePessoa = (id) => pessoas.find((p) => p.id === id)?.nome
 
   async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
   async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,gravidade,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').eq('tipo', 'ocorrencia').in('gravidade', ['grave', 'gravissima']).is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
-  useEffect(() => { if (escola) { carregarFech(); carregarOcorr() } }, [escola])
+  useEffect(() => { if (escola) { carregarFech(); carregarOcorr(); carregarPad() } }, [escola])
   useEffect(() => {
     if (!escola) return
     setDados(null); setAnterior(null)
@@ -154,14 +172,25 @@ export default function Nota10() {
 
         <div className="nao-imprimir">
           <h3>Ranking das turmas</h3>
-          <table><thead><tr><th>#</th><th>Turma</th><th>Nota</th><th>Aprendizagem</th><th>Comportamento</th><th>Diagnóstica → última</th><th>Índice de Evolução</th>{tri > 1 && <th>Variação desde o {tri - 1}º tri</th>}</tr></thead>
-            <tbody>{turmas.map((t, i) => { const ev = evolTri.find((x) => x.id === t.id); return <tr key={t.id}><td>{t.nota != null ? i + 1 : '—'}</td><td><button className="link" onClick={() => setTurmaSel(t.id)}>{t.nome}</button></td><td><b>{t.nota ?? '—'}</b></td><td>{t.aprendizagem ?? '—'}</td><td>{t.comportamento ?? '—'}</td><td>{t.diagnostica != null && t.ultima != null ? `${t.diagnostica}% → ${t.ultima}%` : '—'}</td><td>{t.evolucao != null ? `${t.evolucao >= 0 ? '+' : ''}${t.evolucao} p.p. (${t.melhoraram}% melhoraram, ${t.comparados} alunos)` : '—'}</td>{tri > 1 && <td>{ev ? `${ev.d >= 0 ? '+' : ''}${ev.d}` : '—'}</td>}</tr> })}</tbody></table>
+          <table><thead><tr><th>#</th><th>Turma</th><th>Padrinho</th><th>Nota</th><th>Aprendizagem</th><th>Comportamento</th><th>Diagnóstica → última</th><th>Índice de Evolução</th>{tri > 1 && <th>Variação desde o {tri - 1}º tri</th>}</tr></thead>
+            <tbody>{turmas.map((t, i) => { const ev = evolTri.find((x) => x.id === t.id); return <tr key={t.id}><td>{t.nota != null ? i + 1 : '—'}</td><td><button className="link" onClick={() => setTurmaSel(t.id)}>{t.nome}</button></td><td>{gestor ? <select value={pad[t.id] || ''} onChange={(e) => definirPadrinho(t.id, e.target.value)}><option value="">Sem padrinho</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select> : pad[t.id] ? (pad[t.id] === perfil.id ? 'Você' : nomePessoa(pad[t.id]) || 'Definido') : '—'}</td><td><b>{t.nota ?? '—'}</b></td><td>{t.aprendizagem ?? '—'}</td><td>{t.comportamento ?? '—'}</td><td>{t.diagnostica != null && t.ultima != null ? `${t.diagnostica}% → ${t.ultima}%` : '—'}</td><td>{t.evolucao != null ? `${t.evolucao >= 0 ? '+' : ''}${t.evolucao} p.p. (${t.melhoraram}% melhoraram, ${t.comparados} alunos)` : '—'}</td>{tri > 1 && <td>{ev ? `${ev.d >= 0 ? '+' : ''}${ev.d}` : '—'}</td>}</tr> })}</tbody></table>
 
           <h3>Ranking dentro da turma</h3>
           <select value={turmaSel} onChange={(e) => setTurmaSel(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
           {turmaSel && <table><thead><tr><th>#</th><th>Aluno</th><th>Nota</th>{tri !== 0 ? <><th>Aprendizagem</th><th>Comportamento</th><th>Positivos</th><th>Perdas</th><th>Recuperado</th></> : <><th>1º</th><th>2º</th><th>3º</th></>}</tr></thead>
             <tbody>{lista.map((a, i) => <tr key={a.id}><td>{a.nota != null ? i + 1 : '—'}</td><td>{a.nome}</td><td><b>{a.nota ?? '—'}</b></td>
               {tri !== 0 ? <><td>{a.aprendizagem ?? '—'}</td><td>{a.comportamento}</td><td>{a.positivos}</td><td>{a.perdas}</td><td>{a.recuperado}</td></> : [1, 2, 3].map((k) => <td key={k}>{a.por_trimestre?.[k] ?? '—'}</td>)}</tr>)}</tbody></table>}
+          {turmaSel && <div className="cartao">
+            <h3>💬 Devolutivas do padrinho e dos professores · {nomeTurma[turmaSel]}</h3>
+            <p className="dica">O padrinho acompanha a turma, motiva e dá devolutivas aos alunos. As devolutivas ficam visíveis para quem atua na turma.</p>
+            <form className="linha" onSubmit={enviarDev}>
+              <select value={dev.aluno} onChange={(e) => setDev({ ...dev, aluno: e.target.value })}><option value="">Para a turma toda</option>{lista.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}</select>
+              <input style={{ flex: 1, minWidth: 220 }} placeholder="Devolutiva (elogio, incentivo, combinado, orientação...)" value={dev.texto} onChange={(e) => setDev({ ...dev, texto: e.target.value })} required />
+              <button>Registrar</button>
+            </form>
+            {devs.map((d) => <p key={d.id} className="dica">{new Date(d.criado_em).toLocaleDateString('pt-BR')} · <b>{d.alunos?.nome || 'Turma toda'}</b>: {d.texto} <small>({d.perfis?.nome || ''})</small></p>)}
+            {!devs.length && <p className="dica">Nenhuma devolutiva ainda.</p>}
+          </div>}
           <p className="dica">A posição de cada aluno é visível só para professores e pedagogos da escola (ECA, arts. 17 e 18; LGPD, art. 14). Para divulgar, use o quadro de destaques, que mostra só os destaques positivos.</p>
         </div>
       </>}
