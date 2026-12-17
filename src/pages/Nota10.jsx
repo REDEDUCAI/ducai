@@ -114,7 +114,7 @@ export default function Nota10() {
   const topEscola = comNota[0]
   const topTurmas = turmas.map((t) => ({ t, a: comNota.find((a) => a.turma_id === t.id) })).filter((x) => x.a)
   const turma10 = turmas.find((t) => t.nota != null)
-  const evolDiag = turmas.filter((t) => t.diagnostica != null && t.ultima != null).map((t) => ({ ...t, d: +(t.ultima - t.diagnostica).toFixed(1) })).sort((a, b) => b.d - a.d)
+  const evolDiag = turmas.filter((t) => t.evolucao != null).map((t) => ({ ...t, d: +t.evolucao })).sort((a, b) => b.d - a.d || (b.melhoraram || 0) - (a.melhoraram || 0))
   const evolTri = useMemo(() => !anterior ? [] : turmas.filter((t) => t.nota != null).map((t) => { const p = anterior.turmas?.find((x) => x.id === t.id); return p?.nota != null ? { ...t, d: +(t.nota - p.nota).toFixed(1), antes: p.nota } : null }).filter(Boolean).sort((a, b) => b.d - a.d), [anterior, dados])
   const lista = turmaSel ? alunos.filter((a) => a.turma_id === turmaSel) : []
   const fechado = fech[tri]
@@ -123,7 +123,7 @@ export default function Nota10() {
   return (
     <section className="nota10">
       <h2>🏆 Programa Nota 10 · {ANO}</h2>
-      <p className="dica">Nota de cada aluno = 70% aprendizagem (pontos das provas do sistema) + 30% comportamento (começa em 80; positivos somam, negativos e ocorrências descontam; 30 dias sem registro negativo devolvem 50% do que foi perdido). Nota da turma = 70% média de aprendizagem + 30% comportamento da turma (registros da turma e ocorrências dos alunos).</p>
+      <p className="dica">Nota de cada aluno = 60% aprendizagem (pontos das provas do sistema) + 40% comportamento (começa em 80; positivos somam, negativos e ocorrências descontam; 30 dias sem registro negativo devolvem 50% do que foi perdido). Nota da turma = 60% média de aprendizagem + 40% comportamento da turma (registros da turma e ocorrências dos alunos). Índice de Evolução = média, entre os alunos que fizeram as duas, de (% na última prova do trimestre − % na diagnóstica); empate: maior % de alunos que melhoraram.</p>
       <div className="linha abas">
         {[1, 2, 3].map((t) => <button key={t} className={tri === t ? '' : 'link'} onClick={() => setTri(t)}>{t}º trimestre {fech[t] ? '🔒' : ''}</button>)}
         <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Anual {fech[0] ? '🔒' : ''}</button>
@@ -144,7 +144,7 @@ export default function Nota10() {
         <div className="destaques">
           <div className="cartao dest"><small>🏆 Turma Nota 10</small><b>{turma10 ? turma10.nome : '—'}</b>{turma10 && <span>{turma10.nota} pontos</span>}</div>
           <div className="cartao dest"><small>⭐ Aluno Nota 10 da escola</small><b>{topEscola ? topEscola.nome : '—'}</b>{topEscola && <span>{nomeTurma[topEscola.turma_id] || ''} · {topEscola.nota} pontos</span>}</div>
-          {tri !== 0 && <div className="cartao dest"><small>📈 Turma que mais evoluiu (diagnóstica → última prova)</small><b>{evolDiag[0] ? evolDiag[0].nome : '—'}</b>{evolDiag[0] && <span>{evolDiag[0].d >= 0 ? '+' : ''}{evolDiag[0].d} p.p.</span>}</div>}
+          {tri !== 0 && <div className="cartao dest"><small>📈 Turma que mais evoluiu (diagnóstica → última prova)</small><b>{evolDiag[0] ? evolDiag[0].nome : '—'}</b>{evolDiag[0] && <span>{evolDiag[0].d >= 0 ? '+' : ''}{evolDiag[0].d} p.p. · {evolDiag[0].melhoraram}% dos alunos melhoraram</span>}</div>}
           {tri > 1 && <div className="cartao dest"><small>📈 Turma que mais evoluiu desde o {tri - 1}º trimestre</small><b>{evolTri[0] ? evolTri[0].nome : '—'}</b>{evolTri[0] && <span>{evolTri[0].d >= 0 ? '+' : ''}{evolTri[0].d} pontos</span>}</div>}
         </div>
 
@@ -154,8 +154,8 @@ export default function Nota10() {
 
         <div className="nao-imprimir">
           <h3>Ranking das turmas</h3>
-          <table><thead><tr><th>#</th><th>Turma</th><th>Nota</th><th>Aprendizagem</th><th>Comportamento</th><th>Diagnóstica → última</th>{tri > 1 && <th>Variação desde o {tri - 1}º tri</th>}</tr></thead>
-            <tbody>{turmas.map((t, i) => { const ev = evolTri.find((x) => x.id === t.id); return <tr key={t.id}><td>{t.nota != null ? i + 1 : '—'}</td><td><button className="link" onClick={() => setTurmaSel(t.id)}>{t.nome}</button></td><td><b>{t.nota ?? '—'}</b></td><td>{t.aprendizagem ?? '—'}</td><td>{t.comportamento ?? '—'}</td><td>{t.diagnostica != null && t.ultima != null ? `${t.diagnostica}% → ${t.ultima}%` : '—'}</td>{tri > 1 && <td>{ev ? `${ev.d >= 0 ? '+' : ''}${ev.d}` : '—'}</td>}</tr> })}</tbody></table>
+          <table><thead><tr><th>#</th><th>Turma</th><th>Nota</th><th>Aprendizagem</th><th>Comportamento</th><th>Diagnóstica → última</th><th>Índice de Evolução</th>{tri > 1 && <th>Variação desde o {tri - 1}º tri</th>}</tr></thead>
+            <tbody>{turmas.map((t, i) => { const ev = evolTri.find((x) => x.id === t.id); return <tr key={t.id}><td>{t.nota != null ? i + 1 : '—'}</td><td><button className="link" onClick={() => setTurmaSel(t.id)}>{t.nome}</button></td><td><b>{t.nota ?? '—'}</b></td><td>{t.aprendizagem ?? '—'}</td><td>{t.comportamento ?? '—'}</td><td>{t.diagnostica != null && t.ultima != null ? `${t.diagnostica}% → ${t.ultima}%` : '—'}</td><td>{t.evolucao != null ? `${t.evolucao >= 0 ? '+' : ''}${t.evolucao} p.p. (${t.melhoraram}% melhoraram, ${t.comparados} alunos)` : '—'}</td>{tri > 1 && <td>{ev ? `${ev.d >= 0 ? '+' : ''}${ev.d}` : '—'}</td>}</tr> })}</tbody></table>
 
           <h3>Ranking dentro da turma</h3>
           <select value={turmaSel} onChange={(e) => setTurmaSel(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
