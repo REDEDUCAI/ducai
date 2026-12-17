@@ -121,7 +121,7 @@ function Organizar({ escola, ano, onFim }) {
             <table><tbody>{da.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
               <td><select value="" onChange={(e) => mover(a.id, e.target.value)}><option value="">Mover para…</option>
                 {turmas.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.nome} ({x.serie})</option>)}</select></td></tr>)}</tbody></table>
-            <div className="linha"><input placeholder="Novo aluno (nome completo)" value={novo[t.id] || ''} onChange={(e) => setNovo({ ...novo, [t.id]: e.target.value })} /><button className="link" onClick={() => incluir(t.id)}>+ Incluir</button></div>
+            <div className="linha"><input placeholder="Nova matrícula: nome completo do aluno" value={novo[t.id] || ''} onChange={(e) => setNovo({ ...novo, [t.id]: e.target.value })} /><button className="link" onClick={() => incluir(t.id)}>+ Matricular</button></div>
           </div>
         )
       })}</div>
