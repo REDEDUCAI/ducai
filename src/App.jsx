@@ -52,6 +52,7 @@ const Notas = carregar(() => import('./pages/Notas'))
 const Relatorios = carregar(() => import('./pages/Relatorios'))
 const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
+const BuscaAtiva = carregar(() => import('./pages/BuscaAtiva'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
 const Matricula = carregar(() => import('./pages/Matricula'))
@@ -154,9 +155,10 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
+            {!autonomo && (gestor || perfil.secretaria) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
             {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
@@ -202,6 +204,7 @@ export default function App() {
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
+          {(gestor || perfil.secretaria) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />

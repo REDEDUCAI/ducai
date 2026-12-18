@@ -43,6 +43,7 @@ const MODULOS = [
   { g: 'Avaliação', id: 'provas', nome: 'Provas', desc: 'Montar, imprimir com QR Code e corrigir', rota: '/provas' },
   { g: 'Avaliação', id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', rota: '/questoes' },
   { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10' },
+  { g: 'Acompanhamento', id: 'usuarios', nome: 'Busca Ativa', desc: 'Alunos com faltas elevadas e ações registradas', rota: '/busca-ativa', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'mapa', nome: 'Panorama das turmas', desc: 'Notas, faltas e resultado por aluno', rota: '/panorama', rede: true },
   { g: 'Acompanhamento', id: 'aee', nome: 'Educação especial (PEI)', desc: 'Plano AEE e acompanhamento', rota: '/educacao-especial', rede: true },
   { g: 'Acompanhamento', id: 'sala', nome: 'Conselho de classe', desc: 'Deliberação por aluno e trimestre', rota: '/conselho', rede: true },

@@ -7,11 +7,11 @@ const Ctx = createContext(null)
 
 // Pendências do usuário: cadastros (admin), planos para aprovar (supervisor/admin) e planos devolvidos (professor)
 export function PendenciasProvider({ perfil, children }) {
-  const [p, setP] = useState({ cadastros: [], paraAprovar: [], devolvidos: [], ocorrencias: [], relatorio: null, alertas: [], inconsistencias: [], total: 0 })
+  const [p, setP] = useState({ cadastros: [], paraAprovar: [], devolvidos: [], ocorrencias: [], relatorio: null, alertas: [], inconsistencias: [], buscaAtiva: 0, total: 0 })
   const admin = perfil.papel === 'admin'
   const gestor = admin || perfil.papel === 'pedagogo'
   async function recarregar() {
-    const [c, a, d, r, o, al, inc] = await Promise.all([
+    const [c, a, d, r, o, al, inc, ba] = await Promise.all([
       admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada,modo_trabalho').eq('papel', 'pendente').order('criado_em') : { data: [] },
       gestor ? supabase.from('planos_trimestrais').select('id,trimestre,turmas_ids,enviado_em,observacao_pedagogo,componentes(nome),perfis!professor_id(nome),turmas(nome,pedagogo_id)').eq('status', 'enviado').order('enviado_em') : { data: [] },
       supabase.from('planos_trimestrais').select('id,trimestre,devolvido_em,observacao_pedagogo,componentes(nome),turmas(nome)').eq('status', 'devolvido').eq('professor_id', perfil.id),
@@ -19,14 +19,16 @@ export function PendenciasProvider({ perfil, children }) {
       gestor ? supabase.from('registros_conduta').select('id,turmas(escola_id)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null) : { data: [] },
       supabase.rpc('alertas_diario'),
       (gestor || perfil.secretaria) && perfil.escola_id ? supabase.rpc('inconsistencias', { p_escola: perfil.escola_id, p_ano: ANO_LETIVO }) : { data: [] },
+      gestor || perfil.secretaria ? supabase.rpc('busca_ativa_alertas') : { data: 0 },
     ])
     const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: d.data || [], ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
     n.inconsistencias = inc.data || []
+    n.buscaAtiva = ba.data || 0
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
-    setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length })
+    setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) })
   }
   useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>

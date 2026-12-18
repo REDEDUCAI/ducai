@@ -9,7 +9,7 @@ import { pendenciasProfessor } from '../lib/pendProf'
 // Avisos em destaque na página inicial (bilhetes coloridos), a partir das pendências do sino e das pendências de lançamento
 const ORDEM = { vermelho: 0, amarelo: 1, verde: 2 }
 export default function Avisos({ perfil }) {
-  const { paraAprovar, devolvidos, ocorrencias = [], alertas = [], inconsistencias = [] } = usePendencias()
+  const { paraAprovar, devolvidos, ocorrencias = [], alertas = [], inconsistencias = [], buscaAtiva = 0 } = usePendencias()
   const { opcoes } = useOpcoes(perfil)
   const [prof, setProf] = useState(null)
   useEffect(() => { if (opcoes && perfil.papel === 'professor') trimestresDaRede(perfil).then(({ data }) => pendenciasProfessor(opcoes, data || []).then(setProf)) }, [opcoes])
@@ -19,6 +19,7 @@ export default function Avisos({ perfil }) {
     paraAprovar.length > 0 && { cor: 'amarelo', txt: `${paraAprovar.length} plano(s) aguardando sua aprovação.`, rota: '/para-aprovar' },
     devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} plano(s) devolvido(s) para ajuste.`, rota: '/plano-trimestral' },
     alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} turma(s) com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
+    buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} aluno(s) com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
     ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ocorrência(s) aguardando ciência.`, rota: '/nota10' },
     ...inconsistencias.map((x) => ({ cor: 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
   ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])

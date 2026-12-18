@@ -637,3 +637,13 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .legenda-tri { flex-wrap: nowrap !important; white-space: nowrap; }
 @media (max-width: 820px) { .legenda-tri { flex-wrap: wrap !important; justify-content: flex-start; white-space: normal; } .botoes-tri { justify-content: flex-start; } }
 .lp2 img { height: auto; }
+/* Busca Ativa */
+.ba-legenda { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: #5f6368; margin: .3rem 0 .8rem; }
+.ba-legenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
+.ba-legenda i.amarelo, .ba-btn.amarelo { background: #e9cf6b; } .ba-legenda i.laranja, .ba-btn.laranja { background: #dd9a5a; } .ba-legenda i.vermelho, .ba-btn.vermelho { background: #c8645a; }
+.ba-botoes { display: flex; gap: .3rem; margin-top: .3rem; flex-wrap: wrap; }
+.ba-btn { color: #1f2933; font-size: .72rem; padding: .2rem .5rem; opacity: .55; border: 2px solid transparent; }
+.ba-btn.ativo { opacity: 1; border-color: #1f2933; font-weight: 700; }
+.ba-tabela tr.ba-amarelo td:first-child { box-shadow: inset 5px 0 #e9cf6b; } .ba-tabela tr.ba-laranja td:first-child { box-shadow: inset 5px 0 #dd9a5a; } .ba-tabela tr.ba-vermelho td:first-child { box-shadow: inset 5px 0 #c8645a; }
+.ba-historico li { margin: .5rem 0; } .ba-historico small { color: #616e7c; }
+@media print { .ba-tabela tr td:first-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
