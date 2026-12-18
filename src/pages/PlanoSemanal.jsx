@@ -2,6 +2,7 @@ import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
+import { redeDoContexto } from '../lib/modo'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma, carregarBncc } from '../lib/bncc'
@@ -33,10 +34,11 @@ export default function PlanoSemanal() {
   const [extras, setExtras] = useState([])
   const [anoSel, setAnoSel] = useState(null)
   const [horario, setHorario] = useState([])
+  const [eventos, setEventos] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
-  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])); const r = redeDoContexto(perfil); if (r) supabase.from('calendario_eventos').select('inicio,fim,tipo').eq('rede_id', r).in('tipo', ['feriado', 'recesso', 'ferias', 'planejamento', 'conselho', 'recuperacao', 'reuniao']).then(({ data }) => setEventos(data || [])) }, [])
   useEffect(() => {
     if (!atual) return
     supabase.from('planos_semanais').select('id,semana_inicio,status').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).order('semana_inicio')
@@ -61,7 +63,9 @@ export default function PlanoSemanal() {
   // Aulas da semana a partir do horário da turma: um item por dia, com o número de aulas do componente naquele dia
   const slots = (turmaId) => {
     const dias = {}; horario.filter((h) => h.turma_id === turmaId).forEach((h) => { dias[h.dia] = (dias[h.dia] || 0) + 1 })
+    // Dias sem aula pelo calendário da rede (feriado, recesso, férias, planejamento, conselho, recuperação, reunião) e fora do trimestre ficam de fora
     return Object.entries(dias).sort(([a], [b]) => a - b).map(([d, n]) => { const x = new Date(semana + 'T12:00:00'); x.setDate(x.getDate() + Number(d) - 1); return { data: iso(x), n } })
+      .filter((x) => !eventos.some((e) => x.data >= e.inicio && x.data <= e.fim) && (!tri || (x.data >= tri.inicio && x.data <= tri.fim)))
   }
   const puxarHorario = () => {
     const sl = slots(atual.turma.id)

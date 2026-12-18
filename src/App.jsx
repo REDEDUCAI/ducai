@@ -140,7 +140,7 @@ export default function App() {
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
           </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
             <NavLink to="/turmas">Turmas</NavLink>
-            <NavLink to="/horario">Horário das turmas</NavLink>
+            <NavLink to="/horario">Horários</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>

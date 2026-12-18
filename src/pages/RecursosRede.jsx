@@ -311,45 +311,89 @@ export function MinhasPendencias() {
 }
 
 
-// ===== Horário das turmas (o plano semanal puxa as aulas daqui) =====
+// ===== Horário das turmas (planner): 4 aulas de 60 minutos, segunda a sexta, dois grupos de intervalo =====
 const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']
+const GRUPOS_PADRAO = [
+  { nome: 'Intervalo 1', intervalo: '09:00 às 09:20', aulas: ['07:00 às 08:00', '08:00 às 09:00', '09:20 às 10:20', '10:20 às 11:20'] },
+  { nome: 'Intervalo 2', intervalo: '09:30 às 09:50', aulas: ['07:00 às 08:00', '08:00 às 09:00', '09:00 às 09:30 e 09:50 às 10:20', '10:20 às 11:20'] },
+]
+const titulo = (n) => (n || '').toLowerCase().split(' ').map((p) => (['da', 'de', 'do', 'das', 'dos', 'e'].includes(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(' ')
 export function HorarioTurmas() {
-  const { perfil, turmas, gestor } = useTurmas()
-  const pode = gestor || perfil.secretaria
+  const { perfil, turmas } = useTurmas()
   const [turma, setTurma] = useState('')
+  const [t, setT] = useState(null)
   const [comps, setComps] = useState([])
+  const [profs, setProfs] = useState({})
   const [grade, setGrade] = useState({})
-  const [n, setN] = useState(5)
+  const [grupos, setGrupos] = useState(GRUPOS_PADRAO)
+  const [edita, setEdita] = useState(null)
   const [msg, setMsg] = useState('')
   useEffect(() => { supabase.from('componentes').select('id,codigo,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
   useEffect(() => {
     if (!turma) return
-    setMsg('')
-    supabase.from('horarios').select('dia,aula,componente_id').eq('turma_id', turma).then(({ data }) => {
-      const g = {}; (data || []).forEach((h) => { g[h.dia + '-' + h.aula] = h.componente_id })
-      setGrade(g); setN(Math.max(5, ...(data || []).map((h) => h.aula)))
+    setMsg(''); setEdita(null)
+    supabase.from('turmas').select('id,nome,escola_id,pedagogo_id,intervalo').eq('id', turma).single().then(({ data }) => {
+      setT(data)
+      if (data) supabase.from('horario_config').select('grupos').eq('escola_id', data.escola_id).maybeSingle().then(({ data: c }) => setGrupos(c?.grupos || GRUPOS_PADRAO))
     })
+    supabase.from('vinculos').select('componente_id,perfis(nome)').eq('turma_id', turma).then(({ data }) => setProfs(Object.fromEntries((data || []).map((v) => [v.componente_id, v.perfis?.nome]))))
+    supabase.from('horarios').select('dia,aula,componente_id').eq('turma_id', turma).then(({ data }) => { const g = {}; (data || []).forEach((h) => { g[h.dia + '-' + h.aula] = h.componente_id }); setGrade(g) })
   }, [turma])
-  async function salvar() {
-    const linhas = Object.entries(grade).filter(([, c]) => c).map(([k, c]) => { const [dia, aula] = k.split('-').map(Number); return { turma_id: turma, dia, aula, componente_id: c } })
-    const d = await supabase.from('horarios').delete().eq('turma_id', turma)
-    if (d.error) return setMsg('Erro: ' + d.error.message)
-    const { error } = linhas.length ? await supabase.from('horarios').insert(linhas) : {}
-    setMsg(error ? 'Erro: ' + error.message : 'Horário salvo. O plano semanal desta turma passa a puxar as aulas daqui.')
+  const pode = t && (perfil.papel === 'admin' && !perfil.papel_real || t.pedagogo_id === perfil.id || (perfil.secretariaEscolas || []).includes(t.escola_id))
+  const grupo = grupos[(t?.intervalo || 1) - 1] || grupos[0]
+  async function escolher(dia, aula, comp) {
+    setEdita(null)
+    const r = comp ? await supabase.from('horarios').upsert({ turma_id: turma, dia, aula, componente_id: comp, atualizado_em: new Date().toISOString() })
+      : await supabase.from('horarios').delete().eq('turma_id', turma).eq('dia', dia).eq('aula', aula)
+    if (r.error) return setMsg('Erro: ' + r.error.message)
+    setGrade({ ...grade, [dia + '-' + aula]: comp }); setMsg('')
   }
+  async function mudarIntervalo(g) {
+    const { error } = await supabase.rpc('definir_intervalo_turma', { p_turma: turma, p_grupo: g })
+    if (error) return setMsg('Erro: ' + error.message)
+    setT({ ...t, intervalo: g })
+  }
+  async function salvarHorarios() {
+    const { error } = await supabase.from('horario_config').upsert({ escola_id: t.escola_id, grupos, atualizado_em: new Date().toISOString() })
+    setMsg(error ? 'Erro: ' + error.message : 'Horários da escola salvos.')
+  }
+  const comp = (id) => comps.find((c) => c.id === id)
   const total = (c) => Object.values(grade).filter((x) => x === c).length
   return (
     <section>
-      <h2>Horário das turmas</h2>
-      <p className="dica">Monte o horário semanal de cada turma. No plano semanal, as aulas de cada componente são puxadas daqui (dia e número de aulas).{!pode && ' Somente leitura: o horário é cadastrado pela equipe gestora ou pela secretaria.'}</p>
-      <div className="linha nao-imprimir"><EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
-        {pode && n < 10 && <button className="link" onClick={() => setN(n + 1)}>+ Aula no dia</button>}
-        <button className="link" onClick={() => window.print()}>🖨️ Imprimir</button></div>
-      <div className="tabela-rolagem"><table><thead><tr><th>Aula</th>{DIAS.map((d) => <th key={d}>{d}</th>)}</tr></thead>
-        <tbody>{Array.from({ length: n }, (_, i) => i + 1).map((a) => <tr key={a}><td>{a}ª</td>{DIAS.map((_, j) => (
-          <td key={j}><select disabled={!pode} value={grade[(j + 1) + '-' + a] || ''} onChange={(e) => setGrade({ ...grade, [(j + 1) + '-' + a]: e.target.value })}><option value="">—</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></td>))}</tr>)}</tbody></table></div>
-      <p className="dica">Aulas por semana: {comps.filter((c) => total(c.id)).map((c) => `${c.nome} ${total(c.id)}`).join(' · ') || 'nenhuma'}</p>
-      {pode && <button onClick={salvar}>Salvar horário</button>}
+      <h2>Horários</h2>
+      <div className="linha nao-imprimir">
+        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
+        {t && <label className="campo">Intervalo da turma<select value={t.intervalo || 1} disabled={!pode} onChange={(e) => mudarIntervalo(Number(e.target.value))}>{grupos.map((g, i) => <option key={i} value={i + 1}>{g.nome} ({g.intervalo})</option>)}</select></label>}
+        {t && <button className="link" onClick={() => window.print()}>🖨️ Imprimir</button>}
+      </div>
+      {!turma ? <p className="dica">Escolha a turma para ver ou montar o horário. Só a secretaria escolar e o pedagogo supervisor da turma montam o horário; os demais só consultam. Feriados e dias sem aula seguem o calendário da rede.</p> : t && <>
+        <h3 className="so-imprimir">Horário · {t.nome}</h3>
+        <div className="horario-grade">
+          <div className="hg-cab">Horário</div>{DIAS.map((d) => <div key={d} className="hg-cab">{d}</div>)}
+          {[1, 2, 3, 4].map((a) => [
+            a === 3 && <div key={'i' + a} className="hg-intervalo">Intervalo · {grupo.intervalo}</div>,
+            <div key={'h' + a} className="hg-hora"><b>{a}ª aula</b><small>{grupo.aulas[a - 1]}</small></div>,
+            ...DIAS.map((_, j) => {
+              const k = (j + 1) + '-' + a, c = comp(grade[k])
+              return (
+                <div key={k} className={'hg-cel' + (c ? ' cheio' : '') + (pode ? ' clicavel' : '')} onClick={() => pode && setEdita(k)}>
+                  {edita === k ? <select autoFocus value={grade[k] || ''} onChange={(e) => escolher(j + 1, a, e.target.value)} onBlur={() => setEdita(null)}><option value="">— vazio —</option>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+                    : c ? <><b>{c.nome.toUpperCase()}</b><small>{profs[c.id] ? titulo(profs[c.id]) : 'sem professor vinculado'}</small></> : <small className="dica">{pode ? 'clique para escolher' : '—'}</small>}
+                </div>
+              )
+            }),
+          ])}
+        </div>
+        <p className="dica">Aulas por semana: {comps.filter((c) => total(c.id)).map((c) => `${c.nome} ${total(c.id)}`).join(' · ') || 'nenhuma'}</p>
+        {pode && <details className="nao-imprimir"><summary>Ajustar os horários das aulas e dos intervalos da escola</summary>
+          {grupos.map((g, i) => <div key={i} className="linha">
+            <label className="campo">{g.nome}<input value={g.intervalo} onChange={(e) => setGrupos(grupos.map((x, j) => (j === i ? { ...x, intervalo: e.target.value } : x)))} /></label>
+            {g.aulas.map((h, k) => <label key={k} className="campo">{k + 1}ª aula<input value={h} onChange={(e) => setGrupos(grupos.map((x, j) => (j === i ? { ...x, aulas: x.aulas.map((y, z) => (z === k ? e.target.value : y)) } : x)))} /></label>)}
+          </div>)}
+          <button onClick={salvarHorarios}>Salvar horários da escola</button>
+        </details>}
+      </>}
       <Msg m={msg} />
     </section>
   )
