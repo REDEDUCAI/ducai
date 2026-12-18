@@ -516,3 +516,10 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .agenda-card, .agenda-card * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   @page { size: A4 landscape; }
 }
+
+/* Avisos em destaque na página inicial */
+.postits { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 18px; }
+.postit { width: 190px; min-height: 120px; padding: 14px; color: #333; text-decoration: none; font-size: .95rem; box-shadow: 2px 4px 8px rgba(0,0,0,.15); transform: rotate(-1deg); border-top: 14px solid rgba(0,0,0,.08); }
+.postit:nth-child(even) { transform: rotate(1.2deg); }
+.postit:hover { transform: scale(1.03); }
+.postit.amarelo { background: #ffe58f; } .postit.rosa { background: #ffc9d6; } .postit.azul { background: #b9e3f0; } .postit.verde { background: #c8efc0; }

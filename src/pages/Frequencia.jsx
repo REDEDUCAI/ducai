@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
+import AssinaturaDiario from '../components/AssinaturaDiario'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
@@ -34,6 +35,7 @@ export default function Frequencia() {
           {[['chamada', 'Chamada'], ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
         </div>
         {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
+        {aba === 'resumo' && (() => { const h = new Date().toLocaleDateString('sv-SE'); const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
         {aba === 'chamada' && <Chamada atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}

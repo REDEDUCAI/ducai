@@ -8,6 +8,7 @@ import SituacaoPlanos from '../components/SituacaoPlanos'
 import { modoDe, rotuloVinculo } from '../lib/modo'
 import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
+import Avisos from '../components/Avisos'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -77,6 +78,7 @@ export default function Inicio() {
         </div>
         {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>
+      {!autonomo && <Avisos perfil={perfil} />}
       <PlannerResumo perfil={perfil} />
       <ResumoNota10 perfil={perfil} />
 

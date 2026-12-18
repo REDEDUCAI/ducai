@@ -7,6 +7,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { redeDoContexto } from '../lib/modo'
 import { trimestresDaRede } from '../lib/turnos'
 import { useRedes, EscolheRede } from './AdminRede'
+import { pendenciasProfessor } from '../lib/pendProf'
 
 // Recursos de rede (pedido do usuário, 18/12/2026)
 const Msg = ({ m }) => (m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null)
@@ -288,3 +289,24 @@ export function RegrasRede() {
     </section>
   )
 }
+
+// ===== Pendências do professor (faltas, conteúdos, notas, plano e assinatura) =====
+export function MinhasPendencias() {
+  const { perfil, opcoes } = useTurmas()
+  const [r, setR] = useState(null)
+  useEffect(() => { if (opcoes) trimestresDaRede(perfil).then(({ data }) => pendenciasProfessor(opcoes, data || []).then(setR)) }, [opcoes])
+  if (!r) return <p>Carregando...</p>
+  return (
+    <section>
+      <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
+      <p className="dica">Por turma e componente: chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
+      {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : r.itens.map(({ o, p }) => (
+        <div key={o.turma.id + o.comp.id} className="cartao"><b>{o.turma.nome} · {o.comp.nome}</b>{o.professor && <small className="dica"> · {o.professor}</small>}
+          <ul>{p.map((x) => <li key={x}>{x}</li>)}</ul>
+          <div className="linha"><a href="/frequencia">Frequência</a><a href="/notas">Notas</a><a href="/plano-semanal">Plano semanal</a></div>
+        </div>
+      ))}
+    </section>
+  )
+}
+

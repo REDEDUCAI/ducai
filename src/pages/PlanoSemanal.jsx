@@ -4,13 +4,14 @@ import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
-import { anoDaTurma } from '../lib/bncc'
+import { anoDaTurma, carregarBncc } from '../lib/bncc'
+import { METODOLOGIAS } from '../lib/modelo'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
 import Aplicacao from '../components/Aplicacao'
 import { QuadroDestaques, destaquesValidos } from '../lib/destaques'
 
-const VAZIO = { destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
+const VAZIO = { aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
 const fmt = (s) => s.split('-').reverse().join('/')
@@ -26,6 +27,10 @@ export default function PlanoSemanal() {
   const [plano, setPlano] = useState(null)
   const [doTrimestre, setDoTrimestre] = useState(null)
   const [msg, setMsg] = useState('')
+  const [bncc, setBncc] = useState([])
+  const [dadas, setDadas] = useState(null)
+  const [hist, setHist] = useState([])
+  const [extras, setExtras] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
@@ -45,6 +50,25 @@ export default function PlanoSemanal() {
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
 
+  useEffect(() => { if (atual) carregarBncc(atual.comp.codigo).then((b) => setBncc(b || [])); setExtras([]) }, [sel])
+  useEffect(() => {
+    if (!atual) return
+    supabase.from('diario_aulas').select('aulas').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).gte('data', semana).lte('data', sexta(semana))
+      .then(({ data }) => setDadas((data || []).reduce((t, x) => t + x.aulas, 0)))
+    if (plano?.id) supabase.from('planos_semanais_historico').select('acao,observacao,em,perfis(nome)').eq('plano_id', plano.id).order('em').then(({ data }) => setHist(data || []))
+    else setHist([])
+  }, [sel, semana, plano?.id, plano?.atualizado_em])
+  const descritor = (c) => { const h = bncc.find((x) => x.c === c); return h?.d && h.d !== 'Não há.' ? h.d : '' }
+  const mudaAula = (i, k, v) => setPlano({ ...plano, aulas: plano.aulas.map((a, j) => (j === i ? { ...a, [k]: v } : a)) })
+  async function avaliarAula(i, situacao) {
+    const motivo = situacao === 'nao_aplicada' ? prompt('Motivo de a aula não ter sido dada:') : null
+    if (situacao === 'nao_aplicada' && !motivo) return
+    const { error } = await supabase.rpc('avaliar_aula_plano', { p_plano: plano.id, p_idx: i, p_situacao: situacao, p_motivo: motivo })
+    if (error) return setMsg('Erro: ' + error.message)
+    const { data } = await supabase.from('planos_semanais').select('*').eq('id', plano.id).single()
+    setPlano(data); setMsg(situacao === 'aplicada' ? 'Aula confirmada e lançada no diário (data, aulas e conteúdo). A chamada continua em Diário › Frequência.' : 'Aula registrada como não dada.')
+  }
+  const irmas = (opcoes || []).filter((o) => atual && o.comp.id === atual.comp.id && o.turma.id !== atual.turma.id && anoDaTurma(o.turma) === anoDaTurma(atual.turma))
   const admin = perfil.papel === 'admin'
   const livre = perfil.escolas?.modo === 'avulsa' || !!atual?.turma.dono_id
   const liberado = livre || doTrimestre?.status === 'aprovado'
@@ -58,15 +82,21 @@ export default function PlanoSemanal() {
   async function salvar(status) {
     if (!destaquesValidos(plano.destaques)) return setMsg('Erro: informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.')
     const dados = {
-      destaques: plano.destaques || [],
+      destaques: plano.destaques || [], aulas: (plano.aulas || []).filter((a) => a.data),
       habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
-      aulas_previstas: plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
+      aulas_previstas: (plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
     }
     const r = plano.novo
       ? await supabase.from('planos_semanais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, semana_inicio: semana }).select().single()
       : await supabase.from('planos_semanais').update(dados).eq('id', plano.id).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message)
-    setPlano(r.data); setMsg(status === 'enviado' ? 'Plano da semana enviado ao pedagogo.' : 'Rascunho salvo.')
+    let rep = ''
+    if (extras.length) {
+      const limpo = { ...dados, aulas: dados.aulas.map(({ situacao, motivo, avaliado_por, avaliado_em, ...a }) => a), plano_trimestral_id: null }
+      const e = await supabase.from('planos_semanais').upsert(extras.map((t) => ({ ...limpo, professor_id: perfil.id, turma_id: t, componente_id: atual.comp.id, semana_inicio: semana })), { onConflict: 'turma_id,componente_id,semana_inicio' })
+      rep = e.error ? ' Erro ao aplicar nas outras turmas: ' + e.error.message : ` Também aplicado em ${extras.length} turma(s).`
+    }
+    setPlano(r.data); setMsg((status === 'enviado' ? 'Plano da semana enviado ao pedagogo.' : 'Rascunho salvo.') + rep)
   }
   async function salvarObs() {
     const { error } = await supabase.from('planos_semanais').update({ observacao_pedagogo: plano.observacao_pedagogo }).eq('id', plano.id)
@@ -106,6 +136,33 @@ export default function PlanoSemanal() {
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
               <QuadroDestaques valor={plano.destaques || []} semana={semana} fimSemana={sexta(semana)} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, destaques: v })} />
+              <h3>Previsão por aula</h3>
+              <p className="dica">Registre o dia, o número de aulas e o que será feito em cada aula. Depois que a aula acontecer, o pedagogo confirma e ela vai para o diário como conteúdo, sem precisar digitar de novo.</p>
+              {(plano.aulas || []).map((a, i) => {
+                const travada = !!a.situacao
+                const ed = podeEditar && !travada
+                return (
+                  <div key={i} className={'cartao aula-prevista' + (a.situacao === 'aplicada' ? ' b-verde' : '')}>
+                    <div className="linha">
+                      <label className="campo">Dia<input type="date" min={semana} max={sexta(semana)} value={a.data || ''} disabled={!ed} onChange={(e) => mudaAula(i, 'data', e.target.value)} /></label>
+                      <label className="campo">Nº de aulas<input type="number" min="1" max="6" value={a.n || 1} disabled={!ed} onChange={(e) => mudaAula(i, 'n', Number(e.target.value))} /></label>
+                      <label className="campo">Metodologia<select value={a.metodologia || ''} disabled={!ed} onChange={(e) => mudaAula(i, 'metodologia', e.target.value)}><option value=""></option>{METODOLOGIAS.map((m) => <option key={m}>{m}</option>)}</select></label>
+                      {ed && <button className="link" onClick={() => setPlano({ ...plano, aulas: plano.aulas.filter((_, j) => j !== i) })}>Remover</button>}
+                    </div>
+                    {plano.habilidades.length > 0 && <div className="linha">{plano.habilidades.map((c) => (
+                      <label key={c} title={descritor(c) ? 'Descritor: ' + descritor(c) : ''}><input type="checkbox" disabled={!ed} checked={(a.habilidades || []).includes(c)} onChange={() => mudaAula(i, 'habilidades', (a.habilidades || []).includes(c) ? a.habilidades.filter((x) => x !== c) : [...(a.habilidades || []), c])} /> {c}</label>))}</div>}
+                    {(a.habilidades || []).some(descritor) && <small className="dica">Descritores: {[...new Set((a.habilidades || []).map(descritor).filter(Boolean))].join(' · ')}</small>}
+                    <label className="campo">Conteúdo da aula<input value={a.conteudo || ''} disabled={!ed} onChange={(e) => mudaAula(i, 'conteudo', e.target.value)} /></label>
+                    <label className="campo">Avaliação / verificação<input value={a.avaliacao || ''} disabled={!ed} onChange={(e) => mudaAula(i, 'avaliacao', e.target.value)} /></label>
+                    {a.situacao && <p className="dica">{a.situacao === 'aplicada' ? '✓ Aula dada, lançada no diário' : `✗ Aula não dada${a.motivo ? ': ' + a.motivo : ''}`}{a.avaliado_em ? ` · confirmada em ${new Date(a.avaliado_em).toLocaleDateString('pt-BR')}` : ''}</p>}
+                    {gestor && !plano.novo && !a.situacao && a.data && a.data <= iso(new Date()) && (
+                      <div className="linha"><button onClick={() => avaliarAula(i, 'aplicada')}>✓ Aula dada (vai para o diário)</button><button className="link" onClick={() => avaliarAula(i, 'nao_aplicada')}>Não foi dada</button></div>
+                    )}
+                  </div>
+                )
+              })}
+              {podeEditar && <button className="link" onClick={() => setPlano({ ...plano, aulas: [...(plano.aulas || []), { data: '', n: 1, habilidades: [], conteudo: '', metodologia: '', avaliacao: '' }] })}>+ Adicionar aula</button>}
+              <p className="dica">Aulas planejadas: <b>{(plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas || 0}</b> · aulas dadas (registradas no diário nesta semana): <b>{dadas ?? '…'}</b></p>
               <div className="duas">
                 {campo('conteudos', 'Conteúdos / objetos de conhecimento', 'O que será trabalhado')}
                 {campo('atividades', 'Atividades e estratégias', 'Aula a aula, se quiser')}
@@ -115,6 +172,14 @@ export default function PlanoSemanal() {
                   <input type="number" min="0" max="20" value={plano.aulas_previstas ?? ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, aulas_previstas: e.target.value })} />
                 </label>
               </div>
+              {podeEditar && !gestor && irmas.length > 0 && (
+                <label className="campo">Aplicar este plano também nas turmas (mesmo ano e componente)
+                  <select multiple size={Math.min(5, irmas.length)} value={extras} onChange={(e) => setExtras([...e.target.selectedOptions].map((o) => o.value))}>
+                    {irmas.map((o) => <option key={o.turma.id} value={o.turma.id}>{o.turma.nome}</option>)}
+                  </select>
+                  <small className="dica">Segure Ctrl (ou toque, no celular) para escolher mais de uma. Se a turma já tiver plano nesta semana, ele será substituído.</small>
+                </label>
+              )}
               {podeEditar && (
                 <div className="linha">
                   <button className="link" onClick={() => salvar('rascunho')}>Salvar rascunho</button>
@@ -127,6 +192,7 @@ export default function PlanoSemanal() {
                   {gestor && <button onClick={salvarObs}>Registrar observação</button>}
                 </label>
               )}
+              {hist.length > 0 && <div className="cartao historico"><b>Histórico da avaliação</b><ul>{hist.map((h, i) => <li key={i}>{new Date(h.em).toLocaleString('pt-BR')} · {h.acao}{h.perfis?.nome ? ` · ${h.perfis.nome}` : ''}{h.observacao ? ` · ${h.observacao}` : ''}</li>)}</ul></div>}
               {!plano.novo && (plano.status === 'enviado' || livre) && semana <= segunda(iso(new Date())) && <Aplicacao planoId={plano.id} professor={plano.professor_id === perfil.id} gestor={gestor} />}
             </>
           )}

@@ -64,6 +64,7 @@ const EducacaoEspecial = carregar(() => import('./pages/RecursosRede').then((m) 
 const AcompanhamentoTurma = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.AcompanhamentoTurma })))
 const PainelRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.PainelRede })))
 const RegrasRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.RegrasRede })))
+const MinhasPendencias = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.MinhasPendencias })))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -156,7 +157,8 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {!autonomo && sub('Diário', ['/frequencia', '/notas', '/conselho', '/acompanhamento-turma'], <>
+          {!autonomo && sub('Diário', ['/frequencia', '/notas', '/conselho', '/acompanhamento-turma', '/pendencias'], <>
+            <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
@@ -227,6 +229,7 @@ export default function App() {
           <Route path="/panorama" element={<Panorama />} />
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
           <Route path="/conselho" element={<Conselho />} />
+          <Route path="/pendencias" element={<MinhasPendencias />} />
           <Route path="/educacao-especial" element={<EducacaoEspecial />} />
           <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />
           {(gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
