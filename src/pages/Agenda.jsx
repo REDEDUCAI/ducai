@@ -8,6 +8,16 @@ import { destaqueDe, textoDestaque } from '../lib/destaques'
 // Agenda da turma (Nota 10): o que cada disciplina vai trabalhar na semana, com os destaques do plano semanal.
 // Cada disciplina imprime o seu cartão (o planejamento sai em dias diferentes) para afixar na sala.
 const COR = { LP: '#1f6feb', MA: '#cf222e', CI: '#1a7f37', HI: '#9a6700', GE: '#0e7490', AR: '#8250df', EF: '#d4560b', LI: '#bf3989' }
+// Conjuntos de disciplinas por dia de planejamento (EMEF Marinalva): o pedagógico imprime no dia seguinte.
+const CONJUNTOS = [
+  { dia: 1, nome: 'Segunda: Língua Inglesa e Arte', cods: ['LI', 'AR'] },
+  { dia: 2, nome: 'Terça: Língua Portuguesa', cods: ['LP'] },
+  { dia: 3, nome: 'Quarta: Ciências e Educação Física', cods: ['CI', 'EF'] },
+  { dia: 4, nome: 'Quinta: História e Geografia', cods: ['HI', 'GE'] },
+  { dia: 5, nome: 'Sexta: Matemática', cods: ['MA'] },
+]
+// Conjunto planejado no último dia útil antes de hoje.
+const conjuntoDeOntem = () => { const d = new Date().getDay(); return d === 1 || d === 0 || d === 6 ? 5 : d - 1 }
 const iso = (d) => d.toLocaleDateString('sv-SE')
 const mais = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d) }
 const br = (s) => s.split('-').reverse().slice(0, 2).join('/')
@@ -20,6 +30,7 @@ export default function Agenda() {
   const [semana, setSemana] = useState(iso(segundaDe()))
   const [planos, setPlanos] = useState(null)
   const [imprimir, setImprimir] = useState(null)
+  const [conj, setConj] = useState(conjuntoDeOntem())
   useEffect(() => { if (!turma && turmas.length) setTurma(turmas[0].id) }, [turmas.length])
   useEffect(() => {
     if (!turma) return
@@ -30,17 +41,23 @@ export default function Agenda() {
   useEffect(() => { if (imprimir) { const t = setTimeout(() => { window.print(); setImprimir(null) }, 300); return () => clearTimeout(t) } }, [imprimir])
   if (!opcoes) return <p>Carregando...</p>
   const nomeTurma = turmas.find((t) => t.id === turma)?.nome || ''
-  const lista = imprimir === 'todas' ? planos : (planos || []).filter((p) => p.id === imprimir)
+  const doConj = (planos || []).filter((p) => CONJUNTOS[conj - 1].cods.includes(p.componentes.codigo))
+  const lista = imprimir === 'conjunto' ? doConj : imprimir === 'todas' ? planos : (planos || []).filter((p) => p.id === imprimir)
   return (
     <section>
       <h2>📅 Agenda da turma</h2>
-      <p className="dica nao-imprimir">O que cada disciplina vai trabalhar na semana, a partir do plano semanal. Provas e recuperação paralela aparecem em vermelho. Imprima o cartão da sua disciplina assim que fizer o planejamento e afixe na sala.</p>
+      <p className="dica nao-imprimir">Os professores planejam no dia da sua disciplina e o pedagógico imprime a agenda no dia seguinte: escolha a turma, o conjunto do dia e clique em Gerar agenda. Provas e recuperação paralela saem em vermelho.</p>
       <div className="linha nao-imprimir">
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
         <button className="link" onClick={() => setSemana(mais(semana, -7))}>◀ Semana anterior</button>
         <b>{br(semana)} a {br(mais(semana, 4))}</b>
         <button className="link" onClick={() => setSemana(mais(semana, 7))}>Próxima semana ▶</button>
-        {planos?.length > 1 && <button onClick={() => setImprimir('todas')}>🖨️ Imprimir todas</button>}
+      </div>
+      <div className="linha nao-imprimir">
+        <label className="campo">Conjunto do dia<select value={conj} onChange={(e) => setConj(+e.target.value)}>{CONJUNTOS.map((c) => <option key={c.dia} value={c.dia}>{c.nome}</option>)}</select></label>
+        <button disabled={!doConj.length} onClick={() => setImprimir('conjunto')}>🖨️ Gerar agenda</button>
+        {planos?.length > 1 && <button className="link" onClick={() => setImprimir('todas')}>Imprimir todas as disciplinas</button>}
+        {planos && !doConj.length && <small className="dica">Nenhum plano deste conjunto nesta turma e semana.</small>}
       </div>
       {!planos ? <p>Carregando...</p> : !planos.length ? <p className="aviso">Nenhum plano semanal desta turma nesta semana.</p> : (
         <div className="agenda-grade nao-imprimir">{planos.map((p) => <Cartao key={p.id} p={p} turma={nomeTurma} semana={semana} onImprimir={() => setImprimir(p.id)} />)}</div>
