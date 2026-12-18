@@ -58,6 +58,13 @@ const Matricula = carregar(() => import('./pages/Matricula'))
 const Agenda = carregar(() => import('./pages/Agenda'))
 const Virada = carregar(() => import('./pages/Virada'))
 const NotasIniciais = carregar(() => import('./pages/NotasIniciais'))
+const ImportarAlunos = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.ImportarAlunos })))
+const HabilidadesPendentes = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.HabilidadesPendentes })))
+const Conselho = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.Conselho })))
+const EducacaoEspecial = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.EducacaoEspecial })))
+const AcompanhamentoTurma = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.AcompanhamentoTurma })))
+const PainelRede = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.PainelRede })))
+const RegrasRede = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.RegrasRede })))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -130,44 +137,51 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula'], <>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/importar-alunos', '/educacao-especial'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
+            <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
+            {(gestor || perfil.secretaria) && <NavLink to="/importar-alunos">Importar alunos do SGE</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
-          {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento'], <>
+          {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento">Acompanhamento da aplicação</NavLink>}
+            <NavLink to="/habilidades-pendentes">Habilidades não trabalhadas</NavLink>
           </>)}
           {sub('Avaliação', ['/questoes', '/provas'], <>
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {!autonomo && sub('Diário', ['/frequencia', '/notas'], <>
+          {!autonomo && sub('Diário', ['/frequencia', '/notas', '/conselho', '/acompanhamento-turma'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
+            <NavLink to="/acompanhamento-turma">Acompanhamento da turma e do aluno</NavLink>
+            <NavLink to="/conselho">Conselho de classe</NavLink>
           </>)}
-          {!autonomo && sub('Relatórios', ['/panorama', '/relatorios'], <>
+          {!autonomo && sub('Relatórios', ['/panorama', '/relatorios', '/painel-rede'], <>
             <NavLink to="/panorama">Panorama das turmas</NavLink>
             <NavLink to="/relatorios">Relatórios em PDF</NavLink>
+            {(gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
           <NavLink to="/nota10">🏆 Nota 10</NavLink>
           {!autonomo && <NavLink to="/agenda">📅 Agenda da turma</NavLink>}
           <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
           <NavLink to="/planner">Planner</NavLink>
-          {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo'], <>
+          {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
             <NavLink to="/semed">Equipe da SEMED</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
+            <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
           </>)}
         </nav>
         <Sino />
@@ -213,6 +227,13 @@ export default function App() {
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
+          {(gestor || perfil.secretaria) && <Route path="/importar-alunos" element={<ImportarAlunos />} />}
+          <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
+          <Route path="/conselho" element={<Conselho />} />
+          <Route path="/educacao-especial" element={<EducacaoEspecial />} />
+          <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />
+          {(gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {(admin || perfil.semedGestao) && <Route path="/regras-rede" element={<RegrasRede />} />}
           {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
           {(admin || perfil.semedGestao) && <Route path="/ativacao" element={<Ativacao />} />}
           {(admin || perfil.semedGestao) && <Route path="/ano-letivo" element={<AnoLetivo />} />}

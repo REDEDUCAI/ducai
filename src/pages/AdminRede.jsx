@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 
 // Redes que o usuário administra: todas (admin da plataforma) ou as da sua SEMED (gestão)
-function useRedes(perfil) {
+export function useRedes(perfil) {
   const [redes, setRedes] = useState([])
   useEffect(() => {
     if (perfil.papel === 'admin' && !perfil.papel_real) supabase.from('redes').select('id,nome,municipio,uf,tipo').order('nome').then(({ data }) => setRedes(data || []))
@@ -11,7 +11,7 @@ function useRedes(perfil) {
   }, [])
   return redes
 }
-function EscolheRede({ redes, rede, setRede }) {
+export function EscolheRede({ redes, rede, setRede }) {
   useEffect(() => { if (!rede && redes.length) setRede(redes[0].id) }, [redes])
   if (redes.length < 2) return null
   return <label className="campo">Rede<select value={rede} onChange={(e) => setRede(e.target.value)}>{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}</select></label>
