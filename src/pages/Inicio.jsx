@@ -29,22 +29,27 @@ const I = {
   usuarios: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 12 0v1M18 8v6M15 11h6',
 }
 
+// Atalhos reais, agrupados pelo uso do dia a dia (rede: só no modo Rede; gestor: pedagogo/admin)
 const MODULOS = [
-  { id: 'turmas', nome: 'Turmas e alunos', desc: 'Turmas, alunos e vínculos', rota: '/turmas' },
-  { id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades do Currículo do ES e da BNCC por trimestre', rota: '/plano-trimestral' },
-  { id: 'semanal', nome: 'Plano semanal', desc: 'O que será trabalhado na semana', rota: '/plano-semanal' },
-  { id: 'aplicacao', nome: 'Registro de aplicação', desc: 'O que foi aplicado de fato', fase: 'Semana 3' },
-  { id: 'painel', nome: 'Painel do pedagogo', desc: 'Entregas, cobertura e pendências', fase: 'Semana 3', gestor: true },
-  { id: 'relatorios', nome: 'Relatórios', desc: 'Estatísticas por turma e componente', fase: 'Semana 4' },
-  { id: 'agenda', nome: 'Agenda escolar', desc: 'Calendário 2027 e eventos', fase: 'Semana 4' },
-  { id: 'planner', nome: 'Planner', desc: 'Agenda, prioridades e calendário da rede', rota: '/planner' },
-  { id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', fase: 'Semana 5' },
-  { id: 'provas', nome: 'Gerador de provas', desc: 'Provas em PDF a partir do banco', fase: 'Semana 5' },
-  { id: 'mapa', nome: 'Mapa da aprendizagem', desc: 'Evolução por habilidade e estudante', fase: 'Fase 2' },
-  { id: 'aee', nome: 'AEE e PEI', desc: 'Atendimento educacional especializado', fase: 'Fase 2' },
-  { id: 'sala', nome: 'DUCAI Sala', desc: 'Ferramentas para usar durante a aula', fase: 'Fase 2' },
-  { id: 'escolas', nome: 'Escolas', desc: 'Cadastro de escolas da rede', rota: '/escolas', admin: true },
-  { id: 'usuarios', nome: 'Usuários', desc: 'Autorizar profissionais', rota: '/usuarios', admin: true },
+  { g: 'Dia a dia', id: 'aplicacao', nome: 'Frequência e conteúdos', desc: 'Chamada do dia, conteúdo da aula e atestados', rota: '/frequencia', rede: true },
+  { g: 'Dia a dia', id: 'semanal', nome: 'Plano semanal', desc: 'Previsão por aula, puxada do horário da turma', rota: '/plano-semanal' },
+  { g: 'Dia a dia', id: 'relatorios', nome: 'Notas', desc: 'Avaliações, recuperação e resultado do trimestre', rota: '/notas', rede: true },
+  { g: 'Dia a dia', id: 'painel', nome: 'Minhas pendências', desc: 'Faltas, conteúdos e notas ainda não lançados', rota: '/pendencias', rede: true },
+  { g: 'Dia a dia', id: 'planner', nome: 'Planner', desc: 'Prioridades da semana e calendário da rede', rota: '/planner' },
+  { g: 'Planejamento', id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades do Currículo do ES e da BNCC', rota: '/plano-trimestral' },
+  { g: 'Planejamento', id: 'aplicacao', nome: 'Planos para aprovar', desc: 'Conferir, aprovar ou devolver com observação', rota: '/para-aprovar', gestor: true },
+  { g: 'Planejamento', id: 'painel', nome: 'Acompanhamento da aplicação', desc: 'O planejado foi aplicado?', rota: '/acompanhamento', gestor: true },
+  { g: 'Planejamento', id: 'agenda', nome: 'Agenda da turma', desc: 'PDF colorido por disciplina para a sala', rota: '/agenda', rede: true },
+  { g: 'Avaliação', id: 'provas', nome: 'Provas', desc: 'Montar, imprimir com QR Code e corrigir', rota: '/provas' },
+  { g: 'Avaliação', id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', rota: '/questoes' },
+  { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10' },
+  { g: 'Acompanhamento', id: 'mapa', nome: 'Panorama das turmas', desc: 'Notas, faltas e resultado por aluno', rota: '/panorama', rede: true },
+  { g: 'Acompanhamento', id: 'aee', nome: 'Educação especial (PEI)', desc: 'Plano AEE e acompanhamento', rota: '/educacao-especial', rede: true },
+  { g: 'Acompanhamento', id: 'sala', nome: 'Conselho de classe', desc: 'Deliberação por aluno e trimestre', rota: '/conselho', rede: true },
+  { g: 'Escola', id: 'turmas', nome: 'Turmas e alunos', desc: 'Turmas, alunos e vínculos', rota: '/turmas' },
+  { g: 'Escola', id: 'agenda', nome: 'Horários', desc: 'Grade de aulas de cada turma', rota: '/horario', rede: true },
+  { g: 'Escola', id: 'escolas', nome: 'Escolas', desc: 'Cadastro de escolas da rede', rota: '/escolas', admin: true },
+  { g: 'Escola', id: 'usuarios', nome: 'Usuários', desc: 'Autorizar profissionais', rota: '/usuarios', admin: true },
 ]
 
 const Icone = ({ d }) => (
@@ -67,7 +72,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   return (
     <section>
@@ -104,21 +109,20 @@ export default function Inicio() {
         {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
       </div>
 
-      <div className="modulos">
-        {visiveis.map((m) => {
-          const conteudo = (
-            <>
-              <span className="icone"><Icone d={I[m.id]} /></span>
-              <strong>{m.nome}</strong>
-              <small>{m.desc}</small>
-              {m.fase && <em>{m.fase === 'Fase 2' ? 'Próxima fase' : `Em breve · ${m.fase}`}</em>}
-            </>
-          )
-          return m.rota
-            ? <Link key={m.id} to={m.rota} className="modulo">{conteudo}</Link>
-            : <div key={m.id} className="modulo breve" title="Em construção">{conteudo}</div>
-        })}
-      </div>
+      {[...new Set(visiveis.map((m) => m.g))].map((g) => (
+        <div key={g}>
+          <h3 className="grupo-modulos">{g}</h3>
+          <div className="modulos">
+            {visiveis.filter((m) => m.g === g).map((m) => (
+              <Link key={m.rota} to={m.rota} className="modulo">
+                <span className="icone"><Icone d={I[m.id]} /></span>
+                <strong>{m.nome}</strong>
+                <small>{m.desc}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ))}
     </section>
   )
 }

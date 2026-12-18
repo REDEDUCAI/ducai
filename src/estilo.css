@@ -617,3 +617,8 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .lp2-topo nav.aberto { display: flex; }
   .lp2-acoes .lp2-btn { width: 100%; }
 }
+/* Atalho rápido no topo e atalhos do dia na Início */
+.btn-rapido { background: #f5b000; color: #12306b; font-weight: 700; font-size: .8rem; padding: .4rem .75rem; border-radius: 6px; white-space: nowrap; text-decoration: none; }
+.btn-rapido:hover, .btn-rapido.active { background: #12306b; color: #fff; }
+@media (max-width: 820px) { .btn-rapido { padding: .35rem .55rem; } header .btn-vinculo { font-size: .7rem; padding: .3rem .5rem; } }
+.grupo-modulos { margin: 1.4rem 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: #5a6b85; font-weight: 700; }

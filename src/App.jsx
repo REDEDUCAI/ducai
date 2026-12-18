@@ -135,47 +135,47 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
-            <NavLink to="/vinculo">Minhas escolas</NavLink>
-            <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
-            <NavLink to="/turmas">Turmas</NavLink>
-            <NavLink to="/horario">Horários</NavLink>
-            {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
-            {gestor && <NavLink to="/professores">Professores</NavLink>}
-            <NavLink to="/alunos">Alunos</NavLink>
-            <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
-            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
-            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
+          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/notas'], <>
+            <NavLink to="/pendencias">Minhas pendências</NavLink>
+            <NavLink to="/frequencia">Frequência e conteúdos</NavLink>
+            <NavLink to="/notas" end>Notas</NavLink>
+            {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
           </>)}
-          {sub('Planos', ['/plano-', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
-            <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+          {sub('Planejamento', ['/plano-', '/planner', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
-            {gestor && <NavLink to="/para-aprovar">Para aprovar</NavLink>}
-            {gestor && <NavLink to="/acompanhamento">Acompanhamento da aplicação</NavLink>}
+            <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+            <NavLink to="/planner">Planner</NavLink>
+            {!autonomo && <NavLink to="/agenda">Agenda da turma</NavLink>}
+            {gestor && <NavLink to="/para-aprovar">Planos para aprovar</NavLink>}
+            {gestor && <NavLink to="/acompanhamento" end>Acompanhamento da aplicação</NavLink>}
             <NavLink to="/habilidades-pendentes">Habilidades não trabalhadas</NavLink>
           </>)}
           {sub('Avaliação', ['/questoes', '/provas'], <>
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {!autonomo && sub('Diário', ['/frequencia', '/notas', '/conselho', '/acompanhamento-turma', '/pendencias'], <>
-            <NavLink to="/pendencias">Minhas pendências</NavLink>
-            <NavLink to="/frequencia">Frequência</NavLink>
-            <NavLink to="/notas" end>Notas</NavLink>
-            {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
-            <NavLink to="/acompanhamento-turma">Acompanhamento da turma e do aluno</NavLink>
-            <NavLink to="/conselho">Conselho de classe</NavLink>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+            <NavLink to="/nota10">Programa Nota 10</NavLink>
+            <NavLink to="/registro">Registro rápido de conduta</NavLink>
+            {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
+            {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
+            {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
+            {!autonomo && <NavLink to="/relatorios">Relatórios em PDF</NavLink>}
+            {!autonomo && (gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
-          {!autonomo && sub('Relatórios', ['/panorama', '/relatorios', '/painel-rede'], <>
-            <NavLink to="/panorama">Panorama das turmas</NavLink>
-            <NavLink to="/relatorios">Relatórios em PDF</NavLink>
-            {(gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
+          {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
+            <NavLink to="/vinculo">Minhas escolas</NavLink>
+            <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
+            <NavLink to="/turmas">Turmas</NavLink>
+            <NavLink to="/alunos">Alunos</NavLink>
+            <NavLink to="/horario">Horários</NavLink>
+            {gestor && <NavLink to="/professores">Professores</NavLink>}
+            {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
+            <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
+            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
+            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
-          <NavLink to="/nota10">🏆 Nota 10</NavLink>
-          {!autonomo && <NavLink to="/agenda">📅 Agenda da turma</NavLink>}
-          <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
-          <NavLink to="/planner">Planner</NavLink>
           {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
@@ -186,6 +186,7 @@ export default function App() {
             <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
           </>)}
         </nav>
+        <NavLink to="/registro" className="btn-rapido" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
         <Sino />
         {!demo && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
