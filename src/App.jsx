@@ -65,6 +65,7 @@ const AcompanhamentoTurma = carregar(() => import('./pages/RecursosRede').then((
 const PainelRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.PainelRede })))
 const RegrasRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.RegrasRede })))
 const MinhasPendencias = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.MinhasPendencias })))
+const HorarioTurmas = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.HorarioTurmas })))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -137,8 +138,9 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
             <NavLink to="/turmas">Turmas</NavLink>
+            <NavLink to="/horario">Horário das turmas</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
@@ -230,6 +232,7 @@ export default function App() {
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
           <Route path="/conselho" element={<Conselho />} />
           <Route path="/pendencias" element={<MinhasPendencias />} />
+          <Route path="/horario" element={<HorarioTurmas />} />
           <Route path="/educacao-especial" element={<EducacaoEspecial />} />
           <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />
           {(gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}

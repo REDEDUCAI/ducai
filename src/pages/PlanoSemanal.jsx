@@ -31,6 +31,8 @@ export default function PlanoSemanal() {
   const [dadas, setDadas] = useState(null)
   const [hist, setHist] = useState([])
   const [extras, setExtras] = useState([])
+  const [anoSel, setAnoSel] = useState(null)
+  const [horario, setHorario] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
@@ -50,7 +52,23 @@ export default function PlanoSemanal() {
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
 
-  useEffect(() => { if (atual) carregarBncc(atual.comp.codigo).then((b) => setBncc(b || [])); setExtras([]) }, [sel])
+  useEffect(() => {
+    if (!atual) return
+    carregarBncc(atual.comp.codigo).then((b) => setBncc(b || [])); setExtras([]); setAnoSel(anoDaTurma(atual.turma))
+    const ids = (opcoes || []).filter((o) => o.comp.id === atual.comp.id).map((o) => o.turma.id)
+    supabase.from('horarios').select('turma_id,dia,aula').in('turma_id', ids).eq('componente_id', atual.comp.id).then(({ data }) => setHorario(data || []))
+  }, [sel])
+  // Aulas da semana a partir do horário da turma: um item por dia, com o número de aulas do componente naquele dia
+  const slots = (turmaId) => {
+    const dias = {}; horario.filter((h) => h.turma_id === turmaId).forEach((h) => { dias[h.dia] = (dias[h.dia] || 0) + 1 })
+    return Object.entries(dias).sort(([a], [b]) => a - b).map(([d, n]) => { const x = new Date(semana + 'T12:00:00'); x.setDate(x.getDate() + Number(d) - 1); return { data: iso(x), n } })
+  }
+  const puxarHorario = () => {
+    const sl = slots(atual.turma.id)
+    if (!sl.length) return setMsg('Erro: esta turma ainda não tem horário cadastrado para este componente (Escola › Horário das turmas).')
+    setPlano({ ...plano, aulas: sl.map((x, i) => ({ habilidades: [], conteudo: '', metodologia: '', avaliacao: '', ...(plano.aulas || [])[i], data: x.data, n: x.n })) })
+  }
+  useEffect(() => { if (plano?.novo && !(plano.aulas || []).length && atual && slots(atual.turma.id).length) puxarHorario() }, [plano?.novo, horario, semana])
   useEffect(() => {
     if (!atual) return
     supabase.from('diario_aulas').select('aulas').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).gte('data', semana).lte('data', sexta(semana))
@@ -68,7 +86,9 @@ export default function PlanoSemanal() {
     const { data } = await supabase.from('planos_semanais').select('*').eq('id', plano.id).single()
     setPlano(data); setMsg(situacao === 'aplicada' ? 'Aula confirmada e lançada no diário (data, aulas e conteúdo). A chamada continua em Diário › Frequência.' : 'Aula registrada como não dada.')
   }
-  const irmas = (opcoes || []).filter((o) => atual && o.comp.id === atual.comp.id && o.turma.id !== atual.turma.id && anoDaTurma(o.turma) === anoDaTurma(atual.turma))
+  const mesmas = (opcoes || []).filter((o) => atual && o.comp.id === atual.comp.id && o.turma.id !== atual.turma.id)
+  const anos = [...new Set(mesmas.map((o) => anoDaTurma(o.turma)).filter(Boolean))].sort()
+  const irmas = mesmas.filter((o) => anoDaTurma(o.turma) === anoSel)
   const admin = perfil.papel === 'admin'
   const livre = perfil.escolas?.modo === 'avulsa' || !!atual?.turma.dono_id
   const liberado = livre || doTrimestre?.status === 'aprovado'
@@ -93,7 +113,8 @@ export default function PlanoSemanal() {
     let rep = ''
     if (extras.length) {
       const limpo = { ...dados, aulas: dados.aulas.map(({ situacao, motivo, avaliado_por, avaliado_em, ...a }) => a), plano_trimestral_id: null }
-      const e = await supabase.from('planos_semanais').upsert(extras.map((t) => ({ ...limpo, professor_id: perfil.id, turma_id: t, componente_id: atual.comp.id, semana_inicio: semana })), { onConflict: 'turma_id,componente_id,semana_inicio' })
+      const daTurma = (t) => { const sl = slots(t); if (!sl.length) return limpo.aulas; return sl.map((x, i) => ({ ...(limpo.aulas[i] || limpo.aulas[limpo.aulas.length - 1] || {}), data: x.data, n: x.n })) }
+      const e = await supabase.from('planos_semanais').upsert(extras.map((t) => { const au = daTurma(t); return { ...limpo, aulas: au, aulas_previstas: au.length ? au.reduce((s, a) => s + (Number(a.n) || 0), 0) : limpo.aulas_previstas, professor_id: perfil.id, turma_id: t, componente_id: atual.comp.id, semana_inicio: semana } }), { onConflict: 'turma_id,componente_id,semana_inicio' })
       rep = e.error ? ' Erro ao aplicar nas outras turmas: ' + e.error.message : ` Também aplicado em ${extras.length} turma(s).`
     }
     setPlano(r.data); setMsg((status === 'enviado' ? 'Plano da semana enviado ao pedagogo.' : 'Rascunho salvo.') + rep)
@@ -161,7 +182,7 @@ export default function PlanoSemanal() {
                   </div>
                 )
               })}
-              {podeEditar && <button className="link" onClick={() => setPlano({ ...plano, aulas: [...(plano.aulas || []), { data: '', n: 1, habilidades: [], conteudo: '', metodologia: '', avaliacao: '' }] })}>+ Adicionar aula</button>}
+              {podeEditar && <div className="linha"><button className="link" onClick={puxarHorario}>⇩ Puxar aulas do horário</button><button className="link" onClick={() => setPlano({ ...plano, aulas: [...(plano.aulas || []), { data: '', n: 1, habilidades: [], conteudo: '', metodologia: '', avaliacao: '' }] })}>+ Adicionar aula</button></div>}
               <p className="dica">Aulas planejadas: <b>{(plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas || 0}</b> · aulas dadas (registradas no diário nesta semana): <b>{dadas ?? '…'}</b></p>
               <div className="duas">
                 {campo('conteudos', 'Conteúdos / objetos de conhecimento', 'O que será trabalhado')}
@@ -172,13 +193,14 @@ export default function PlanoSemanal() {
                   <input type="number" min="0" max="20" value={plano.aulas_previstas ?? ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, aulas_previstas: e.target.value })} />
                 </label>
               </div>
-              {podeEditar && !gestor && irmas.length > 0 && (
-                <label className="campo">Aplicar este plano também nas turmas (mesmo ano e componente)
-                  <select multiple size={Math.min(5, irmas.length)} value={extras} onChange={(e) => setExtras([...e.target.selectedOptions].map((o) => o.value))}>
-                    {irmas.map((o) => <option key={o.turma.id} value={o.turma.id}>{o.turma.nome}</option>)}
-                  </select>
-                  <small className="dica">Segure Ctrl (ou toque, no celular) para escolher mais de uma. Se a turma já tiver plano nesta semana, ele será substituído.</small>
-                </label>
+              {podeEditar && !gestor && anos.length > 0 && (
+                <fieldset><legend>Este plano vale também para</legend>
+                  <div className="linha">
+                    <label className="campo">Ano<select value={anoSel || ''} onChange={(e) => setAnoSel(Number(e.target.value))}>{anos.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+                    {irmas.map((o) => <label key={o.turma.id}><input type="checkbox" checked={extras.includes(o.turma.id)} onChange={() => setExtras(extras.includes(o.turma.id) ? extras.filter((x) => x !== o.turma.id) : [...extras, o.turma.id])} /> {o.turma.nome.replace(/^\s*\d+\s*[º°ª.]*\s*(ano)?\s*/i, '') || o.turma.nome}</label>)}
+                  </div>
+                  <small className="dica">As aulas de cada turma marcada são puxadas do horário dela. Se a turma já tiver plano nesta semana, ele será substituído.</small>
+                </fieldset>
               )}
               {podeEditar && (
                 <div className="linha">
