@@ -1,3 +1,4 @@
+import { QrRanking } from './Ranking'
 import { ANO_LETIVO as ANO } from '../lib/ano'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -212,6 +213,7 @@ export default function Nota10() {
       </div>}
       {gestor && <p className="nao-imprimir"><Link className="botao" to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências (orientação escolar)</Link></p>}
       {gestor && escola && <MonitorDiscriminacao escola={escola} />}
+      {gestor && escola && <QrRanking escola={escola} />}
     </section>
   )
 }

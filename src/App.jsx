@@ -44,6 +44,7 @@ const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
+const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
 const RelatorioOcorrencias = carregar(() => import('./pages/RelatorioOcorrencias'))
 const Frequencia = carregar(() => import('./pages/Frequencia'))
@@ -69,6 +70,7 @@ export default function App() {
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
   if (rota === '/') return <Inicial logado={!!sessao} />
   if (rota.startsWith('/responder')) return <Responder />
+  if (rota.startsWith('/ranking/')) return <Ranking />
   if (rota === '/privacidade') return <Privacidade />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />

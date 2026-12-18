@@ -494,3 +494,10 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .relatorio table { page-break-inside: auto; } .relatorio tr { page-break-inside: avoid; }
   .relatorio .pdf-cab img { height: 50px; } .relatorio .pdf-marca img { height: 40px; }
 }
+/* Ranking público das turmas */
+.ranking-publico { max-width: 560px; margin: 0 auto; padding: 1.5rem 1rem; text-align: center; }
+.ranking-publico ol { list-style: none; padding: 0; text-align: left; }
+.ranking-publico li { display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem; margin: .4rem 0; border-radius: 10px; background: #f1f5fb; font-size: 1.15rem; }
+.ranking-publico li b { flex: 1; }
+.ranking-publico li.podio { background: #fff4d6; font-size: 1.35rem; }
+.qr-ranking img { width: 180px; display: block; margin: .5rem auto; }
