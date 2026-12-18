@@ -211,6 +211,7 @@ export default function Nota10() {
         {ocorr.map((o) => <div key={o.id} className="linha"><span className={'selo ' + (o.gravidade === 'grave' ? 'medio' : 'alerta')}>{o.categoria ? DISCRIM[o.categoria] : GRAV[o.gravidade]} ({o.pontos})</span>{new Date(o.data + 'T12:00').toLocaleDateString('pt-BR')} · {o.turmas?.nome} · <b>{o.alunos?.nome}</b> · {o.descricao || 'sem motivo informado'} · por {o.perfis?.nome}{o.encaminhamento ? <small> · {o.encaminhamento}</small> : null}<button className="link" onClick={() => ciente(o)}>✓ Ciente</button></div>)}
         {!ocorr.length && <p className="dica">Nenhuma ocorrência aguardando ciência.</p>}
       </div>}
+      <p className="nao-imprimir"><Link className="botao" to="/agenda">📅 Agenda da turma (imprimir para a sala)</Link></p>
       {gestor && <p className="nao-imprimir"><Link className="botao" to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências (orientação escolar)</Link></p>}
       {gestor && escola && <MonitorDiscriminacao escola={escola} />}
       {gestor && escola && <QrRanking escola={escola} />}

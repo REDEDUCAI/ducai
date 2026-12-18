@@ -55,6 +55,7 @@ const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
 const Matricula = carregar(() => import('./pages/Matricula'))
+const Agenda = carregar(() => import('./pages/Agenda'))
 const Virada = carregar(() => import('./pages/Virada'))
 const NotasIniciais = carregar(() => import('./pages/NotasIniciais'))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
@@ -157,6 +158,7 @@ export default function App() {
             <NavLink to="/relatorios">Relatórios em PDF</NavLink>
           </>)}
           <NavLink to="/nota10">🏆 Nota 10</NavLink>
+          {!autonomo && <NavLink to="/agenda">📅 Agenda da turma</NavLink>}
           <NavLink to="/registro" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
           <NavLink to="/planner">Planner</NavLink>
           {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo'], <>
@@ -206,6 +208,7 @@ export default function App() {
           <Route path="/nota10" element={<Nota10 />} />
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/notas" element={<Notas />} />
+          <Route path="/agenda" element={<Agenda />} />
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}

@@ -8,8 +8,9 @@ import { anoDaTurma } from '../lib/bncc'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
 import Aplicacao from '../components/Aplicacao'
+import { QuadroDestaques, destaquesValidos } from '../lib/destaques'
 
-const VAZIO = { habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
+const VAZIO = { destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
 const fmt = (s) => s.split('-').reverse().join('/')
@@ -55,7 +56,9 @@ export default function PlanoSemanal() {
   )
 
   async function salvar(status) {
+    if (!destaquesValidos(plano.destaques)) return setMsg('Erro: informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.')
     const dados = {
+      destaques: plano.destaques || [],
       habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
       aulas_previstas: plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
     }
@@ -102,6 +105,7 @@ export default function PlanoSemanal() {
               {!liberado && !gestor && <p className="aviso">O plano semanal fica liberado depois que o pedagogo aprovar o plano trimestral deste trimestre{doTrimestre ? '' : ' (ainda não criado)'}.</p>}
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
+              <QuadroDestaques valor={plano.destaques || []} semana={semana} fimSemana={sexta(semana)} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, destaques: v })} />
               <div className="duas">
                 {campo('conteudos', 'Conteúdos / objetos de conhecimento', 'O que será trabalhado')}
                 {campo('atividades', 'Atividades e estratégias', 'Aula a aula, se quiser')}

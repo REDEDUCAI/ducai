@@ -501,3 +501,18 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .ranking-publico li b { flex: 1; }
 .ranking-publico li.podio { background: #fff4d6; font-size: 1.35rem; }
 .qr-ranking img { width: 180px; display: block; margin: .5rem auto; }
+/* Destaques do plano semanal e Agenda da turma */
+.chip { border: 2px solid; background: #fff; border-radius: 999px; padding: .3rem .8rem; font-weight: 600; cursor: pointer; }
+.chip.ativo { color: #fff; }
+.agenda-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.agenda-card { border: 3px solid var(--cor); border-radius: 14px; padding: .8rem 1rem; background: #fff; }
+.agenda-card h3 { margin: 0 0 .3rem; color: var(--cor); }
+.agenda-card .alerta { background: #cf222e; color: #fff; border-radius: 8px; padding: .35rem .6rem; margin: .3rem 0; font-weight: 700; }
+.agenda-card .item { border-left: 5px solid; padding: .2rem .5rem; margin: .3rem 0; }
+.agenda-imprimir { display: none; }
+@media print {
+  body:has(.agenda-imprimir.ativa) #root > *:not(main), body:has(.agenda-imprimir.ativa) main > section > *:not(.agenda-imprimir) { display: none !important; }
+  .agenda-imprimir.ativa { display: block; } .agenda-imprimir .agenda-card { break-inside: avoid; margin-bottom: 8mm; font-size: 15pt; min-height: 120mm; }
+  .agenda-card, .agenda-card * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4 landscape; }
+}
