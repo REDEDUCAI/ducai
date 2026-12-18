@@ -4,11 +4,11 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
 import { ANO_LETIVO } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
-import { escolaDoContexto, redeDoContexto } from '../lib/modo'
+import { redeDoContexto } from '../lib/modo'
 import { trimestresDaRede } from '../lib/turnos'
 import { useRedes, EscolheRede } from './AdminRede'
 
-// Recursos de rede inspirados no SGE de Guarapari (pedido do usuário, 18/12/2026)
+// Recursos de rede (pedido do usuário, 18/12/2026)
 const Msg = ({ m }) => (m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null)
 const hoje = () => new Date().toLocaleDateString('sv-SE')
 const ETAPAS = { 1: '1º trimestre', 2: '2º trimestre', 3: '3º trimestre', 4: 'Final' }
@@ -27,46 +27,6 @@ function useAlunosTurma(turma) {
   const [alunos, setAlunos] = useState([])
   useEffect(() => { if (turma) supabase.from('alunos').select('id,numero,nome').eq('turma_id', turma).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || [])) }, [turma])
   return alunos
-}
-
-// ===== 1) Importar alunos colando a planilha do SGE =====
-const COLS = { turma: /turma/i, nome: /nome|aluno|estudante/i, matricula: /matr[ií]cula|c[oó]digo/i, nascimento: /nasc/i }
-const dataIso = (s) => { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10) : '' }
-export function ImportarAlunos() {
-  const { perfil } = useSessao()
-  const [texto, setTexto] = useState('')
-  const [turmaFixa, setTurmaFixa] = useState('')
-  const [msg, setMsg] = useState('')
-  const linhas = useMemo(() => {
-    const rows = texto.split(/\r?\n/).map((l) => l.split('\t').map((c) => c.trim())).filter((r) => r.some(Boolean))
-    if (!rows.length) return []
-    const cab = rows[0], idx = {}
-    Object.entries(COLS).forEach(([k, re]) => { const i = cab.findIndex((c) => re.test(c)); if (i >= 0) idx[k] = i })
-    if (idx.nome === undefined) return null
-    return rows.slice(1).map((r) => ({ turma: turmaFixa || r[idx.turma] || '', nome: r[idx.nome] || '', matricula: idx.matricula !== undefined ? r[idx.matricula] : '', nascimento: idx.nascimento !== undefined ? dataIso(r[idx.nascimento]) : '' })).filter((l) => l.nome)
-  }, [texto, turmaFixa])
-  async function importar() {
-    const { data, error } = await supabase.rpc('importar_alunos', { p_escola: escolaDoContexto(perfil), p_ano: ANO_LETIVO, p_linhas: linhas })
-    if (error) return setMsg('Erro: ' + error.message)
-    setMsg(`${data.incluidos} aluno(s) incluído(s), ${data.atualizados} já existente(s) atualizado(s).` + (data.turmas_nao_encontradas.length ? ` Turmas não encontradas (crie em Escola › Turmas): ${data.turmas_nao_encontradas.join(', ')}.` : ''))
-  }
-  return (
-    <section>
-      <h2>Importar alunos do SGE</h2>
-      <p className="dica">No SGE, gere o relatório de alunos matriculados por turma em planilha (XLS), selecione as linhas com o cabeçalho, copie (Ctrl+C) e cole abaixo (Ctrl+V). Colunas reconhecidas: Turma, Nome do aluno, Matrícula e Data de nascimento. Se a planilha for de uma só turma, informe o nome da turma. Alunos já cadastrados (mesmo nome na turma) não são duplicados.</p>
-      <label className="campo">Turma (só se a planilha não tiver a coluna Turma)<input value={turmaFixa} onChange={(e) => setTurmaFixa(e.target.value)} placeholder="Ex.: 6º A" /></label>
-      <textarea rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Cole aqui as linhas da planilha, com o cabeçalho" style={{ width: '100%' }} />
-      {linhas === null && <p className="aviso">Não encontrei a coluna com o nome do aluno no cabeçalho.</p>}
-      {linhas?.length > 0 && <>
-        <p><b>{linhas.length}</b> aluno(s) lido(s), em {new Set(linhas.map((l) => l.turma)).size} turma(s). {linhas.some((l) => !l.turma) && <span className="aviso">Há linhas sem turma.</span>}</p>
-        <div className="tabela-rolagem"><table><thead><tr><th>Turma</th><th>Nome</th><th>Matrícula</th><th>Nascimento</th></tr></thead>
-          <tbody>{linhas.slice(0, 8).map((l, i) => <tr key={i}><td>{l.turma}</td><td>{l.nome}</td><td>{l.matricula}</td><td>{l.nascimento.split('-').reverse().join('/')}</td></tr>)}</tbody></table></div>
-        {linhas.length > 8 && <small className="dica">Mostrando 8 de {linhas.length}.</small>}
-        <button onClick={importar}>Importar {linhas.length} aluno(s)</button>
-      </>}
-      <Msg m={msg} />
-    </section>
-  )
 }
 
 // ===== 2) Habilidades não trabalhadas =====

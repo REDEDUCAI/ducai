@@ -58,13 +58,12 @@ const Matricula = carregar(() => import('./pages/Matricula'))
 const Agenda = carregar(() => import('./pages/Agenda'))
 const Virada = carregar(() => import('./pages/Virada'))
 const NotasIniciais = carregar(() => import('./pages/NotasIniciais'))
-const ImportarAlunos = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.ImportarAlunos })))
-const HabilidadesPendentes = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.HabilidadesPendentes })))
-const Conselho = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.Conselho })))
-const EducacaoEspecial = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.EducacaoEspecial })))
-const AcompanhamentoTurma = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.AcompanhamentoTurma })))
-const PainelRede = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.PainelRede })))
-const RegrasRede = carregar(() => import('./pages/RedeSge').then((m) => ({ default: m.RegrasRede })))
+const HabilidadesPendentes = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.HabilidadesPendentes })))
+const Conselho = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.Conselho })))
+const EducacaoEspecial = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.EducacaoEspecial })))
+const AcompanhamentoTurma = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.AcompanhamentoTurma })))
+const PainelRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.PainelRede })))
+const RegrasRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.RegrasRede })))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -137,13 +136,12 @@ export default function App() {
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/importar-alunos', '/educacao-especial'], <>
+          </>) : sub('Escola', ['/turmas', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
-            {(gestor || perfil.secretaria) && <NavLink to="/importar-alunos">Importar alunos do SGE</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
@@ -227,7 +225,6 @@ export default function App() {
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
-          {(gestor || perfil.secretaria) && <Route path="/importar-alunos" element={<ImportarAlunos />} />}
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
           <Route path="/conselho" element={<Conselho />} />
           <Route path="/educacao-especial" element={<EducacaoEspecial />} />

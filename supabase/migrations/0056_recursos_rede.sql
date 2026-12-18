@@ -1,4 +1,4 @@
--- DUCAI 0056: recursos de rede inspirados no SGE de Guarapari (pedido do usuário, 18/12/2026, "todos").
+-- DUCAI 0056: recursos de rede (pedido do usuário, 18/12/2026, "todos").
 -- 1) importação de alunos colados da planilha do SGE; 3) conselho de classe; 4) educação especial (laudo, AEE, PEI);
 -- 5) acompanhamento da turma e do aluno; 6) painel da rede; 7) SEMED bloqueia/libera trimestre; 8) pontos por trimestre da rede;
 -- 9) inconsistências no sino. (O item 2, habilidades não trabalhadas, é calculado na tela a partir dos planos.)
