@@ -1,37 +1,62 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-const RECURSOS = [
-  ['📘', 'Plano de ensino trimestral', 'Habilidades do Currículo do Espírito Santo e da BNCC, estratégias por habilidade, habilidades prioritárias, avaliações e projeto interdisciplinar em um só lugar.'],
-  ['🗓️', 'Plano semanal', 'O planejamento de cada semana nasce do plano trimestral, com conteúdos, atividades, recursos e aulas previstas.'],
-  ['🤝', 'Acompanhamento do pedagogo', 'Envio, aprovação ou devolução com observações, com histórico de cada etapa e pendências do dia em destaque.'],
-  ['⏱️', 'Trimestre organizado', 'Abertura, encerramento e fechamento do trimestre seguindo o calendário da rede, com avaliações e datas da escola já incluídas nos planos.'],
-  ['📄', 'Documentos prontos', 'Plano de ensino em PDF e em Word, com o timbre da rede e da escola, pronto para imprimir ou arquivar.'],
-  ['📅', 'Planner do professor', 'Agenda por dia, semana e mês, das 7h às 22h30, com prioridades alta, média e baixa, notas do dia e relatório mensal.'],
-  ['🏛️', 'Calendário da rede', 'A rede publica o calendário oficial do ano, e todas as escolas usam as mesmas datas de feriados, conselhos, recuperação e avaliações.'],
-  ['🏫', 'Uso em rede e individual', 'A escola usa a plataforma com acompanhamento pedagógico, e o professor também pode criar as próprias turmas e planejar com autonomia.'],
+// Ícones em traço simples (SVG próprio, sem biblioteca externa)
+const IC = {
+  plano: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 14h3M8 17h6',
+  semana: 'M4 4h16v16H4zM4 9h16M9 9v11M14 9v11',
+  horario: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
+  prova: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4',
+  banco: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM9 8h7M9 12h5',
+  diario: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  painel: 'M3 3v18h18M7 15l4-4 3 3 6-6',
+  trofeu: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3',
+  escudo: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10',
+  rede: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6',
+  check: 'M20 6 9 17l-5-5',
+}
+const Icone = ({ d, t = 26 }) => <svg viewBox="0 0 24 24" width={t} height={t} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+
+const PILARES = [
+  { cor: 'azul', titulo: 'Planejamento', frase: 'Do currículo à aula, sem retrabalho.', itens: [
+    [IC.plano, 'Plano trimestral', 'Habilidades do Currículo do Espírito Santo e da BNCC, estratégias, avaliações e projeto interdisciplinar.'],
+    [IC.semana, 'Plano semanal por aula', 'Cada aula prevista com habilidade, descritor, metodologia e avaliação, puxada do horário da turma.'],
+    [IC.horario, 'Horários e agenda', 'Horário em formato de planner e agenda colorida da turma para afixar na sala.'],
+  ] },
+  { cor: 'verde', titulo: 'Avaliação', frase: 'Provas prontas e corrigidas em minutos.', itens: [
+    [IC.banco, 'Banco de questões', 'Questões ligadas às habilidades da BNCC, prontas para montar provas.'],
+    [IC.prova, 'Provas individuais', 'Ordem das questões embaralhada por aluno e impressão com cartão-resposta.'],
+    [IC.qr, 'Correção pelo celular', 'A câmera lê o QR Code e o cartão-resposta; o resultado sai por habilidade e por aluno.'],
+  ] },
+  { cor: 'dourado', titulo: 'Monitoramento', frase: 'Quem precisa de ajuda aparece primeiro.', itens: [
+    [IC.diario, 'Diário de classe', 'Frequência, conteúdos e notas seguindo o Regimento da rede, com assinatura do professor.'],
+    [IC.painel, 'Painéis e alertas', 'Alunos abaixo de 75% de frequência ou de 60% na nota, pendências e painel da rede.'],
+    [IC.trofeu, 'Programa Nota 10', 'Ranking das turmas, registro rápido de conduta e combate à discriminação.'],
+  ] },
+]
+const PERFIS = [
+  ['Professor', 'Planeja com o currículo à mão, lança a frequência em segundos e vê as próprias pendências em uma tela só.'],
+  ['Pedagogo', 'Aprova planos, confirma as aulas dadas, acompanha turmas e conselhos de classe sem papelada.'],
+  ['Secretaria e SEMED', 'Matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
 ]
 const PASSOS = [
-  ['1', 'Cadastre-se', 'Só nome, e-mail e senha. Os dados de identificação (CPF, nascimento e Estado) podem ser informados em até 7 dias.'],
-  ['2', 'Conheça na demonstração', 'Enquanto aguarda a autorização, você usa a Escola Demonstração com turmas, alunos e planos fictícios.'],
-  ['3', 'Trabalhe de verdade', 'Autorizado pelo administrador, você passa a trabalhar na sua escola real, com as suas turmas.'],
+  ['Crie seu cadastro', 'Só nome, e-mail e senha.'],
+  ['Explore a demonstração', 'Turmas, alunos e planos fictícios já prontos.'],
+  ['Trabalhe de verdade', 'Autorizado, você entra na sua escola real.'],
 ]
 const TELAS = [
-  ['/telas/plano.jpg?v=2', 'Plano de ensino trimestral'],
   ['/telas/painel.jpg?v=2', 'Painel inicial com pendências e prioridades'],
+  ['/telas/plano.jpg?v=2', 'Plano de ensino trimestral'],
   ['/telas/planner.jpg?v=2', 'Planner semanal do professor'],
-]
-const PUBLICO = [
-  ['Professores', 'Planejam com o currículo à mão, reaproveitam o trimestre anterior e têm o rascunho salvo automaticamente.'],
-  ['Pedagogos', 'Acompanham a situação dos planos por turma e disciplina, aprovam, devolvem e organizam o trimestre da escola.'],
-  ['Redes de ensino', 'Configuram o calendário, a identidade visual dos documentos e as escolas da rede.'],
 ]
 
 // Página pública da DUCAI (visitante sem login)
 export default function Inicial({ logado }) {
   const entrar = logado ? '/areadetrabalho' : '/entrar'
-  const rotulo = logado ? 'Área de trabalho' : 'Acessar'
+  const rotulo = logado ? 'Ir para a área de trabalho' : 'Entrar'
   const [amplia, setAmplia] = useState(null)
+  const [menu, setMenu] = useState(false)
   useEffect(() => {
     if (!amplia) return
     const esc = (e) => e.key === 'Escape' && setAmplia(null)
@@ -39,54 +64,86 @@ export default function Inicial({ logado }) {
     return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
   }, [amplia])
   return (
-    <div className="lp">
-      <header className="lp-topo">
-        <a href="/" className="logo-link" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></a>
-        <nav><a href="#experimente">Experimente</a><a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to={entrar} className="lp-botao">{rotulo}</Link></nav>
+    <div className="lp2">
+      <header className="lp2-topo">
+        <a href="/" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></a>
+        <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
+        <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
+          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#como-funciona">Como funciona</a>
+          <Link to={entrar} className="lp2-btn contorno">{rotulo}</Link>
+          {!logado && <Link to="/entrar?cadastro" className="lp2-btn">Comece grátis</Link>}
+        </nav>
       </header>
 
-      <section className="lp-hero">
-        <img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" />
-        <h1>Planejamento e acompanhamento pedagógico em um só lugar</h1>
-        <p>A DUCAI apoia professores, pedagogos e redes de ensino no planejamento das aulas, no acompanhamento da aplicação e na organização do trimestre escolar.</p>
-        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{rotulo}</Link>{!logado && <Link to="/entrar?cadastro" className="lp-botao claro grande">Criar cadastro</Link>}</div>
+      <section className="lp2-hero">
+        <div className="lp2-hero-texto">
+          <span className="lp2-selo">Planejamento · Avaliação · Monitoramento</span>
+          <h1>Menos papelada.<br /><em>Mais aprendizagem.</em></h1>
+          <p>A DUCAI reúne planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma, alinhada ao Currículo do Espírito Santo e à BNCC.</p>
+          <div className="lp2-acoes">
+            <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Ir para a área de trabalho' : 'Comece grátis agora'}</Link>
+            <a href="#recursos" className="lp2-btn grande contorno">Ver recursos</a>
+          </div>
+          <ul className="lp2-garantias">
+            <li><Icone d={IC.check} t={18} /> Sem custo para começar</li>
+            <li><Icone d={IC.check} t={18} /> Funciona no computador e no celular</li>
+            <li><Icone d={IC.check} t={18} /> Dados protegidos pela LGPD</li>
+          </ul>
+        </div>
+        <button type="button" className="lp2-hero-tela" onClick={() => setAmplia(TELAS[0])} title="Clique para ampliar">
+          <span className="lp2-janela"><i /><i /><i /></span>
+          <img src={TELAS[0][0]} alt={TELAS[0][1]} />
+        </button>
       </section>
 
-      <section id="experimente" className="lp-secao lp-demo">
-        <h2>Experimente grátis</h2>
-        <p className="lp-texto">Crie seu cadastro só com e-mail e senha e conheça a DUCAI por dentro, na <b>Escola Demonstração</b>: turmas, alunos fictícios, plano de ensino de exemplo e planner já prontos para você explorar. Nada é oficial e ninguém vê o seu espaço de testes.</p>
-        <div className="lp-acoes"><Link to="/entrar?cadastro" className="lp-botao grande">Criar cadastro e experimentar</Link></div>
+      <section className="lp2-faixa-numeros">
+        <div><b>3</b><span>pilares em uma só plataforma</span></div>
+        <div><b>8</b><span>componentes do Ensino Fundamental</span></div>
+        <div><b>~1.000</b><span>questões no banco</span></div>
+        <div><b>1</b><span>acesso para professor, pedagogo e rede</span></div>
       </section>
 
-      <section className="lp-secao lp-faixa">
-        <h2>Como funciona</h2>
-        <div className="lp-grade tres">{PASSOS.map(([n, t, d]) => <div key={n} className="lp-cartao lp-passo"><b>{n}</b><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <section id="recursos" className="lp2-secao">
+        <h2>Tudo o que a escola precisa, no mesmo lugar</h2>
+        <p className="lp2-sub">Três pilares conectados: o que é planejado vira aula, a aula vira diário e o diário vira dado para decidir.</p>
+        <div className="lp2-pilares">
+          {PILARES.map((p) => (
+            <div key={p.titulo} className={'lp2-pilar ' + p.cor}>
+              <h3>{p.titulo}</h3><p className="lp2-frase">{p.frase}</p>
+              {p.itens.map(([ic, t, d]) => <div key={t} className="lp2-item"><span className="lp2-ic"><Icone d={ic} /></span><div><b>{t}</b><p>{d}</p></div></div>)}
+            </div>
+          ))}
+        </div>
       </section>
 
-      <section className="lp-secao">
-        <h2>Veja as telas</h2>
-        <div className="lp-grade tres">{TELAS.map(([src, t]) => <figure key={src} className="lp-tela"><button type="button" className="lp-amplia" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src} alt={t} loading="lazy" /><span>🔍 Ampliar</span></button><figcaption>{t}</figcaption></figure>)}</div>
+      <section className="lp2-secao lp2-cinza">
+        <h2>Veja por dentro</h2>
+        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><button type="button" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src} alt={t} loading="lazy" /></button><figcaption>{t}</figcaption></figure>)}</div>
       </section>
 
-      <section id="recursos" className="lp-secao">
-        <h2>O que a DUCAI faz</h2>
-        <div className="lp-grade">{RECURSOS.map(([i, t, d]) => <div key={t} className="lp-cartao"><span>{i}</span><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <section id="para-quem" className="lp2-secao">
+        <h2>Feita para quem faz a escola acontecer</h2>
+        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p></div>)}</div>
       </section>
 
-      <section id="para-quem" className="lp-secao lp-faixa">
-        <h2>Para quem</h2>
-        <div className="lp-grade tres">{PUBLICO.map(([t, d]) => <div key={t} className="lp-cartao"><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <section id="como-funciona" className="lp2-secao lp2-cinza">
+        <h2>Comece em 3 passos</h2>
+        <div className="lp2-passos">{PASSOS.map(([t, d], i) => <div key={t} className="lp2-passo"><b>{i + 1}</b><h3>{t}</h3><p>{d}</p></div>)}</div>
       </section>
 
-      <section className="lp-secao">
-        <h2>Dados protegidos</h2>
-        <p className="lp-texto">O tratamento de dados segue a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018). Cada usuário confirma um termo de ciência no primeiro acesso, e cada perfil vê apenas o que é necessário para o seu trabalho.</p>
-        <div className="lp-acoes"><Link to={entrar} className="lp-botao grande">{logado ? 'Ir para a área de trabalho' : 'Acessar a plataforma'}</Link></div>
+      <section className="lp2-secao lp2-lgpd">
+        <span className="lp2-ic grande"><Icone d={IC.escudo} t={34} /></span>
+        <div><h2>Seus dados, protegidos</h2><p>Segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018): cada perfil vê só o necessário para o seu trabalho, e dados sensíveis ficam restritos à equipe gestora.</p></div>
       </section>
 
-      <footer className="lp-rodape">
+      <section className="lp2-cta">
+        <h2>Pronto para planejar menos no papel e acompanhar mais de perto?</h2>
+        <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande claro">{logado ? 'Ir para a área de trabalho' : 'Criar meu cadastro grátis'}</Link>
+      </section>
+
+      <footer className="lp2-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
-        <div>www.ducai.com.br · Contato: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · <a href="/privacidade">Política de Privacidade</a> · © {new Date().getFullYear()} DUCAI</div>
+        <div>www.ducai.com.br · <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · <a href="/privacidade">Política de Privacidade</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
       {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
         <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
