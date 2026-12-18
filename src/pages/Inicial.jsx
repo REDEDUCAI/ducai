@@ -36,14 +36,14 @@ const PILARES = [
   ] },
 ]
 const PERFIS = [
-  ['Professor', 'Planeja com o currículo à mão, lança a frequência em segundos e vê as próprias pendências em uma tela só.'],
+  ['Professor', 'Pela escola, na rede, ou por conta própria: na conta individual, monta suas turmas, planos e provas usando a escola e a rede só como referência.'],
   ['Pedagogo', 'Aprova planos, confirma as aulas dadas, acompanha turmas e conselhos de classe sem papelada.'],
-  ['Secretaria e SEMED', 'Matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
+  ['Secretaria e gestão da rede', 'Redes estaduais e municipais: matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
 ]
 const PASSOS = [
   ['Crie seu cadastro', 'Só nome, e-mail e senha.'],
   ['Explore a demonstração', 'Turmas, alunos e planos fictícios já prontos.'],
-  ['Trabalhe de verdade', 'Autorizado, você entra na sua escola real.'],
+  ['Trabalhe de verdade', 'Use sua conta individual ou, autorizado pela rede, entre na sua escola.'],
 ]
 const TELAS = [
   ['/telas/painel.jpg?v=2', 'Painel inicial com pendências e prioridades'],

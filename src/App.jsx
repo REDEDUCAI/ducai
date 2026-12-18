@@ -180,7 +180,7 @@ export default function App() {
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
-            <NavLink to="/semed">Equipe da SEMED</NavLink>
+            <NavLink to="/semed">Equipe da Secretaria de Educação</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
             <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>

@@ -249,7 +249,7 @@ export function PainelRede() {
 }
 
 // ===== 7 e 8) Regras da rede: trava do trimestre e distribuição de pontos =====
-const TRAVAS = { auto: 'Automático (fecha após o fim do trimestre)', bloqueado: 'Bloqueado pela SEMED', liberado: 'Liberado pela SEMED' }
+const TRAVAS = { auto: 'Automático (fecha após o fim do trimestre)', bloqueado: 'Bloqueado pela Secretaria de Educação', liberado: 'Liberado pela Secretaria de Educação' }
 export function RegrasRede() {
   const { perfil } = useSessao()
   const redes = useRedes(perfil)

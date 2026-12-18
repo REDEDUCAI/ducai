@@ -19,14 +19,14 @@ export function SessaoProvider({ children }) {
   const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, municipio, rede_id, modo, redes(nome,municipio,logo,tipo)), ativa:escolas!escola_ativa_id(id, nome, municipio, uf, rede_id, demo, redes(nome,municipio,tipo))').eq('id', sessao.user.id).single()
       .then(async ({ data, error }) => {
         if (error) return setPerfil({ erro: error.message })
-        // Acessos além do papel: SEMED da rede e lotações (habilitação na escola)
+        // Acessos além do papel: Secretaria de Educação da rede e lotações (habilitação na escola)
         const a = (await supabase.rpc('meus_acessos')).data || { semed: [], escolas: [] }
         data.semed = a.semed || []
         data.secretariaEscolas = (a.escolas || []).filter((x) => x.nivel === 'secretaria').map((x) => x.escola_id)
         data.secretaria = data.secretariaEscolas.length > 0
         data.semedGestao = data.semed.some((x) => x.nivel === 'gestao')
         if (data.papel === 'professor' && (data.semed.length || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
-        if (!data.escolas && data.semed.length) data.escolas = { nome: 'SEMED · ' + data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
+        if (!data.escolas && data.semed.length) data.escolas = { nome: 'Secretaria de Educação · ' + data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
         // Ano letivo: ativo da escola (virada feita pela secretaria) ou da rede, ou o ano escolhido no arquivo
         const rede = data.escolas?.rede_id || data.ativa?.rede_id, esc = data.escola_id || data.ativa?.id
         let ativo = 2027
@@ -36,7 +36,7 @@ export function SessaoProvider({ children }) {
         const ver = Number(localStorage.getItem('ducai-ano')) || ativo
         data.ano_ativo = ativo; data.ano = ver; data.arquivo = ver !== ativo
         definirAno(ver)
-        // Distribuição de pontos da rede (definida pela SEMED; padrão 30/30/40)
+        // Distribuição de pontos da rede (definida pela Secretaria de Educação da rede; padrão 30/30/40)
         if (rede) { const r = await supabase.from('redes').select('pontos').eq('id', rede).maybeSingle(); if (r.data?.pontos?.length === 3) Object.assign(PONTOS_TRIMESTRE, { 1: r.data.pontos[0], 2: r.data.pontos[1], 3: r.data.pontos[2] }) }
         setPerfil(data)
       })

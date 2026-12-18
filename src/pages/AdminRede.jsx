@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 
-// Redes que o usuário administra: todas (admin da plataforma) ou as da sua SEMED (gestão)
+// Redes que o usuário administra: todas (admin da plataforma) ou as da sua Secretaria de Educação (gestão)
 export function useRedes(perfil) {
   const [redes, setRedes] = useState([])
   useEffect(() => {
@@ -18,7 +18,7 @@ export function EscolheRede({ redes, rede, setRede }) {
 }
 const Msg = ({ m }) => m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null
 
-// Administração › Equipe da SEMED (estrutura gerencial acima das escolas)
+// Administração › Equipe da Secretaria de Educação (estrutura gerencial acima das escolas)
 export function Semed() {
   const { perfil } = useSessao()
   const redes = useRedes(perfil)
@@ -30,25 +30,25 @@ export function Semed() {
   useEffect(() => { ler() }, [rede])
   async function adicionar() {
     const { error } = await supabase.rpc('semed_adicionar', { p_rede: rede, p_email: f.email, p_setor: f.setor, p_nivel: f.nivel })
-    setMsg(error ? 'Erro: ' + error.message : 'Membro cadastrado na SEMED.'); if (!error) { setF({ ...f, email: '' }); ler() }
+    setMsg(error ? 'Erro: ' + error.message : 'Membro cadastrado na Secretaria de Educação.'); if (!error) { setF({ ...f, email: '' }); ler() }
   }
   async function remover(id) {
-    if (!confirm('Retirar esta pessoa da equipe da SEMED?')) return
+    if (!confirm('Retirar esta pessoa da equipe da Secretaria de Educação?')) return
     const { error } = await supabase.from('semed_membros').delete().eq('rede_id', rede).eq('perfil_id', id)
     setMsg(error ? 'Erro: ' + error.message : 'Retirado.'); ler()
   }
   return (
     <section>
-      <h2>Equipe da Secretaria de Educação (SEMED)</h2>
-      <p className="dica">A SEMED fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
+      <h2>Equipe da Secretaria de Educação da rede</h2>
+      <p className="dica">A Secretaria de Educação (estadual ou municipal) fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <div className="cartao">
         <div className="linha">
           <label className="campo">E-mail da pessoa (já cadastrada na DUCAI)<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-          <label className="campo">Setor<input value={f.setor} placeholder="Nome do setor na SEMED" onChange={(e) => setF({ ...f, setor: e.target.value })} /></label>
+          <label className="campo">Setor<input value={f.setor} placeholder="Nome do setor na Secretaria" onChange={(e) => setF({ ...f, setor: e.target.value })} /></label>
           <label className="campo">Nível<select value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })}><option value="pedagogico">Pedagógico</option><option value="gestao">Gestão</option></select></label>
         </div>
-        <button disabled={!rede || !f.email || f.setor.trim().length < 2} onClick={adicionar}>Adicionar à SEMED</button>
+        <button disabled={!rede || !f.email || f.setor.trim().length < 2} onClick={adicionar}>Adicionar à equipe</button>
       </div>
       <Msg m={msg} />
       <table><thead><tr><th>Nome</th><th>E-mail</th><th>Setor</th><th>Nível</th><th></th></tr></thead>
@@ -97,7 +97,7 @@ export function Ativacao() {
         </div>
         <div className="linha">{nova.t.map((x, i) => <span key={i} className="campo"><b>{i + 1}º trimestre (calendário oficial)</b><span className="linha" style={{ margin: 0 }}><input type="date" value={x.inicio || ''} onChange={(e) => mudaT(i, 'inicio', e.target.value)} /><input type="date" value={x.fim || ''} onChange={(e) => mudaT(i, 'fim', e.target.value)} /></span></span>)}</div>
         <button disabled={!nova.nome || !nova.municipio || nova.t.some((x) => !x.inicio || !x.fim)} onClick={ativarRede}>Ativar rede</button>
-        <p className="dica">Cria a rede com ano letivo, trimestres e calendário (rascunho). Depois, cadastre a equipe da SEMED e ative as escolas.</p>
+        <p className="dica">Cria a rede com ano letivo, trimestres e calendário (rascunho). Depois, cadastre a equipe da Secretaria de Educação e ative as escolas.</p>
       </div>}
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <div className="cartao">
