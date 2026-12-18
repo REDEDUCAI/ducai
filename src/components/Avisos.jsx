@@ -5,7 +5,9 @@ import { useOpcoes } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import { pendenciasProfessor } from '../lib/pendProf'
 
+// Prioridade pela cor: vermelho = urgente, amarelo = atenção, verde = informativo
 // Avisos em destaque na página inicial (bilhetes coloridos), a partir das pendências do sino e das pendências de lançamento
+const ORDEM = { vermelho: 0, amarelo: 1, verde: 2 }
 export default function Avisos({ perfil }) {
   const { paraAprovar, devolvidos, ocorrencias = [], alertas = [], inconsistencias = [] } = usePendencias()
   const { opcoes } = useOpcoes(perfil)
@@ -14,12 +16,12 @@ export default function Avisos({ perfil }) {
   const n = (prof?.itens || []).reduce((t, x) => t + x.p.length, 0)
   const avisos = [
     n > 0 && { cor: 'amarelo', txt: `Você tem ${n} pendência(s) de lançamento no diário e nos planos.`, rota: '/pendencias' },
-    paraAprovar.length > 0 && { cor: 'azul', txt: `${paraAprovar.length} plano(s) aguardando sua aprovação.`, rota: '/para-aprovar' },
-    devolvidos.length > 0 && { cor: 'rosa', txt: `${devolvidos.length} plano(s) devolvido(s) para ajuste.`, rota: '/plano-trimestral' },
-    alertas.length > 0 && { cor: 'rosa', txt: `${alertas.length} turma(s) com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
-    ocorrencias.length > 0 && { cor: 'rosa', txt: `${ocorrencias.length} ocorrência(s) aguardando ciência.`, rota: '/nota10' },
+    paraAprovar.length > 0 && { cor: 'amarelo', txt: `${paraAprovar.length} plano(s) aguardando sua aprovação.`, rota: '/para-aprovar' },
+    devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} plano(s) devolvido(s) para ajuste.`, rota: '/plano-trimestral' },
+    alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} turma(s) com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
+    ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ocorrência(s) aguardando ciência.`, rota: '/nota10' },
     ...inconsistencias.map((x) => ({ cor: 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
-  ].filter(Boolean)
+  ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])
   if (!avisos.length) return null
   return <div className="postits">{avisos.map((a) => <Link key={a.txt} to={a.rota} className={'postit ' + a.cor}>{a.txt}</Link>)}</div>
 }

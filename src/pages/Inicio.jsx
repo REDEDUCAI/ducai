@@ -52,6 +52,8 @@ const MODULOS = [
   { g: 'Escola', id: 'usuarios', nome: 'Usuários', desc: 'Autorizar profissionais', rota: '/usuarios', admin: true },
 ]
 
+const COR = { 'Dia a dia': 'dia', Planejamento: 'plan', 'Avaliação': 'aval', Acompanhamento: 'acomp', Escola: 'esc' }
+
 const Icone = ({ d }) => (
   <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
@@ -110,7 +112,7 @@ export default function Inicio() {
       </div>
 
       {[...new Set(visiveis.map((m) => m.g))].map((g) => (
-        <div key={g}>
+        <div key={g} className={'bloco-' + COR[g]}>
           <h3 className="grupo-modulos">{g}</h3>
           <div className="modulos">
             {visiveis.filter((m) => m.g === g).map((m) => (

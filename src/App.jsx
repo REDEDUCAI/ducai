@@ -131,7 +131,7 @@ export default function App() {
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
-        <NavLink to="/" className="logo-link" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
+        <NavLink to="/areadetrabalho" className="logo-link" title="Área de trabalho"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>

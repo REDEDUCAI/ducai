@@ -32,8 +32,10 @@ export default function BotaoTrimestre({ perfil, gestor }) {
         else { titulo = `${n}º TRIMESTRE FECHADO`; sub = turno }
         const txt = <><span className="tri-sit">Situação: {cls === 'espera' ? 'Aguardando a data de início' : cls === 'abrir' ? 'Pronto para abrir' : NOME_ESTADO[e.estado]}</span><b>{titulo}</b><small>{sub}</small></>
         const c = 'botao-tri ' + cls
-        return gestor ? <Link key={turno} to={`/iniciar-trimestre?turno=${turno}&tri=${n}`} className={c}>{txt}</Link> : <div key={turno} className={c}>{txt}</div>
+        // Gestor abre/gerencia o trimestre; professor vai ao seu plano do trimestre
+        return <Link key={turno} to={gestor ? `/iniciar-trimestre?turno=${turno}&tri=${n}` : '/plano-trimestral'} className={c} title={gestor ? 'Gerenciar o trimestre' : 'Ver meu plano do trimestre'}>{txt}</Link>
       })}
+      <Link to="/registro" className="tri-registro" title="Registro rápido de conduta"><span>⚡</span><small>REGISTROS</small></Link>
       <div className="legenda-tri">
         <span><i className="espera" />Aguardando a data</span><span><i className="abrir" />Pronto para abrir</span>
         <span><i className="aberto" />Aberto</span><span><i className="encerramento" />Em encerramento</span><span><i className="fechado" />Fechado</span>

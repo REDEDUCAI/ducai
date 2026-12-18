@@ -1,0 +1,14 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/itens/*
+  Cache-Control: public, max-age=2592000
+/telas/*
+  Cache-Control: public, max-age=604800
+/*.jpg
+  Cache-Control: public, max-age=604800
+/*.png
+  Cache-Control: public, max-age=604800
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache

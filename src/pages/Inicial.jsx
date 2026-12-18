@@ -92,7 +92,7 @@ export default function Inicial({ logado }) {
         </div>
         <button type="button" className="lp2-hero-tela" onClick={() => setAmplia(TELAS[0])} title="Clique para ampliar">
           <span className="lp2-janela"><i /><i /><i /></span>
-          <img src={TELAS[0][0]} alt={TELAS[0][1]} />
+          <img src={TELAS[0][0].replace('.jpg?v=2', '-p.webp')} alt={TELAS[0][1]} width="1200" height="543" fetchpriority="high" />
         </button>
       </section>
 
@@ -118,7 +118,7 @@ export default function Inicial({ logado }) {
 
       <section className="lp2-secao lp2-cinza">
         <h2>Veja por dentro</h2>
-        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><button type="button" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src} alt={t} loading="lazy" /></button><figcaption>{t}</figcaption></figure>)}</div>
+        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><button type="button" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src.replace('.jpg?v=2', '-p.webp')} alt={t} loading="lazy" width="1200" height="543" /></button><figcaption>{t}</figcaption></figure>)}</div>
       </section>
 
       <section id="para-quem" className="lp2-secao">
