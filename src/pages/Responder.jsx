@@ -49,8 +49,8 @@ export default function Responder() {
             {prova.questoes.map((q, i) => (
               <li key={i} className="cartao">
                 {q.adaptada && <span className="selo alerta">ADAPTADA</span>}
+                {(!q.imagem || !/^Encceja/.test(q.fonte || '')) && <p style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
                 {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
-                {(!q.imagem || !/^(Encceja|OBMEP)/.test(q.fonte || '')) && <p style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
                 <div className="resp-alts">{q.alternativas.map((a, j) => (
                   <button key={j} type="button" className={resp[i] === j ? 'marcada' : ''} onClick={() => { const v = [...resp]; v[i] = j; setResp(v) }}><b>{LETRAS[j]}</b> {a}</button>))}</div>
               </li>
