@@ -680,3 +680,30 @@ header { position: sticky; top: 0; z-index: 50; }
 .tri-botoes .botao-tri { min-height: 88px; justify-content: center; flex: 1; }
 .tri-col .legenda-tri { width: auto; justify-content: center; }
 @media (max-width: 820px) { .botoes-tri { flex-wrap: wrap; } .tri-col { width: 100%; } }
+/* Painel do topo da Início: tudo em um cartão organizado */
+.painel-topo { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "saud tri" "acoes tri" "avisos avisos"; gap: .9rem 1.5rem; align-items: start; padding: 1.2rem 1.4rem; }
+.pt-saudacao { grid-area: saud; } .pt-saudacao h2 { margin: 0 0 .2rem; } .pt-saudacao .dica { margin: 0; }
+.pt-acoes { grid-area: acoes; display: flex; gap: .6rem; flex-wrap: wrap; align-self: end; }
+.pt-tri { grid-area: tri; } .pt-tri .botoes-tri { margin: 0; }
+.pt-avisos { grid-area: avisos; border-top: 1px solid #e6eaf0; padding-top: .8rem; }
+.pt-avisos:empty { display: none; }
+.acao-rapida { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: 10px; font-weight: 700; font-size: .92rem; text-decoration: none; border: 1px solid #e1e6ee; background: #fff; color: #23324a !important; box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: transform .15s, box-shadow .15s; }
+.acao-rapida span { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 8px; font-size: 1rem; }
+.acao-rapida:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+.acao-rapida.verde { background: #2e7d4f; color: #fff !important; border-color: #2e7d4f; } .acao-rapida.verde span { background: rgba(255,255,255,.18); }
+.acao-rapida.ambar span { background: #f6ecd0; } .acao-rapida.terracota span { background: #f5dfdb; }
+.acao-rapida.ambar { border-left: 4px solid #d9a93a; } .acao-rapida.terracota { border-left: 4px solid #c8645a; }
+/* trimestre mais compacto dentro do painel */
+.pt-tri .botao-tri { min-height: 0; padding: .55rem 1.2rem; }
+.pt-tri .legenda-tri { font-size: .68rem; }
+/* Avisos: bilhetes alinhados, sem inclinação, mesma altura */
+.pt-avisos .postits { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; align-items: stretch; }
+.avisos-titulo { width: 100%; margin: 0 0 .2rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #5a6b85; }
+.pt-avisos .postit { transform: none !important; width: 220px; min-height: 0; padding: .6rem .8rem; border-top: 0; border-left: 5px solid rgba(0,0,0,.18); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: .88rem; }
+.pt-avisos .postit:hover { transform: translateY(-1px) !important; }
+.pt-avisos .postit.vermelho { background: #f8e4e1; border-left-color: #c8645a; } .pt-avisos .postit.amarelo { background: #faf2dc; border-left-color: #d9a93a; } .pt-avisos .postit.verde { background: #e6f2e8; border-left-color: #5f9a6a; }
+@media (max-width: 820px) { .painel-topo { grid-template-columns: 1fr; grid-template-areas: "saud" "acoes" "tri" "avisos"; } .pt-avisos .postit { width: 100%; } }
+.painel-topo { grid-template-columns: 1fr minmax(300px, 380px); }
+.pt-tri .legenda-tri { flex-wrap: wrap !important; white-space: normal; justify-content: center; gap: .2rem .7rem; }
+.pt-tri .tri-col, .pt-tri .botoes-tri { width: 100%; }
+@media (max-width: 820px) { .painel-topo { grid-template-columns: 1fr !important; } .pt-acoes .acao-rapida { flex: 1 1 140px; } }

@@ -24,5 +24,5 @@ export default function Avisos({ perfil }) {
     ...inconsistencias.map((x) => ({ cor: 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
   ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])
   if (!avisos.length) return null
-  return <div className="postits">{avisos.map((a) => <Link key={a.txt} to={a.rota} className={'postit ' + a.cor}>{a.txt}</Link>)}</div>
+  return <div className="postits"><h4 className="avisos-titulo">Avisos</h4>{avisos.map((a) => <Link key={a.txt} to={a.rota} className={'postit ' + a.cor}>{a.txt}</Link>)}</div>
 }

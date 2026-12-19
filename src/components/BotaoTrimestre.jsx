@@ -22,8 +22,6 @@ export default function BotaoTrimestre({ perfil, gestor }) {
   if (!itens.length || perfil.escolas?.modo === 'avulsa') return null
   return (
     <div className="botoes-tri">
-      <Link to="/registro" className="tri-registro" title="Registro rápido de conduta"><span>⚡</span><small>REGISTROS</small></Link>
-      {(gestor || perfil.secretaria) && <Link to="/busca-ativa" className="tri-registro busca" title="Busca Ativa: alunos com faltas elevadas"><span>🚸</span><small>BUSCA ATIVA</small></Link>}
       <div className="tri-col">
       <div className="tri-botoes">
       {itens.map(({ turno, e }) => {
