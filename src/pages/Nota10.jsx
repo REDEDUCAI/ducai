@@ -1,4 +1,5 @@
 import { QrRanking } from './Ranking'
+import SemTurma from '../components/SemTurma'
 import { ANO_LETIVO as ANO } from '../lib/ano'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -72,7 +73,7 @@ export function RegistroRapido() {
       {!turma ? <>
         <p className="dica">1. Escolha a turma.</p>
         <div className="rr-grade">{turmas.map((t) => <button key={t.id} onClick={() => setTurma(t)}>{t.nome}</button>)}</div>
-        {!turmas.length && <p className="dica">Você ainda não tem turmas vinculadas.</p>}
+        {!turmas.length && <SemTurma />}
       </> : <>
         <div className="linha"><button className="link" onClick={() => setTurma(null)}>‹ Trocar turma</button><b>Turma {turma.nome}</b></div>
         <p className="dica">2. Toque no(s) aluno(s) ou em "Turma toda". 3. Toque na ação: o registro é salvo na hora.</p>

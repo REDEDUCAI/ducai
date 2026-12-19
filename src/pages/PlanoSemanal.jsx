@@ -1,4 +1,5 @@
 import { ANO_LETIVO } from '../lib/ano'
+import SemTurma from '../components/SemTurma'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
@@ -158,7 +159,7 @@ export default function PlanoSemanal() {
   }
 
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma. Peça ao pedagogo ou ao administrador para fazer o vínculo em Turmas.</p>
+  if (!opcoes.length) return <SemTurma />
 
   return (
     <section>

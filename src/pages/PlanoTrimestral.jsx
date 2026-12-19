@@ -1,4 +1,5 @@
 import { ANO_LETIVO } from '../lib/ano'
+import SemTurma from '../components/SemTurma'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede, estadosTrimestre, trimestreDoPainel, NOME_ESTADO } from '../lib/turnos'
@@ -171,7 +172,7 @@ export default function PlanoTrimestral() {
   }
 
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma. Peça ao pedagogo ou ao administrador para fazer o vínculo em Turmas.</p>
+  if (!opcoes.length) return <SemTurma />
   const t = trimestres.find((x) => x.numero === tri)
 
   return (
