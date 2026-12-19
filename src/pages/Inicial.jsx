@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import FaleConosco from '../components/FaleConosco'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const IC = {
@@ -137,7 +138,7 @@ export default function Inicial({ logado }) {
         <a href="/" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></a>
         <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
-          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#como-funciona">Como funciona</a>
+          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
           <Link to={entrar} className="lp2-btn contorno">{rotulo}</Link>
           {!logado && <Link to="/entrar?cadastro" className="lp2-btn">Comece grátis</Link>}
         </nav>
@@ -222,6 +223,12 @@ export default function Inicial({ logado }) {
       <section className="lp2-cta">
         <h2>Pronto para planejar menos no papel e acompanhar mais de perto?</h2>
         <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande claro">{logado ? 'Ir para a área de trabalho' : 'Criar meu cadastro grátis'}</Link>
+      </section>
+
+      <section id="contato" className="lp2-secao lp2-cinza">
+        <h2>Fale conosco</h2>
+        <p>Quer conhecer a DUCAI, implantar na sua rede ou escola, tirar uma dúvida ou dar uma sugestão? Escreva para nós.</p>
+        <FaleConosco />
       </section>
 
       <footer className="lp2-rodape">

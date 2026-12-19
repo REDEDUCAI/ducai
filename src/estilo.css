@@ -844,3 +844,12 @@ table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2
 .ct-aula[open] > summary { margin-bottom: .4rem; }
 .qs-obj { min-width: 9rem; font-size: .8rem; }
 .qs-av { min-width: 8rem; } .qs-av select { width: 100%; border: 0; background: transparent; font: inherit; }
+
+/* Fale conosco (página inicial) */
+.fale-conosco { max-width: 720px; margin: 1rem auto 0; display: grid; gap: .7rem; text-align: left; }
+.fale-conosco label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; }
+.fale-conosco input, .fale-conosco select, .fale-conosco textarea { padding: .55rem .7rem; border: 1px solid #c9d1dc; border-radius: 8px; font: inherit; background: #fff; }
+.fc-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.fale-conosco .fc-aceite { display: flex; gap: .4rem; align-items: flex-start; font-weight: 400; font-size: .82rem; }
+.fale-conosco button { justify-self: start; }
+@media (max-width: 600px) { .fc-linha { grid-template-columns: 1fr; } }

@@ -16,6 +16,7 @@ const carregar = (f) => lazy(() => f().catch((e) => { if (!sessionStorage.getIte
 const ParaAprovar = carregar(() => import('./pages/ParaAprovar'))
 const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
+const Mensagens = carregar(() => import('./pages/Mensagens'))
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Planner = carregar(() => import('./pages/Planner'))
 const Alunos = carregar(() => import('./pages/Alunos'))
@@ -190,10 +191,11 @@ export default function App() {
             {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
-          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
+          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
+            {admin && <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>}
             <NavLink to="/semed">Equipe da Secretaria de Educação</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
@@ -216,6 +218,7 @@ export default function App() {
           <Route path="/areadetrabalho" element={<Inicio />} />
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
+          {admin && <Route path="/mensagens" element={<Mensagens />} />}
           {!autonomo && gestor && <Route path="/acompanhamento-avaliacoes" element={<AcompanhamentoAvaliacoes />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
