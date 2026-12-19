@@ -414,7 +414,7 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .lp-amplia:hover span, .lp-amplia:focus span { opacity: 1; }
 .lp-lightbox { position: fixed; inset: 0; z-index: 1000; background: #0b1a33e6; display: flex; align-items: center; justify-content: center; padding: 3vh 2vw; cursor: zoom-out; }
 .lp-lightbox figure { margin: 0; max-width: 96vw; max-height: 94vh; display: flex; flex-direction: column; align-items: center; cursor: default; }
-.lp-lightbox img { max-width: 96vw; max-height: 86vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px #0008; background: #fff; }
+.lp-lightbox img { max-width: 86vw; max-height: 86vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px #0008; background: #fff; }
 .lp-lightbox figcaption { color: #fff; margin-top: .6rem; font-size: .95rem; text-align: center; }
 .lp-fechar { position: absolute; top: 1rem; right: 1.2rem; background: #fff; color: #12306b; border: 0; border-radius: 50%; width: 2.6rem; height: 2.6rem; font-size: 1.3rem; cursor: pointer; }
 .img-indisponivel { color: #8a6100; background: #fdf3dc; border: 1px dashed #e3a400; padding: .4rem .6rem; border-radius: 6px; font-size: .85rem; }
@@ -783,3 +783,6 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .lp2-pontos.escuro button:hover { background: #8aa0bd; }
 .lp2-pontos.escuro button.ativo { background: #1f9e93; }
 @media (max-width: 820px) { .lp2-galeria { padding: 0 2rem; } }
+.lp-nav { position: fixed; top: 50%; transform: translateY(-50%); z-index: 1001; width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: #ffffffd9; color: #12306b; font-size: 2rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px #0006; transition: background .2s, color .2s; }
+.lp-nav:hover { background: #1f9e93; color: #fff; }
+.lp-nav.esq { left: 1.2vw; } .lp-nav.dir { right: 1.2vw; }

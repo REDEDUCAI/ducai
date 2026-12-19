@@ -66,6 +66,9 @@ const GALERIA = [
   ['/telas/relatorios.jpg?v=2', 'Relatórios em PDF'],
 ]
 
+// Todas as telas (sem repetir) para navegar na ampliação com setas
+const TODAS = [...SLIDES.map(([src, t]) => [src, t]), ...GALERIA].filter(([src], i, a) => a.findIndex((x) => x[0] === src) === i)
+
 // Carrossel do bloco "Veja por dentro": 3 telas por vez (1 no celular), setas e troca automática
 function Galeria({ ampliar }) {
   const [i, setI] = useState(0)
@@ -111,9 +114,18 @@ export default function Inicial({ logado }) {
     const t = setInterval(() => setSlide((n) => (n + 1) % SLIDES.length), 3000)
     return () => clearInterval(t)
   }, [pausa, amplia])
+  const passar = (d) => setAmplia((a) => {
+    if (!a) return a
+    const i = TODAS.findIndex((x) => x[0] === a[0])
+    return TODAS[(i + d + TODAS.length) % TODAS.length]
+  })
   useEffect(() => {
     if (!amplia) return
-    const esc = (e) => e.key === 'Escape' && setAmplia(null)
+    const esc = (e) => {
+      if (e.key === 'Escape') setAmplia(null)
+      else if (e.key === 'ArrowRight') { e.preventDefault(); passar(1) }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); passar(-1) }
+    }
     document.addEventListener('keydown', esc); document.body.style.overflow = 'hidden'
     return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
   }, [amplia])
@@ -216,7 +228,9 @@ export default function Inicial({ logado }) {
       </footer>
       {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
         <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
-        <figure onClick={(e) => e.stopPropagation()}><img src={amplia[0]} alt={amplia[1]} /><figcaption>{amplia[1]} · clique fora da imagem ou tecle Esc para fechar</figcaption></figure>
+        <button type="button" className="lp-nav esq" onClick={(e) => { e.stopPropagation(); passar(-1) }} aria-label="Tela anterior">‹</button>
+        <figure onClick={(e) => e.stopPropagation()}><img src={amplia[0]} alt={amplia[1]} /><figcaption>{amplia[1]} · {TODAS.findIndex((x) => x[0] === amplia[0]) + 1} de {TODAS.length} · use as setas ‹ › ou do teclado para trocar; Esc fecha</figcaption></figure>
+        <button type="button" className="lp-nav dir" onClick={(e) => { e.stopPropagation(); passar(1) }} aria-label="Próxima tela">›</button>
       </div>}
     </div>
   )
