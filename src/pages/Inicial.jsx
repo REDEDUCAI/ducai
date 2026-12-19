@@ -54,6 +54,7 @@ const SLIDES = [
   ['/telas/painel.jpg?v=3', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
   ['/telas/plano.jpg?v=3', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
   ['/telas/planner.jpg?v=3', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
+  ['/telas/frequencia.jpg?v=3', 'Frequência em um clique', 'Todos começam presentes: um clique marca a falta, e o atestado vira falta justificada.'],
   ['/telas/questoes.jpg?v=3', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
   ['/telas/provas.jpg?v=3', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
 ]
@@ -61,6 +62,7 @@ const GALERIA = [
   ...TELAS,
   ['/telas/questoes.jpg?v=3', 'Banco de questões por habilidade'],
   ['/telas/provas.jpg?v=3', 'Montagem de provas com QR Code'],
+  ['/telas/frequencia.jpg?v=3', 'Frequência da turma em grade'],
   ['/telas/turmas.jpg?v=3', 'Turmas da escola'],
   ['/telas/registro.jpg?v=3', 'Registro rápido de conduta'],
   ['/telas/relatorios.jpg?v=3', 'Relatórios em PDF'],
