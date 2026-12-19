@@ -670,3 +670,13 @@ header { position: sticky; top: 0; z-index: 50; }
 .filtros select, .filtros input[type=date] { height: 2.5rem; }
 .pilula { align-self: center; font-size: .85rem; padding: .35rem .8rem; border-radius: 999px; background: #e8f3ee; color: #2e5f45; }
 .pilula.fora { background: #fbeee0; color: #8a5315; }
+/* Faixa: Registros e Busca Ativa à esquerda; trimestre com a legenda logo abaixo dele */
+.botoes-tri { display: flex; align-items: flex-start; gap: .6rem; flex-wrap: nowrap; }
+.tri-registro { min-width: 104px; min-height: 88px; }
+.tri-registro.busca { background: #c8645a; color: #fff !important; }
+.tri-registro.busca:hover { background: #12306b; }
+.tri-col { display: flex; flex-direction: column; gap: .35rem; }
+.tri-botoes { display: flex; gap: .6rem; flex-wrap: wrap; }
+.tri-botoes .botao-tri { min-height: 88px; justify-content: center; flex: 1; }
+.tri-col .legenda-tri { width: auto; justify-content: center; }
+@media (max-width: 820px) { .botoes-tri { flex-wrap: wrap; } .tri-col { width: 100%; } }
