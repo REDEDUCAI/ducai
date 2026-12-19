@@ -100,7 +100,7 @@ export default function Inicio() {
         <div className="cartao">
           <h3>🧭 Trabalho autônomo</h3>
           <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
-          <div className="linha"><Link to="/vinculo">1. Minhas escolas</Link><Link to="/minhas-turmas">2. Minhas turmas</Link><Link to="/plano-trimestral">3. Plano trimestral</Link><Link to="/plano-semanal">4. Plano semanal</Link></div>
+          <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link></div>
         </div>
       ) : (
         <>
