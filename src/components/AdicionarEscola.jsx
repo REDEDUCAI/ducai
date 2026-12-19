@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import CampoCidade from './CampoCidade'
 
 const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO']
 
@@ -33,7 +34,7 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
       <div className="modal-caixa janela-escola">
         <h3>+ Adicionar escola</h3>
         <label>1. Estado<select value={uf} onChange={(e) => setUf(e.target.value)}>{UFS.map((u) => <option key={u}>{u}</option>)}</select></label>
-        <label>2. Cidade<select value={cidade} onChange={(e) => setCidade(e.target.value)}><option value="">{cidades.length ? 'Escolha a cidade' : 'Carregando...'}</option>{cidades.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label>2. Cidade<CampoCidade cidades={cidades} valor={cidade} onChange={setCidade} /></label>
         <label>3. Rede<select value={rede} onChange={(e) => setRede(e.target.value)}><option>Municipal</option><option>Estadual</option></select></label>
         {cidade && <label>4. Escola
           {escolas.length > 12 && <input placeholder="Filtrar pelo nome" value={filtro} onChange={(e) => setFiltro(e.target.value)} />}

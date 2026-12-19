@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import { formatarCpf, cpfValido, soDigitos, UFS, MSG_CADASTRO } from '../lib/cpf'
+import CampoCidade from '../components/CampoCidade'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
 const ESTADOS = [['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'], ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']]
@@ -91,7 +92,7 @@ export default function Login() {
           </select>
           {f.funcao !== 'individual' && <>
             <select value={loc.uf} onChange={escolhe('uf')} required><option value="">Estado</option>{ESTADOS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}</select>
-            {loc.uf && <select value={loc.cidade} onChange={escolhe('cidade')} required><option value="">Cidade</option>{cidades.map((c) => <option key={c}>{c}</option>)}</select>}
+            {loc.uf && <CampoCidade cidades={cidades} valor={loc.cidade} onChange={(v) => escolhe('cidade')({ target: { value: v } })} required />}
             {loc.cidade && <select value={loc.rede} onChange={escolhe('rede')} required><option value="">Rede</option><option value="Municipal">Rede municipal de {loc.cidade}</option><option value="Estadual">Rede estadual ({loc.uf})</option></select>}
             {loc.rede && <select value={f.escola} onChange={muda('escola')} required><option value="">Sua escola</option>{escolasR.map((x) => <option key={x.inep} value={x.inep}>{x.nome}</option>)}</select>}
             {loc.rede && !escolasR.length && <p className="dica">Carregando as escolas…</p>}
