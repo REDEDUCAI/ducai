@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
@@ -78,29 +79,29 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const soma = (id) => avs.reduce((s, a) => s + (num(notas[a.id + id]) || 0), 0) + (inicial(id) || 0)
 
   async function salvarNotas() {
-    setMsg('Salvando...')
     const up = [], del = []
     for (const al of alunos) for (const a of avs) {
       const v = num(notas[a.id + al.id])
       if (v === null) del.push([a.id, al.id])
-      else if (isNaN(v) || v < 0 || v > a.valor) return setMsg(`Erro: nota inválida para ${al.nome} em "${a.nome}" (0 a ${a.valor}).`)
+      else if (isNaN(v) || v < 0 || v > a.valor) return (`nota inválida para ${al.nome} em "${a.nome}" (0 a ${a.valor}).`)
       else up.push({ avaliacao_id: a.id, aluno_id: al.id, nota: v })
     }
-    if (up.length) { const r = await supabase.from('notas_lancamentos').upsert(up); if (r.error) return setMsg('Erro: ' + r.error.message) }
+    if (up.length) { const r = await supabase.from('notas_lancamentos').upsert(up); if (r.error) return r.error.message }
     for (const [av, al] of del) await supabase.from('notas_lancamentos').delete().eq('avaliacao_id', av).eq('aluno_id', al)
     // Recuperação trimestral
     const recUp = [], recDel = []
     for (const al of alunos) {
       const v = num(rec[al.id])
       if (v === null || soma(al.id) >= minimo(tri)) recDel.push(al.id)
-      else if (isNaN(v) || v < 0 || v > minimo(tri)) return setMsg(`Erro: recuperação de ${al.nome} vai de 0 a ${minimo(tri)} pontos (60% do trimestre).`)
+      else if (isNaN(v) || v < 0 || v > minimo(tri)) return (`recuperação de ${al.nome} vai de 0 a ${minimo(tri)} pontos (60% do trimestre).`)
       else recUp.push({ turma_id: t, componente_id: c, ano_letivo: ANO, trimestre: tri, aluno_id: al.id, nota: v, data: recInfo.data || null, conteudos: recInfo.conteudos || null })
     }
-    if (recUp.length) { const r = await supabase.from('notas_recuperacao').upsert(recUp); if (r.error) return setMsg('Erro: ' + r.error.message) }
+    if (recUp.length) { const r = await supabase.from('notas_recuperacao').upsert(recUp); if (r.error) return r.error.message }
     if (recDel.length) await supabase.from('notas_recuperacao').delete().eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).eq('trimestre', tri).in('aluno_id', recDel)
-    setMsg('Notas salvas.'); ler()
+    setMsg('')
   }
 
+  const auto = useAutoSalvar(salvarNotas)
   if (!avs) return <p>Carregando...</p>
   if (editar && !travado) return <EditorAvaliacoes atual={atual} tri={tri} periodo={periodo} atuais={avs} onFim={(ok) => { setEditar(false); if (ok) ler() }} />
 
@@ -119,10 +120,10 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? num(rec[al.id]) : null, final = notaTri(s, r)
           return (
             <tr key={al.id}><td>{al.numero}</td><td>{al.nome}</td>
-              {avs.map((a) => <td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => setNotas({ ...notas, [a.id + al.id]: e.target.value })} /></td>)}
+              {avs.map((a) => <td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>)}
               <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>
               <td><b>{arred(s)}</b></td>
-              <td>{podeRec ? <input className="nota" inputMode="decimal" disabled={travado} value={rec[al.id] ?? ''} onChange={(e) => setRec({ ...rec, [al.id]: e.target.value })} /> : <small>—</small>}</td>
+              <td>{podeRec ? <input className="nota" inputMode="decimal" disabled={travado} value={rec[al.id] ?? ''} onChange={(e) => { setRec({ ...rec, [al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /> : <small>—</small>}</td>
               <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td></tr>
           )
         })}</tbody>
@@ -130,12 +131,12 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       {algumaRec && <div className="cartao">
         <b>Recuperação trimestral</b> <small>(Regimento, arts. 142 e 143: para quem não alcançou {minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)</small>
         <div className="linha">
-          <label className="campo">Data da recuperação<input type="date" value={recInfo.data} onChange={(e) => setRecInfo({ ...recInfo, data: e.target.value })} /></label>
-          <label className="campo" style={{ flex: 1 }}>Conteúdos trabalhados<input value={recInfo.conteudos} onChange={(e) => setRecInfo({ ...recInfo, conteudos: e.target.value })} /></label>
+          <label className="campo">Data da recuperação<input type="date" value={recInfo.data} onChange={(e) => { setRecInfo({ ...recInfo, data: e.target.value }); auto.agendar() }} /></label>
+          <label className="campo" style={{ flex: 1 }}>Conteúdos trabalhados<input value={recInfo.conteudos} onChange={(e) => { setRecInfo({ ...recInfo, conteudos: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></label>
         </div>
         <p className="dica">A nota do trimestre fica com o maior valor entre a soma das avaliações e a recuperação.</p>
       </div>}
-      <div className="linha"><button onClick={salvarNotas} disabled={!alunos.length || travado}>Salvar notas</button>{msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}</div>
+      <div className="linha"><StatusSalvo estado={auto.estado} erro={auto.erro} /><small className="dica">As notas são salvas automaticamente enquanto você digita.</small>{msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}</div>
     </>
   )
 }
@@ -224,6 +225,7 @@ function Anual({ atual, alunos }) {
     })
   }
   useEffect(ler, [alunos.length])
+  const autoRf = useAutoSalvar(() => salvarRf())
   if (!d) return <p>Carregando...</p>
   const linhas = alunos.map((al) => {
     const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
@@ -235,12 +237,12 @@ function Anual({ atual, alunos }) {
     for (const l of linhas) {
       const v = num(rf[l.al.id])
       if (v === null || !(l.completo && l.total < 60)) del.push(l.al.id)
-      else if (isNaN(v) || v < 0 || v > 100) return setMsg(`Erro: recuperação final de ${l.al.nome} vai de 0 a 100.`)
+      else if (isNaN(v) || v < 0 || v > 100) return (`recuperação final de ${l.al.nome} vai de 0 a 100.`)
       else up.push({ turma_id: t, componente_id: c, ano_letivo: ANO, aluno_id: l.al.id, nota: v, data: info.data || null, conteudos: info.conteudos || null, atualizado_em: new Date().toISOString() })
     }
-    if (up.length) { const r = await supabase.from('notas_recuperacao_final').upsert(up); if (r.error) return setMsg('Erro: ' + r.error.message) }
+    if (up.length) { const r = await supabase.from('notas_recuperacao_final').upsert(up); if (r.error) return r.error.message }
     if (del.length) await supabase.from('notas_recuperacao_final').delete().eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).in('aluno_id', del)
-    setMsg('Recuperação final salva.'); ler()
+    setMsg('')
   }
   const algumaRf = linhas.some((l) => l.completo && l.total < 60)
   return (
@@ -249,17 +251,17 @@ function Anual({ atual, alunos }) {
         <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>Frequência no componente</th><th>Situação</th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
-          <td>{l.completo && l.total < 60 ? <input className="nota" inputMode="decimal" value={rf[l.al.id] ?? ''} onChange={(e) => setRf({ ...rf, [l.al.id]: e.target.value })} /> : <small>—</small>}</td>
+          <td>{l.completo && l.total < 60 ? <input className="nota" inputMode="decimal" value={rf[l.al.id] ?? ''} onChange={(e) => { setRf({ ...rf, [l.al.id]: e.target.value }); autoRf.agendar() }} onBlur={autoRf.agora} /> : <small>—</small>}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
           <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit === 'Em curso' ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
       </table></div>
       {algumaRf && <div className="cartao">
         <b>Recuperação final</b> <small>(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)</small>
         <div className="linha">
-          <label className="campo">Data<input type="date" value={info.data} onChange={(e) => setInfo({ ...info, data: e.target.value })} /></label>
-          <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={info.conteudos} onChange={(e) => setInfo({ ...info, conteudos: e.target.value })} /></label>
+          <label className="campo">Data<input type="date" value={info.data} onChange={(e) => { setInfo({ ...info, data: e.target.value }); autoRf.agendar() }} /></label>
+          <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={info.conteudos} onChange={(e) => { setInfo({ ...info, conteudos: e.target.value }); autoRf.agendar() }} onBlur={autoRf.agora} /></label>
         </div>
-        <button onClick={salvarRf}>Salvar recuperação final</button> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
+        <StatusSalvo estado={autoRf.estado} erro={autoRf.erro} /> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
       </div>}
       <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos faz a recuperação final, que vale 100 pontos e aprova com 60 (arts. 144 e 146). A coluna mostra a frequência neste componente; a situação usa a frequência sobre o total da carga horária (art. 137).</p>
     </>

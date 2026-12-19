@@ -31,7 +31,8 @@ const I = {
 
 // Atalhos reais, agrupados pelo uso do dia a dia (rede: só no modo Rede; gestor: pedagogo/admin)
 const MODULOS = [
-  { g: 'Dia a dia', id: 'aplicacao', nome: 'Frequência e conteúdos', desc: 'Chamada do dia, conteúdo da aula e atestados', rota: '/frequencia', rede: true },
+  { g: 'Dia a dia', id: 'aplicacao', nome: 'Frequência', desc: 'Chamada do dia e atestados, com salvamento automático', rota: '/frequencia', rede: true },
+  { g: 'Dia a dia', id: 'semanal', nome: 'Conteúdos das aulas', desc: 'Conteúdo puxado do plano semanal e observação de cada aula', rota: '/conteudos', rede: true },
   { g: 'Dia a dia', id: 'semanal', nome: 'Plano semanal', desc: 'Previsão por aula, puxada do horário da turma', rota: '/plano-semanal' },
   { g: 'Dia a dia', id: 'relatorios', nome: 'Notas', desc: 'Avaliações, recuperação e resultado do trimestre', rota: '/notas', rede: true },
   { g: 'Dia a dia', id: 'painel', nome: 'Minhas pendências', desc: 'Faltas, conteúdos e notas ainda não lançados', rota: '/pendencias', rede: true },

@@ -48,6 +48,7 @@ const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
 const RelatorioOcorrencias = carregar(() => import('./pages/RelatorioOcorrencias'))
 const Frequencia = carregar(() => import('./pages/Frequencia'))
+const Conteudos = carregar(() => import('./pages/Conteudos'))
 const Notas = carregar(() => import('./pages/Notas'))
 const Relatorios = carregar(() => import('./pages/Relatorios'))
 const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
@@ -136,9 +137,10 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/notas'], <>
+          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas'], <>
             <NavLink to="/pendencias">Minhas pendências</NavLink>
-            <NavLink to="/frequencia">Frequência e conteúdos</NavLink>
+            <NavLink to="/frequencia">Frequência</NavLink>
+            <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
@@ -226,6 +228,7 @@ export default function App() {
           <Route path="/provas" element={<ListaProvas />} />
           <Route path="/nota10" element={<Nota10 />} />
           <Route path="/frequencia" element={<Frequencia />} />
+          <Route path="/conteudos" element={<Conteudos />} />
           <Route path="/notas" element={<Notas />} />
           <Route path="/agenda" element={<Agenda />} />
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}

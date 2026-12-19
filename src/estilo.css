@@ -730,3 +730,14 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .pl-ag-dia.hoje, .pl-dia.hoje { background: #e6edf8; box-shadow: 0 2px 8px rgba(18,48,107,.18); }
 .pl-ag-dia.hoje > b { background: #12306b; color: #fff; border-radius: 6px; padding: .1rem .4rem; margin: -.1rem -.1rem .3rem; }
 .pl-ag-dia.hoje > b::after { content: ' · hoje'; font-weight: 400; font-size: .8em; opacity: .85; }
+.status-salvo { display: block; font-size: .78rem; color: #6b7280; min-height: 1em; }
+.status-salvo.salvo { color: #2e7d4f; }
+.status-salvo.erro { color: #b03a2e; }
+.ct-aula { border-left: 4px solid #2e5a88; }
+.ct-aula .ct-campos { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+@media (max-width: 700px) { .ct-aula .ct-campos { grid-template-columns: 1fr; } }
+.ct-prevista { border-left-color: #d9822b; background: #fffaf3; }
+/* Abas (inclusive seletores de trimestre) sempre com cara de botão */
+.abas { flex-wrap: wrap; gap: .4rem; }
+.abas button.link { background: #fff; color: #12306b; border: 1.5px solid #12306b; border-radius: 8px; padding: .45rem .9rem; text-decoration: none; font-weight: 600; }
+.abas button.link:hover { background: #e6edf8; filter: none; }

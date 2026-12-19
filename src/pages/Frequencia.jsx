@@ -6,6 +6,7 @@ import { trimestresDaRede } from '../lib/turnos'
 import AssinaturaDiario from '../components/AssinaturaDiario'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
+import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
@@ -36,7 +37,7 @@ export default function Frequencia() {
         </div>
         {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
         {aba === 'resumo' && (() => { const h = new Date().toLocaleDateString('sv-SE'); const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
-        {aba === 'chamada' && <Chamada atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
+        {aba === 'chamada' && <Chamada key={sel} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
       </>}
@@ -60,55 +61,45 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
   useEffect(() => {
     setMsg('')
     supabase.from('diario_aulas').select('*, diario_faltas(aluno_id,faltas)').eq('turma_id', t).eq('componente_id', c).eq('data', data).maybeSingle().then(({ data: a }) => {
-      setAula(a || { aulas: 1, conteudo: '', novo: true })
+      setAula(a ? { ...a, novo: false } : { aulas: 1, data, novo: true })
       setFaltas(Object.fromEntries((a?.diario_faltas || []).map((f) => [f.aluno_id, f.faltas])))
     })
   }, [t, c, data])
 
   const comAtestado = (id) => atestados.find((x) => x.aluno_id === id && data >= x.inicio && data <= x.fim)
-  const alternar = (id) => setFaltas((f) => { const n = { ...f }; if (n[id]) delete n[id]; else n[id] = aula.aulas; return n })
-  const mudarAulas = (q) => { setAula({ ...aula, aulas: q }); setFaltas((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Math.min(v, q)]))) }
-
+  // Salvamento automático: cada marcação de falta é gravada logo em seguida (sem botão "Salvar")
   async function salvar() {
-    setMsg('Salvando...')
-    const r = await supabase.from('diario_aulas').upsert({ turma_id: t, componente_id: c, data, aulas: aula.aulas, conteudo: aula.conteudo || null, atualizado_em: new Date().toISOString() }, { onConflict: 'turma_id,componente_id,data' }).select().single()
-    if (r.error) return setMsg('Erro: ' + r.error.message)
+    const r = await supabase.from('diario_aulas').upsert({ turma_id: t, componente_id: c, data, aulas: aula.aulas, atualizado_em: new Date().toISOString() }, { onConflict: 'turma_id,componente_id,data' }).select().single()
+    if (r.error) return r.error.message
     const d = await supabase.from('diario_faltas').delete().eq('aula_id', r.data.id)
-    if (d.error) return setMsg('Erro: ' + d.error.message)
+    if (d.error) return d.error.message
     const linhas = Object.entries(faltas).map(([aluno_id, f]) => ({ aula_id: r.data.id, aluno_id, faltas: f }))
-    if (linhas.length) { const i = await supabase.from('diario_faltas').insert(linhas); if (i.error) return setMsg('Erro: ' + i.error.message) }
-    setAula(r.data); setMsg(`Chamada de ${fmtData(data)} salva: ${linhas.length} aluno(s) com falta.`); lerLista()
+    if (linhas.length) { const i = await supabase.from('diario_faltas').insert(linhas); if (i.error) return i.error.message }
+    setAula((x) => (x && x.data === r.data.data ? { ...x, id: r.data.id, novo: false } : x)); lerLista()
   }
-  async function puxarPlano() {
-    const d = new Date(data + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-    const seg = d.toLocaleDateString('sv-SE')
-    const { data: p } = await supabase.from('planos_semanais').select('conteudos,atividades').eq('turma_id', t).eq('componente_id', c).eq('semana_inicio', seg).maybeSingle()
-    if (!p || !(p.conteudos || p.atividades)) return setMsg('Não há plano semanal com conteúdos para esta semana.')
-    setAula({ ...aula, conteudo: [p.conteudos, p.atividades && 'Atividades: ' + p.atividades].filter(Boolean).join('\n') }); setMsg('Conteúdo trazido do plano semanal. Ajuste se precisar e salve.')
-  }
+  const auto = useAutoSalvar(salvar, 700)
+  const alternar = (id) => { setFaltas((f) => { const n = { ...f }; if (n[id]) delete n[id]; else n[id] = aula.aulas; return n }); auto.agendar() }
+  const mudarAulas = (q) => { setAula({ ...aula, aulas: q }); setFaltas((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Math.min(v, q)]))); auto.agendar() }
+  const mudarData = (v) => { auto.agora(); setData(v) }
   async function apagar() {
     if (!confirm(`Apagar a chamada de ${fmtData(data)}?`)) return
     const { error } = await supabase.from('diario_aulas').delete().eq('id', aula.id)
     if (error) return setMsg('Erro: ' + error.message)
-    setAula({ aulas: 1, conteudo: '', novo: true }); setFaltas({}); setMsg('Chamada apagada.'); lerLista()
+    setAula({ aulas: 1, data, novo: true }); setFaltas({}); setMsg('Chamada apagada.'); lerLista()
   }
 
   if (!aula) return <p>Carregando...</p>
   return (
     <>
       <div className="linha">
-        <label className="campo">Data<input type="date" value={data} max={hoje()} onChange={(e) => e.target.value && setData(e.target.value > hoje() ? hoje() : e.target.value)} /></label>
+        <label className="campo">Data<input type="date" value={data} max={hoje()} onChange={(e) => e.target.value && mudarData(e.target.value > hoje() ? hoje() : e.target.value)} /></label>
         <label className="campo">Aulas no dia
           <select value={aula.aulas} disabled={travado} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
         </label>
         <span className="dica">{tri ? `${tri.numero}º trimestre` : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
       </div>
       <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
-      <label className="campo">Conteúdo da aula (registro do dia; só no dia da aula ou depois)
-        <textarea rows={2} value={aula.conteudo || ''} disabled={travado} onChange={(e) => setAula({ ...aula, conteudo: e.target.value })} />
-      </label>
-      <div className="linha" style={{ marginTop: 0 }}><button className="link" disabled={travado} onClick={puxarPlano}>⇩ Puxar do plano semanal</button></div>
-      <p className="dica">Toque no aluno para marcar falta. Todos começam presentes.</p>
+      <p className="dica">Toque no aluno para marcar falta. Todos começam presentes. Cada marcação é salva automaticamente. O conteúdo e as observações da aula ficam em Diário › Conteúdos.</p>
       <div className="rolagem"><table className="chamada">
         <thead><tr><th>Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
         <tbody>{alunos.map((a) => {
@@ -119,7 +110,7 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
               <td>{a.nome}{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
               <td>
                 <button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
-                {f && aula.aulas > 1 && <select value={f} onChange={(e) => setFaltas({ ...faltas, [a.id]: Number(e.target.value) })} title="Quantas aulas faltou">
+                {f && aula.aulas > 1 && <select value={f} onChange={(e) => { setFaltas({ ...faltas, [a.id]: Number(e.target.value) }); auto.agendar() }} title="Quantas aulas faltou">
                   {Array.from({ length: aula.aulas }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} de {aula.aulas}</option>)}
                 </select>}
               </td>
@@ -128,7 +119,8 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
         })}</tbody>
       </table></div>
       <div className="linha">
-        <button onClick={salvar} disabled={!alunos.length || travado}>Salvar chamada</button>
+        {aula.novo && !Object.keys(faltas).length && auto.estado !== 'salvando' && <button disabled={!alunos.length || travado} onClick={auto.agendar}>✓ Registrar chamada (todos presentes)</button>}
+        <StatusSalvo estado={auto.estado} erro={auto.erro} />
         {!aula.novo && !travado && <button className="link" onClick={apagar}>Apagar esta chamada</button>}
         <span>{Object.keys(faltas).length} falta(s) · {alunos.length - Object.keys(faltas).length} presente(s)</span>
       </div>
@@ -136,7 +128,7 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
       <h3>Aulas registradas</h3>
       {!lista.length ? <p className="dica">Nenhuma aula registrada ainda.</p> : <div className="rolagem"><table>
         <thead><tr><th>Data</th><th>Aulas</th><th>Faltas</th><th>Conteúdo</th></tr></thead>
-        <tbody>{lista.map((l) => <tr key={l.id} className="clicavel" onClick={() => setData(l.data)}><td>{fmtData(l.data)}</td><td>{l.aulas}</td><td>{l.diario_faltas.reduce((s, f) => s + f.faltas, 0)}</td><td>{l.conteudo}</td></tr>)}</tbody>
+        <tbody>{lista.map((l) => <tr key={l.id} className="clicavel" onClick={() => mudarData(l.data)}><td>{fmtData(l.data)}</td><td>{l.aulas}</td><td>{l.diario_faltas.reduce((s, f) => s + f.faltas, 0)}</td><td>{l.conteudo}</td></tr>)}</tbody>
       </table></div>}
     </>
   )
