@@ -8,7 +8,8 @@ const Ctx = createContext(null)
 export function SessaoProvider({ children }) {
   const [sessao, setSessao] = useState(undefined)
   const [perfil, setPerfil] = useState(null)
-  const [recuperacao, setRecuperacao] = useState(false)
+  // Link de convite (type=invite) também leva à criação de senha
+  const [recuperacao, setRecuperacao] = useState(() => /type=(invite|recovery)/.test(window.location.hash))
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
