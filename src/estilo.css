@@ -748,3 +748,4 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .rodape-app a { color: #fff; }
 @media (max-width: 600px) { .rodape-app { flex-direction: column; text-align: center; } }
 @media print { .rodape-app { display: none !important; } }
+.rodape-marca small { display: block; opacity: .85; margin-top: .15rem; }
