@@ -8,7 +8,7 @@ export default function Alunos() {
   const [busca, setBusca] = useState('')
   const [turma, setTurma] = useState('')
   useEffect(() => {
-    supabase.from('alunos').select('id,nome,numero,ativo,turma_id,turmas(nome)').order('nome').then(({ data }) => setLista(data || []))
+    supabase.from('alunos').select('id,nome,numero,ativo,turma_id,turmas!alunos_turma_id_fkey(nome)').order('nome').then(({ data }) => setLista(data || []))
   }, [])
   if (!lista) return <p>Carregando...</p>
   const turmas = [...new Map(lista.map((a) => [a.turma_id, a.turmas?.nome])).entries()].sort((a, b) => (a[1] || '').localeCompare(b[1] || ''))
