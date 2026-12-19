@@ -769,3 +769,17 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .marca-ducai { margin: 1.2rem auto .4rem; padding-top: .4rem; border-top: 1px solid #ccc; text-align: center; font-size: 9pt; color: #444; line-height: 1.45; max-width: 60rem; }
 .so-impressao-marca { display: none; }
 @media print { .so-impressao-marca { display: block; } #root:has(.pdf-marca) .so-impressao-marca, #root:has(.relatorio) .so-impressao-marca { display: none; } }
+
+/* Carrossel "Veja por dentro" */
+.lp2-galeria { position: relative; margin-top: 2rem; padding: 0 2.6rem; }
+.lp2-galeria-janela { overflow: hidden; padding: .4rem 0 1rem; }
+.lp2 .lp2-trilho { display: flex; gap: 0; margin: 0; transition: transform .6s ease; }
+.lp2-trilho figure { box-sizing: border-box; padding: 0 .6rem; }
+.lp2-seta { position: absolute; top: 40%; transform: translateY(-50%); width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid #cfd8e3; background: #fff; color: #12306b; font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(18,48,107,.15); transition: background .2s, color .2s; z-index: 2; }
+.lp2-seta:hover { background: #12306b; color: #fff; }
+.lp2-seta.esq { left: 0; } .lp2-seta.dir { right: 0; }
+.lp2-pontos.escuro { justify-content: center; margin-top: .4rem; }
+.lp2-pontos.escuro button { background: #c5d0de; }
+.lp2-pontos.escuro button:hover { background: #8aa0bd; }
+.lp2-pontos.escuro button.ativo { background: #1f9e93; }
+@media (max-width: 820px) { .lp2-galeria { padding: 0 2rem; } }

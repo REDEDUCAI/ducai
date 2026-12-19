@@ -57,6 +57,46 @@ const SLIDES = [
   ['/telas/questoes.jpg?v=2', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
   ['/telas/provas.jpg?v=2', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
 ]
+const GALERIA = [
+  ...TELAS,
+  ['/telas/questoes.jpg?v=2', 'Banco de questões por habilidade'],
+  ['/telas/provas.jpg?v=2', 'Montagem de provas com QR Code'],
+  ['/telas/turmas.jpg?v=2', 'Turmas da escola'],
+  ['/telas/registro.jpg?v=2', 'Registro rápido de conduta'],
+  ['/telas/relatorios.jpg?v=2', 'Relatórios em PDF'],
+]
+
+// Carrossel do bloco "Veja por dentro": 3 telas por vez (1 no celular), setas e troca automática
+function Galeria({ ampliar }) {
+  const [i, setI] = useState(0)
+  const [pausa, setPausa] = useState(false)
+  const [vis, setVis] = useState(() => (window.matchMedia('(max-width: 820px)').matches ? 1 : 3))
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 820px)')
+    const f = () => setVis(mq.matches ? 1 : 3)
+    mq.addEventListener('change', f); return () => mq.removeEventListener('change', f)
+  }, [])
+  const max = GALERIA.length - vis
+  const ir = (n) => setI(n < 0 ? max : n > max ? 0 : n)
+  useEffect(() => {
+    if (pausa) return
+    const t = setInterval(() => setI((n) => (n >= max ? 0 : n + 1)), 3500)
+    return () => clearInterval(t)
+  }, [pausa, max])
+  const pos = Math.min(i, max)
+  return (
+    <div className="lp2-galeria" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+      <button type="button" className="lp2-seta esq" onClick={() => ir(pos - 1)} aria-label="Tela anterior">‹</button>
+      <div className="lp2-galeria-janela">
+        <div className="lp2-telas lp2-trilho" style={{ transform: `translateX(-${pos * (100 / vis)}%)` }}>
+          {GALERIA.map(([src, t]) => <figure key={src} style={{ flex: `0 0 ${100 / vis}%` }}><button type="button" onClick={() => ampliar([src, t])} title="Clique para ampliar"><img src={src.replace('.jpg?v=2', '-p.webp')} alt={t} loading="lazy" width="1200" height="543" /></button><figcaption>{t}</figcaption></figure>)}
+        </div>
+      </div>
+      <button type="button" className="lp2-seta dir" onClick={() => ir(pos + 1)} aria-label="Próxima tela">›</button>
+      <span className="lp2-pontos escuro">{Array.from({ length: max + 1 }, (_, n) => <button type="button" key={n} className={n === pos ? 'ativo' : ''} onClick={() => setI(n)} aria-label={'Mostrar a partir da tela ' + (n + 1)} />)}</span>
+    </div>
+  )
+}
 
 // Página pública da DUCAI (visitante sem login)
 export default function Inicial({ logado }) {
@@ -68,7 +108,7 @@ export default function Inicial({ logado }) {
   const [pausa, setPausa] = useState(false)
   useEffect(() => {
     if (pausa || amplia) return
-    const t = setInterval(() => setSlide((n) => (n + 1) % SLIDES.length), 5000)
+    const t = setInterval(() => setSlide((n) => (n + 1) % SLIDES.length), 3000)
     return () => clearInterval(t)
   }, [pausa, amplia])
   useEffect(() => {
@@ -147,7 +187,7 @@ export default function Inicial({ logado }) {
 
       <section className="lp2-secao lp2-cinza">
         <h2>Veja por dentro</h2>
-        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><button type="button" onClick={() => setAmplia([src, t])} title="Clique para ampliar"><img src={src.replace('.jpg?v=2', '-p.webp')} alt={t} loading="lazy" width="1200" height="543" /></button><figcaption>{t}</figcaption></figure>)}</div>
+        <Galeria ampliar={setAmplia} />
       </section>
 
       <section id="para-quem" className="lp2-secao">
