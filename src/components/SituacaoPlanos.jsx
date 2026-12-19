@@ -9,8 +9,14 @@ const ROT = { rascunho: 'Rascunho', enviado: 'Enviado', aprovado: 'Aprovado', de
 export default function SituacaoPlanos({ perfil, gestor }) {
   const [d, setD] = useState(null)
   const [tri, setTri] = useState(null)
+  const [visiveis, setVisiveis] = useState([1, 2, 3])
   useEffect(() => {
-    trimestresDaRede(perfil).then(({ data }) => setTri(trimestreAtual(data || [])?.numero || 1))
+    trimestresDaRede(perfil).then(({ data }) => {
+      // Trimestre já encerrado no calendário some da Início: ficam o atual e os futuros
+      const h = new Date().toLocaleDateString('sv-SE'), at = trimestreAtual(data || [])?.numero || 1
+      const v = (data || []).filter((x) => !(x.fim < h) || x.numero === at).map((x) => x.numero)
+      setVisiveis(v.length ? v : [at]); setTri(at)
+    })
   }, [])
   useEffect(() => {
     if (!tri) return
@@ -40,7 +46,7 @@ export default function SituacaoPlanos({ perfil, gestor }) {
     <div className="cartao">
       <div className="linha entre">
         <h3>Situação dos planos · {tri}º trimestre</h3>
-        <div className="abas">{[1, 2, 3].map((x) => <button key={x} className={tri === x ? '' : 'link'} onClick={() => setTri(x)}>{x}º</button>)}</div>
+        <div className="abas">{visiveis.map((x) => <button key={x} className={tri === x ? '' : 'link'} onClick={() => setTri(x)}>{x}º</button>)}</div>
       </div>
       <div className="legenda">{Object.entries(ROT).map(([k, r]) => <span key={k} className={'st st-' + k}>{r}: {n[k]}</span>)}</div>
       <div className="rolagem">
