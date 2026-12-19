@@ -15,7 +15,7 @@ export default function PlannerResumo({ perfil }) {
   if (!comps) return null
   return (
     <div className="cartao pl-resumo">
-      <div className="linha entre"><h3>📒 Planner da semana</h3><Link to="/planner">Abrir planner ›</Link></div>
+      <div className="linha entre"><h3>📒 Planner da semana</h3><Link to="/planner" className="btn-secundario">📒 Abrir planner <span aria-hidden="true">→</span></Link></div>
       <div className="pl-prioridades">
         {PRIORIDADES.map((p) => {
           const lista = comps.filter((c) => c.prioridade === p.id && c.situacao !== 'cancelado')

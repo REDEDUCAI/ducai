@@ -707,3 +707,17 @@ header { position: sticky; top: 0; z-index: 50; }
 .pt-tri .legenda-tri { flex-wrap: wrap !important; white-space: normal; justify-content: center; gap: .2rem .7rem; }
 .pt-tri .tri-col, .pt-tri .botoes-tri { width: 100%; }
 @media (max-width: 820px) { .painel-topo { grid-template-columns: 1fr !important; } .pt-acoes .acao-rapida { flex: 1 1 140px; } }
+/* Botão secundário (ex.: Abrir planner) */
+.btn-secundario { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem 1rem; border-radius: 999px; background: #eaf1fb; color: #12306b !important; font-weight: 700; font-size: .9rem; text-decoration: none; border: 1px solid #c9d8ef; transition: background .15s, color .15s, transform .15s; }
+.btn-secundario:hover { background: #12306b; color: #fff !important; transform: translateX(2px); }
+/* Todos os botões mudam de cor ao passar o mouse */
+button, .btn-verde, .btn-vinculo, .tri-registro, .acao-rapida, .botao-tri, .abas button, .ba-btn { transition: background-color .15s, color .15s, filter .15s, transform .15s, box-shadow .15s; }
+button:not(:disabled):hover { filter: brightness(1.12); }
+button.link:not(:disabled):hover { filter: none; background: #eaf1fb; }
+.acao-rapida:not(.verde):hover { background: #f3f6fb; }
+.acao-rapida.verde:hover { background: #24653f; }
+/* Ícones da área de trabalho: pequeno zoom ao passar o mouse */
+a.modulo { transition: transform .18s ease, box-shadow .18s ease; }
+a.modulo:hover { transform: scale(1.04); box-shadow: 0 8px 18px rgba(18,48,107,.14); z-index: 1; }
+a.modulo:hover .icone { transform: scale(1.12); }
+.modulo .icone { display: inline-block; transition: transform .18s ease; }
