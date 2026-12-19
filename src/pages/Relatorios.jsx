@@ -4,39 +4,55 @@ import { useOpcoes } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import { carregarTurma, TabelaPanorama } from '../lib/relatorios'
 
-const TIPOS = {
-  resultados: 'Resultados da turma (panorama de notas e faltas)',
-  diario: 'Diário de classe (frequência, conteúdos, notas e visto)',
-  frequencia: 'Frequência da turma',
-  notas: 'Notas do trimestre (todas as disciplinas)',
-  boletim: 'Boletins dos alunos (1 página por aluno)',
-}
+import { Link } from 'react-router-dom'
+
+// Central de relatórios: tudo em um só lugar, agrupado (reaproveita os relatórios que já existem)
+const GRUPOS = [
+  ['Diário', [['diario', 'Diário de classe (frequência, conteúdos, notas e visto)'], ['frequencia', 'Frequência da turma']]],
+  ['Trimestrais', [['notas', 'Notas do trimestre (todas as disciplinas)'], ['resultados', 'Resultados da turma (notas e faltas)'], ['boletim', 'Boletins dos alunos (1 página por aluno)']]],
+  ['Anuais', [['anual', 'Resultado final do ano letivo']]],
+]
+const OUTROS = [
+  ['/panorama', 'Panorama das turmas', true], ['/busca-ativa', 'Busca Ativa (faltas)', 'ba'], ['/acompanhamento-turma', 'Acompanhamento da turma e do aluno', true],
+  ['/conselho', 'Conselho de classe', true], ['/relatorio-ocorrencias', 'Ocorrências (Programa Nota 10)', true], ['/agenda', 'Agenda da turma', true],
+]
 const turmasDe = (opcoes) => [...new Map((opcoes || []).map((o) => [o.turma.id, o.turma])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
 
-// Menu Relatórios › Relatórios em PDF
+// Menu Acompanhamento › Central de relatórios
 export default function Relatorios() {
   const { perfil } = useSessao()
   const { opcoes } = useOpcoes(perfil)
-  const [f, setF] = useState({ tipo: 'resultados', turma: '', comp: '', tri: '1' })
+  const [f, setF] = useState({ tipo: 'diario', turma: '', comp: '', tri: '1' })
   const turmas = turmasDe(opcoes)
   const comps = [...new Map((opcoes || []).filter((o) => o.turma.id === f.turma).map((o) => [o.comp.id, o.comp])).values()]
-  const precisaComp = f.tipo === 'diario', precisaTri = f.tipo === 'diario' || f.tipo === 'notas'
+  const anual = f.tipo === 'anual', tipo = anual ? 'resultados' : f.tipo
+  const precisaComp = tipo === 'diario', precisaTri = tipo === 'diario' || tipo === 'notas', semPeriodo = anual || tipo === 'boletim'
+  const tri = anual ? '0' : precisaTri && f.tri === '0' ? '1' : f.tri
   const pronto = f.turma && (!precisaComp || f.comp)
-  const abrir = () => window.open(`/relatorios/imprimir?tipo=${f.tipo}&turma=${f.turma}&comp=${f.comp}&tri=${precisaTri && f.tri === '0' ? '1' : f.tri}`, '_blank')
+  const abrir = () => window.open(`/relatorios/imprimir?tipo=${tipo}&turma=${f.turma}&comp=${f.comp}&tri=${tri}`, '_blank')
+  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
   if (!opcoes) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Relatórios em PDF</h2>
+      <h2>Central de relatórios</h2>
+      <p className="dica">Escolha o relatório, a turma e o período. Todos abrem em outra aba, prontos para imprimir ou salvar em PDF.</p>
       <div className="cartao">
-        <label className="campo">Relatório<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <div className="rel-grupos">
+          {GRUPOS.map(([g, itens]) => <fieldset key={g} className="rel-grupo"><legend>{g}</legend>
+            {itens.map(([k, t]) => <label key={k} className="rel-op"><input type="radio" name="rel" checked={f.tipo === k} onChange={() => setF({ ...f, tipo: k })} /> {t}</label>)}
+          </fieldset>)}
+          <fieldset className="rel-grupo"><legend>Gerenciais</legend>
+            {OUTROS.filter(([, , r]) => r === true || (r === 'ba' && (gestor || perfil.secretaria))).map(([to, t]) => <Link key={to} to={to} className="rel-op link">↗ {t}</Link>)}
+          </fieldset>
+        </div>
         <div className="linha">
           <label className="campo">Turma<select value={f.turma} onChange={(e) => setF({ ...f, turma: e.target.value, comp: '' })}><option value="">Escolha</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
           {precisaComp && <label className="campo">Disciplina<select value={f.comp} onChange={(e) => setF({ ...f, comp: e.target.value })}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
-          {f.tipo !== 'boletim' && <label className="campo">Período<select value={f.tri} onChange={(e) => setF({ ...f, tri: e.target.value })}>
+          {!semPeriodo && <label className="campo">Período<select value={f.tri} onChange={(e) => setF({ ...f, tri: e.target.value })}>
             {!precisaTri && <option value="0">Ano letivo</option>}{[1, 2, 3].map((n) => <option key={n} value={n}>{n}º trimestre</option>)}</select></label>}
         </div>
         <button disabled={!pronto} onClick={abrir}>Gerar PDF</button>
-        <p className="dica">O relatório abre em outra aba, pronto para imprimir ou salvar em PDF (em "Destino", escolha "Salvar como PDF").</p>
+        <p className="dica">No PDF, em "Destino", escolha "Salvar como PDF". Os relatórios gerenciais abrem a própria tela, com botão de imprimir.</p>
       </div>
     </section>
   )

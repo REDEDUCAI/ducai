@@ -787,3 +787,11 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .lp-nav:hover { background: #1f9e93; color: #fff; }
 .lp-nav.esq { left: 1.2vw; } .lp-nav.dir { right: 1.2vw; }
 .lp2-cinza > h2, .lp2-cinza > .lp2-sub { margin-left: auto; margin-right: auto; }
+
+/* Central de relatórios */
+.rel-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.rel-grupo { border: 1px solid #d5dde8; border-radius: 8px; padding: .5rem .8rem .7rem; background: #f7f9fc; margin: 0; }
+.rel-grupo legend { color: #1a3d6d; font-weight: 700; padding: 0 .3rem; }
+.rel-op { display: flex; gap: .4rem; align-items: flex-start; padding: .25rem 0; font-size: .92rem; cursor: pointer; }
+.rel-op.link { color: #1a3d6d; text-decoration: none; }
+.rel-op.link:hover { text-decoration: underline; color: #1f9e93; }

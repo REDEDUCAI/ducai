@@ -169,7 +169,7 @@ export default function App() {
             {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
-            {!autonomo && <NavLink to="/relatorios">Relatórios em PDF</NavLink>}
+            {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}
             {!autonomo && (gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
           {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
