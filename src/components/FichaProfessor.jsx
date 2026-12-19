@@ -31,7 +31,15 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
     const r = id ? await supabase.from('fichas_professores').update(dados).eq('id', id).select().single()
       : await supabase.from('fichas_professores').insert({ ...dados, criado_por: eu.id }).select().single()
     if (r.error) return setMsg('Erro: ' + (r.error.code === '23505' ? 'já existe ficha com este e-mail.' : r.error.message))
-    setF(r.data); setMsg('Ficha salva.'); onSalva?.(r.data)
+    setF(r.data); setMsg('Ficha salva.')
+    if (!id && !perfil) await convidar(r.data.id)
+    onSalva?.(r.data)
+  }
+  // E-mail de cadastro: convite para criar a senha (novo) ou aviso do novo acesso (quem já tem conta)
+  async function convidar(fid) {
+    setMsg('Enviando e-mail ao profissional...')
+    const { data, error } = await supabase.functions.invoke('convidar-profissional', { body: { ficha_id: fid } })
+    setMsg(error || data?.erro ? 'Ficha salva, mas o e-mail não foi enviado: ' + (data?.erro || error.message) : data.tipo === 'convite' ? 'Ficha salva. Convite enviado para o e-mail do profissional criar a senha.' : 'Ficha salva. O profissional já tinha conta e recebeu o aviso do novo acesso por e-mail.')
   }
   if (!f) return <p>Carregando ficha...</p>
   const campo = (k, titulo, props = {}) => <label className="campo">{titulo}<input value={f[k] || ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} /></label>
@@ -71,7 +79,7 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
       )}
       <label className="campo">Observações<textarea rows={2} value={f.observacoes || ''} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></label>
       <button>Salvar ficha</button>
-      {!perfil && f.id && !f.perfil_id && <p className="dica">O professor ainda não criou o acesso. Quando ele se cadastrar na DUCAI com o e-mail {f.email}, a ficha será ligada automaticamente; depois é só autorizar em Usuários.</p>}
+      {!perfil && f.id && !f.perfil_id && <p className="dica">O professor ainda não criou o acesso. Quando ele se cadastrar na DUCAI com o e-mail {f.email}, a ficha será ligada automaticamente; depois é só autorizar em Usuários. <button type="button" onClick={() => convidar(f.id)}>✉️ Reenviar e-mail de cadastro</button></p>}
       {msg && <p className="aviso">{msg}</p>}
     </form>
   )
