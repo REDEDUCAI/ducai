@@ -51,6 +51,7 @@ export function HabilidadesPendentes() {
       .then(([cur, trab]) => setRes(situacaoHabilidades(cur, anoDaTurma(o.turma), tri, trab)))
   }, [sel, tri, tris.length, opcoes])
   if (!opcoes) return <p>Carregando...</p>
+  if (!opcoes.length) return <section><h2>Habilidades não trabalhadas</h2><p className="dica">Nenhuma turma com disciplina vinculada.</p></section>
   return (
     <section>
       <h2>Habilidades não trabalhadas</h2>
