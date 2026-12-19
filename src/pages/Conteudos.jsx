@@ -5,6 +5,7 @@ import { useOpcoes, chave } from '../lib/opcoes'
 import Seletor from '../components/Seletor'
 import { CampoAuto } from '../lib/autosalvar'
 import { fmtData, hoje } from '../lib/diario'
+import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
 
 const segunda = (dia) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('sv-SE') }
 
@@ -24,7 +25,7 @@ function doPlano(planos, dia) {
 // Diário › Conteúdos: registro do conteúdo e observação de cada aula, puxado do plano semanal. Salva sozinho.
 export default function Conteudos() {
   const { perfil } = useSessao()
-  const { opcoes } = useOpcoes(perfil)
+  const { opcoes, gestor } = useOpcoes(perfil)
   const [sel, setSel] = useState('')
   const atual = opcoes?.find((o) => chave(o) === sel)
   if (!opcoes) return <p>Carregando...</p>
@@ -33,7 +34,8 @@ export default function Conteudos() {
     <section>
       <h2>Conteúdos das aulas</h2>
       <Seletor opcoes={opcoes} onChange={setSel} />
-      {atual && <Lista key={sel} t={atual.turma.id} c={atual.comp.id} />}
+      {atual && <Semanas key={'s' + sel} atual={atual} gestor={gestor} perfil={perfil} />}
+      {atual && <><h3>Aulas registradas no diário</h3><Lista key={sel} t={atual.turma.id} c={atual.comp.id} /></>}
     </section>
   )
 }
@@ -100,6 +102,48 @@ function Lista({ t, c }) {
             <label className="campo">Conteúdo da aula<CampoAuto valor={a.conteudo} salvar={campo(a.id, 'conteudo')} rows={3} /></label>
             <label className="campo">Observação da aula<CampoAuto valor={a.observacao} salvar={campo(a.id, 'observacao')} rows={3} placeholder="Ex.: turma participativa; atividade concluída na próxima aula." /></label>
           </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+const mais7 = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 7); return d.toLocaleDateString('sv-SE') }
+const mais4 = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 4); return d.toLocaleDateString('sv-SE') }
+
+// Quadro de cada semana planejada: conteúdo e observações editáveis (salvam sozinhos) e confirmação de plano cumprido
+function Semanas({ atual, gestor, perfil }) {
+  const [planos, setPlanos] = useState(null)
+  const [msg, setMsg] = useState('')
+  const ler = () => supabase.from('planos_semanais').select('id,semana_inicio,habilidades,quadro,cumprido_em,professor_id').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
+    .lte('semana_inicio', hoje()).order('semana_inicio', { ascending: false }).then(({ data }) => setPlanos(data || []))
+  useEffect(() => { ler() }, [])
+  const salvarCampo = (p) => async (c, k, v) => {
+    const q = linhasDoQuadro(p.habilidades, p.quadro).map((l) => (l.c === c ? { ...l, [k]: v } : l))
+    const { error } = await supabase.rpc('atualizar_quadro_plano', { p_plano: p.id, p_quadro: q })
+    if (error) return error.message
+    p.quadro = q
+  }
+  async function confirmar(p) {
+    if (!confirm('Confirmar que o plano desta semana foi cumprido? O conteúdo e as observações vão para o diário nas aulas previstas.')) return
+    const { data: n, error } = await supabase.rpc('confirmar_plano_semanal', { p_plano: p.id })
+    setMsg(error ? 'Erro: ' + error.message : `Plano confirmado. ${n} aula(s) lançada(s) no diário.`); ler()
+  }
+  if (!planos) return <p>Carregando...</p>
+  if (!planos.length) return <p className="dica">Ainda não há plano semanal para esta turma e disciplina.</p>
+  const pode = (p) => gestor || perfil.papel === 'admin' || p.professor_id === perfil.id
+  return (
+    <>
+      <p className="dica">Cada semana mostra o quadro do plano semanal. Complete o conteúdo aplicado e as observações (salvam sozinhos). Na semana seguinte, confirme que o plano foi cumprido: o diário é preenchido automaticamente e o próximo plano semanal é liberado. O pedagogo também pode confirmar quando assistir à aula ou receber o retorno do professor.</p>
+      {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
+      {planos.map((p) => (
+        <div key={p.id} className={'cartao ct-aula' + (p.cumprido_em ? ' b-verde' : '')}>
+          <div className="linha entre"><b>Semana de {fmtData(p.semana_inicio)} a {fmtData(mais4(p.semana_inicio))}</b>
+            {p.cumprido_em ? <span className="ok">✓ Cumprido · {new Date(p.cumprido_em).toLocaleDateString('pt-BR')}</span>
+              : mais7(p.semana_inicio) <= hoje() && pode(p) ? <button className="verde" onClick={() => confirmar(p)}>✓ Confirmar plano cumprido</button>
+                : <small className="dica">A confirmação abre na segunda-feira seguinte.</small>}
+          </div>
+          <QuadroSemana componente={atual.comp.codigo} codigos={p.habilidades} quadro={p.quadro} editarDiario={pode(p)} salvarCampo={salvarCampo(p)} />
         </div>
       ))}
     </>

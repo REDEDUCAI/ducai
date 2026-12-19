@@ -14,17 +14,20 @@ export const diaSemana = (s) => (s ? DIAS[new Date(s + 'T12:00:00').getDay()] : 
 
 // Quadro de marcação no plano semanal
 export function QuadroDestaques({ valor = [], onChange, semana, fimSemana, somenteLeitura }) {
-  const tem = (t) => valor.find((x) => x.tipo === t)
-  const alterna = (d) => onChange(tem(d.tipo) ? valor.filter((x) => x.tipo !== d.tipo) : [...valor, { tipo: d.tipo, data: '', descricao: '' }])
-  const muda = (t, k, v) => onChange(valor.map((x) => (x.tipo === t ? { ...x, [k]: v } : x)))
+  // Destaques gerados pela marcação da aula (x.aula) ficam só para leitura aqui
+  const tem = (t) => valor.find((x) => x.tipo === t && !x.aula)
+  const alterna = (d) => onChange(tem(d.tipo) ? valor.filter((x) => x.tipo !== d.tipo || x.aula) : [...valor, { tipo: d.tipo, data: '', descricao: '' }])
+  const muda = (t, k, v) => onChange(valor.map((x) => (x.tipo === t && !x.aula ? { ...x, [k]: v } : x)))
   return (
     <fieldset className="cartao destaques">
       <legend>Destaques da semana <small>(aparecem na Agenda da turma)</small></legend>
       <div className="linha">{DESTAQUES.map((d) => (
         <button type="button" key={d.tipo} disabled={somenteLeitura} className={tem(d.tipo) ? 'chip ativo' : 'chip'} style={tem(d.tipo) ? { background: d.cor, borderColor: d.cor } : { borderColor: d.cor, color: d.cor }} onClick={() => alterna(d)}>{d.icone} {d.nome}</button>
       ))}</div>
-      {valor.map((x) => { const d = destaqueDe(x.tipo); return (
-        <div key={x.tipo} className="linha">
+      {valor.map((x, i) => { const d = destaqueDe(x.tipo); return x.aula ? (
+        <div key={i} className="linha"><b style={{ color: d.cor }}>{textoDestaque(x)}</b><small className="dica">(marcado na aula)</small></div>
+      ) : (
+        <div key={i} className="linha">
           <b style={{ color: d.cor, minWidth: 200 }}>{d.icone} {d.nome}</b>
           {d.data && <label className="campo">Data *<input type="date" min={semana} max={fimSemana} value={x.data || ''} disabled={somenteLeitura} onChange={(e) => muda(x.tipo, 'data', e.target.value)} /></label>}
           <label className="campo" style={{ flex: 1 }}>{d.data ? 'O que cai / o que levar' : 'Detalhe (opcional)'}<input value={x.descricao || ''} disabled={somenteLeitura} onChange={(e) => muda(x.tipo, 'descricao', e.target.value)} /></label>
@@ -34,3 +37,9 @@ export function QuadroDestaques({ valor = [], onChange, semana, fimSemana, somen
 }
 export const destaquesValidos = (v = []) => v.every((x) => !destaqueDe(x.tipo)?.data || x.data)
 export const textoDestaque = (x) => `${destaqueDe(x.tipo)?.icone} ${destaqueDe(x.tipo)?.nome}${x.data ? ` · ${diaSemana(x.data)}, ${fmt(x.data)}` : ''}${x.descricao ? `: ${x.descricao}` : ''}`
+
+// Destaques gerados pelas aulas marcadas como Avaliação ou Recuperação paralela (vão para a Agenda)
+export const destaquesDasAulas = (destaques = [], aulas = []) => [
+  ...destaques.filter((x) => !x.aula),
+  ...aulas.filter((a) => a.marca && a.data).map((a) => ({ tipo: a.marca, data: a.data, aula: true, descricao: a.marca_texto || '' })),
+]

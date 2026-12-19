@@ -1,0 +1,44 @@
+import { useEffect, useId, useState } from 'react'
+import { carregarBncc } from '../lib/bncc'
+import { METODOLOGIAS } from '../lib/modelo'
+import { CampoAuto } from '../lib/autosalvar'
+
+// Quadro da semana: uma linha por habilidade. Código, eixo temático e texto vêm do currículo (sem repetir o código no texto).
+// Ordem: código · eixo · habilidade · metodologia · conteúdo · observações.
+// No plano semanal tudo é editável (editar); em Diário › Conteúdos só conteúdo e observações (editarDiario, salva sozinho).
+export const linhasDoQuadro = (codigos, quadro) => (codigos || []).map((c) => ({ c, metodologia: '', conteudo: '', observacao: '', ...(quadro || []).find((q) => q.c === c) }))
+
+export default function QuadroSemana({ componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
+  const [cur, setCur] = useState([])
+  const lista = useId()
+  useEffect(() => { if (componente) carregarBncc(componente).then((b) => setCur(b || [])) }, [componente])
+  const linhas = linhasDoQuadro(codigos, quadro)
+  const hab = (c) => cur.find((x) => x.c === c)
+  const texto = (c) => (hab(c)?.t || '').replace(new RegExp('^\\(?' + c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\)?\\s*[-–:]?\\s*'), '')
+  const muda = (c, k, v) => onChange(linhas.map((l) => (l.c === c ? { ...l, [k]: v } : l)))
+  if (!linhas.length) return <p className="dica">Escolha as habilidades da semana para montar o quadro.</p>
+  return (
+    <div className="rolagem"><table className="quadro-semana">
+      <thead><tr><th>Código</th><th>Eixo temático</th><th>Habilidade</th><th>Metodologia</th><th>Conteúdo</th><th>Observações</th></tr></thead>
+      <tbody>{linhas.map((l) => (
+        <tr key={l.c}>
+          <td className="qs-cod">{l.c}</td>
+          <td className="qs-eixo">{hab(l.c)?.u || '—'}</td>
+          <td className="qs-txt">{texto(l.c) || <span className="dica">Carregando...</span>}</td>
+          <td className="qs-met">{editar
+            ? <><input list={lista} value={l.metodologia} placeholder="Digite ou escolha" onChange={(e) => muda(l.c, 'metodologia', e.target.value)} /></>
+            : l.metodologia || '—'}</td>
+          <td className="qs-cont">{editar
+            ? <textarea rows={3} value={l.conteudo} placeholder="Pode completar depois em Diário › Conteúdos" onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
+            : editarDiario ? <CampoAuto valor={l.conteudo} rows={3} salvar={(v) => salvarCampo(l.c, 'conteudo', v)} placeholder="Conteúdo aplicado" />
+              : l.conteudo || '—'}</td>
+          <td className="qs-obs">{editar
+            ? <textarea rows={3} value={l.observacao} placeholder="Opcional" onChange={(e) => muda(l.c, 'observacao', e.target.value)} />
+            : editarDiario ? <CampoAuto valor={l.observacao} rows={3} salvar={(v) => salvarCampo(l.c, 'observacao', v)} placeholder="Opcional" />
+              : l.observacao || ''}</td>
+        </tr>
+      ))}</tbody>
+      {editar && <tfoot><tr><td colSpan={6}><datalist id={lista}>{METODOLOGIAS.map((m) => <option key={m} value={m} />)}</datalist></td></tr></tfoot>}
+    </table></div>
+  )
+}
