@@ -179,7 +179,7 @@ export default function PlanoTrimestral() {
       <h2>Plano trimestral {ANO_LETIVO}</h2>
       <div className="linha">
         <Seletor opcoes={opcoes} onChange={setSel} multiplo />
-        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre{!avulsa && estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
+        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={'aba-tri ' + (avulsa ? 'aberto' : estados[n - 1]?.estado || 'aguardando') + (tri === n ? ' sel' : '')} onClick={() => setTri(n)}>{n}º trimestre{!avulsa && estados[n - 1] && <small>{NOME_ESTADO[estados[n - 1].estado]}</small>}</button>)}</div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar {ANO_LETIVO}).</p>}
       {atual && estado === 'fechado' && <p className="aviso">🔒 O {tri}º trimestre está fechado: este plano fica só para consulta e impressão. Só o pedagogo pode reabrir.</p>}

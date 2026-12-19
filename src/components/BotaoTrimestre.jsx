@@ -22,6 +22,7 @@ export default function BotaoTrimestre({ perfil, gestor }) {
   if (!itens.length || perfil.escolas?.modo === 'avulsa') return null
   return (
     <div className="botoes-tri">
+      <Link to="/registro" className="tri-registro" title="Registro rápido de conduta"><span>⚡</span><small>REGISTROS</small></Link>
       {itens.map(({ turno, e }) => {
         const n = e.numero
         let cls = e.estado, titulo, sub
@@ -35,7 +36,6 @@ export default function BotaoTrimestre({ perfil, gestor }) {
         // Gestor abre/gerencia o trimestre; professor vai ao seu plano do trimestre
         return <Link key={turno} to={gestor ? `/iniciar-trimestre?turno=${turno}&tri=${n}` : '/plano-trimestral'} className={c} title={gestor ? 'Gerenciar o trimestre' : 'Ver meu plano do trimestre'}>{txt}</Link>
       })}
-      <Link to="/registro" className="tri-registro" title="Registro rápido de conduta"><span>⚡</span><small>REGISTROS</small></Link>
       <div className="legenda-tri">
         <span><i className="espera" />Aguardando a data</span><span><i className="abrir" />Pronto para abrir</span>
         <span><i className="aberto" />Aberto</span><span><i className="encerramento" />Em encerramento</span><span><i className="fechado" />Fechado</span>

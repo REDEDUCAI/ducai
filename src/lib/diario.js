@@ -25,7 +25,7 @@ export const TIPOS_ATESTADO = {
 }
 
 // Frequência = aulas assistidas / aulas dadas. Faltas em período de exercícios domiciliares são compensadas.
-// Faltas iniciais (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
+// Faltas externas (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
 export function calcularFrequencia(aulas, alunos, atestados, ini = []) {
   const comp = (id, d) => atestados.some((x) => x.tipo === 'exercicios_domiciliares' && x.aluno_id === id && d >= x.inicio && d <= x.fim)
   const total = aulas.reduce((s, a) => s + a.aulas, 0)

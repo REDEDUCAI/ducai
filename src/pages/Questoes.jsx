@@ -95,7 +95,7 @@ export default function Questoes() {
         {visiveis.map((x) => (
           <div key={x.id} className="cartao q-item">
             <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span> <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
-            {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div><div><b>Descritor:</b> {ds || 'sem correspondência na matriz'}</div></div> })()}
+            {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div>{ds && <div><b>Descritor:</b> {ds}</div>}</div> })()}
             {(!x.imagem || !/^Encceja/.test(x.fonte || '')) && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{x.enunciado}</p>}
             {x.imagem && <ImgQuestao className="q-img" src={x.imagem} />}
             <ol type="A" className="q-alts">{x.alternativas.map((a, i) => <li key={i} className={i === x.correta ? 'q-certa' : ''}>{a}</li>)}</ol>

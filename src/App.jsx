@@ -140,7 +140,7 @@ export default function App() {
             <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência e conteúdos</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
-            {gestor && <NavLink to="/notas-iniciais">Notas e faltas iniciais</NavLink>}
+            {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
           {sub('Planejamento', ['/plano-', '/planner', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
@@ -188,7 +188,6 @@ export default function App() {
             <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
           </>)}
         </nav>
-        <NavLink to="/registro" className="btn-rapido" title="Registro rápido de comportamento e ocorrência">⚡ Registro</NavLink>
         <Sino />
         {!demo && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>

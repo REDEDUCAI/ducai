@@ -71,7 +71,7 @@ export default function Rede() {
         <h2>Configuração da rede</h2>
         <div className="linha">
           {redes.length > 1 && <select value={id} onChange={(e) => setId(e.target.value)}>{redes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
-          <button className="link" onClick={novaRede}>+ Nova rede</button>
+          <button className="btn-verde" onClick={novaRede}>+ Nova rede</button>
         </div>
       </div>
 

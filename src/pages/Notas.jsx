@@ -114,7 +114,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       <div className="rolagem"><table className="notas">
         <thead><tr><th>Nº</th><th>Aluno</th>
           {avs.map((a) => <th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>)}
-          <th title="Lançada pelo pedagógico em Diário › Notas e faltas iniciais">Nota inicial</th><th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
+          <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th><th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? num(rec[al.id]) : null, final = notaTri(s, r)
           return (

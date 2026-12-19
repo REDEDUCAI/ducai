@@ -647,3 +647,26 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .ba-tabela tr.ba-amarelo td:first-child { box-shadow: inset 5px 0 #e9cf6b; } .ba-tabela tr.ba-laranja td:first-child { box-shadow: inset 5px 0 #dd9a5a; } .ba-tabela tr.ba-vermelho td:first-child { box-shadow: inset 5px 0 #c8645a; }
 .ba-historico li { margin: .5rem 0; } .ba-historico small { color: #616e7c; }
 @media print { .ba-tabela tr td:first-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* Menu fixo no topo ao rolar */
+header { position: sticky; top: 0; z-index: 50; }
+/* Botões */
+.btn-verde { background: #2e7d4f; color: #fff; font-weight: 700; } .btn-verde:hover { background: #24653f; }
+.btn-matricula { display: inline-flex; align-items: center; gap: .4rem; background: #2e7d4f; color: #fff !important; font-weight: 700; padding: .7rem 1.2rem; border-radius: 10px; text-decoration: none; box-shadow: 0 3px 10px rgba(46,125,79,.3); font-size: 1rem; }
+.btn-matricula:hover { background: #24653f; }
+/* Trimestre: muda de cor ao passar o mouse */
+.botao-tri { transition: filter .15s, transform .15s, background .15s; }
+.botao-tri:hover { filter: brightness(1.12) saturate(1.2); transform: translateY(-2px); }
+.botao-tri.espera:hover { background: #12306b !important; filter: none; }
+/* Abas de trimestre por situação: aberto verde, aguardando laranja, fechado vermelho */
+.abas .aba-tri { color: #fff; border: 2px solid transparent; opacity: .8; display: inline-flex; flex-direction: column; align-items: center; }
+.abas .aba-tri small { font-size: .68rem; opacity: .9; }
+.aba-tri.aberto { background: #2e7d4f; } .aba-tri.aguardando { background: #d9822b; } .aba-tri.encerramento { background: #b8862b; } .aba-tri.fechado { background: #b03a2e; }
+.abas .aba-tri.sel { opacity: 1; border-color: #12306b; box-shadow: 0 0 0 2px #fff inset; font-weight: 700; }
+.abas .aba-tri:hover { opacity: 1; }
+/* Filtros do plano semanal alinhados */
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem 1rem; }
+.filtros .seletor { margin: 0; align-items: flex-end; }
+.filtros .seletor label, .filtros .campo { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; font-size: .9rem; margin: 0; }
+.filtros select, .filtros input[type=date] { height: 2.5rem; }
+.pilula { align-self: center; font-size: .85rem; padding: .35rem .8rem; border-radius: 999px; background: #e8f3ee; color: #2e5f45; }
+.pilula.fora { background: #fbeee0; color: #8a5315; }

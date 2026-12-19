@@ -134,11 +134,11 @@ export default function PlanoSemanal() {
   return (
     <section>
       <h2>Plano semanal</h2>
-      <div className="linha">
+      <div className="cartao filtros">
         <Seletor opcoes={opcoes} onChange={setSel} />
-        <label className="dica">Semana de <input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
+        <label className="campo">Semana de<input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
+        <span className={'pilula ' + (tri ? 'ok' : 'fora')}>{fmt(semana)} a {fmt(sexta(semana))} · {tri ? `${tri.numero}º trimestre` : `fora do período letivo de ${ANO_LETIVO}`}</span>
       </div>
-      <p className="dica">Semana de {fmt(semana)} a {fmt(sexta(semana))} · {tri ? `${tri.numero}º trimestre` : `fora do período letivo de ${ANO_LETIVO}`}</p>
 
       {atual && semanas.length > 0 && (
         <div className="semanas">

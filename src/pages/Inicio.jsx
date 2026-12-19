@@ -84,6 +84,7 @@ export default function Inicio() {
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
           <p className="dica">{autonomo ? <span className="ativa-escola">Trabalhando em: <b>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'todas as minhas escolas'}</b> · modo Autônomo · <Link to="/vinculo">trocar</Link></span> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
+        {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="btn-matricula">➕ Nova matrícula</Link>}
         {!autonomo && <BotaoTrimestre perfil={perfil} gestor={gestor} />}
       </div>
       {!autonomo && <Avisos perfil={perfil} />}
