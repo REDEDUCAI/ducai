@@ -3,7 +3,7 @@ import { carregarBncc } from '../lib/bncc'
 
 // Seletor de habilidades: Currículo do ES (Orientações Curriculares SEDU 2026) + BNCC.
 // Por padrão mostra as habilidades do ano e do trimestre; "limitar" restringe às do plano trimestral.
-export default function Habilidades({ componente, ano, trimestre, valor, onChange, somenteLeitura, limitar, prioritarias, onPrioritarias }) {
+export default function Habilidades({ componente, ano, trimestre, valor, onChange, somenteLeitura, limitar, prioritarias, onPrioritarias, soPeriodo }) {
   const [todas, setTodas] = useState([])
   const [busca, setBusca] = useState('')
   const [verTodas, setVerTodas] = useState(false)
@@ -13,13 +13,13 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
     let l = todas.filter((h) => !ano || h.a.includes(ano))
     if (somenteLeitura) return l.filter((h) => valor.includes(h.c))
     const b = busca.trim().toLowerCase()
-    if (!verTodas && !b) {
+    if (soPeriodo || (!verTodas && !b)) {
       if (limitar?.length) l = l.filter((h) => limitar.includes(h.c) || valor.includes(h.c))
       else if (trimestre) l = l.filter((h) => h.tri.includes(trimestre) || valor.includes(h.c))
     }
     if (b) l = l.filter((h) => [h.c, h.t, h.o, h.u, h.e, h.d].join(' ').toLowerCase().includes(b))
     return l
-  }, [todas, ano, trimestre, busca, limitar, verTodas, somenteLeitura, valor])
+  }, [todas, ano, trimestre, busca, limitar, verTodas, somenteLeitura, valor, soPeriodo])
 
   const grupos = lista.reduce((g, h) => ((g[h.u || 'Outras'] ||= []).push(h), g), {})
   const marca = (c) => {
@@ -34,9 +34,9 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
     <div className="habilidades">
       {!somenteLeitura && (
         <div className="linha">
-          <input placeholder="Buscar por código ou palavra (procura em todo o ano)" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder={soPeriodo ? 'Buscar por código ou palavra (habilidades do período)' : 'Buscar por código ou palavra (procura em todo o ano)'} value={busca} onChange={(e) => setBusca(e.target.value)} />
           <span className="dica">{valor.length} selecionada(s) · {lista.length} na lista</span>
-          {filtroTxt && <label className="dica"><input type="checkbox" checked={verTodas} onChange={(e) => setVerTodas(e.target.checked)} /> mostrar todas do ano (hoje: {filtroTxt})</label>}
+          {filtroTxt && !soPeriodo && <label className="dica"><input type="checkbox" checked={verTodas} onChange={(e) => setVerTodas(e.target.checked)} /> mostrar todas do ano (hoje: {filtroTxt})</label>}
         </div>
       )}
       {Object.entries(grupos).map(([u, hs]) => (

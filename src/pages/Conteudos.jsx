@@ -115,11 +115,11 @@ const mais4 = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate(
 function Semanas({ atual, gestor, perfil }) {
   const [planos, setPlanos] = useState(null)
   const [msg, setMsg] = useState('')
-  const ler = () => supabase.from('planos_semanais').select('id,semana_inicio,habilidades,quadro,cumprido_em,professor_id').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
+  const ler = () => supabase.from('planos_semanais').select('id,semana_inicio,habilidades,nivelamento,quadro,cumprido_em,professor_id').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
     .lte('semana_inicio', hoje()).order('semana_inicio', { ascending: false }).then(({ data }) => setPlanos(data || []))
   useEffect(() => { ler() }, [])
   const salvarCampo = (p) => async (c, k, v) => {
-    const q = linhasDoQuadro(p.habilidades, p.quadro).map((l) => (l.c === c ? { ...l, [k]: v } : l))
+    const q = linhasDoQuadro([...p.habilidades, ...(p.nivelamento || [])], p.quadro).map((l) => (l.c === c ? { ...l, [k]: v } : l))
     const { error } = await supabase.rpc('atualizar_quadro_plano', { p_plano: p.id, p_quadro: q })
     if (error) return error.message
     p.quadro = q
@@ -134,17 +134,17 @@ function Semanas({ atual, gestor, perfil }) {
   const pode = (p) => gestor || perfil.papel === 'admin' || p.professor_id === perfil.id
   return (
     <>
-      <p className="dica">Cada semana mostra o quadro do plano semanal. Complete o conteúdo aplicado e as observações (salvam sozinhos). Na semana seguinte, confirme que o plano foi cumprido: o diário é preenchido automaticamente e o próximo plano semanal é liberado. O pedagogo também pode confirmar quando assistir à aula ou receber o retorno do professor.</p>
+      <p className="dica">Complete conteúdo e observações (salvam sozinhos). Na semana seguinte, confirme o plano cumprido para lançar no diário.</p>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
       {planos.map((p) => (
-        <div key={p.id} className={'cartao ct-aula' + (p.cumprido_em ? ' b-verde' : '')}>
-          <div className="linha entre"><b>Semana de {fmtData(p.semana_inicio)} a {fmtData(mais4(p.semana_inicio))}</b>
+        <details key={p.id} open={!p.cumprido_em} className={'cartao ct-aula' + (p.cumprido_em ? ' b-verde' : '')}>
+          <summary className="linha entre"><b>Semana de {fmtData(p.semana_inicio)} a {fmtData(mais4(p.semana_inicio))}</b>
             {p.cumprido_em ? <span className="ok">✓ Cumprido · {new Date(p.cumprido_em).toLocaleDateString('pt-BR')}</span>
-              : mais7(p.semana_inicio) <= hoje() && pode(p) ? <button className="verde" onClick={() => confirmar(p)}>✓ Confirmar plano cumprido</button>
-                : <small className="dica">A confirmação abre na segunda-feira seguinte.</small>}
-          </div>
-          <QuadroSemana componente={atual.comp.codigo} codigos={p.habilidades} quadro={p.quadro} editarDiario={pode(p)} salvarCampo={salvarCampo(p)} />
-        </div>
+              : mais7(p.semana_inicio) <= hoje() && pode(p) ? <button className="verde" onClick={(e) => { e.preventDefault(); confirmar(p) }}>✓ Confirmar plano cumprido</button>
+                : <small className="dica">Confirmação na segunda-feira seguinte</small>}
+          </summary>
+          <QuadroSemana niv={p.nivelamento || []} componente={atual.comp.codigo} codigos={[...p.habilidades, ...(p.nivelamento || [])]} quadro={p.quadro} editarDiario={pode(p)} salvarCampo={salvarCampo(p)} />
+        </details>
       ))}
     </>
   )

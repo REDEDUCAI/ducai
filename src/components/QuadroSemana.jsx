@@ -8,7 +8,7 @@ import { CampoAuto } from '../lib/autosalvar'
 // No plano semanal tudo é editável (editar); em Diário › Conteúdos só conteúdo e observações (editarDiario, salva sozinho).
 export const linhasDoQuadro = (codigos, quadro) => (codigos || []).map((c) => ({ c, metodologia: '', conteudo: '', observacao: '', ...(quadro || []).find((q) => q.c === c) }))
 
-export default function QuadroSemana({ semDiario, componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
+export default function QuadroSemana({ niv = [], semDiario, componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
   const [cur, setCur] = useState([])
   const lista = useId()
   useEffect(() => { if (componente) carregarBncc(componente).then((b) => setCur(b || [])) }, [componente])
@@ -22,7 +22,7 @@ export default function QuadroSemana({ semDiario, componente, codigos, quadro, e
       <thead><tr><th>Código</th><th>Eixo temático</th><th>Habilidade</th><th>Metodologia</th><th>Conteúdo</th><th>Observações</th></tr></thead>
       <tbody>{linhas.map((l) => (
         <tr key={l.c}>
-          <td className="qs-cod">{l.c}</td>
+          <td className="qs-cod">{l.c}{niv.includes(l.c) && <span className="qs-niv" title="Habilidade do bloco de nivelamento">N</span>}</td>
           <td className="qs-eixo">{hab(l.c)?.u || '—'}</td>
           <td className="qs-txt">{texto(l.c) || <span className="dica">Carregando...</span>}</td>
           <td className="qs-met">{editar

@@ -828,3 +828,6 @@ table.quadro-semana td { vertical-align: top; }
 .qs-txt { min-width: 16rem; }
 .qs-met { min-width: 11rem; } .qs-met input { width: 100%; }
 .qs-cont, .qs-obs { min-width: 13rem; } .qs-cont textarea, .qs-obs textarea { width: 100%; }
+
+.qs-niv { display: inline-block; margin-left: .3rem; padding: 0 .3rem; border-radius: 4px; font-size: .7rem; font-weight: 700; background: #fff4d6; color: #9a6700; vertical-align: middle; }
+.ct-aula > summary { cursor: pointer; list-style: none; }

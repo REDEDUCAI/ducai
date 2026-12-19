@@ -6,6 +6,7 @@ import { ANO_LETIVO } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { redeDoContexto } from '../lib/modo'
 import { trimestresDaRede } from '../lib/turnos'
+import { SITUACOES, situacaoHabilidades, habilidadesTrabalhadas, triDaData } from '../lib/habSituacao'
 import { useRedes, EscolheRede } from './AdminRede'
 import { pendenciasProfessor } from '../lib/pendProf'
 
@@ -31,48 +32,40 @@ function useAlunosTurma(turma) {
 }
 
 // ===== 2) Habilidades não trabalhadas =====
+// Todas as habilidades do ano (currículo) menos as já trabalhadas nos planos semanais: atrasadas, do período e futuras.
 export function HabilidadesPendentes() {
-  const { perfil, opcoes } = useTurmas()
+  const { opcoes, perfil } = useTurmas()
   const [sel, setSel] = useState('')
-  const [tri, setTri] = useState(1)
   const [tris, setTris] = useState([])
+  const [tri, setTri] = useState(null)
   const [res, setRes] = useState(null)
-  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { setTris(data || []); const h = hoje(); const t = (data || []).find((x) => h >= x.inicio && h <= x.fim); if (t) setTri(t.numero) }) }, [])
-  useEffect(() => { if (!sel && opcoes?.length) setSel(0) }, [opcoes])
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { setTris(data || []); setTri(triDaData(data, hoje())) }) }, [])
+  useEffect(() => { if (sel === '' && opcoes?.length) setSel(0) }, [opcoes])
   const o = opcoes?.[sel]
   useEffect(() => {
-    if (!o) return
-    const t = tris.find((x) => x.numero === tri)
+    if (!o || !tri) return
     setRes(null)
-    Promise.all([
-      supabase.from('planos_trimestrais').select('trimestre,habilidades').contains('turmas_ids', [o.turma.id]).eq('componente_id', o.comp.id).eq('ano_letivo', ANO_LETIVO),
-      t ? supabase.from('planos_semanais').select('habilidades').eq('turma_id', o.turma.id).eq('componente_id', o.comp.id).gte('semana_inicio', t.inicio).lte('semana_inicio', t.fim) : { data: [] },
-      carregarBncc(o.comp.codigo),
-    ]).then(([pt, ps, bncc]) => {
-      const ano = anoDaTurma(o.turma)
-      const doAno = (bncc || []).filter((h) => h.a?.includes(ano))
-      const texto = (c) => doAno.find((h) => h.c === c)?.t || (bncc || []).find((h) => h.c === c)?.t || ''
-      const planejadas = [...new Set((pt.data || []).filter((p) => p.trimestre === tri).flatMap((p) => p.habilidades))]
-      const trabalhadas = new Set((ps.data || []).flatMap((p) => p.habilidades))
-      const noAno = new Set((pt.data || []).flatMap((p) => p.habilidades))
-      setRes({ planejadas, pendentes: planejadas.filter((c) => !trabalhadas.has(c)).map((c) => ({ c, t: texto(c) })), foraDoAno: doAno.filter((h) => !noAno.has(h.c)) })
-    })
+    const inicio = tris.map((t) => t.inicio).sort()[0]
+    const amanha = (() => { const d = new Date(hoje() + 'T12:00:00'); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10) })()
+    Promise.all([carregarBncc(o.comp.codigo), habilidadesTrabalhadas(o.turma.id, o.comp.id, inicio, amanha)])
+      .then(([cur, trab]) => setRes(situacaoHabilidades(cur, anoDaTurma(o.turma), tri, trab)))
   }, [sel, tri, tris.length, opcoes])
   if (!opcoes) return <p>Carregando...</p>
   return (
     <section>
       <h2>Habilidades não trabalhadas</h2>
-      <p className="dica">Compara o plano trimestral com os planos semanais: mostra as habilidades planejadas para o trimestre que ainda não apareceram em nenhum plano semanal e as habilidades da BNCC do ano que não estão em nenhum plano trimestral.</p>
+      <p className="dica">Parte de todas as habilidades do ano no Currículo do ES (e BNCC) e retira as que já apareceram nos planos semanais, inclusive no bloco de nivelamento. Mostra o que ficou para trás, o que é do período e ainda falta, e o que ainda não chegou.</p>
       <div className="linha">
         <label className="campo">Turma e componente<select value={sel} onChange={(e) => setSel(+e.target.value)}>{opcoes.map((x, i) => <option key={i} value={i}>{x.turma.nome} · {x.comp.nome}</option>)}</select></label>
-        <label className="campo">Trimestre<select value={tri} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
+        <label className="campo">Período de referência<select value={tri || 1} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
       </div>
       {!res ? <p>Carregando...</p> : <>
-        <h3>Planejadas no {tri}º trimestre e ainda não trabalhadas ({res.pendentes.length} de {res.planejadas.length})</h3>
-        {!res.planejadas.length ? <p className="dica">Não há plano trimestral deste trimestre.</p> : !res.pendentes.length ? <p className="ok">Todas as habilidades planejadas já aparecem nos planos semanais.</p> :
-          <ul>{res.pendentes.map((h) => <li key={h.c}><b>{h.c}</b> {h.t}</li>)}</ul>}
-        <h3>Habilidades da BNCC do ano fora de todos os planos trimestrais ({res.foraDoAno.length})</h3>
-        {res.foraDoAno.length ? <details><summary>Ver lista</summary><ul>{res.foraDoAno.map((h) => <li key={h.c}><b>{h.c}</b> {h.t}</li>)}</ul></details> : <p className="ok">Todas estão planejadas.</p>}
+        <p className="linha">{SITUACOES.map((x) => <span key={x.id} className="chip" style={{ borderColor: x.cor, color: x.cor }}>{x.nome}: <b>{res.filter((h) => h.s === x.id).length}</b></span>)}</p>
+        {SITUACOES.map((x) => { const l = res.filter((h) => h.s === x.id); return (
+          <details key={x.id} open={x.id === 'atrasada' || x.id === 'periodo'}>
+            <summary style={{ color: x.cor }}><b>{x.nome}</b> ({l.length})</summary>
+            {l.length ? <ul>{l.map((h) => <li key={h.c}><b>{h.c}</b> {h.t} <small className="dica">· {h.u}{h.tri?.length ? ` · ${h.tri.map((n) => n + 'º').join(', ')} tri` : ''}</small></li>)}</ul> : <p className="dica">Nenhuma.</p>}
+          </details>) })}
       </>}
     </section>
   )

@@ -12,8 +12,9 @@ import Seletor from '../components/Seletor'
 import Aplicacao from '../components/Aplicacao'
 import { QuadroDestaques, destaquesValidos, destaquesDasAulas } from '../lib/destaques'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
+import BlocoNivelamento from '../components/BlocoNivelamento'
 
-const VAZIO = { quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
+const VAZIO = { nivelamento: [], quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
 const fmt = (s) => s.split('-').reverse().join('/')
@@ -134,7 +135,7 @@ export default function PlanoSemanal() {
   async function salvar(status) {
     if (!destaquesValidos(plano.destaques)) return setMsg('Erro: informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.')
     const dados = {
-      quadro: linhasDoQuadro(plano.habilidades, plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
+      nivelamento: plano.nivelamento || [], quadro: linhasDoQuadro([...plano.habilidades, ...(plano.nivelamento || [])], plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
       habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
       aulas_previstas: (plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
     }
@@ -189,11 +190,15 @@ export default function PlanoSemanal() {
             <>
               <h3>Habilidades da semana</h3>
               {!liberado && !gestor && <p className="aviso">O plano semanal fica liberado depois que o pedagogo aprovar o plano trimestral deste trimestre{doTrimestre ? '' : ' (ainda não criado)'}.</p>}
-              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades}
+              <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades} soPeriodo
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
+              <h3>Bloco de nivelamento</h3>
+              <p className="dica">Para o planejamento abrem só as habilidades do período. Aqui você pode puxar uma habilidade que ficou para trás ou uma já trabalhada que a turma precisa de mais tempo para aprender. Ela entra no quadro da semana e passa a contar como trabalhada.</p>
+              <BlocoNivelamento componente={atual.comp.codigo} compId={atual.comp.id} turmaId={atual.turma.id} ano={anoDaTurma(atual.turma)} tri={tri?.numero} inicioAno={trimestres.map((t) => t.inicio).sort()[0]} semana={semana}
+                valor={plano.nivelamento || []} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, nivelamento: v })} />
               <h3>Quadro da semana</h3>
               <p className="dica">O código, o eixo temático e o texto da habilidade vêm do currículo. Escolha a metodologia e, se quiser, já registre o conteúdo; ele também pode ser completado depois em Diário › Conteúdos.</p>
-              <QuadroSemana semDiario={autonomo} componente={atual.comp.codigo} codigos={plano.habilidades} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
+              <QuadroSemana niv={plano.nivelamento || []} semDiario={autonomo} componente={atual.comp.codigo} codigos={[...plano.habilidades, ...(plano.nivelamento || [])]} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
               <QuadroDestaques valor={plano.destaques || []} semana={semana} fimSemana={sexta(semana)} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, destaques: v })} />
               <h3>Previsão por aula</h3>
               <p className="dica">Registre o dia, o número de aulas e o que será feito em cada aula.{!autonomo && ' Depois que a aula acontecer, o pedagogo confirma e ela vai para o diário como conteúdo, sem precisar digitar de novo.'}</p>
