@@ -8,7 +8,7 @@ import { CampoAuto } from '../lib/autosalvar'
 // No plano semanal tudo é editável (editar); em Diário › Conteúdos só conteúdo e observações (editarDiario, salva sozinho).
 export const linhasDoQuadro = (codigos, quadro) => (codigos || []).map((c) => ({ c, metodologia: '', conteudo: '', observacao: '', ...(quadro || []).find((q) => q.c === c) }))
 
-export default function QuadroSemana({ componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
+export default function QuadroSemana({ semDiario, componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
   const [cur, setCur] = useState([])
   const lista = useId()
   useEffect(() => { if (componente) carregarBncc(componente).then((b) => setCur(b || [])) }, [componente])
@@ -29,7 +29,7 @@ export default function QuadroSemana({ componente, codigos, quadro, editar, edit
             ? <><input list={lista} value={l.metodologia} placeholder="Digite ou escolha" onChange={(e) => muda(l.c, 'metodologia', e.target.value)} /></>
             : l.metodologia || '—'}</td>
           <td className="qs-cont">{editar
-            ? <textarea rows={3} value={l.conteudo} placeholder="Pode completar depois em Diário › Conteúdos" onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
+            ? <textarea rows={3} value={l.conteudo} placeholder={semDiario ? '' : 'Pode completar depois em Diário › Conteúdos'} onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
             : editarDiario ? <CampoAuto valor={l.conteudo} rows={3} salvar={(v) => salvarCampo(l.c, 'conteudo', v)} placeholder="Conteúdo aplicado" />
               : l.conteudo || '—'}</td>
           <td className="qs-obs">{editar

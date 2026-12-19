@@ -2,7 +2,7 @@ import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
-import { redeDoContexto } from '../lib/modo'
+import { redeDoContexto, modoDe } from '../lib/modo'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
 import { anoDaTurma, carregarBncc } from '../lib/bncc'
@@ -111,11 +111,13 @@ export default function PlanoSemanal() {
   const liberado = livre || doTrimestre?.status === 'aprovado'
   // Só abre um novo plano semanal depois de confirmado o da semana anterior
   const anterior = plano?.novo ? semanas.filter((s) => s.semana_inicio < semana).pop() : null
-  const bloqueado = !!anterior && !anterior.cumprido_em
+  // Uso autônomo: sem diário, frequência ou chamada (sem confirmação de plano cumprido)
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const bloqueado = !autonomo && !!anterior && !anterior.cumprido_em
   const podeEditar = plano && !bloqueado && (admin || (!gestor && liberado && (plano.novo || plano.professor_id === perfil.id)))
   const hojeIso = iso(new Date())
   const seteDias = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 7); return iso(d) }
-  const podeConfirmar = plano && !plano.novo && !plano.cumprido_em && seteDias(semana) <= hojeIso && (admin || gestor || plano.professor_id === perfil.id)
+  const podeConfirmar = !autonomo && plano && !plano.novo && !plano.cumprido_em && seteDias(semana) <= hojeIso && (admin || gestor || plano.professor_id === perfil.id)
   async function confirmar() {
     if (!confirm('Confirmar que o plano desta semana foi cumprido? O conteúdo e as observações do quadro vão para o diário nas aulas previstas.')) return
     const { data: n, error } = await supabase.rpc('confirmar_plano_semanal', { p_plano: plano.id })
@@ -179,7 +181,7 @@ export default function PlanoSemanal() {
       {atual && plano && (
         <>
           {bloqueado && <p className="aviso">🔒 Para abrir o plano desta semana, confirme antes que o plano da semana de {fmt(anterior.semana_inicio)} foi cumprido. <button className="link" onClick={() => setSemana(anterior.semana_inicio)}>Ir para a semana de {fmt(anterior.semana_inicio)}</button></p>}
-          {plano.cumprido_em && <p className="ok">✓ Plano cumprido · confirmado em {new Date(plano.cumprido_em).toLocaleDateString('pt-BR')}. O conteúdo foi para o diário.</p>}
+          {!autonomo && plano.cumprido_em && <p className="ok">✓ Plano cumprido · confirmado em {new Date(plano.cumprido_em).toLocaleDateString('pt-BR')}. O conteúdo foi para o diário.</p>}
           {podeConfirmar && <p><button className="verde" onClick={confirmar}>✓ Confirmar que o plano foi cumprido (preenche o diário)</button></p>}
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou o plano desta semana.</p>}
           {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
@@ -191,10 +193,10 @@ export default function PlanoSemanal() {
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, habilidades: v })} />
               <h3>Quadro da semana</h3>
               <p className="dica">O código, o eixo temático e o texto da habilidade vêm do currículo. Escolha a metodologia e, se quiser, já registre o conteúdo; ele também pode ser completado depois em Diário › Conteúdos.</p>
-              <QuadroSemana componente={atual.comp.codigo} codigos={plano.habilidades} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
+              <QuadroSemana semDiario={autonomo} componente={atual.comp.codigo} codigos={plano.habilidades} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
               <QuadroDestaques valor={plano.destaques || []} semana={semana} fimSemana={sexta(semana)} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, destaques: v })} />
               <h3>Previsão por aula</h3>
-              <p className="dica">Registre o dia, o número de aulas e o que será feito em cada aula. Depois que a aula acontecer, o pedagogo confirma e ela vai para o diário como conteúdo, sem precisar digitar de novo.</p>
+              <p className="dica">Registre o dia, o número de aulas e o que será feito em cada aula.{!autonomo && ' Depois que a aula acontecer, o pedagogo confirma e ela vai para o diário como conteúdo, sem precisar digitar de novo.'}</p>
               {(plano.aulas || []).map((a, i) => {
                 const travada = !!a.situacao
                 const ed = podeEditar && !travada
@@ -225,7 +227,7 @@ export default function PlanoSemanal() {
                 )
               })}
               {podeEditar && <div className="linha"><button className="link" onClick={puxarHorario}>⇩ Puxar aulas do horário</button><button className="link" onClick={() => setPlano({ ...plano, aulas: [...(plano.aulas || []), { data: '', n: 1, habilidades: [], conteudo: '', metodologia: '', avaliacao: '' }] })}>+ Adicionar aula</button></div>}
-              <p className="dica">Aulas planejadas: <b>{(plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas || 0}</b> · aulas dadas (registradas no diário nesta semana): <b>{dadas ?? '…'}</b></p>
+              <p className="dica">Aulas planejadas: <b>{(plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas || 0}</b>{!autonomo && <> · aulas dadas (registradas no diário nesta semana): <b>{dadas ?? '…'}</b></>}</p>
               <div className="duas">
                 {campo('conteudos', 'Conteúdos / objetos de conhecimento', 'O que será trabalhado')}
                 {campo('atividades', 'Atividades e estratégias', 'Aula a aula, se quiser')}
