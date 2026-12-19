@@ -39,8 +39,9 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
         {cidade && <label>4. Escola
           {escolas.length > 12 && <input placeholder="Filtrar pelo nome" value={filtro} onChange={(e) => setFiltro(e.target.value)} />}
           <div className="lista-escolas" role="listbox">
-            {vis.map((e) => <button type="button" key={e.inep} role="option" aria-selected={inep === e.inep} className={inep === e.inep ? 'escolhida' : ''} onClick={() => setInep(e.inep)}>{e.nome}{e.localizacao === 'Rural' ? ' (rural)' : ''}</button>)}
+            {vis.map((e) => <button type="button" key={e.inep} role="option" aria-selected={inep === e.inep} className={inep === e.inep ? 'escolhida' : ''} onClick={() => setInep(e.inep)}>{inep === e.inep ? '✓ ' : ''}{e.nome}{e.localizacao === 'Rural' ? ' (rural)' : ''}</button>)}
           </div>
+          {inep && <p className="escola-escolhida">✓ Escola selecionada: <b>{escolas.find((e) => e.inep === inep)?.nome}</b></p>}
           {!escolas.length && <small className="dica">Nenhuma escola {rede.toLowerCase()} em atividade nesta cidade.</small>}
         </label>}
         <p className="dica">Fonte: Censo Escolar 2024 (INEP), escolas públicas em atividade.</p>

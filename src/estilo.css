@@ -261,7 +261,8 @@ button.verde:hover { background: #17722f; }
 .lista-escolas { display: flex; flex-direction: column; max-height: 13rem; overflow-y: auto; border: 1px solid #c9d2dc; border-radius: 6px; }
 .lista-escolas button { all: unset; cursor: pointer; padding: .45rem .6rem; font-weight: 400; border-bottom: 1px solid #eef1f4; }
 .lista-escolas button:hover { background: #eef4fb; }
-.lista-escolas button.escolhida { background: #1f5fbf; color: #fff; font-weight: 600; }
+.lista-escolas button.escolhida { background: #1e8e5a; color: #fff; font-weight: 700; box-shadow: inset 5px 0 0 #0b5c37; }
+.escola-escolhida { margin: .3rem 0 0; padding: .5rem .7rem; background: #e7f6ee; border: 2px solid #1e8e5a; border-radius: 6px; color: #0b5c37; font-weight: 600; }
 .ativa-escola { background: #eef4ff; border-left: 4px solid #12306b; padding: .4rem .8rem; border-radius: 6px; }
 .campo-rotulo { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; text-align: left; color: #3a4452; }
 .captcha { min-height: 65px; display: flex; justify-content: center; }
