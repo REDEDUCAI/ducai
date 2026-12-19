@@ -66,7 +66,7 @@ export default function Privacidade() {
       <p>Você pode pedir confirmação de tratamento, acesso, correção, anonimização ou eliminação dos seus dados, além de informações sobre com quem eles são compartilhados (art. 18 da LGPD). Pais e responsáveis podem fazer esses pedidos sobre os dados de estudantes. No uso por redes de ensino, o pedido também pode ser feito à própria escola ou à secretaria de educação.</p>
 
       <h2>11. Contato</h2>
-      <p>Dúvidas e pedidos sobre dados pessoais: <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a>.</p>
+      <p>Dúvidas e pedidos sobre dados pessoais: <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a>.</p>
 
       <h2>12. Alterações</h2>
       <p>Esta política pode ser atualizada. A data da última versão aparece no início da página.</p>

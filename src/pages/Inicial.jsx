@@ -22,17 +22,20 @@ const Icone = ({ d, t = 26 }) => <svg viewBox="0 0 24 24" width={t} height={t} f
 const PILARES = [
   { cor: 'azul', titulo: 'Planejamento', frase: 'Do currículo à aula, sem retrabalho.', itens: [
     [IC.plano, 'Plano trimestral', 'Habilidades do Currículo das Redes e da BNCC, estratégias, avaliações e projeto interdisciplinar.'],
-    [IC.semana, 'Plano semanal por aula', 'Cada aula prevista com habilidade, descritor, metodologia e avaliação, puxada do horário da turma.'],
-    [IC.horario, 'Horários e agenda', 'Horário em formato de planner e agenda colorida da turma para afixar na sala.'],
+    [IC.semana, 'Plano semanal em quadro', 'Habilidade, eixo, objeto de conhecimento, conteúdo e metodologia; aulas puxadas do horário e confirmação de plano cumprido.'],
+    [IC.check, 'Habilidades não trabalhadas', 'O que ficou para trás, o que falta no período e bloco de nivelamento para retomar com a turma.'],
+    [IC.horario, 'Horários e agenda', 'Horário em formato de planner e agenda colorida da turma, com provas e recuperações em destaque.'],
   ] },
   { cor: 'verde', titulo: 'Avaliação', frase: 'Provas prontas e corrigidas em minutos.', itens: [
     [IC.banco, 'Banco de questões', 'Questões ligadas às habilidades da BNCC, prontas para montar provas.'],
     [IC.prova, 'Provas individuais', 'Ordem das questões embaralhada por aluno e impressão com cartão-resposta.'],
     [IC.qr, 'Correção pelo celular', 'A câmera lê o QR Code e o cartão-resposta; o resultado sai por habilidade e por aluno.'],
+    [IC.painel, 'Acompanhamento de avaliações', 'Datas previstas, o que foi aplicado e o índice de resultado de cada turma para o pedagogo.'],
   ] },
   { cor: 'dourado', titulo: 'Monitoramento', frase: 'Quem precisa de ajuda aparece primeiro.', itens: [
-    [IC.diario, 'Diário de classe', 'Frequência, conteúdos e notas seguindo o Regimento da rede, com assinatura do professor.'],
+    [IC.diario, 'Diário de classe', 'Frequência em grade, conteúdos das aulas, notas e recuperação seguindo o Regimento da rede.'],
     [IC.painel, 'Painéis e alertas', 'Alunos abaixo de 75% de frequência ou de 60% na nota, pendências e painel da rede.'],
+    [IC.escudo, 'Busca Ativa', 'Alunos com faltas elevadas, registro das ações com a família e encaminhamentos.'],
     [IC.trofeu, 'Programa Nota 10', 'Ranking das turmas, registro rápido de conduta e combate à discriminação.'],
   ] },
 ]
@@ -233,7 +236,7 @@ export default function Inicial({ logado }) {
 
       <footer className="lp2-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
-        <div>www.ducai.com.br · <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · <a href="/privacidade">Política de Privacidade</a> · © {new Date().getFullYear()} DUCAI</div>
+        <div>www.ducai.com.br · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · <a href="/privacidade">Política de Privacidade</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
       {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
         <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
