@@ -721,3 +721,7 @@ a.modulo { transition: transform .18s ease, box-shadow .18s ease; }
 a.modulo:hover { transform: scale(1.04); box-shadow: 0 8px 18px rgba(18,48,107,.14); z-index: 1; }
 a.modulo:hover .icone { transform: scale(1.12); }
 .modulo .icone { display: inline-block; transition: transform .18s ease; }
+/* Links com cara de botão também mudam de cor */
+a.botao, a.botao.link, button.link, .btn-vinculo { transition: background-color .15s, color .15s, transform .15s; }
+a.botao:hover { background: #1d4a9a; transform: translateY(-1px); }
+a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; color: #fff !important; }
