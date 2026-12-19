@@ -212,7 +212,7 @@ export default function App() {
       <main>
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
-          <Route path="/turmas" element={<Turmas />} />
+          {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
@@ -228,34 +228,34 @@ export default function App() {
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
           {gestor && <Route path="/acompanhamento" element={<Acompanhamento />} />}
-          <Route path="/alunos" element={<Alunos />} />
+          {!autonomo && <Route path="/alunos" element={<Alunos />} />}
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
           <Route path="/vinculo" element={<Vinculo />} />
           <Route path="/questoes" element={<Questoes />} />
           <Route path="/provas" element={<ListaProvas />} />
           <Route path="/nota10" element={<Nota10 />} />
-          <Route path="/frequencia" element={<Frequencia />} />
-          <Route path="/conteudos" element={<Conteudos />} />
-          <Route path="/notas" element={<Notas />} />
-          <Route path="/agenda" element={<Agenda />} />
+          {!autonomo && <Route path="/frequencia" element={<Frequencia />} />}
+          {!autonomo && <Route path="/conteudos" element={<Conteudos />} />}
+          {!autonomo && <Route path="/notas" element={<Notas />} />}
+          {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
           {(admin || secr || semG) && <Route path="/matricula" element={<Matricula />} />}
           {(admin || secr || semG) && <Route path="/virada" element={<Virada />} />}
-          <Route path="/panorama" element={<Panorama />} />
+          {!autonomo && <Route path="/panorama" element={<Panorama />} />}
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
-          <Route path="/conselho" element={<Conselho />} />
-          <Route path="/pendencias" element={<MinhasPendencias />} />
-          <Route path="/horario" element={<HorarioTurmas />} />
-          <Route path="/educacao-especial" element={<EducacaoEspecial />} />
-          <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />
+          {!autonomo && <Route path="/conselho" element={<Conselho />} />}
+          {!autonomo && <Route path="/pendencias" element={<MinhasPendencias />} />}
+          {!autonomo && <Route path="/horario" element={<HorarioTurmas />} />}
+          {!autonomo && <Route path="/educacao-especial" element={<EducacaoEspecial />} />}
+          {!autonomo && <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />}
           {!autonomo && (gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
           {(admin || semG) && <Route path="/regras-rede" element={<RegrasRede />} />}
           {(admin || semG) && <Route path="/semed" element={<Semed />} />}
           {(admin || semG) && <Route path="/ativacao" element={<Ativacao />} />}
           {(admin || semG) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
-          <Route path="/relatorios" element={<Relatorios />} />
-          <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />
+          {!autonomo && <Route path="/relatorios" element={<Relatorios />} />}
+          {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
           <Route path="/registro" element={<RegistroRapido />} />
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />

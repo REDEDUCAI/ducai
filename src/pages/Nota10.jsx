@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { escolaDoContexto } from '../lib/modo'
+import { escolaDoContexto, modoDe } from '../lib/modo'
 import { usePendencias } from '../lib/pendencias'
 
 const ACOES = [
@@ -21,6 +21,12 @@ const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminac
 
 async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
+  // Modo autônomo: só as turmas próprias (não mistura com a rede)
+  if (modoDe(perfil) === 'autonomo') {
+    let q = supabase.from('turmas').select('id,nome').eq('dono_id', perfil.id).eq('ano_letivo', ANO).order('nome')
+    if (escola) q = q.eq('escola_id', escola)
+    const { data } = await q; return data || []
+  }
   const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
   if (gestor) { const { data } = await supabase.from('turmas').select('id,nome').eq('escola_id', escola).is('dono_id', null).eq('ano_letivo', ANO).order('nome'); return data || [] }
   const { data } = await supabase.from('vinculos').select('turmas(id,nome,escola_id,dono_id,ano_letivo)').eq('professor_id', perfil.id)
