@@ -16,6 +16,7 @@ const carregar = (f) => lazy(() => f().catch((e) => { if (!sessionStorage.getIte
 const ParaAprovar = carregar(() => import('./pages/ParaAprovar'))
 const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
+const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Planner = carregar(() => import('./pages/Planner'))
 const Alunos = carregar(() => import('./pages/Alunos'))
 const MeuPerfil = carregar(() => import('./pages/MeuPerfil'))
@@ -165,9 +166,10 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
+            {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
             {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
             {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
@@ -214,6 +216,7 @@ export default function App() {
           <Route path="/areadetrabalho" element={<Inicio />} />
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
+          {!autonomo && gestor && <Route path="/acompanhamento-avaliacoes" element={<AcompanhamentoAvaliacoes />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
