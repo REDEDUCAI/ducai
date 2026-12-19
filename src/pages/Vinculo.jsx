@@ -24,7 +24,7 @@ export default function Vinculo() {
     await recarregarPerfil()
     // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
     if (modo === 'autonomo' && !escola) { setMsg('Uso autônomo ativado. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
-    ir('/')
+    ir('/areadetrabalho')
   }
   async function remover(e) {
     const { error } = await supabase.from('atuacoes').delete().eq('perfil_id', perfil.id).eq('escola_id', e.id)
