@@ -66,19 +66,19 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
   const qtdAulas = (d) => { const w = dataDe(d).getDay(); return Math.min(6, Math.max(1, horario.filter((x) => x.dia === w).length)) }
   const atestado = (id, d) => atestados.find((x) => x.aluno_id === id && x.tipo === 'atestado_medico' && d >= x.inicio && d <= x.fim)
 
+  async function registrarDia(d) {
+    const r = await supabase.from('diario_aulas').insert({ turma_id: t, componente_id: c, data: d, aulas: qtdAulas(d) }).select('id,data,aulas').single()
+    if (r.error) throw r.error
+    const a = { ...r.data, diario_faltas: [] }
+    setAulas((l) => [...l, a])
+    return a
+  }
+  // Todos começam presentes (verde). Clique: vira falta; outro clique: volta a presente.
   async function clicar(aluno, d) {
     if (travado || ocupado || d > h) return
     setOcupado(true); setMsg('')
     try {
-      let a = aulaDo(d)
-      if (!a) {
-        // Primeiro clique: registra a aula do dia (todos presentes)
-        const r = await supabase.from('diario_aulas').insert({ turma_id: t, componente_id: c, data: d, aulas: qtdAulas(d) }).select('id,data,aulas').single()
-        if (r.error) throw r.error
-        a = { ...r.data, diario_faltas: [] }
-        setAulas((l) => [...l, a])
-        return
-      }
+      const a = aulaDo(d) || await registrarDia(d)
       const f = a.diario_faltas.find((x) => x.aluno_id === aluno)
       const r = f
         ? await supabase.from('diario_faltas').delete().eq('aula_id', a.id).eq('aluno_id', aluno)
@@ -90,6 +90,11 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
       setMsg('Erro: ' + e.message); ler()
     } finally { setOcupado(false) }
   }
+  async function confirmarDia(d) {
+    if (travado || ocupado || d > h || aulaDo(d)) return
+    setOcupado(true); setMsg('')
+    try { await registrarDia(d) } catch (e) { setMsg('Erro: ' + e.message) } finally { setOcupado(false) }
+  }
 
   if (!trimestres.length) return <p className="dica">O calendário da rede ainda não tem trimestres cadastrados.</p>
   const faltasDo = (id) => aulas.filter((a) => a.data >= per.inicio && a.data <= per.fim).reduce((s, a) => s + (a.diario_faltas.find((x) => x.aluno_id === id)?.faltas || 0), 0)
@@ -100,18 +105,19 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
         <div className="abas">{meses.map((m) => <button key={m} className={mes === m ? '' : 'link'} onClick={() => setMes(m)}>{MESES[Number(m.slice(5)) - 1]}</button>)}</div>
       </div>
       <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
-      <p className="dica">Clique no quadrado do aluno no dia: <span className="fq fq-p">.</span> presença · <span className="fq fq-f">F</span> falta · <span className="fq fq-j">FJ</span> falta justificada por atestado médico (registre o atestado na aba Atestados). O primeiro clique num dia registra a aula com todos presentes. Tudo é salvo na hora.</p>
+      <p className="dica">Todos começam presentes <span className="fq fq-p">.</span>. Um clique no quadrado marca falta <span className="fq fq-f">F</span>; outro clique volta a presente. <span className="fq fq-j">FJ</span> = falta justificada por atestado médico (registre na aba Atestados). Dia com ○ ainda não tem chamada registrada: ao marcar a primeira falta ele é registrado; se todos vieram, clique no número do dia para confirmar (vira ✓). Tudo é salvo na hora.</p>
       {!dias.length ? <p className="dica">Nenhum dia de aula neste mês.</p> : <div className="rolagem"><table className="grade-freq">
         <thead><tr><th className="fixa">Nº</th><th className="fixa nome">Aluno</th>
-          {dias.map((d) => <th key={d} className={d > h ? 'futuro' : ''} title={fmtData(d) + (aulaDo(d) ? ` · ${aulaDo(d).aulas} aula(s) registrada(s)` : '')}>{d.slice(8)}<small>{SEMANA[dataDe(d).getDay()]}</small></th>)}
+          {dias.map((d) => <th key={d} className={d > h ? 'futuro' : !aulaDo(d) ? 'pendente clicavel' : 'registrado'} onClick={() => confirmarDia(d)}
+            title={fmtData(d) + (d > h ? ' · dia futuro' : aulaDo(d) ? ` · chamada registrada (${aulaDo(d).aulas} aula(s))` : ' · chamada ainda não registrada: clique aqui para confirmar todos presentes')}>{d.slice(8)}<small>{SEMANA[dataDe(d).getDay()]}</small>{d <= h && <small>{aulaDo(d) ? '✓' : '○'}</small>}</th>)}
           <th>Faltas no tri</th></tr></thead>
         <tbody>{alunos.map((al) => <tr key={al.id}>
           <td className="fixa">{al.numero}</td><td className="fixa nome">{al.nome}</td>
           {dias.map((d) => {
             const a = aulaDo(d), f = a?.diario_faltas.find((x) => x.aluno_id === al.id)
-            const cls = !a ? (d > h ? 'fq-fut' : 'fq-vazio') : f ? (atestado(al.id, d) ? 'fq-j' : 'fq-f') : 'fq-p'
+            const cls = d > h ? 'fq-fut' : !a ? 'fq-p fq-prev' : f ? (atestado(al.id, d) ? 'fq-j' : 'fq-f') : 'fq-p'
             return <td key={d} className={'fq ' + cls + (travado || d > h ? '' : ' clicavel')} onClick={() => clicar(al.id, d)}
-              title={`${al.nome} · ${fmtData(d)}`}>{!a ? '' : f ? (atestado(al.id, d) ? 'FJ' : 'F') : '.'}</td>
+              title={`${al.nome} · ${fmtData(d)}`}>{d > h ? '' : f ? (atestado(al.id, d) ? 'FJ' : 'F') : '.'}</td>
           })}
           <td>{faltasDo(al.id)}</td>
         </tr>)}</tbody>

@@ -817,3 +817,6 @@ td.fq { border: 2px solid #fff; border-radius: 5px; }
 .fq-f { background: #c62828; color: #fff; }
 .fq-j { background: #f4c20d; color: #4a3b00; }
 span.fq { display: inline-block; width: auto; min-width: 1.6rem; height: auto; padding: 0 .3rem; border-radius: 4px; text-align: center; }
+.fq-prev { background: #8fd1a8; }
+table.grade-freq th.pendente { color: #8a5a00; } table.grade-freq th.pendente:hover { background: #fff3cd; }
+table.grade-freq th.registrado small:last-child { color: #2e9d5b; font-weight: 700; }
