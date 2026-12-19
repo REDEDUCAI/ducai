@@ -786,3 +786,4 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .lp-nav { position: fixed; top: 50%; transform: translateY(-50%); z-index: 1001; width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: #ffffffd9; color: #12306b; font-size: 2rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px #0006; transition: background .2s, color .2s; }
 .lp-nav:hover { background: #1f9e93; color: #fff; }
 .lp-nav.esq { left: 1.2vw; } .lp-nav.dir { right: 1.2vw; }
+.lp2-cinza > h2, .lp2-cinza > .lp2-sub { margin-left: auto; margin-right: auto; }
