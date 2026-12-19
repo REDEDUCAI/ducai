@@ -258,6 +258,10 @@ export default function App() {
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />
         </Routes></Suspense>
       </main>
+      <footer className="rodape-app">
+        <span><b>DUCAI</b> · Planejamento, Avaliação e Monitoramento</span>
+        <span><a href="/privacidade">Política de Privacidade</a> · <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · © {new Date().getFullYear()} DUCAI</span>
+      </footer>
     </PendenciasProvider>
   )
 }

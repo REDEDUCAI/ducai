@@ -741,3 +741,10 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .abas { flex-wrap: wrap; gap: .4rem; }
 .abas button.link { background: #fff; color: #12306b; border: 1.5px solid #12306b; border-radius: 8px; padding: .45rem .9rem; text-decoration: none; font-weight: 600; }
 .abas button.link:hover { background: #e6edf8; filter: none; }
+/* Rodapé fixo ao fim de todas as páginas internas */
+#root:has(> .rodape-app) { min-height: 100vh; display: flex; flex-direction: column; }
+#root:has(> .rodape-app) > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+.rodape-app { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding: .9rem 1.5rem; background: #12306b; color: #dfe6f3; font-size: .85rem; margin-top: 2rem; }
+.rodape-app a { color: #fff; }
+@media (max-width: 600px) { .rodape-app { flex-direction: column; text-align: center; } }
+@media print { .rodape-app { display: none !important; } }
