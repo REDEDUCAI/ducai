@@ -726,3 +726,7 @@ a.botao, a.botao.link, button.link, .btn-vinculo { transition: background-color 
 a.botao:hover { background: #1d4a9a; transform: translateY(-1px); }
 a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; color: #fff !important; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; } .duas-colunas > .cartao { margin: 0; } @media (max-width: 820px) { .duas-colunas { grid-template-columns: 1fr; } }
+/* Dia atual com mais destaque no planner */
+.pl-ag-dia.hoje, .pl-dia.hoje { background: #e6edf8; box-shadow: 0 2px 8px rgba(18,48,107,.18); }
+.pl-ag-dia.hoje > b { background: #12306b; color: #fff; border-radius: 6px; padding: .1rem .4rem; margin: -.1rem -.1rem .3rem; }
+.pl-ag-dia.hoje > b::after { content: ' · hoje'; font-weight: 400; font-size: .8em; opacity: .85; }
