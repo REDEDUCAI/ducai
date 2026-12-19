@@ -813,7 +813,7 @@ td.fq { border: 2px solid #fff; border-radius: 5px; }
 .fq.clicavel { cursor: pointer; }
 .fq-vazio { background: #eef1f4; } .fq-vazio.clicavel:hover { background: #d7e9dc; }
 .fq-fut { background: #f7f8fa; }
-.fq-p { background: #2e9d5b; color: #fff; font-size: 1.2rem; line-height: .6; }
+.fq-p { background: #2e9d5b; color: #fff; font-size: 1.15rem; line-height: 1; }
 .fq-f { background: #c62828; color: #fff; }
 .fq-j { background: #f4c20d; color: #4a3b00; }
 span.fq { display: inline-block; width: auto; min-width: 1.6rem; height: auto; padding: 0 .3rem; border-radius: 4px; text-align: center; }

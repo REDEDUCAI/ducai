@@ -105,7 +105,7 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
         <div className="abas">{meses.map((m) => <button key={m} className={mes === m ? '' : 'link'} onClick={() => setMes(m)}>{MESES[Number(m.slice(5)) - 1]}</button>)}</div>
       </div>
       <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
-      <p className="dica">Todos começam presentes <span className="fq fq-p">.</span>. Um clique no quadrado marca falta <span className="fq fq-f">F</span>; outro clique volta a presente. <span className="fq fq-j">FJ</span> = falta justificada por atestado médico (registre na aba Atestados). Dia com ○ ainda não tem chamada registrada: ao marcar a primeira falta ele é registrado; se todos vieram, clique no número do dia para confirmar (vira ✓). Tudo é salvo na hora.</p>
+      <p className="dica">Todos começam presentes <span className="fq fq-p">•</span>. Um clique no quadrado marca falta <span className="fq fq-f">F</span>; outro clique volta a presente. <span className="fq fq-j">FJ</span> = falta justificada por atestado médico (registre na aba Atestados). Dia com ○ ainda não tem chamada registrada: ao marcar a primeira falta ele é registrado; se todos vieram, clique no número do dia para confirmar (vira ✓). Tudo é salvo na hora.</p>
       {!dias.length ? <p className="dica">Nenhum dia de aula neste mês.</p> : <div className="rolagem"><table className="grade-freq">
         <thead><tr><th className="fixa">Nº</th><th className="fixa nome">Aluno</th>
           {dias.map((d) => <th key={d} className={d > h ? 'futuro' : !aulaDo(d) ? 'pendente clicavel' : 'registrado'} onClick={() => confirmarDia(d)}
@@ -117,7 +117,7 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
             const a = aulaDo(d), f = a?.diario_faltas.find((x) => x.aluno_id === al.id)
             const cls = d > h ? 'fq-fut' : !a ? 'fq-p fq-prev' : f ? (atestado(al.id, d) ? 'fq-j' : 'fq-f') : 'fq-p'
             return <td key={d} className={'fq ' + cls + (travado || d > h ? '' : ' clicavel')} onClick={() => clicar(al.id, d)}
-              title={`${al.nome} · ${fmtData(d)}`}>{d > h ? '' : f ? (atestado(al.id, d) ? 'FJ' : 'F') : '.'}</td>
+              title={`${al.nome} · ${fmtData(d)}`}>{d > h ? '' : f ? (atestado(al.id, d) ? 'FJ' : 'F') : '•'}</td>
           })}
           <td>{faltasDo(al.id)}</td>
         </tr>)}</tbody>
