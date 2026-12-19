@@ -227,7 +227,7 @@ export default function Inicial({ logado }) {
 
       <section id="contato" className="lp2-secao lp2-cinza">
         <h2>Fale conosco</h2>
-        <p>Quer conhecer a DUCAI, implantar na sua rede ou escola, tirar uma dúvida ou dar uma sugestão? Escreva para nós.</p>
+        <p className="fc-intro">Quer conhecer a DUCAI, implantar na sua rede ou escola, tirar uma dúvida ou dar uma sugestão? Escreva para nós.</p>
         <FaleConosco />
       </section>
 

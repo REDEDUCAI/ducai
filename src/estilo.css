@@ -853,3 +853,5 @@ table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2
 .fale-conosco .fc-aceite { display: flex; gap: .4rem; align-items: flex-start; font-weight: 400; font-size: .82rem; }
 .fale-conosco button { justify-self: start; }
 @media (max-width: 600px) { .fc-linha { grid-template-columns: 1fr; } }
+.lp2-secao p.fc-intro { max-width: 720px; margin: .5rem auto 0; text-align: justify; }
+.fale-conosco .fc-aceite a { padding: 0; }
