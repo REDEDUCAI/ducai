@@ -198,7 +198,7 @@ export default function PlanoSemanal() {
                 valor={plano.nivelamento || []} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, nivelamento: v })} />
               <h3>Quadro da semana</h3>
               <p className="dica">O código, o eixo temático e o texto da habilidade vêm do currículo. Escolha a metodologia e, se quiser, já registre o conteúdo; ele também pode ser completado depois em Diário › Conteúdos.</p>
-              <QuadroSemana niv={plano.nivelamento || []} semDiario={autonomo} componente={atual.comp.codigo} codigos={[...plano.habilidades, ...(plano.nivelamento || [])]} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
+              <QuadroSemana avaliacoes={avsPlano.map((v) => rotAv(v).replace(/ · prevista.*/, ''))} niv={plano.nivelamento || []} semDiario={autonomo} componente={atual.comp.codigo} codigos={[...plano.habilidades, ...(plano.nivelamento || [])]} quadro={plano.quadro} editar={podeEditar} onChange={(v) => setPlano({ ...plano, quadro: v })} />
               <QuadroDestaques valor={plano.destaques || []} semana={semana} fimSemana={sexta(semana)} somenteLeitura={!podeEditar} onChange={(v) => setPlano({ ...plano, destaques: v })} />
               <h3>Previsão por aula</h3>
               <p className="dica">Registre o dia, o número de aulas e o que será feito em cada aula.{!autonomo && ' Depois que a aula acontecer, o pedagogo confirma e ela vai para o diário como conteúdo, sem precisar digitar de novo.'}</p>

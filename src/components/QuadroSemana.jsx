@@ -8,7 +8,7 @@ import { CampoAuto } from '../lib/autosalvar'
 // No plano semanal tudo é editável (editar); em Diário › Conteúdos só conteúdo e observações (editarDiario, salva sozinho).
 export const linhasDoQuadro = (codigos, quadro) => (codigos || []).map((c) => ({ c, metodologia: '', conteudo: '', observacao: '', ...(quadro || []).find((q) => q.c === c) }))
 
-export default function QuadroSemana({ niv = [], semDiario, componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
+export default function QuadroSemana({ avaliacoes = [], niv = [], semDiario, componente, codigos, quadro, editar, editarDiario, onChange, salvarCampo }) {
   const [cur, setCur] = useState([])
   const lista = useId()
   useEffect(() => { if (componente) carregarBncc(componente).then((b) => setCur(b || [])) }, [componente])
@@ -39,7 +39,10 @@ export default function QuadroSemana({ niv = [], semDiario, componente, codigos,
               : l.observacao || ''}</td>
           <td className="qs-av">{editar || editarDiario
             ? <select value={l.marca || ''} onChange={(e) => (editar ? muda(l.c, 'marca', e.target.value) : salvarCampo(l.c, 'marca', e.target.value))}><option value=""></option><option>Avaliação</option><option>Avaliação paralela</option></select>
-            : l.marca || ''}</td>
+            : l.marca || ''}
+            {l.marca === 'Avaliação' && (editar && avaliacoes.length
+              ? <select value={l.marca_av || ''} title="Qual avaliação do plano de ensino" onChange={(e) => muda(l.c, 'marca_av', e.target.value)}><option value="">Qual avaliação?</option>{avaliacoes.map((a) => <option key={a}>{a}</option>)}</select>
+              : l.marca_av ? <small className="dica"><br />{l.marca_av}</small> : editar ? <small className="dica"><br />Sem avaliações no plano de ensino</small> : null)}</td>
         </tr>
       ))}</tbody>
       {editar && <tfoot><tr><td colSpan={8}><datalist id={lista}>{METODOLOGIAS.map((m) => <option key={m} value={m} />)}</datalist></td></tr></tfoot>}
