@@ -29,12 +29,12 @@ export default function QuadroSemana({ niv = [], semDiario, componente, codigos,
             ? <><input list={lista} value={l.metodologia} placeholder="Digite ou escolha" onChange={(e) => muda(l.c, 'metodologia', e.target.value)} /></>
             : l.metodologia || '—'}</td>
           <td className="qs-cont">{editar
-            ? <textarea rows={3} value={l.conteudo} placeholder={semDiario ? '' : 'Pode completar depois em Diário › Conteúdos'} onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
-            : editarDiario ? <CampoAuto valor={l.conteudo} rows={3} salvar={(v) => salvarCampo(l.c, 'conteudo', v)} placeholder="Conteúdo aplicado" />
+            ? <textarea rows={2} value={l.conteudo} placeholder={semDiario ? '' : 'Pode completar depois em Diário › Conteúdos'} onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
+            : editarDiario ? <CampoAuto valor={l.conteudo} rows={2} salvar={(v) => salvarCampo(l.c, 'conteudo', v)} placeholder="Conteúdo aplicado" />
               : l.conteudo || '—'}</td>
           <td className="qs-obs">{editar
-            ? <textarea rows={3} value={l.observacao} placeholder="Opcional" onChange={(e) => muda(l.c, 'observacao', e.target.value)} />
-            : editarDiario ? <CampoAuto valor={l.observacao} rows={3} salvar={(v) => salvarCampo(l.c, 'observacao', v)} placeholder="Opcional" />
+            ? <textarea rows={2} value={l.observacao} placeholder="Opcional" onChange={(e) => muda(l.c, 'observacao', e.target.value)} />
+            : editarDiario ? <CampoAuto valor={l.observacao} rows={2} salvar={(v) => salvarCampo(l.c, 'observacao', v)} placeholder="Opcional" />
               : l.observacao || ''}</td>
         </tr>
       ))}</tbody>

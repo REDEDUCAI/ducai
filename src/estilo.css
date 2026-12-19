@@ -831,3 +831,14 @@ table.quadro-semana td { vertical-align: top; }
 
 .qs-niv { display: inline-block; margin-left: .3rem; padding: 0 .3rem; border-radius: 4px; font-size: .7rem; font-weight: 700; background: #fff4d6; color: #9a6700; vertical-align: middle; }
 .ct-aula > summary { cursor: pointer; list-style: none; }
+/* Quadro da semana / Diário de conteúdos com cara de tabela de formulário do Word */
+table.quadro-semana { border-collapse: collapse; background: #fff; font-size: .85rem; }
+table.quadro-semana th, table.quadro-semana td { border: 1px solid #555; padding: .3rem .4rem; }
+table.quadro-semana thead th { background: #e7e9ec; color: #222; font-weight: 700; text-align: center; text-transform: uppercase; font-size: .72rem; letter-spacing: .02em; }
+table.quadro-semana tfoot td { border: 0; padding: 0; }
+table.quadro-semana input, table.quadro-semana textarea { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; margin: 0; font: inherit; resize: vertical; min-height: 1.6rem; }
+table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2px solid #9ec5fe; background: #f5f9ff; }
+.qs-eixo { font-size: .8rem; }
+.ct-aula { padding: .5rem .7rem; }
+.ct-aula > summary { padding: .2rem 0; }
+.ct-aula[open] > summary { margin-bottom: .4rem; }
