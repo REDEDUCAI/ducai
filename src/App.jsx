@@ -259,7 +259,7 @@ export default function App() {
         </Routes></Suspense>
       </main>
       <footer className="rodape-app">
-        <span className="rodape-marca"><b>DUCAI</b> · <i>Uma rede de inteligência humanizada para a educação.</i><small>Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</small></span>
+        <span className="rodape-marca"><b>DUCAI</b> · <i>Uma rede de inteligência humanizada para a educação.</i><small><b>Nossa missão:</b> planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</small></span>
         <span><a href="/privacidade">Política de Privacidade</a> · <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · © {new Date().getFullYear()} DUCAI</span>
       </footer>
     </PendenciasProvider>

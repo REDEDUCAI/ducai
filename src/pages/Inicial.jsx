@@ -96,6 +96,11 @@ export default function Inicial({ logado }) {
         </button>
       </section>
 
+      <section className="lp2-missao">
+        <small>Nossa missão</small>
+        <p>Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</p>
+      </section>
+
       <section className="lp2-faixa-numeros">
         <div><b>3</b><span>pilares em uma só plataforma</span></div>
         <div><b>8</b><span>componentes do Ensino Fundamental</span></div>
