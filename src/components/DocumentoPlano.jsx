@@ -1,3 +1,4 @@
+import { MISSAO } from '../lib/marca'
 import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
@@ -82,7 +83,7 @@ export default function DocumentoPlano({ d, bncc }) {
       </table>
       <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>
       <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
-      <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="80" /><br />www.ducai.com.br</div>
+      <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="80" /><br /><span style={{ fontWeight: 'normal' }}><b>Nossa missão:</b> {MISSAO}</span><br />www.ducai.com.br</div>
     </div>
   )
 }

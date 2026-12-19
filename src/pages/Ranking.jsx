@@ -1,3 +1,4 @@
+import { MARCA_HTML, MarcaDucai } from '../lib/marca'
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
@@ -22,6 +23,7 @@ export default function Ranking() {
       <ol>{com.map((t, i) => <li key={t.turma} className={i < 3 ? 'podio' : ''}><span>{medalha[i] || `${i + 1}º`}</span><b>{t.turma}</b><strong>{Number(t.nota).toFixed(1)}</strong></li>)}</ol>
       {sem.length > 0 && <p className="dica">Ainda sem nota: {sem.map((t) => t.turma).join(', ')}</p>}
       <p className="dica">Nota da turma: 60% aprendizagem e 40% comportamento. Cada turma pode subir: estudem juntos e cuidem uns dos outros!</p>
+      <MarcaDucai />
     </main>
   )
 }
@@ -37,7 +39,7 @@ export function QrRanking({ escola }) {
       <p className="dica">Imprima e afixe nas salas e no pátio: os alunos acompanham o ranking das turmas (sem nomes de alunos).</p>
       {img && <img src={img} alt="QR Code do ranking" />}
       <p><a href={url} target="_blank" rel="noreferrer">{url}</a></p>
-      <button className="nao-imprimir" onClick={() => { const w = window.open(''); w.document.write(`<div style="text-align:center;font-family:sans-serif;padding-top:40px"><h1>🏆 Ranking das turmas Nota 10</h1><p style="font-size:20px">Aponte a câmera do celular</p><img src="${img}" style="width:420px"/><p>${url}</p></div>`); w.document.close(); w.print() }}>Imprimir cartaz</button>
+      <button className="nao-imprimir" onClick={() => { const w = window.open(''); w.document.write(`<div style="text-align:center;font-family:sans-serif;padding-top:40px"><h1>🏆 Ranking das turmas Nota 10</h1><p style="font-size:20px">Aponte a câmera do celular</p><img src="${img}" style="width:420px"/><p>${url}</p>${MARCA_HTML}</div>`); w.document.close(); w.print() }}>Imprimir cartaz</button>
     </div>
   )
 }

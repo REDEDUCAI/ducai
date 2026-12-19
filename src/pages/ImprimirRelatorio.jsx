@@ -1,3 +1,4 @@
+import { MarcaDucai } from '../lib/marca'
 import { useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
 import { trimestresDaRede } from '../lib/turnos'
@@ -26,6 +27,7 @@ export default function ImprimirRelatorio() {
         {d.comps.filter((c) => d.avs.some((a) => a.componente_id === c.id && a.trimestre === (tri || 1))).map((c) => <div key={c.id} className="bloco"><h2>{c.nome}</h2><DocNotasTabela d={d} comp={c} tri={tri || 1} avs={d.avs.filter((a) => a.componente_id === c.id && a.trimestre === (tri || 1))} /></div>)}
         <Rodape /></div>}
       {tipo === 'boletim' && <DocBoletim d={d} trimestres={trimestres} />}
+      <MarcaDucai />
     </div>
   )
 }

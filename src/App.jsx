@@ -1,4 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
+import { MarcaDucai } from './lib/marca'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
@@ -258,6 +259,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />
         </Routes></Suspense>
       </main>
+      <MarcaDucai soImpressao />
       <footer className="rodape-app">
         <span className="rodape-marca"><b>DUCAI</b> · <i>Uma rede de inteligência humanizada para a educação.</i><small><b>Nossa missão:</b> planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</small></span>
         <span><a href="/privacidade">Política de Privacidade</a> · <a href="mailto:ducairede@gmail.com">ducairede@gmail.com</a> · © {new Date().getFullYear()} DUCAI</span>

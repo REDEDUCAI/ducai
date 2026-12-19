@@ -764,3 +764,8 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .lp2-missao { text-align: center; padding: 2.2rem 1.2rem; background: #f3f6fb; border-top: 1px solid #e6ebf2; border-bottom: 1px solid #e6ebf2; }
 .lp2-missao small { display: block; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: #2e7d4f; font-size: .8rem; margin-bottom: .5rem; }
 .lp2-missao p { margin: 0 auto; max-width: 760px; font-size: clamp(1.15rem, 2.4vw, 1.55rem); line-height: 1.45; color: #12306b; font-weight: 600; font-style: italic; }
+
+/* Slogan e missão em impressos */
+.marca-ducai { margin: 1.2rem auto .4rem; padding-top: .4rem; border-top: 1px solid #ccc; text-align: center; font-size: 9pt; color: #444; line-height: 1.45; max-width: 60rem; }
+.so-impressao-marca { display: none; }
+@media print { .so-impressao-marca { display: block; } #root:has(.pdf-marca) .so-impressao-marca, #root:has(.relatorio) .so-impressao-marca { display: none; } }

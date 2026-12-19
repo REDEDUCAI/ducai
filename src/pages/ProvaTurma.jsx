@@ -1,3 +1,4 @@
+import { MARCA_HTML } from '../lib/marca'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -37,7 +38,7 @@ export default function ProvaTurma() {
   function imprimirTiras() {
     const w = window.open('', '_blank'); if (!w) return
     const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
-    w.document.write(`<html><head><title>Códigos - ${esc(p.titulo)}</title><style>body{font-family:sans-serif}div{display:inline-block;width:46%;border:1px dashed #888;margin:4px;padding:10px;font-size:13px;vertical-align:top}b{font-size:18px;letter-spacing:2px}</style></head><body>${linhas.map((x) => `<div>${esc(x.aluno.nome)}<br>${esc(p.titulo)} · Turma ${esc(p.turmas?.nome || '')}<br>Acesse: ${location.origin}/responder<br>Código: <b>${esc(x.codigo)}</b></div>`).join('')}<script>print()</script></body></html>`)
+    w.document.write(`<html><head><title>Códigos - ${esc(p.titulo)}</title><style>body{font-family:sans-serif}div{display:inline-block;width:46%;border:1px dashed #888;margin:4px;padding:10px;font-size:13px;vertical-align:top}b{font-size:18px;letter-spacing:2px}</style></head><body>${linhas.map((x) => `<div>${esc(x.aluno.nome)}<br>${esc(p.titulo)} · Turma ${esc(p.turmas?.nome || '')}<br>Acesse: ${location.origin}/responder<br>Código: <b>${esc(x.codigo)}</b></div>`).join('')}<script>print()</script>${MARCA_HTML}</body></html>`)
     w.document.close()
   }
   async function excluir() { if (!window.confirm('Excluir esta prova da turma, com as correções já lançadas?')) return; const { error } = await supabase.from('provas').delete().eq('id', id); if (error) return setMsg('Erro: ' + error.message); history.back() }
