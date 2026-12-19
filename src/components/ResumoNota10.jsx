@@ -20,18 +20,23 @@ export default function ResumoNota10({ perfil }) {
     })
   }, [escola])
   return (
+    <div className="duas-colunas">
     <div className="cartao">
-      <h3>🏆 Avaliação e Programa Nota 10</h3>
+      <h3>📝 Avaliações</h3>
       <div className="linha">
         <Link className="botao" to="/provas/nova">+ Criar prova</Link>
         <Link className="botao link" to="/provas">Minhas provas</Link>
-        <Link className="botao link" to="/nota10">🏆 Nota 10</Link>
-        <Link className="botao link" to="/registro">⚡ Registro rápido</Link>
+        <Link className="botao link" to="/questoes">Banco de questões</Link>
       </div>
+    </div>
+    <div className="cartao">
+      <div className="linha entre"><h3>🏆 Programa Nota 10</h3><Link className="btn-secundario" to="/nota10">Abrir Nota 10 <span aria-hidden="true">→</span></Link></div>
+      {!r && <p className="dica">Ranking das turmas, conduta e destaques do trimestre.</p>}
       {r && <div className="destaques">
         <div className="cartao dest mini"><small>🏆 Turma Nota 10 · {r.tri}º trimestre (prévia)</small><b>{r.turma ? r.turma.nome : '—'}</b><span>{r.turma ? r.turma.nota + ' pontos' : 'Aparece quando houver provas corrigidas.'}</span></div>
         <div className="cartao dest mini"><small>⭐ Aluno Nota 10 da escola (prévia)</small><b>{r.aluno ? r.aluno.nome : '—'}</b><span>{r.aluno ? `${r.nomes[r.aluno.turma_id] || ''} · ${r.aluno.nota} pontos` : 'Aparece quando houver provas corrigidas.'}</span></div>
       </div>}
+    </div>
     </div>
   )
 }
