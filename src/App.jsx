@@ -117,8 +117,11 @@ export default function App() {
   const demo = perfil.papel === 'pendente'
   if (demo && !perfil.ativa?.demo) return <EntrarDemo />
 
-  const admin = perfil.papel === 'admin'
   const autonomo = modoDe(perfil) === 'autonomo'
+  // No modo autônomo a conta trabalha só como professor: sem administração, SEMED ou secretaria
+  const admin = !autonomo && perfil.papel === 'admin'
+  const semG = !autonomo && perfil.semedGestao
+  const secr = !autonomo && perfil.secretaria
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
   if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
@@ -165,16 +168,16 @@ export default function App() {
           {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
-            {!autonomo && (gestor || perfil.secretaria) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
+            {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
             {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
             {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}
             {!autonomo && (gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
-          {autonomo ? sub('Minhas escolas', ['/vinculo', '/minhas-turmas'], <>
-            <NavLink to="/vinculo">Minhas escolas</NavLink>
+          {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
+            <NavLink to="/vinculo">Minhas escolas</NavLink>
           </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             <NavLink to="/alunos">Alunos</NavLink>
@@ -182,10 +185,10 @@ export default function App() {
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
-            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/matricula">Nova matrícula</NavLink>}
-            {(admin || perfil.secretaria || perfil.semedGestao) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
+            {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
+            {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
           </>)}
-          {(admin || perfil.semedGestao) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
+          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
@@ -210,7 +213,7 @@ export default function App() {
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           <Route path="/turmas" element={<Turmas />} />
-          {(gestor || perfil.secretaria) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
+          {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
@@ -237,8 +240,8 @@ export default function App() {
           <Route path="/notas" element={<Notas />} />
           <Route path="/agenda" element={<Agenda />} />
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
-          {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/matricula" element={<Matricula />} />}
-          {(admin || perfil.secretaria || perfil.semedGestao) && <Route path="/virada" element={<Virada />} />}
+          {(admin || secr || semG) && <Route path="/matricula" element={<Matricula />} />}
+          {(admin || secr || semG) && <Route path="/virada" element={<Virada />} />}
           <Route path="/panorama" element={<Panorama />} />
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
           <Route path="/conselho" element={<Conselho />} />
@@ -246,11 +249,11 @@ export default function App() {
           <Route path="/horario" element={<HorarioTurmas />} />
           <Route path="/educacao-especial" element={<EducacaoEspecial />} />
           <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />
-          {(gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
-          {(admin || perfil.semedGestao) && <Route path="/regras-rede" element={<RegrasRede />} />}
-          {(admin || perfil.semedGestao) && <Route path="/semed" element={<Semed />} />}
-          {(admin || perfil.semedGestao) && <Route path="/ativacao" element={<Ativacao />} />}
-          {(admin || perfil.semedGestao) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
+          {!autonomo && (gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {(admin || semG) && <Route path="/regras-rede" element={<RegrasRede />} />}
+          {(admin || semG) && <Route path="/semed" element={<Semed />} />}
+          {(admin || semG) && <Route path="/ativacao" element={<Ativacao />} />}
+          {(admin || semG) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />
           <Route path="/registro" element={<RegistroRapido />} />
