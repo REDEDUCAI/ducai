@@ -82,6 +82,8 @@ export default function App() {
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
+  // Links dos e-mails (confirmação, convite, acesso) caem direto no login/área de trabalho, nunca na apresentação
+  if (rota === '/' && /access_token|[?&]code=|type=(signup|invite|magiclink|email_change)|error_description/.test(location.hash + location.search)) return <Navigate to={sessao ? '/areadetrabalho' : '/entrar'} replace />
   if (rota === '/') return <Inicial logado={!!sessao} />
   if (rota.startsWith('/responder')) return <Responder />
   if (rota.startsWith('/ranking/')) return <Ranking />

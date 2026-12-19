@@ -59,7 +59,7 @@ export default function Login() {
       ? await supabase.auth.signInWithPassword({ email: f.email, password: f.senha, options: { captchaToken: token || undefined } })
       : await supabase.auth.signUp({
           email: f.email, password: f.senha,
-          options: { captchaToken: token || undefined, data: { nome: f.nome, funcao: f.funcao, escola_inep: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [] } },
+          options: { emailRedirectTo: location.origin + '/entrar', captchaToken: token || undefined, data: { nome: f.nome, funcao: f.funcao, escola_inep: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [] } },
         })
     recomeca()
     if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado. Use um e-mail pessoal válido (e-mails temporários não são aceitos).' : r.error.message))
