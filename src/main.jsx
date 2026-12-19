@@ -1,6 +1,9 @@
 import { Component, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+window.scrollTo(0, 0)
 import { SessaoProvider } from './lib/sessao'
 import App from './App'
 import './estilo.css'

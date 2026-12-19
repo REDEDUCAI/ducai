@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
@@ -75,6 +75,8 @@ const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Profes
 export default function App() {
   const { sessao, perfil, recuperacao } = useSessao()
   const rota = useLocation().pathname
+  // Regra: toda página abre (e reabre ao atualizar) no topo
+  useEffect(() => { window.scrollTo(0, 0) }, [rota])
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
