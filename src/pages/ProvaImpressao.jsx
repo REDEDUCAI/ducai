@@ -55,7 +55,7 @@ export default function ProvaImpressao() {
           {!soCartoes && <ol className="pv-qs">{x.ordem.map((_, i) => { const qq = qDo(x, i); if (!qq) return null; return (
             <li key={i}>
               {qq.adaptada && <span className="pv-adapt">ADAPTADA</span>}
-              {(!qq.imagem || !/^Encceja/.test(qq.fonte || '')) && <p>{qq.enunciado}</p>}
+              {!/^\/itens\/encceja-20/.test(qq.imagem || '') && <p>{qq.enunciado}</p>}
               {qq.imagem && <ImgQuestao src={qq.imagem} />}
               <ol type="A">{qq.alternativas.map((a, j) => <li key={j}>{a}</li>)}</ol>
               {qq.fonte && <small className="pv-fonte">Fonte: {qq.fonte}</small>}
