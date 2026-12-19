@@ -20,7 +20,7 @@ const Icone = ({ d, t = 26 }) => <svg viewBox="0 0 24 24" width={t} height={t} f
 
 const PILARES = [
   { cor: 'azul', titulo: 'Planejamento', frase: 'Do currículo à aula, sem retrabalho.', itens: [
-    [IC.plano, 'Plano trimestral', 'Habilidades do Currículo do Espírito Santo e da BNCC, estratégias, avaliações e projeto interdisciplinar.'],
+    [IC.plano, 'Plano trimestral', 'Habilidades do Currículo das Redes e da BNCC, estratégias, avaliações e projeto interdisciplinar.'],
     [IC.semana, 'Plano semanal por aula', 'Cada aula prevista com habilidade, descritor, metodologia e avaliação, puxada do horário da turma.'],
     [IC.horario, 'Horários e agenda', 'Horário em formato de planner e agenda colorida da turma para afixar na sala.'],
   ] },
@@ -52,7 +52,7 @@ const TELAS = [
 ]
 const SLIDES = [
   ['/telas/painel.jpg?v=3', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
-  ['/telas/plano.jpg?v=3', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo do Espírito Santo e à BNCC.'],
+  ['/telas/plano.jpg?v=3', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
   ['/telas/planner.jpg?v=3', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
   ['/telas/questoes.jpg?v=3', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
   ['/telas/provas.jpg?v=3', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
@@ -145,7 +145,7 @@ export default function Inicial({ logado }) {
         <div className="lp2-hero-texto">
           <span className="lp2-selo">Planejamento · Avaliação · Monitoramento</span>
           <h1>Menos papelada.<br /><em>Mais aprendizagem.</em></h1>
-          <p>A DUCAI reúne planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma, alinhada ao Currículo do Espírito Santo e à BNCC.</p>
+          <p className="lp2-just">A DUCAI reúne planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma, alinhada ao Currículo das Redes e à BNCC.</p>
           <div className="lp2-acoes">
             <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Ir para a área de trabalho' : 'Comece grátis agora'}</Link>
             <a href="#recursos" className="lp2-btn grande contorno">Ver recursos</a>

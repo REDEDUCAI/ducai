@@ -795,3 +795,4 @@ a.botao.link:hover, button.link:not(:disabled):hover { background: #12306b; colo
 .rel-op { display: flex; gap: .4rem; align-items: flex-start; padding: .25rem 0; font-size: .92rem; cursor: pointer; }
 .rel-op.link { color: #1a3d6d; text-decoration: none; }
 .rel-op.link:hover { text-decoration: underline; color: #1f9e93; }
+.lp2 .lp2-just { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
