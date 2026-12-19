@@ -258,6 +258,10 @@ button.verde:hover { background: #17722f; }
 .janela-escola { max-width: 460px; display: flex; flex-direction: column; gap: .6rem; }
 .janela-escola label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
 .janela-escola select, .janela-escola input { width: 100%; }
+.lista-escolas { display: flex; flex-direction: column; max-height: 13rem; overflow-y: auto; border: 1px solid #c9d2dc; border-radius: 6px; }
+.lista-escolas button { all: unset; cursor: pointer; padding: .45rem .6rem; font-weight: 400; border-bottom: 1px solid #eef1f4; }
+.lista-escolas button:hover { background: #eef4fb; }
+.lista-escolas button.escolhida { background: #1f5fbf; color: #fff; font-weight: 600; }
 .ativa-escola { background: #eef4ff; border-left: 4px solid #12306b; padding: .4rem .8rem; border-radius: 6px; }
 .campo-rotulo { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; text-align: left; color: #3a4452; }
 .captcha { min-height: 65px; display: flex; justify-content: center; }

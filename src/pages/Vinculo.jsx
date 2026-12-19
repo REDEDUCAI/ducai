@@ -21,13 +21,16 @@ export default function Vinculo() {
     const { error } = await selecionarVinculo(modo, escola)
     if (error) return setMsg('Erro: ' + error.message)
     sessionStorage.setItem('ducai-vinculo', '1')
-    await recarregarPerfil(); ir('/')
+    await recarregarPerfil()
+    // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
+    if (modo === 'autonomo' && !escola) { setMsg('Uso autônomo ativado. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
+    ir('/')
   }
   async function remover(e) {
     const { error } = await supabase.from('atuacoes').delete().eq('perfil_id', perfil.id).eq('escola_id', e.id)
     setMsg(error ? 'Erro: ' + error.message : `${e.nome} removida da sua lista.`); carregar()
   }
-  const emUso = (modo, id) => (modo === 'rede' ? !autonomo : autonomo && perfil.escola_ativa_id === id)
+  const emUso = (modo, id) => (modo === 'rede' ? !autonomo : autonomo && (perfil.escola_ativa_id || null) === (id || null))
   const cartao = (chave, titulo, sub, modo, id, extra) => (
     <div key={chave} className={'vinc-cartao' + (emUso(modo, id) ? ' em-uso' : '')}>
       <div><b>{titulo}</b><small>{sub}</small></div>
@@ -42,12 +45,13 @@ export default function Vinculo() {
       {podeRede(perfil) && <><h3>Minha rede</h3>
         {cartao('rede', rotuloVinculo(perfil.escolas), 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.escola_id)}</>}
       <h3>Trabalho autônomo</h3>
+      {cartao('autonomo', 'Uso autônomo', 'Minhas turmas e escolas próprias, sem acompanhamento do pedagogo', 'autonomo', null)}
       {lista.map((e) => cartao(e.id, rotuloVinculo(e), [e.inep && `INEP ${e.inep}`].filter(Boolean).join(' · '), 'autonomo', e.id,
         <button className="link" onClick={() => remover(e)}>Remover</button>))}
       {!lista.length && <p className="dica">Você ainda não tem escolas de trabalho autônomo.</p>}
       <p><button onClick={() => setJanela(true)}>+ Adicionar escola</button></p>
       {msg && <p className="aviso">{msg}</p>}
-      {janela && <AdicionarEscola onFechar={() => setJanela(false)} onAdicionada={() => { setJanela(false); setMsg('Escola adicionada. Clique em Selecionar para trabalhar nela.'); carregar() }} />}
+      {janela && <AdicionarEscola onFechar={() => setJanela(false)} onAdicionada={(id) => { setJanela(false); carregar(); if (autonomo) return selecionar('autonomo', id); setMsg('Escola adicionada. Clique em Selecionar para trabalhar nela.') }} />}
     </section>
   )
 }

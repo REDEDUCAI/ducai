@@ -21,11 +21,13 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
   }, [uf, cidade, rede])
 
   async function adicionar() {
+    setMsg('Adicionando...')
     const { data, error } = await supabase.rpc('adicionar_escola_catalogo', { p_inep: inep })
     if (error) return setMsg('Erro: ' + error.message)
     onAdicionada(data)
   }
   const vis = escolas.filter((e) => !filtro || e.nome.toLowerCase().includes(filtro.toLowerCase()))
+  useEffect(() => { if (vis.length === 1 && inep !== vis[0].inep) setInep(vis[0].inep) }, [vis.length, filtro])
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && onFechar()}>
       <div className="modal-caixa janela-escola">
@@ -35,9 +37,9 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
         <label>3. Rede<select value={rede} onChange={(e) => setRede(e.target.value)}><option>Municipal</option><option>Estadual</option></select></label>
         {cidade && <label>4. Escola
           {escolas.length > 12 && <input placeholder="Filtrar pelo nome" value={filtro} onChange={(e) => setFiltro(e.target.value)} />}
-          <select size={Math.min(8, Math.max(3, vis.length))} value={inep} onChange={(e) => setInep(e.target.value)}>
-            {vis.map((e) => <option key={e.inep} value={e.inep}>{e.nome}{e.localizacao === 'Rural' ? ' (rural)' : ''}</option>)}
-          </select>
+          <div className="lista-escolas" role="listbox">
+            {vis.map((e) => <button type="button" key={e.inep} role="option" aria-selected={inep === e.inep} className={inep === e.inep ? 'escolhida' : ''} onClick={() => setInep(e.inep)}>{e.nome}{e.localizacao === 'Rural' ? ' (rural)' : ''}</button>)}
+          </div>
           {!escolas.length && <small className="dica">Nenhuma escola {rede.toLowerCase()} em atividade nesta cidade.</small>}
         </label>}
         <p className="dica">Fonte: Censo Escolar 2024 (INEP), escolas públicas em atividade.</p>
