@@ -83,7 +83,7 @@ export default function Inicio() {
       <div className="cartao painel-topo">
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-          <p className="dica">{autonomo ? <span className="ativa-escola">Trabalhando em: <b>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'todas as minhas escolas'}</b> · modo Autônomo · <Link to="/vinculo">trocar</Link></span> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
+          <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Uso autônomo</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
