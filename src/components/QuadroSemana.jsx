@@ -4,7 +4,7 @@ import { METODOLOGIAS } from '../lib/modelo'
 import { CampoAuto } from '../lib/autosalvar'
 
 // Quadro da semana: uma linha por habilidade. Código, eixo temático e texto vêm do currículo (sem repetir o código no texto).
-// Ordem: código · eixo · habilidade · metodologia · objeto de conhecimento · conteúdo · observações.
+// Ordem: código · eixo · habilidade · objeto de conhecimento · conteúdo · metodologia · observações · avaliação (ou paralela, opcional).
 // No plano semanal tudo é editável (editar); em Diário › Conteúdos só conteúdo e observações (editarDiario, salva sozinho).
 export const linhasDoQuadro = (codigos, quadro) => (codigos || []).map((c) => ({ c, metodologia: '', conteudo: '', observacao: '', ...(quadro || []).find((q) => q.c === c) }))
 
@@ -19,27 +19,30 @@ export default function QuadroSemana({ niv = [], semDiario, componente, codigos,
   if (!linhas.length) return <p className="dica">Escolha as habilidades da semana para montar o quadro.</p>
   return (
     <div className="rolagem"><table className="quadro-semana">
-      <thead><tr><th>Código</th><th>Eixo temático</th><th>Habilidade</th><th>Metodologia</th><th>Objeto de conhecimento</th><th>Conteúdo</th><th>Observações</th></tr></thead>
+      <thead><tr><th>Código</th><th>Eixo temático</th><th>Habilidade</th><th>Objeto de conhecimento</th><th>Conteúdo</th><th>Metodologia</th><th>Observações</th><th>Avaliação</th></tr></thead>
       <tbody>{linhas.map((l) => (
         <tr key={l.c}>
           <td className="qs-cod">{l.c}{niv.includes(l.c) && <span className="qs-niv" title="Habilidade do bloco de nivelamento">N</span>}</td>
           <td className="qs-eixo">{hab(l.c)?.u || '—'}</td>
           <td className="qs-txt">{texto(l.c) || <span className="dica">Carregando...</span>}</td>
-          <td className="qs-met">{editar
-            ? <><input list={lista} value={l.metodologia} placeholder="Digite ou escolha" onChange={(e) => muda(l.c, 'metodologia', e.target.value)} /></>
-            : l.metodologia || '—'}</td>
           <td className="qs-obj">{hab(l.c)?.o || '—'}</td>
           <td className="qs-cont">{editar
             ? <textarea rows={2} value={l.conteudo} placeholder={semDiario ? '' : 'Pode completar depois em Diário › Conteúdos'} onChange={(e) => muda(l.c, 'conteudo', e.target.value)} />
             : editarDiario ? <CampoAuto valor={l.conteudo} rows={2} salvar={(v) => salvarCampo(l.c, 'conteudo', v)} placeholder="Conteúdo aplicado" />
               : l.conteudo || '—'}</td>
+          <td className="qs-met">{editar
+            ? <><input list={lista} value={l.metodologia} placeholder="Digite ou escolha" onChange={(e) => muda(l.c, 'metodologia', e.target.value)} /></>
+            : l.metodologia || '—'}</td>
           <td className="qs-obs">{editar
             ? <textarea rows={2} value={l.observacao} placeholder="Opcional" onChange={(e) => muda(l.c, 'observacao', e.target.value)} />
             : editarDiario ? <CampoAuto valor={l.observacao} rows={2} salvar={(v) => salvarCampo(l.c, 'observacao', v)} placeholder="Opcional" />
               : l.observacao || ''}</td>
+          <td className="qs-av">{editar || editarDiario
+            ? <select value={l.marca || ''} onChange={(e) => (editar ? muda(l.c, 'marca', e.target.value) : salvarCampo(l.c, 'marca', e.target.value))}><option value=""></option><option>Avaliação</option><option>Avaliação paralela</option></select>
+            : l.marca || ''}</td>
         </tr>
       ))}</tbody>
-      {editar && <tfoot><tr><td colSpan={7}><datalist id={lista}>{METODOLOGIAS.map((m) => <option key={m} value={m} />)}</datalist></td></tr></tfoot>}
+      {editar && <tfoot><tr><td colSpan={8}><datalist id={lista}>{METODOLOGIAS.map((m) => <option key={m} value={m} />)}</datalist></td></tr></tfoot>}
     </table></div>
   )
 }

@@ -843,3 +843,4 @@ table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2
 .ct-aula > summary { padding: .2rem 0; }
 .ct-aula[open] > summary { margin-bottom: .4rem; }
 .qs-obj { min-width: 9rem; font-size: .8rem; }
+.qs-av { min-width: 8rem; } .qs-av select { width: 100%; border: 0; background: transparent; font: inherit; }
