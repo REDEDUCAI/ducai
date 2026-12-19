@@ -50,6 +50,13 @@ const TELAS = [
   ['/telas/plano.jpg?v=2', 'Plano de ensino trimestral'],
   ['/telas/planner.jpg?v=2', 'Planner semanal do professor'],
 ]
+const SLIDES = [
+  ['/telas/painel.jpg?v=2', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
+  ['/telas/plano.jpg?v=2', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo do Espírito Santo e à BNCC.'],
+  ['/telas/planner.jpg?v=2', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
+  ['/telas/questoes.jpg?v=2', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
+  ['/telas/provas.jpg?v=2', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
+]
 
 // Página pública da DUCAI (visitante sem login)
 export default function Inicial({ logado }) {
@@ -57,6 +64,13 @@ export default function Inicial({ logado }) {
   const rotulo = logado ? 'Ir para a área de trabalho' : 'Entrar'
   const [amplia, setAmplia] = useState(null)
   const [menu, setMenu] = useState(false)
+  const [slide, setSlide] = useState(0)
+  const [pausa, setPausa] = useState(false)
+  useEffect(() => {
+    if (pausa || amplia) return
+    const t = setInterval(() => setSlide((n) => (n + 1) % SLIDES.length), 5000)
+    return () => clearInterval(t)
+  }, [pausa, amplia])
   useEffect(() => {
     if (!amplia) return
     const esc = (e) => e.key === 'Escape' && setAmplia(null)
@@ -90,10 +104,20 @@ export default function Inicial({ logado }) {
             <li><Icone d={IC.check} t={18} /> Dados protegidos pela LGPD</li>
           </ul>
         </div>
-        <button type="button" className="lp2-hero-tela" onClick={() => setAmplia(TELAS[0])} title="Clique para ampliar">
+        <div className="lp2-hero-tela lp2-carrossel" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
           <span className="lp2-janela"><i /><i /><i /></span>
-          <img src={TELAS[0][0].replace('.jpg?v=2', '-p.webp')} alt={TELAS[0][1]} width="1200" height="543" fetchpriority="high" />
-        </button>
+          <div className="lp2-slides">
+            {SLIDES.map(([src, t, frase], i) => (
+              <button type="button" key={src} className={'lp2-slide' + (i === slide ? ' ativo' : '')} onClick={() => setAmplia([src, t])} title="Clique para ampliar" aria-hidden={i !== slide} tabIndex={i === slide ? 0 : -1}>
+                <img src={src.replace('.jpg?v=2', '-p.webp')} alt={t} width="1200" height="543" {...(i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })} />
+              </button>
+            ))}
+          </div>
+          <div className="lp2-legenda">
+            <p><b>{SLIDES[slide][1]}</b>{SLIDES[slide][2]}</p>
+            <span className="lp2-pontos">{SLIDES.map((x, i) => <button type="button" key={i} className={i === slide ? 'ativo' : ''} onClick={() => setSlide(i)} aria-label={'Mostrar tela ' + (i + 1) + ': ' + x[1]} />)}</span>
+          </div>
+        </div>
       </section>
 
       <section className="lp2-missao">
@@ -104,7 +128,7 @@ export default function Inicial({ logado }) {
       <section className="lp2-faixa-numeros">
         <div><b>3</b><span>pilares em uma só plataforma</span></div>
         <div><b>8</b><span>componentes do Ensino Fundamental</span></div>
-        <div><b>~1.000</b><span>questões no banco</span></div>
+        <div><b>1.000</b><span>questões no banco</span></div>
         <div><b>1</b><span>acesso para professor, pedagogo e rede</span></div>
       </section>
 
