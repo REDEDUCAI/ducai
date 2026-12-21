@@ -9,6 +9,7 @@ import { modoDe, rotuloVinculo } from '../lib/modo'
 import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
+import PrimeiroAcesso from '../components/PrimeiroAcesso'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -94,6 +95,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
+      {!autonomo && perfil.papel === 'pedagogo' && <PrimeiroAcesso perfil={perfil} />}
       <PlannerResumo perfil={perfil} />
       <ResumoNota10 perfil={perfil} />
 

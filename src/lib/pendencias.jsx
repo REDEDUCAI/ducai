@@ -24,7 +24,8 @@ export function PendenciasProvider({ perfil, children }) {
     const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: d.data || [], ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
-    n.inconsistencias = inc.data || []
+    // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
+    n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !x.tipo.startsWith('Turmas sem pedagogo supervisor'))
     n.buscaAtiva = ba.data || 0
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
