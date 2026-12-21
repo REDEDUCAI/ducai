@@ -50,26 +50,26 @@ const PASSOS = [
   ['Trabalhe de verdade', 'Use sua conta individual ou, autorizado pela rede, entre na sua escola.'],
 ]
 const TELAS = [
-  ['/telas/painel.jpg?v=3', 'Painel inicial com pendências e prioridades'],
-  ['/telas/plano.jpg?v=3', 'Plano de ensino trimestral'],
-  ['/telas/planner.jpg?v=3', 'Planner semanal do professor'],
+  ['/telas/painel.jpg?v=4', 'Painel inicial com pendências e prioridades'],
+  ['/telas/plano.jpg?v=4', 'Plano de ensino trimestral'],
+  ['/telas/planner.jpg?v=4', 'Planner semanal do professor'],
 ]
 const SLIDES = [
-  ['/telas/painel.jpg?v=3', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
-  ['/telas/plano.jpg?v=3', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
-  ['/telas/planner.jpg?v=3', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
-  ['/telas/frequencia.jpg?v=3', 'Frequência em um clique', 'Todos começam presentes: um clique marca a falta, e o atestado vira falta justificada.'],
-  ['/telas/questoes.jpg?v=3', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
-  ['/telas/provas.jpg?v=3', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
+  ['/telas/painel.jpg?v=4', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
+  ['/telas/plano.jpg?v=4', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
+  ['/telas/planner.jpg?v=4', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
+  ['/telas/frequencia.jpg?v=4', 'Frequência em um clique', 'Todos começam presentes: um clique marca a falta, e o atestado vira falta justificada.'],
+  ['/telas/questoes.jpg?v=4', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
+  ['/telas/provas.jpg?v=4', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
 ]
 const GALERIA = [
   ...TELAS,
-  ['/telas/questoes.jpg?v=3', 'Banco de questões por habilidade'],
-  ['/telas/provas.jpg?v=3', 'Montagem de provas com QR Code'],
-  ['/telas/frequencia.jpg?v=3', 'Frequência da turma em grade'],
-  ['/telas/turmas.jpg?v=3', 'Turmas da escola'],
-  ['/telas/registro.jpg?v=3', 'Registro rápido de conduta'],
-  ['/telas/relatorios.jpg?v=3', 'Relatórios em PDF'],
+  ['/telas/questoes.jpg?v=4', 'Banco de questões por habilidade'],
+  ['/telas/provas.jpg?v=4', 'Montagem de provas com QR Code'],
+  ['/telas/frequencia.jpg?v=4', 'Frequência da turma em grade'],
+  ['/telas/turmas.jpg?v=4', 'Turmas da escola'],
+  ['/telas/registro.jpg?v=4', 'Registro rápido de conduta'],
+  ['/telas/relatorios.jpg?v=4', 'Relatórios em PDF'],
 ]
 
 // Todas as telas (sem repetir) para navegar na ampliação com setas
@@ -98,7 +98,7 @@ function Galeria({ ampliar }) {
       <button type="button" className="lp2-seta esq" onClick={() => ir(pos - 1)} aria-label="Tela anterior">‹</button>
       <div className="lp2-galeria-janela">
         <div className="lp2-telas lp2-trilho" style={{ transform: `translateX(-${pos * (100 / vis)}%)` }}>
-          {GALERIA.map(([src, t]) => <figure key={src} style={{ flex: `0 0 ${100 / vis}%` }}><button type="button" onClick={() => ampliar([src, t])} title="Clique para ampliar"><img src={src.replace('.jpg?v=3', '-p.webp?v=3')} alt={t} loading="lazy" width="1200" height="543" /></button><figcaption>{t}</figcaption></figure>)}
+          {GALERIA.map(([src, t]) => <figure key={src} style={{ flex: `0 0 ${100 / vis}%` }}><button type="button" onClick={() => ampliar([src, t])} title="Clique para ampliar"><img src={src.replace('.jpg?v=4', '-p.webp?v=4')} alt={t} loading="lazy" width="1200" height="543" /></button><figcaption>{t}</figcaption></figure>)}
         </div>
       </div>
       <button type="button" className="lp2-seta dir" onClick={() => ir(pos + 1)} aria-label="Próxima tela">›</button>
@@ -167,7 +167,7 @@ export default function Inicial({ logado }) {
           <div className="lp2-slides">
             {SLIDES.map(([src, t, frase], i) => (
               <button type="button" key={src} className={'lp2-slide' + (i === slide ? ' ativo' : '')} onClick={() => setAmplia([src, t])} title="Clique para ampliar" aria-hidden={i !== slide} tabIndex={i === slide ? 0 : -1}>
-                <img src={src.replace('.jpg?v=3', '-p.webp?v=3')} alt={t} width="1200" height="543" {...(i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })} />
+                <img src={src.replace('.jpg?v=4', '-p.webp?v=4')} alt={t} width="1200" height="543" {...(i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })} />
               </button>
             ))}
           </div>

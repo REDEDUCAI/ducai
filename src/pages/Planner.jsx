@@ -36,7 +36,7 @@ export default function Planner() {
 
   const mover = (n) => setRef(vista === 'dia' ? soma(ref, n) : vista === 'semana' ? soma(ref, 7 * n) : new Date(ref.getFullYear(), ref.getMonth() + n, 1))
   const titulo = vista === 'dia' ? `${DIAS[(ref.getDay() + 6) % 7]}, ${ref.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}`
-    : vista === 'semana' ? `Semana de ${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')}` : `${MESES[ref.getMonth()]} de ${ref.getFullYear()}`
+    : vista === 'semana' ? `Semana de ${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')}` : `${MESES[ref.getMonth()][0].toUpperCase() + MESES[ref.getMonth()].slice(1)} de ${ref.getFullYear()}`
   const novo = (dia, h) => setEditor({ titulo: '', descricao: '', data: iso(dia || ref), hi: `${String(h ?? 8).padStart(2, '0')}:00`, hf: `${String((h ?? 8) + 1).padStart(2, '0')}:00`, dia_inteiro: false, prioridade: 'media', situacao: 'pendente', situacao_obs: '' })
   const abrir = (c) => setEditor({ ...c, data: iso(new Date(c.inicio)), hi: hora(c.inicio), hf: hora(c.fim) })
 
@@ -129,7 +129,7 @@ export default function Planner() {
           <button onClick={() => setRelatorio({ mes: ref.getMonth(), ano: ref.getFullYear(), titulo: 'Relatório do Planner', pris: ['alta', 'media', 'baixa', 'nd'], sits: Object.keys(SITUACOES), detalhes: true, obs: true, notas: true, comentario: '' })}>Gerar relatório</button>
         </div>
       </div>
-      <h3 className={vista === 'mes' ? 'pl-titulo cap' : 'pl-titulo'}>{titulo}</h3>
+      <h3 className="pl-titulo">{titulo}</h3>
 
       <div className="pl-prioridades">
         <div className="pl-filtro">{[['todos', 'Todos'], ['pendente', 'Pendentes'], ['cumprido', 'Cumpridos'], ['nao_cumprido', 'Não cumpridos']].map(([k, n]) => <button key={k} className={filtro === k ? 'ativo' : ''} onClick={() => setFiltro(k)}>{n}</button>)}</div>
