@@ -38,7 +38,7 @@ export default function FichaAluno() {
         carregarTurma(data.turma_id), trimestresDaRede(perfil),
         supabase.from('acompanhamentos').select('id,data,criado_em,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
         supabase.from('registros_conduta').select('id,data,criado_em,tipo,gravidade,pontos,descricao,conduta,autor:perfis!registrado_por(nome)').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
-        supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva').eq('aluno_id', id).order('criado_em', { ascending: false }),
+        supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva,prof:perfis!professor_id(nome),atendeu:perfis!atendido_por(nome)').eq('aluno_id', id).order('criado_em', { ascending: false }),
         supabase.from('busca_ativa').select('id,nivel').eq('aluno_id', id).maybeSingle(),
       ])
       setCad(c.data); setD(t); setTris(x.data || []); setInter(i.data || []); setCond(r.data || []); setEnc(e.data || []); setBa(b.data)
@@ -107,13 +107,16 @@ export default function FichaAluno() {
       </div>}
 
       {aba === 'intervencoes' && equipe && <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
-        {inter.length ? <ul className="lista-ficha">{inter.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · {x.perfis?.nome || '—'} <small>(registrado em {dh(x.criado_em)})</small>{x.objetivo ? ' · ' + x.objetivo : ''}<br />{x.observacao}</li>)}</ul> : <p className="dica">Nenhuma intervenção registrada.</p>}
+        {inter.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Objetivo</th><th>Atividade</th><th>Observação</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          <tbody>{inter.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.objetivo || '—'}</td><td>{x.atividade || '—'}</td><td>{x.observacao || '—'}</td><td>{x.perfis?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhuma intervenção registrada.</p>}
       </div>}
       {aba === 'encaminhamentos' && equipe && <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
-        {enc.length ? <ul className="lista-ficha">{enc.map((x) => <li key={x.id}><b>{new Date(x.criado_em).toLocaleDateString('pt-BR')}</b> · {x.motivo}<br /><small>{x.devolutiva ? 'Devolutiva: ' + x.devolutiva : 'Aguardando atendimento'}</small></li>)}</ul> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
+        {enc.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th><th>Devolutiva</th><th>Atendido por</th></tr></thead>
+          <tbody>{enc.map((x) => <tr key={x.id}><td>{x.motivo}</td><td>{x.prof?.nome || '—'}</td><td>{dh(x.criado_em)}</td><td>{x.devolutiva || 'Aguardando atendimento'}</td><td>{x.atendeu?.nome || '—'}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
       </div>}
       {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências (professores e coordenação) ({cond.length})</h3>
-        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}<small> · registrado por {x.autor?.nome || '—'} em {dh(x.criado_em)}</small></li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
+        {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Tipo</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          <tbody>{cond.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}</td><td className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</td><td>{x.descricao || '—'}</td><td>{x.autor?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum registro visível para você.</p>}
       </div>}
     </section>
   )
