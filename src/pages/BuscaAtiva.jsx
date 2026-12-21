@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { usePendencias } from '../lib/pendencias'
+import NomeAluno from '../components/NomeAluno'
 
 // Busca Ativa: alunos com faltas elevadas, sinalização por cor e registro das ações por aluno.
 // Referências: LDB art. 12, VIII (faltas acima de 30% do percentual permitido = 7,5% das aulas: notificar Conselho Tutelar,
@@ -86,7 +87,7 @@ export default function BuscaAtiva() {
           <thead><tr><th>Aluno</th><th>Turma</th><th>Aulas dadas</th><th>Faltas</th><th>% de faltas</th><th>Situação</th><th className="nao-imprimir"></th></tr></thead>
           <tbody>{vis.map((x) => (
             <tr key={x.aluno_id} className={x.nivel ? 'ba-' + NIVEIS[x.nivel].cor : ''}>
-              <td>{x.aluno}</td><td>{x.turma}</td><td>{x.aulas}</td><td>{x.faltas}</td>
+              <td><NomeAluno id={x.aluno_id} nome={x.aluno} /></td><td>{x.turma}</td><td>{x.aulas}</td><td>{x.faltas}</td>
               <td><b>{String(x.pct_faltas).replace('.', ',')}%</b></td>
               <td>{x.nivel ? NIVEIS[x.nivel].nome : 'Sem acompanhamento'}<Botoes x={x} /></td>
               <td className="nao-imprimir"><button type="button" onClick={() => abrir(x)}>📝 Registros</button></td>

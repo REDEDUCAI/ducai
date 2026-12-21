@@ -4,6 +4,7 @@ import { useSessao } from '../lib/sessao'
 import { redeDoContexto } from '../lib/modo'
 import { ANO, fmtData, hoje } from '../lib/diario'
 import SituacaoDiario from './SituacaoDiario'
+import NomeAluno from '../components/NomeAluno'
 
 // Chamada em grade: alunos nas linhas, dias de aula do mês nas colunas.
 // Clique no quadrado: presença (verde, ".") ⇄ falta ("F", vermelho). Falta com atestado médico aparece "FJ" (amarelo).
@@ -112,7 +113,7 @@ export default function GradeFrequencia({ atual, alunos, atestados, trimestres, 
             title={fmtData(d) + (d > h ? ' · dia futuro' : aulaDo(d) ? ` · chamada registrada (${aulaDo(d).aulas} aula(s))` : ' · chamada ainda não registrada: clique aqui para confirmar todos presentes')}>{d.slice(8)}<small>{SEMANA[dataDe(d).getDay()]}</small>{d <= h && <small>{aulaDo(d) ? '✓' : '○'}</small>}</th>)}
           <th>Faltas no tri</th></tr></thead>
         <tbody>{alunos.map((al) => <tr key={al.id}>
-          <td className="fixa">{al.numero}</td><td className="fixa nome">{al.nome}</td>
+          <td className="fixa">{al.numero}</td><td className="fixa nome"><NomeAluno id={al.id} nome={al.nome} /></td>
           {dias.map((d) => {
             const a = aulaDo(d), f = a?.diario_faltas.find((x) => x.aluno_id === al.id)
             const cls = d > h ? 'fq-fut' : !a ? 'fq-p fq-prev' : f ? (atestado(al.id, d) ? 'fq-j' : 'fq-f') : 'fq-p'

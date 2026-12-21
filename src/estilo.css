@@ -1007,3 +1007,8 @@ table.tab-grade tr.sel td { background: #fff7e0; }
 .filtros-alinhados select { min-width: 12rem; width: auto; }
 .filtros-alinhados label.campo:nth-child(2) select { min-width: 22rem; }
 .filtros-alinhados select, .filtros-alinhados > button { height: 2.6rem; box-sizing: border-box; margin: 0; }
+/* Nome do aluno como link para a ficha */
+a.nome-aluno { color: inherit; text-decoration: none; border-bottom: 1px dotted #7b8794; } a.nome-aluno:hover { color: #12306b; border-bottom-color: #12306b; }
+.lista-ficha { list-style: none; padding: 0; margin: 0; } .lista-ficha li { padding: .4rem 0; border-bottom: 1px solid #e4e7eb; }
+.ficha-aluno span.baixa, .ficha-aluno b.baixa { color: #c0392b; font-weight: 700; } .ficha-aluno span.media { color: #1a7f37; font-weight: 700; }
+@media print { a.nome-aluno { border: 0; } }

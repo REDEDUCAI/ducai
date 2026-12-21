@@ -9,6 +9,7 @@ import SituacaoDiario from '../components/SituacaoDiario'
 import GradeFrequencia from '../components/GradeFrequencia'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
+import NomeAluno from '../components/NomeAluno'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
 export default function Frequencia() {
@@ -109,7 +110,7 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
           return (
             <tr key={a.id} className={f ? 'falta' : ''}>
               <td>{a.numero}</td>
-              <td>{a.nome}{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
+              <td><NomeAluno id={a.id} nome={a.nome} />{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
               <td>
                 <button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
                 {f && aula.aulas > 1 && <select value={f} onChange={(e) => { setFaltas({ ...faltas, [a.id]: Number(e.target.value) }); auto.agendar() }} title="Quantas aulas faltou">
@@ -199,7 +200,7 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
         <tbody>{alunos.map((a) => {
           const c = comp[a.id], g = geral[a.id]
           return (
-            <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
+            <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td>
               <td>{c.faltas}{c.compensadas > 0 && <small> ({c.compensadas} comp.)</small>}</td><td className={cor(c.pct)}>{c.pct === null ? '—' : c.pct + '%'}</td>
               <td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : g.pct + '%'}</td>
               <td>{g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>

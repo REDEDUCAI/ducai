@@ -8,6 +8,7 @@ import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE } from '../lib/modelo'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../lib/diario'
+import NomeAluno from '../components/NomeAluno'
 
 // "Não fez" nas recuperações (trimestral, final e NOA): grava nota 0 com nao_fez = true (pedido do usuário, 21/12/2026)
 const NF = 'NF'
@@ -158,7 +159,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? numR(rec[al.id]) : null, final = notaTri(s, r)
           return (
-            <tr key={al.id}><td>{al.numero}</td><td>{al.nome}</td>
+            <tr key={al.id}><td>{al.numero}</td><td><NomeAluno id={al.id} nome={al.nome} /></td>
               {avs.map((a) => [<td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>,
                 <td key={a.id + 'p'} className="td-par">{abaixo(a, al.id) && !a.sem_paralela ? <Rec v={par[a.id + al.id]} set={(x) => setPar((o) => ({ ...o, [a.id + al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>])}
               <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>
@@ -326,7 +327,7 @@ function Anual({ atual, alunos }) {
     <>
       <div className="rolagem"><table className="notas notas-anual">
         <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th><th>NOA (0 a 100)</th><th>Nota final</th><th>Frequência</th><th>Situação</th></tr></thead>
-        <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
+        <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
           <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
           <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>

@@ -50,6 +50,7 @@ const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
 const Pedagogos = carregar(() => import('./pages/Pedagogos'))
 const Coordenadores = carregar(() => import('./pages/Coordenadores'))
+const FichaAluno = carregar(() => import('./pages/FichaAluno'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
@@ -257,6 +258,7 @@ export default function App() {
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
           {gestor && <Route path="/acompanhamento" element={<Acompanhamento />} />}
           {!autonomo && <Route path="/alunos" element={<Alunos />} />}
+          {!autonomo && <Route path="/alunos/:id" element={<FichaAluno />} />}
           <Route path="/minhas-turmas" element={<MinhasTurmas />} />
           <Route path="/minhas-escolas" element={<Navigate to="/vinculo" />} />
           <Route path="/vinculo" element={<Vinculo />} />

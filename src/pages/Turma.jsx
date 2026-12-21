@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { TIPOS } from '../lib/provas'
+import NomeAluno from '../components/NomeAluno'
 
 export default function Turma() {
   const { id } = useParams()
@@ -170,7 +171,7 @@ export default function Turma() {
                 : a.numero}</td>
               <td>{gestor
                 ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
-                : a.nome}</td>
+                : <NomeAluno id={a.id} nome={a.nome} />}{gestor && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}</td>
               <td>{a.ativo ? 'Ativo' : 'Inativo'}</td>
               <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>
               {gestor && (

@@ -10,6 +10,7 @@ import { trimestresDaRede } from '../lib/turnos'
 import { SITUACOES, situacaoHabilidades, habilidadesTrabalhadas, triDaData } from '../lib/habSituacao'
 import { useRedes, EscolheRede } from './AdminRede'
 import { pendenciasProfessor } from '../lib/pendProf'
+import NomeAluno from '../components/NomeAluno'
 
 // Recursos de rede (pedido do usuário, 18/12/2026)
 const Msg = ({ m }) => (m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null)
@@ -116,7 +117,7 @@ export function Conselho() {
         <label className="campo">Participantes<input value={c.participantes || ''} onChange={(e) => muda({ ...c, participantes: e.target.value })} /></label>
         <label className="campo">Ata (análise geral da turma, decisões e encaminhamentos)<textarea rows={5} value={c.ata || ''} onChange={(e) => muda({ ...c, ata: e.target.value })} /></label>
         <div className="tabela-rolagem"><table><thead><tr><th>Nº</th><th>Aluno</th><th>Deliberação</th><th>Encaminhamento</th></tr></thead>
-          <tbody>{alunos.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
+          <tbody>{alunos.map((a) => <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td>
             <td><select value={doAluno(a.id).deliberacao || ''} onChange={(e) => setAluno(a.id, 'deliberacao', e.target.value)}>{DELIB.filter((x) => etapa === 4 || !['Aprovado', 'Aprovado pelo conselho', 'Encaminhado à NOA', 'Retido'].includes(x)).map((x) => <option key={x}>{x}</option>)}</select></td>
             <td><input value={doAluno(a.id).encaminhamento || ''} onChange={(e) => setAluno(a.id, 'encaminhamento', e.target.value)} /></td></tr>)}</tbody></table></div>
         {gestor && <StatusSalvo {...auto} />}
