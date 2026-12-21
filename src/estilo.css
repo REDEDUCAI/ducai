@@ -907,3 +907,12 @@ table.notas th.th-par { font-size: .8em; color: #cf222e; }
 .proj-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: stretch; }
 .proj-tres textarea { width: 100%; min-height: 6rem; }
 @media (max-width: 760px) { .proj-tres { grid-template-columns: 1fr; } }
+/* Notas e faltas externas: tabela com grade e campos sempre visíveis; destaque no campo em foco */
+table.tabela-ext { border-collapse: collapse; background: #fff; }
+table.tabela-ext th, table.tabela-ext td { border: 1px solid #c9d1dc; padding: .35rem .5rem; }
+table.tabela-ext thead th { background: #eef3fa; text-align: center; }
+table.tabela-ext tbody td:first-child { font-weight: 600; background: #f7f9fc; }
+table.tabela-ext tbody tr:nth-child(even) td:not(:first-child) { background: #fbfcfe; }
+input.campo-ext { width: 4.6rem; text-align: center; border: 1.5px solid #9aa8bb; border-radius: 6px; padding: .3rem; background: #fff; }
+input.campo-ext::placeholder { color: #b6bfcc; font-size: .8em; }
+input.campo-ext:focus { outline: none; border-color: #1f6feb; background: #fff8d6; box-shadow: 0 0 0 3px rgba(31, 111, 235, .25); }
