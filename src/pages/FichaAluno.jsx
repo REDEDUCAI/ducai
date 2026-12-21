@@ -36,7 +36,7 @@ export default function FichaAluno() {
         data.estudante_id && equipe ? supabase.from('estudantes').select('*').eq('id', data.estudante_id).maybeSingle() : { data: null },
         carregarTurma(data.turma_id), trimestresDaRede(perfil),
         supabase.from('acompanhamentos').select('id,data,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
-        supabase.from('registros_conduta').select('id,data,tipo,gravidade,pontos,descricao,conduta').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
+        supabase.from('registros_conduta').select('id,data,tipo,gravidade,pontos,descricao,conduta,autor:perfis!registrado_por(nome)').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
         supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva').eq('aluno_id', id).order('criado_em', { ascending: false }),
         supabase.from('busca_ativa').select('id,nivel').eq('aluno_id', id).maybeSingle(),
       ])
@@ -111,8 +111,8 @@ export default function FichaAluno() {
       {aba === 'encaminhamentos' && equipe && <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
         {enc.length ? <ul className="lista-ficha">{enc.map((x) => <li key={x.id}><b>{new Date(x.criado_em).toLocaleDateString('pt-BR')}</b> · {x.motivo}<br /><small>{x.devolutiva ? 'Devolutiva: ' + x.devolutiva : 'Aguardando atendimento'}</small></li>)}</ul> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
       </div>}
-      {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências ({cond.length})</h3>
-        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}</li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
+      {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências (professores e coordenação) ({cond.length})</h3>
+        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}{x.autor?.nome ? <small> · por {x.autor.nome}</small> : ''}</li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
       </div>}
     </section>
   )

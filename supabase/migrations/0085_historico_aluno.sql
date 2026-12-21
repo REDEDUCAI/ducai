@@ -53,3 +53,14 @@ end $$;
 revoke execute on function public.historico_aluno(uuid) from public, anon;
 grant execute on function public.historico_aluno(uuid) to authenticated;
 grant execute on function public.equipe_da_escola(uuid) to authenticated;
+
+-- Intervenções e ocorrências da coordenação entram na ficha (usuário, 21/12/2026): a equipe da escola lê
+-- todas as intervenções e registros de conduta dos alunos da escola; o coordenador de turno registra intervenções.
+drop policy if exists conduta_equipe on public.registros_conduta;
+create policy conduta_equipe on public.registros_conduta for select to authenticated using (
+  exists (select 1 from public.turmas t where t.id = turma_id and public.equipe_da_escola(t.escola_id)));
+drop policy if exists acomp_equipe on public.acompanhamentos;
+create policy acomp_equipe on public.acompanhamentos for select to authenticated using (
+  exists (select 1 from public.turmas t where t.id = turma_id and public.equipe_da_escola(t.escola_id)));
+drop policy if exists acomp_coordenacao on public.acompanhamentos;
+create policy acomp_coordenacao on public.acompanhamentos for insert to authenticated with check (public.coordena_turma(turma_id) and autor_id = auth.uid());
