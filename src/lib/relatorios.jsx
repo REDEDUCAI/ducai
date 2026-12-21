@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, notaEfetiva, situacaoFinal, notaAnualFinal } from './diario'
 import { PONTOS_TRIMESTRE } from './modelo'
 import { TimbradoTopo, TimbradoRodape } from '../components/Timbrado'
+import NomeAluno from '../components/NomeAluno'
 
 const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
 
@@ -98,7 +99,7 @@ export function TabelaPanorama({ d, tri, trimestres, compId }) {
           : [<th key={c.id + 'n'}>Nota {tri}º tri</th>, <th key={c.id + 'f'}>Faltas</th>])}</tr>
       </thead>
       <tbody>{p.linhas.map((l) => (
-        <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome">{l.al.nome}</td>
+        <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome"><NomeAluno id={l.al.id} nome={l.al.nome} /></td>
           {p.comps.map((c) => { const x = l.cel[c.id]; return ano
             ? [...[1, 2, 3].map((t) => <td key={c.id + t} className={cls(x.tris?.[t - 1], PONTOS_TRIMESTRE[t])}>{f(x.tris?.[t - 1])}</td>), <td key={c.id + 'n'} className={'final ' + cls(x.nota, 100)}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>]
             : [<td key={c.id + 'n'} className={cls(x.nota, PONTOS_TRIMESTRE[tri])}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>] })}
@@ -183,7 +184,7 @@ export function DocFrequencia({ d, tri, trimestres }) {
     <div className="pdf folha">
       <Cabecalho d={d} titulo={`RELATÓRIO DE FREQUÊNCIA · ${tri ? tri + 'º TRIMESTRE' : 'ANO LETIVO'}`} />
       <table><thead><tr><th>Nº</th><th>Aluno</th>{p.comps.map((c) => <th key={c.id}>{c.nome}<br /><small>{p.aulasDadas[c.id]} aulas</small></th>)}<th>Total de faltas</th><th>% de faltas</th><th>Frequência</th></tr></thead>
-        <tbody>{p.linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome">{l.al.nome}</td>{p.comps.map((c) => <td key={c.id}>{l.cel[c.id].faltas}</td>)}
+        <tbody>{p.linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome"><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{p.comps.map((c) => <td key={c.id}>{l.cel[c.id].faltas}</td>)}
           <td>{l.faltas}</td><td>{l.pctFaltas ?? '--'}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : arred(100 - l.pctFaltas) + '%'}</td></tr>)}</tbody></table>
       <p className="pdf-nota">Frequência mínima: 75% do total da carga horária letiva (LDB, art. 24, VI; Regimento, art. 137). Faltas compensadas por exercícios domiciliares não entram no cálculo.</p>
       <Rodape d={d} />
@@ -193,26 +194,32 @@ export function DocFrequencia({ d, tri, trimestres }) {
 
 // Boletim por aluno (modelo aprovado em 21/12/2026): folha vertical, timbrado, tabela por componente com nota e faltas
 // de cada trimestre, total, recuperação final, NOA, nota final, faltas no ano e situação. Nota abaixo da média em vermelho.
-export function DocBoletim({ d, trimestres, alunoId }) {
+// Linhas do boletim de um aluno (usado no boletim impresso e na ficha do aluno)
+export function linhasAluno(d, al, trimestres) {
   const geral = calcularFrequencia(d.aulas, d.alunos, d.atestados, d.ini)
   const comps = d.comps.filter((c) => d.prof[c.id] || d.avs.some((a) => a.componente_id === c.id) || d.aulas.some((a) => a.componente_id === c.id))
-  const f = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
-  const cls = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
-  const faltasDe = (al, c, tri) => {
+  const faltasDe = (c, tri) => {
     const per = tri ? periodoDe(trimestres, tri) : null
     return calcularFrequencia(noPeriodo(d.aulas, per).filter((a) => a.componente_id === c.id), [al], d.atestados, d.ini.filter((x) => x.componente_id === c.id && (!tri || x.trimestre === tri)))[al.id].faltas
   }
+  const linhas = comps.map((c) => {
+    const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c.id)), total = n.reduce((s, x) => s + (x || 0), 0), tem = n.some((x) => x !== null)
+    const r = d.rf.find((x) => x.aluno_id === al.id && x.componente_id === c.id), o = (d.noa || []).find((x) => x.aluno_id === al.id && x.componente_id === c.id)
+    const recf = r && !r.nao_fez ? Number(r.nota) : null, noa = o && !o.nao_fez ? Number(o.nota) : null
+    const sit = situacaoFinal({ completo: n.every((x) => x !== null), total, fr: geral[al.id].pct, recf, noa })
+    return { c, n, total: tem ? total : null, r, o, recf, noa, final: tem ? notaAnualFinal({ total, recf, noa }) : null, ft: [1, 2, 3].map((t) => faltasDe(c, t)), fa: faltasDe(c, 0), sit }
+  })
+  const sits = linhas.map((l) => l.sit)
+  const resultado = sits.length && sits.every((x) => x.startsWith('Aprovado')) ? 'APROVADO' : sits.some((x) => x.startsWith('Reprovado')) ? 'REPROVADO' : sits.some((x) => x === 'Recuperação final') ? 'RECUPERAÇÃO FINAL' : 'CURSANDO'
+  return { linhas, resultado, g: geral[al.id] }
+}
+export const fmtNota = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
+export const clsNota = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
+
+export function DocBoletim({ d, trimestres, alunoId }) {
+  const f = fmtNota, cls = clsNota
   return d.alunos.filter((al) => !alunoId || al.id === alunoId).map((al) => {
-    const linhas = comps.map((c) => {
-      const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c.id)), total = n.reduce((s, x) => s + (x || 0), 0), tem = n.some((x) => x !== null)
-      const r = d.rf.find((x) => x.aluno_id === al.id && x.componente_id === c.id), o = (d.noa || []).find((x) => x.aluno_id === al.id && x.componente_id === c.id)
-      const recf = r && !r.nao_fez ? Number(r.nota) : null, noa = o && !o.nao_fez ? Number(o.nota) : null
-      const sit = situacaoFinal({ completo: n.every((x) => x !== null), total, fr: geral[al.id].pct, recf, noa })
-      return { c, n, total: tem ? total : null, r, o, recf, noa, final: tem ? notaAnualFinal({ total, recf, noa }) : null, ft: [1, 2, 3].map((t) => faltasDe(al, c, t)), fa: faltasDe(al, c, 0), sit }
-    })
-    const sits = linhas.map((l) => l.sit)
-    const resultado = sits.length && sits.every((x) => x.startsWith('Aprovado')) ? 'APROVADO' : sits.some((x) => x.startsWith('Reprovado')) ? 'REPROVADO' : sits.some((x) => x === 'Recuperação final') ? 'RECUPERAÇÃO FINAL' : 'CURSANDO'
-    const g = geral[al.id]
+    const { linhas, resultado, g } = linhasAluno(d, al, trimestres)
     return (
       <div key={al.id} className="pdf folha quebra boletim">
         <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} />

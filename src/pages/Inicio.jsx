@@ -10,6 +10,7 @@ import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
 import PrimeiroAcesso from '../components/PrimeiroAcesso'
+import ResumoEscola from '../components/ResumoEscola'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -81,7 +82,7 @@ export default function Inicio() {
   const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   return (
-    <section>
+    <section className="inicio">
       <div className="cartao painel-topo">
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
@@ -97,6 +98,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && (gestor || perfil.secretaria || perfil.coordenacao) && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <PlannerResumo perfil={perfil} />
       <ResumoNota10 perfil={perfil} />
 

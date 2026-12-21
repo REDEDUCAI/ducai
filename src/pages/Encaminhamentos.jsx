@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { usePendencias } from '../lib/pendencias'
 import { minhasTurmas } from './Nota10'
+import NomeAluno from '../components/NomeAluno'
 
 // Encaminhar aluno ao pedagógico (pedido do usuário, 21/12/2026): o professor encaminha; o pedagogo atende e faz a
 // devolutiva no próprio registro, que volta ao professor. O atendimento entra também na ficha do aluno (intervenções).
@@ -52,7 +53,7 @@ export default function Encaminhamentos() {
   const pendentes = recebidos.filter((x) => !x.devolutiva)
   const Item = ({ x, comResposta }) => (
     <div className="cartao enc-item">
-      <div><b>{x.alunos?.nome}</b> · Turma {x.turmas?.nome} <small className="dica">· {data(x.criado_em)} · por {x.prof?.nome}</small></div>
+      <div><b><NomeAluno id={x.aluno_id} nome={x.alunos?.nome} /></b> · Turma {x.turmas?.nome} <small className="dica">· {data(x.criado_em)} · por {x.prof?.nome}</small></div>
       <div><b>Motivo:</b> {x.motivo}</div>
       {x.devolutiva ? <div className="enc-dev"><b>Devolutiva do pedagógico</b> <small className="dica">({x.ped?.nome}, {data(x.atendido_em)})</small>: {x.devolutiva}</div>
         : comResposta ? <><label className="campo">Atendimento e devolutiva ao professor<textarea rows={3} value={resp[x.id] || ''} onChange={(e) => setResp({ ...resp, [x.id]: e.target.value })} /></label>

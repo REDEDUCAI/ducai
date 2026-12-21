@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { carregarBncc } from '../lib/bncc'
 import { TIPOS, LETRAS, pct, corPct, lerCartao } from '../lib/provas'
+import NomeAluno from '../components/NomeAluno'
 
 // Prova vinculada a uma turma: impressão, correção (manual e câmera) e resultados
 export default function ProvaTurma() {
@@ -232,7 +233,7 @@ function Resultados({ d, linhas }) {
       <table><thead><tr><th>Aluno</th>{seq.map((o) => <th key={o.id} className={o.id === p.id ? 'atual' : ''}>{TIPOS[o.tipo]}<br /><small>{o.titulo.slice(0, 28)}</small></th>)}{diag && <th>Evolução</th>}</tr></thead>
         <tbody>
           {alunos.filter((a) => a.ativo).map((a) => { const vs = seq.map((o) => pOf(o, a.id)); const ini = diag ? pOf(diag, a.id) : null; const fim = pOf(p.id === diag?.id ? seq.at(-1) : seq.find((o) => o.id === p.id), a.id); return (
-            <tr key={a.id}><td>{a.numero}. {a.nome}</td>{vs.map((v, k) => <td key={k} className={v == null ? '' : corPct(v)}>{v == null ? '—' : v + '%'}</td>)}{diag && <td>{ini != null && fim != null ? `${fim - ini >= 0 ? '+' : ''}${fim - ini} p.p.` : '—'}</td>}</tr>) })}
+            <tr key={a.id}><td>{a.numero}. <NomeAluno id={a.id} nome={a.nome} /></td>{vs.map((v, k) => <td key={k} className={v == null ? '' : corPct(v)}>{v == null ? '—' : v + '%'}</td>)}{diag && <td>{ini != null && fim != null ? `${fim - ini >= 0 ? '+' : ''}${fim - ini} p.p.` : '—'}</td>}</tr>) })}
           <tr className="total"><td>Média da turma</td>{seq.map((o) => { const v = mOf(o); return <td key={o.id}>{v == null ? '—' : v + '%'}</td> })}{diag && <td>{(() => { const a = mOf(diag), b = mOf(p.id === diag.id ? seq.at(-1) : seq.find((o) => o.id === p.id)); return a != null && b != null ? `${b - a >= 0 ? '+' : ''}${b - a} p.p.` : '—' })()}</td>}</tr>
         </tbody></table>
     </div>

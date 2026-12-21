@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { usePendencias } from '../lib/pendencias'
+import NomeAluno from '../components/NomeAluno'
 
 const ACOES = [
   // Condutas (lista do usuário, 21/12/2026): os pontos são definidos pelo banco (conduta_pontos), não por quem registra
@@ -217,7 +218,7 @@ export default function Nota10() {
           <h3>Ranking dentro da turma</h3>
           <select value={turmaSel} onChange={(e) => setTurmaSel(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
           {turmaSel && <table><thead><tr><th>#</th><th>Aluno</th><th>Nota</th>{tri !== 0 ? <><th>Aprendizagem</th><th>Comportamento</th><th>Positivos</th><th>Perdas</th><th>Recuperado</th></> : <><th>1º</th><th>2º</th><th>3º</th></>}</tr></thead>
-            <tbody>{lista.map((a, i) => <tr key={a.id}><td>{a.nota != null ? i + 1 : '—'}</td><td>{a.nome}</td><td><b>{a.nota ?? '—'}</b></td>
+            <tbody>{lista.map((a, i) => <tr key={a.id}><td>{a.nota != null ? i + 1 : '—'}</td><td><NomeAluno id={a.id} nome={a.nome} /></td><td><b>{a.nota ?? '—'}</b></td>
               {tri !== 0 ? <><td>{a.aprendizagem ?? '—'}</td><td>{a.comportamento}</td><td>{a.positivos}</td><td>{a.perdas}</td><td>{a.recuperado}</td></> : [1, 2, 3].map((k) => <td key={k}>{a.por_trimestre?.[k] ?? '—'}</td>)}</tr>)}</tbody></table>}
           {turmaSel && <div className="cartao">
             <h3>💬 Devolutivas do padrinho e dos professores · {nomeTurma[turmaSel]}</h3>

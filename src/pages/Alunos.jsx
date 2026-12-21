@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import NomeAluno from '../components/NomeAluno'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
@@ -25,7 +26,7 @@ export default function Alunos() {
       <div className="rolagem">
         <table>
           <thead><tr><th>Nº</th><th>Aluno</th><th>Turma</th><th>Situação</th></tr></thead>
-          <tbody>{vis.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td><td><Link to={`/turmas/${a.turma_id}`}>{a.turmas?.nome}</Link></td><td>{a.ativo ? 'Ativo' : 'Inativo'}</td></tr>)}</tbody>
+          <tbody>{vis.map((a) => <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td><td><Link to={`/turmas/${a.turma_id}`}>{a.turmas?.nome}</Link></td><td>{a.ativo ? 'Ativo' : 'Inativo'}</td></tr>)}</tbody>
         </table>
       </div>
       {!lista.length && <p>Nenhum aluno cadastrado ainda.</p>}
