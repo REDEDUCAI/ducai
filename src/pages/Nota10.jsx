@@ -9,10 +9,13 @@ import { escolaDoContexto, modoDe } from '../lib/modo'
 import { usePendencias } from '../lib/pendencias'
 
 const ACOES = [
-  { tipo: 'positivo', pontos: 1, rot: '+1', cls: 'verde' }, { tipo: 'positivo', pontos: 2, rot: '+2', cls: 'verde' }, { tipo: 'positivo', pontos: 3, rot: '+3', cls: 'verde' },
-  { tipo: 'negativo', pontos: -1, rot: '−1', cls: 'amarelo' }, { tipo: 'negativo', pontos: -2, rot: '−2', cls: 'amarelo' }, { tipo: 'negativo', pontos: -3, rot: '−3', cls: 'amarelo' },
-  { tipo: 'ocorrencia', gravidade: 'leve', pontos: -2, rot: 'Ocorrência leve (−2)', cls: 'laranja', aluno: true },
-  { tipo: 'ocorrencia', gravidade: 'grave', pontos: -5, rot: 'Ocorrência grave (−5)', cls: 'vermelho', aluno: true },
+  // Condutas (lista do usuário, 21/12/2026): os pontos são definidos pelo banco (conduta_pontos), não por quem registra
+  ...[['participou', 'Participou da aula', 1], ['entregou', 'Entregou a atividade no prazo', 1], ['ajudou', 'Ajudou um colega', 3], ['material', 'Cuidou do material e do espaço', 2], ['exemplar', 'Atitude exemplar ou liderança', 5]]
+    .map(([conduta, nome, p]) => ({ tipo: 'positivo', conduta, pontos: p, rot: `${nome} (+${p})`, cls: 'verde' })),
+  ...[['atraso', 'Atraso ou sem material', -2], ['nao_fez', 'Não fez a atividade', -2], ['conversa', 'Conversa ou celular atrapalhando a aula', -3], ['combinados', 'Descumpriu combinados da turma', -4], ['desrespeito', 'Desrespeito a colega ou professor', -5]]
+    .map(([conduta, nome, p]) => ({ tipo: 'negativo', conduta, pontos: p, rot: `${nome} (−${-p})`, cls: 'amarelo' })),
+  { tipo: 'ocorrencia', gravidade: 'leve', pontos: -5, rot: 'Ocorrência leve (−5)', cls: 'laranja', aluno: true },
+  { tipo: 'ocorrencia', gravidade: 'grave', pontos: -8, rot: 'Ocorrência grave (−8)', cls: 'vermelho', aluno: true },
   { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
 ]
 export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
@@ -20,7 +23,7 @@ export const DISCRIM = { bullying: 'Bullying', racismo: 'Racismo', discriminacao
 const ACAO_CONSC = { tipo: 'conscientizacao', pontos: 5, rot: '🌍 Ação de conscientização da turma (+5)', turma: true }
 const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminacao', categoria: k, pontos: -15, rot: v + ' (−15)', cls: 'roxo', aluno: true }))
 
-async function minhasTurmas(perfil) {
+export async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
   // Modo autônomo: só as turmas próprias (não mistura com a rede)
   if (modoDe(perfil) === 'autonomo') {
@@ -47,22 +50,35 @@ export function RegistroRapido() {
   const [desc, setDesc] = useState('')
   const [feito, setFeito] = useState(null)
   const [msg, setMsg] = useState('')
+  const [etapa, setEtapa] = useState('quem')
+  const [varios, setVarios] = useState(false)
+  const [busca, setBusca] = useState('')
   useEffect(() => { minhasTurmas(perfil).then((t) => { setTurmas(t); if (t?.length === 1) setTurma(t[0]) }) }, [])
-  useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]) }, [turma])
+  useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]); setEtapa('quem'); setBusca('') }, [turma])
   const todaTurma = sel.includes('turma')
-  const marcar = (id) => setSel(id === 'turma' ? (todaTurma ? [] : ['turma']) : sel.includes(id) ? sel.filter((x) => x !== id) : [...sel.filter((x) => x !== 'turma'), id])
+  const soAlunos = sel.filter((x) => x !== 'turma')
+  // 1 toque: escolhe e já abre a conduta; com "Marcar mais de um", marca vários (alunos e turma juntos) e depois Continuar
+  const marcar = (id) => {
+    if (!varios) { setSel([id]); setEtapa('conduta'); setMsg(''); return }
+    setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
+  }
+  const voltar = () => { setEtapa('quem'); setMsg('') }
+  const nomeCurto = (id) => id === 'turma' ? 'Turma toda' : alunos.find((x) => x.id === id)?.nome.split(' ').slice(0, 2).join(' ')
+  const filtrados = alunos.filter((a) => !busca.trim() || (a.numero + ' ' + a.nome).toLowerCase().includes(busca.trim().toLowerCase()))
 
   async function registrar(a) {
     if (!sel.length) return setMsg('Toque no aluno ou em "Turma toda" primeiro.')
-    if (a.aluno && todaTurma) return setMsg('Ocorrência é sempre de um aluno. Escolha o(s) aluno(s).')
-    if (a.turma && !todaTurma) return setMsg('Ação de conscientização vale para a turma toda. Toque em "Turma toda".')
+    if (a.aluno && !soAlunos.length) return setMsg('Ocorrência é sempre de um aluno. Volte e escolha o(s) aluno(s).')
+    if (a.turma && !todaTurma) return setMsg('Ação de conscientização vale para a turma toda. Volte e marque "Turma toda".')
     if (a.turma && desc.trim().length < 10) return setMsg('Descreva a ação de conscientização no campo Motivo (projeto, campanha, roda de conversa...).')
     if (a.categoria && !window.confirm(`Registrar ${DISCRIM[a.categoria]} (−15 do aluno e da turma)? O pedagogo e a direção serão avisados.`)) return
-    const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
+    // ocorrência e discriminação: só os alunos; conscientização: só a turma; demais: turma e alunos marcados
+    const alvo = a.aluno ? soAlunos : a.turma ? [null] : sel.map((x) => (x === 'turma' ? null : x))
+    const linhas = alvo.map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, conduta: a.conduta || null, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
     const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
     if (error) return setMsg('Erro: ' + error.message)
-    const nomes = todaTurma ? 'Turma ' + turma.nome : sel.map((id) => alunos.find((x) => x.id === id)?.nome.split(' ')[0]).join(', ')
-    setFeito({ ids: data.map((x) => x.id), texto: `${a.rot} · ${nomes}` }); setMsg(''); setSel([]); setDesc('')
+    const nomes = alvo.map((id) => (id ? alunos.find((x) => x.id === id)?.nome.split(' ')[0] : 'Turma ' + turma.nome)).join(', ')
+    setFeito({ ids: data.map((x) => x.id), texto: `${a.rot} · ${nomes}` }); setMsg(''); setSel([]); setDesc(''); setEtapa('quem')
     if (navigator.vibrate) navigator.vibrate(80)
   }
   async function desfazer() { const { error } = await supabase.from('registros_conduta').delete().in('id', feito.ids); setMsg(error ? 'Erro: ' + error.message : 'Registro desfeito.'); setFeito(null) }
@@ -76,17 +92,28 @@ export function RegistroRapido() {
         {!turmas.length && <SemTurma />}
       </> : <>
         <div className="linha"><button className="link" onClick={() => setTurma(null)}>‹ Trocar turma</button><b>Turma {turma.nome}</b></div>
-        <p className="dica">2. Toque no(s) aluno(s) ou em "Turma toda". 3. Toque na ação: o registro é salvo na hora.</p>
-        <div className="rr-grade alunos">
-          <button className={todaTurma ? 'marcado' : ''} onClick={() => marcar('turma')}>👥 Turma toda</button>
-          {alunos.map((a) => <button key={a.id} className={sel.includes(a.id) ? 'marcado' : ''} onClick={() => marcar(a.id)}>{a.numero ? a.numero + '. ' : ''}{a.nome.split(' ').slice(0, 2).join(' ')}</button>)}
-        </div>
-        <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
-        <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
-        <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
-        <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
-        <div className="rr-acoes rr-um"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
-        <p className="dica">Cada caso de discriminação já é encaminhado à orientação escolar no registro. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
+        {etapa === 'quem' ? <>
+          <p className="dica">2. Escolha a turma toda ou o aluno. Para aplicar a mesma conduta a vários (alunos e turma juntos), use "Marcar mais de um".</p>
+          <input className="rr-desc" type="search" placeholder="🔍 Buscar aluno pelo nome ou número" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <div className="linha"><button className={varios ? '' : 'link'} onClick={() => { setVarios(!varios); setSel([]) }}>{varios ? '☑ Marcando mais de um' : '☐ Marcar mais de um'}</button>
+            {varios && <button disabled={!sel.length} onClick={() => setEtapa('conduta')}>Continuar ({sel.length}) ›</button>}</div>
+          <div className="rr-grade alunos">
+            {!busca.trim() && <button className={'rr-turma' + (todaTurma ? ' marcado' : '')} onClick={() => marcar('turma')}>👥 Turma toda</button>}
+            {filtrados.map((a) => <button key={a.id} className={sel.includes(a.id) ? 'marcado' : ''} onClick={() => marcar(a.id)}>{a.numero ? a.numero + '. ' : ''}{a.nome.split(' ').slice(0, 2).join(' ')}</button>)}
+          </div>
+          {!filtrados.length && <p className="dica">Nenhum aluno encontrado.</p>}
+        </> : <>
+          <div className="linha"><button onClick={voltar}>‹ Voltar e escolher outro</button><span>Para: <b>{sel.map(nomeCurto).join(', ')}</b></span></div>
+          <p className="dica">3. Toque na ação: o registro é salvo na hora.</p>
+          <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
+          {[['positivo', 'Condutas positivas'], ['negativo', 'Condutas negativas'], ['ocorrencia', 'Ocorrências (só aluno)']].map(([t, nome]) => <div key={t}><p className="dica"><b>{nome}</b></p>
+            <div className="rr-acoes rr-condutas">{ACOES.filter((a) => a.tipo === t).map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div></div>)}
+          <p className="dica">Os pontos de cada conduta são definidos automaticamente pelo sistema.</p>
+          <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
+          <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+          <div className="rr-acoes rr-um"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
+          <p className="dica">Cada caso de discriminação já é encaminhado à orientação escolar no registro. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
+        </>}
         {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
         {msg && <p className="aviso">{msg}</p>}
         <p className="dica">Ocorrências grave, gravíssima e de discriminação avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>
@@ -125,9 +152,10 @@ export default function Nota10() {
   useEffect(() => { carregarDevs(turmaSel) }, [turmaSel])
   const nomePessoa = (id) => pessoas.find((p) => p.id === id)?.nome
 
-  async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
+  async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em,automatico').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
   async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,tipo,gravidade,categoria,encaminhamento,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
-  useEffect(() => { if (escola) { carregarFech(); carregarOcorr(); carregarPad() } }, [escola])
+  // Fechamento automático (pedido do usuário, 21/12/2026): trimestres vencidos fecham sozinhos ao abrir a tela
+  useEffect(() => { if (escola) { supabase.rpc('nota10_fechar_auto', { p_escola: escola, p_ano: ANO }).then(() => carregarFech()); carregarOcorr(); carregarPad() } }, [escola])
   useEffect(() => {
     if (!escola) return
     setDados(null); setAnterior(null)
@@ -136,12 +164,6 @@ export default function Nota10() {
     if (tri > 1) (fech[tri - 1] ? Promise.resolve({ data: fech[tri - 1].resultado }) : supabase.rpc('nota10', { p_escola: escola, p_ano: ANO, p_tri: tri - 1 })).then(({ data }) => setAnterior(data))
   }, [tri, escola, fech])
 
-  async function fechar() {
-    const rot = tri === 0 ? 'o Nota 10 ANUAL' : `o Nota 10 do ${tri}º trimestre`
-    if (!window.confirm(`Fechar ${rot}? O resultado será gravado com as estatísticas do sistema neste momento. Se fechar de novo, o resultado é recalculado.`)) return
-    const { error } = await supabase.rpc('fechar_nota10', { p_escola: escola, p_ano: ANO, p_tri: tri })
-    setMsg(error ? 'Erro: ' + error.message : `Nota 10 ${tri === 0 ? 'anual' : 'do ' + tri + 'º trimestre'} fechado.`); carregarFech()
-  }
   async function ciente(o) { const { error } = await supabase.from('registros_conduta').update({ ciente_em: new Date().toISOString(), ciente_por: perfil.id }).eq('id', o.id); if (!error) { carregarOcorr(); recarregar?.() } }
 
   const alunos = dados?.alunos || []; const turmas = dados?.turmas || []
@@ -166,8 +188,7 @@ export default function Nota10() {
         <Link className="botao" to="/registro">⚡ Registro rápido</Link>
       </div>
       <div className="linha">
-        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Anual ainda não fechado' : 'Prévia (resultado parcial, ainda não fechado)'}</span>
-        {gestor && <button className="verde" onClick={fechar}>{tri === 0 ? 'Fechar Nota 10 anual' : `Fechar Nota 10 do ${tri}º trimestre`}</button>}
+        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado ${fechado.automatico ? 'automaticamente ' : ''}em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Prévia: o anual fecha sozinho depois do 3º trimestre' : 'Prévia: fecha sozinho depois do fim do trimestre (+ dias de encerramento)'}</span>
         {dados && !dados.erro && <button className="link" onClick={() => window.print()}>🖨 Imprimir quadro de destaques</button>}
       </div>
       {tri === 0 && <p className="dica">O anual usa os pesos 30/30/40 dos três trimestres fechados (os mesmos do Regimento Comum).</p>}

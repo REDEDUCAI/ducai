@@ -90,6 +90,7 @@ export default function Inicio() {
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>
+          {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagógico"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
         </div>
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}

@@ -25,6 +25,7 @@ export function SessaoProvider({ children }) {
         data.semed = a.semed || []
         data.secretariaEscolas = (a.escolas || []).filter((x) => x.nivel === 'secretaria').map((x) => x.escola_id)
         data.secretaria = data.secretariaEscolas.length > 0
+        data.coordenacao = (a.escolas || []).some((x) => x.nivel === 'coordenacao')
         data.semedGestao = data.semed.some((x) => x.nivel === 'gestao')
         if (data.papel === 'professor' && (data.semed.length || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
         if (!data.escolas && data.semed.length) data.escolas = { nome: 'Secretaria de Educação · ' + data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }

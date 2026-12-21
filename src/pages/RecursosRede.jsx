@@ -68,7 +68,7 @@ export function HabilidadesPendentes() {
         {SITUACOES.map((x) => { const l = res.filter((h) => h.s === x.id); return (
           <details key={x.id} open={x.id === 'atrasada' || x.id === 'periodo'}>
             <summary style={{ color: x.cor }}><b>{x.nome}</b> ({l.length})</summary>
-            {l.length ? <ul>{l.map((h) => <li key={h.c}><b>{h.c}</b> {h.t} <small className="dica">· {h.u}{h.tri?.length ? ` · ${h.tri.map((n) => n + 'º').join(', ')} tri` : ''}</small></li>)}</ul> : <p className="dica">Nenhuma.</p>}
+            {l.length ? <div className="hab-blocos">{l.map((h) => <div key={h.c} className="hab-bloco" style={{ borderLeftColor: x.cor }}><b style={{ color: x.cor }}>{h.c}</b><p>{h.t}</p><small className="dica">{h.u}{h.tri?.length ? ` · ${h.tri.map((n) => n + 'º').join(', ')} trimestre` : ''}</small></div>)}</div> : <p className="dica">Nenhuma.</p>}
           </details>) })}
       </>}
     </section>
@@ -185,19 +185,20 @@ export function EducacaoEspecial() {
   )
 }
 
-// ===== 5) Acompanhamento da turma e do aluno =====
+// ===== 5) Registro de intervenções pedagógicas (antes "Acompanhamento da turma e do aluno") =====
 export function AcompanhamentoTurma() {
   const { perfil, turmas, gestor } = useTurmas()
-  const [turma, setTurma] = useState('')
+  const qs = new URLSearchParams(window.location.search)
+  const [turma, setTurma] = useState(qs.get('turma') || '')
   const alunos = useAlunosTurma(turma)
   const vazio = { aluno_id: '', data: hoje(), objetivo: '', material: '', atividade: '', observacao: '' }
-  const [f, setF] = useState(vazio)
+  const [f, setF] = useState({ ...vazio, aluno_id: qs.get('aluno') || '' })
   const [lista, setLista] = useState([])
   const [msg, setMsg] = useState('')
   const ler = () => turma && supabase.from('acompanhamentos').select('*,perfis!autor_id(nome)').eq('turma_id', turma).order('data', { ascending: false }).limit(100).then(({ data }) => setLista(data || []))
   useEffect(() => { ler() }, [turma])
   async function salvar() {
-    if (f.observacao.trim().length < 3) return setMsg('Erro: escreva a observação.')
+    if (f.observacao.trim().length < 3) return setMsg('Escreva a observação: ela é obrigatória.')
     const { error } = await supabase.from('acompanhamentos').insert({ ...f, aluno_id: f.aluno_id || null, turma_id: turma, autor_id: perfil.id })
     if (error) return setMsg('Erro: ' + error.message)
     setF(vazio); setMsg('Registrado.'); ler()
@@ -206,20 +207,23 @@ export function AcompanhamentoTurma() {
   const nome = (id) => alunos.find((a) => a.id === id)?.nome || 'Aluno de outra turma'
   return (
     <section>
-      <h2>Acompanhamento da turma e do aluno</h2>
+      <h2>Registro de intervenções pedagógicas</h2>
+      <p className="dica">Use para registrar cada atendimento ou intervenção pedagógica feita com a turma toda ou com um aluno (conversa, orientação, atividade de reforço, mediação de conflito etc.): o objetivo, o material, o que foi feito e o que você observou. Os registros formam o histórico da turma e do aluno e apoiam o conselho de classe, o PEI e a conversa com a família.</p>
       <div className="linha"><EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} /></div>
-      <fieldset><legend>Novo registro</legend>
+      <fieldset><legend>Nova intervenção</legend>
         <div className="linha">
-          <label className="campo">Sobre<select value={f.aluno_id} onChange={(e) => setF({ ...f, aluno_id: e.target.value })}><option value="">A turma toda</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero}. {a.nome}</option>)}</select></label>
+          <label className="campo">Com quem<select value={f.aluno_id} onChange={(e) => setF({ ...f, aluno_id: e.target.value })}><option value="">A turma toda</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero}. {a.nome}</option>)}</select></label>
           <label className="campo">Data<input type="date" value={f.data} max={hoje()} onChange={(e) => setF({ ...f, data: e.target.value })} /></label>
         </div>
         <label className="campo">Objetivo<input value={f.objetivo} onChange={(e) => setF({ ...f, objetivo: e.target.value })} /></label>
         <label className="campo">Material utilizado<input value={f.material} onChange={(e) => setF({ ...f, material: e.target.value })} /></label>
         <label className="campo">Atividade desenvolvida<input value={f.atividade} onChange={(e) => setF({ ...f, atividade: e.target.value })} /></label>
-        <label className="campo">Observação<textarea rows={3} value={f.observacao} onChange={(e) => setF({ ...f, observacao: e.target.value })} /></label>
+        <label className="campo">Observação (obrigatória): o que aconteceu, resultado e encaminhamento<textarea rows={3} value={f.observacao} onChange={(e) => setF({ ...f, observacao: e.target.value })} /></label>
         <button onClick={salvar}>Registrar</button>
       </fieldset>
       <Msg m={msg} />
+      {turma && <h3>Intervenções registradas nesta turma ({lista.length})</h3>}
+      {turma && !lista.length && <p className="dica">Nenhuma intervenção registrada ainda.</p>}
       {lista.map((x) => <div key={x.id} className="cartao">
         <b>{x.data.split('-').reverse().join('/')} · {x.aluno_id ? nome(x.aluno_id) : 'Turma toda'}</b> <small className="dica">por {x.perfis?.nome}</small>
         {x.objetivo && <div><b>Objetivo:</b> {x.objetivo}</div>}{x.material && <div><b>Material:</b> {x.material}</div>}{x.atividade && <div><b>Atividade:</b> {x.atividade}</div>}

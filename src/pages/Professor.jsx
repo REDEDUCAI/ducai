@@ -65,15 +65,16 @@ export default function Professor() {
         <h3>2. Vincular turmas</h3>
         {!(p.disciplinas || []).length ? <p className="dica">Salve as disciplinas primeiro.</p> : (
           <>
-            <select value={comp} onChange={(e) => { setComp(e.target.value); setMarcadas([]) }}>
-              <option value="">Escolha a disciplina</option>{p.disciplinas.map((c) => <option key={c} value={c}>{comps.find((x) => x.codigo === c)?.nome || c}</option>)}
-            </select>
+            <p className="dica">Escolha a disciplina e marque as turmas.</p>
+            <div className="marcar-grade">{p.disciplinas.map((c) => (
+              <label key={c} className="caixa escolha"><input type="radio" name="disc-vinculo" checked={comp === c} onChange={() => { setComp(c); setMarcadas([]) }} /> {comps.find((x) => x.codigo === c)?.nome || c}</label>
+            ))}</div>
             {cAtual && (
               <>
                 <div className="marcar-grade">{turmas.map((t) => {
                   const o = ocupante(t.id)
                   return (
-                    <label key={t.id} className={'caixa' + (o ? ' ocupada' : '')}>
+                    <label key={t.id} className={'caixa turma' + (o ? (o.professor_id === id ? ' vinculada' : ' ocupada') : '')}>
                       <input type="checkbox" disabled={!!o} checked={marcadas.includes(t.id)} onChange={() => setMarcadas(marcadas.includes(t.id) ? marcadas.filter((x) => x !== t.id) : [...marcadas, t.id])} />
                       {t.nome}{o && <small> · {o.professor_id === id ? 'já vinculada' : 'com ' + (o.perfis?.nome || 'outro professor')}</small>}
                     </label>

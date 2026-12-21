@@ -77,7 +77,7 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .pdf .faixa { background: #d9d9d9; text-align: center; }
 .pdf .sub th { background: #f2f2f2; font-size: 9pt; }
 .pdf-rodape { font-size: 8pt; color: #555; }
-@page { size: A4 landscape; margin: 1cm; }
+@page { size: A4 landscape; margin: 15mm; }
 @media print { .nao-imprimir { display: none; } body, :root { background: #fff; } .pdf { padding: 0; } tr { break-inside: avoid; } }
 .barra-pdf { position: sticky; top: 0; background: #fff; padding: .5rem 0; display: flex; gap: .75rem; align-items: center; }
 .aval select, .aval input { width: 100%; box-sizing: border-box; }
@@ -373,7 +373,7 @@ button.verde:hover { background: #17722f; }
 .acomp-tab th, .acomp-tab td { border: 1px solid #d5dce6; padding: .35rem .45rem; vertical-align: top; text-align: left; }
 .acomp-tab th { background: #eef2f8; }
 .so-imprimir { display: none; }
-@media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; } }
+@media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; margin: 15mm; } }
 @media print { body:has(.acomp) header, body:has(.acomp) .faixa-cpf, body:has(.acomp) .faixa-demo { display: none !important; } body:has(.acomp) main { margin: 0; max-width: none; } }
 .q-form textarea, .q-form input:not([type=radio]) { width: 100%; box-sizing: border-box; }
 .q-alt { display: flex; gap: .5rem; align-items: center; margin: .3rem 0; }
@@ -414,7 +414,7 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .pv-adapt { font-size: 7.5pt; font-weight: bold; border: 1px solid #000; padding: 0 2px; margin-right: 2mm; }
 .pv-fonte { font-size: 7pt; color: #444; } .pv-rodape { font-size: 7pt; text-align: center; color: #444; }
 .pv-gab { font-size: 9pt; border-collapse: collapse; } .pv-gab td, .pv-gab th { border: 1px solid #999; padding: 1mm 2mm; }
-@media print { @page { size: A4; margin: 10mm 12mm; } .pv-pag { padding: 0; } }
+@media print { @page { size: A4; margin: 15mm; } .pv-pag { padding: 0; } }
 /* Página inicial: ampliar telas na mesma página */
 .lp-amplia { display: block; position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; }
 .lp-amplia img { display: block; width: 100%; }
@@ -522,7 +522,7 @@ td.baixa { color: #c0392b; font-weight: 700; }
   body:has(.agenda-imprimir.ativa) #root > *:not(main), body:has(.agenda-imprimir.ativa) main > section > *:not(.agenda-imprimir) { display: none !important; }
   .agenda-imprimir.ativa { display: block; } .agenda-imprimir .agenda-card { break-inside: avoid; margin-bottom: 8mm; font-size: 15pt; min-height: 120mm; }
   .agenda-card, .agenda-card * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  @page { size: A4 landscape; }
+  @page { size: A4 landscape; margin: 15mm; }
 }
 
 /* Avisos em destaque na página inicial */
@@ -925,5 +925,79 @@ input.campo-ext:focus { outline: none; border-color: #1f6feb; background: #fff8d
 .pl-imp-dia { background: #f7f9fc; text-align: center; width: 4.5rem; }
 .pl-imp-ev td { background: #f3f0ff; }
 .pl-imp-nota td { background: #fffbe6; }
-@page paisagem { size: A4 landscape; margin: 10mm; }
+@page paisagem { size: A4 landscape; margin: 15mm; }
 @media print { .pl-imp th, .pl-imp-dia, .pl-imp-ev td, .pl-imp-nota td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* Notas em grade: uma coluna por item, bordas visíveis */
+table.notas { border: 1px solid #d0d7de; }
+table.notas th, table.notas td { border: 1px solid #d0d7de; text-align: center; }
+table.notas th { background: #f3f6f9; vertical-align: middle; }
+table.notas th:nth-child(2), table.notas td:nth-child(2) { text-align: left; }
+body.menu-fechado .menu-sub .menu-itens { display: none; }
+.hab-blocos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
+.hab-bloco { background: #fff; border: 1px solid #d0d7de; border-left: 5px solid #1a9e9a; border-radius: 8px; padding: .6rem .8rem; }
+.hab-bloco p { margin: .3rem 0; line-height: 1.4; }
+/* Tabelas em grade e ações como botões (pedido do usuário, 21/12/2026) */
+table.tab-grade { border: 1px solid #d0d7de; }
+table.tab-grade th, table.tab-grade td { border: 1px solid #d0d7de; vertical-align: middle; }
+table.tab-grade th { background: #f3f6f9; }
+.prova-acoes { gap: .4rem; }
+.prova-acoes a { display: inline-block; padding: .25rem .6rem; border: 1px solid #12306b; border-radius: 6px; color: #12306b; background: #fff; text-decoration: none; font-weight: 600; }
+.prova-acoes a:hover { background: #12306b; color: #fff; }
+.rr-grade button.rr-turma { background: #e6f6f5; border-color: #1a9e9a; color: #0f6e6b; font-weight: 700; }
+.rr-grade button.rr-turma.marcado { background: #1a9e9a; color: #fff; }
+.rr-acoes.rr-condutas { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.rr-acoes.rr-condutas button:nth-child(n+7) { grid-column: auto; }
+.rr-acoes.rr-condutas button { font-size: .92rem; }
+.acao-rapida.azul span { background: #dde7f7; }
+.enc-item .enc-dev { background: #eef7f1; border-left: 4px solid #1a7f37; padding: .4rem .6rem; margin-top: .3rem; border-radius: 6px; }
+/* Filtros e abas na mesma linha de base e com a mesma altura (pedido do usuário, 21/12/2026) */
+.linha:has(> label.campo) { align-items: flex-end; }
+.linha > .abas { align-self: flex-end; }
+.abas { flex-wrap: wrap; align-items: stretch; }
+.abas button { min-height: 2.45rem; padding: .45rem .9rem; border: 1.5px solid #12306b; border-radius: 8px; font-weight: 600; font-size: .95rem; }
+.abas button:not(.link):not(.aba-tri) { background: #12306b; color: #fff; }
+.abas button.aba-tri { border-color: transparent; }
+.linha > label.campo select, .linha > label.campo input { min-height: 2.45rem; }
+td.media, .legenda-pan .media { color: #1a7f37; font-weight: 700; }
+.legenda-pan .baixa { color: #c0392b; font-weight: 700; }
+.legenda-pan { font-size: .8rem; margin: .4rem 0; }
+table.panorama td.final { background: #f3f6f9; }
+.pdf.paisagem, .pan-tela { page: paisagem; }
+.linha > button { align-self: flex-end; min-height: 2.45rem; }
+/* Timbrado dos documentos impressos */
+.timbrado { display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; gap: 10px; border: 1.5px solid #12306b; border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; background: #fff; }
+.timbrado .tb-logo { height: 70px; display: flex; align-items: center; justify-content: center; }
+.timbrado .tb-logo img { max-width: 78px; max-height: 70px; object-fit: contain; }
+.timbrado .tb-txt { text-align: center; line-height: 1.5; color: #000; }
+.timbrado .tb-txt { font-size: 10pt; } .timbrado .tb-txt b, .timbrado .tb-txt span { font-weight: 700; }
+.timbrado-rodape { text-align: center; font-size: 8.5pt; color: #333; border-top: 1px solid #999; margin-top: .8rem; padding-top: .3rem; }
+.tb-prev { border: 1px dashed #9aa5b1; border-radius: 8px; padding: 1rem; background: #fff; max-width: 760px; }
+.tb-prev .tb-meio { text-align: center; color: #7b8794; margin: 1.2rem 0; }
+.tb-vazio { width: 70px; height: 66px; border: 1px dashed #9aa5b1; display: flex; align-items: center; justify-content: center; font-size: 8pt; color: #7b8794; text-align: center; }
+/* Boletim por aluno e capa do diário */
+.boletim { font-size: 9.5pt; }
+.bol-titulo { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #12306b; padding-bottom: 4px; margin-bottom: 6px; }
+.bol-titulo h1 { margin: 0 !important; color: #12306b; text-align: left !important; }
+.pdf table.bol-id td { border: 1px solid #999; padding: 3px 6px; } .bol-id small, .bol-res small { display: block; color: #555; font-size: 7.5pt; text-transform: uppercase; }
+.pdf table.bol-tab { margin-top: 6px; } .pdf .bol-tab th { background: #eef2f7; font-size: 8pt; text-align: center; } .pdf .bol-tab td { text-align: center; padding: 4px 3px; }
+.pdf .bol-tab td.nome { text-align: left; min-width: 0; } .pdf .bol-tab td.final { background: #f3f6f9; }
+.bol-res { display: flex; gap: 8px; margin: 8px 0; } .bol-res > div { flex: 1; border: 1px solid #999; border-radius: 6px; padding: 5px 7px; } .bol-res b { font-size: 12pt; }
+.pdf b.baixa, .pdf td.baixa { color: #c0392b; font-weight: 700; }
+.diario-capa .capa-titulo { text-align: center; font-size: 22pt; font-weight: 800; color: #12306b; margin: 18mm 0 12mm; }
+.pdf table.capa-dados { width: 70%; margin: 0 auto 20mm; font-size: 12pt; } .pdf .capa-dados th { width: 40%; background: #eef2f7; }
+.pdf .diario-freq td.fq-f, .pdf .diario-freq td.fq-j, .pdf .bol-tab th, .pdf .capa-dados th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pdf .diario-freq th, .pdf .diario-freq td { text-align: center; } .bloco-mes { break-inside: avoid; } .bloco-mes h3 { text-transform: capitalize; margin: .6rem 0 .2rem; }
+/* Painel da escola */
+.pe-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+.pe-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid #d5dbe3; border-left: 6px solid #12306b; background: #fff; color: #1f2933; text-decoration: none; }
+.pe-card b { font-size: 1.6rem; color: #12306b; } .pe-card span { font-size: .9rem; }
+.pe-card.alerta { border-left-color: #c0392b; } .pe-card.alerta b { color: #c0392b; }
+.pe-card.ok { border-left-color: #1a7f37; } .pe-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+/* Professor: blocos coloridos para disciplinas e turmas (pedido do usuário, 21/12/2026) */
+.marcar-grade .caixa { background: #eef3fb; border-color: #b9c8e3; }
+.marcar-grade .caixa.escolha { background: #fff7e0; border-color: #e8c66a; font-weight: 600; }
+.marcar-grade .caixa.turma { background: #e8f6ee; border-color: #9fd3b3; font-weight: 600; }
+.marcar-grade .caixa:has(input:checked) { background: #12306b; border-color: #12306b; color: #fff; }
+.marcar-grade .caixa.vinculada { background: #d4edda; border-color: #1a7f37; color: #1a7f37; }
+.marcar-grade .caixa.ocupada { background: #f1f1f1; border-color: #d0d0d0; color: #888; }
+table.tab-grade tr.sel td { background: #fff7e0; }

@@ -28,15 +28,15 @@ export default function PrimeiroAcesso({ perfil }) {
       {prof ? (
         <ol style={{ lineHeight: 1.7, paddingLeft: '1.2rem' }}>
           <li><b>Confira suas turmas e disciplinas.</b> {turmas || semTurma}</li>
-          <li><b>Faça o plano trimestral</b> de cada disciplina e envie ao pedagogo. <Link to="/plano-trimestral">Abrir Plano trimestral</Link></li>
-          <li><b>Monte o plano semanal</b> com a previsão de cada aula. <Link to="/plano-semanal">Abrir Plano semanal</Link></li>
-          <li><b>No dia a dia, faça a chamada e registre os conteúdos.</b> <Link to="/frequencia">Abrir Frequência</Link></li>
+          <li><b>Faça o plano trimestral</b> de cada disciplina e envie ao pedagogo. <Link className="botao" to="/plano-trimestral">Abrir Plano trimestral</Link></li>
+          <li><b>Monte o plano semanal</b> com a previsão de cada aula. <Link className="botao" to="/plano-semanal">Abrir Plano semanal</Link></li>
+          <li><b>No dia a dia, faça a chamada e registre os conteúdos.</b> <Link className="botao" to="/frequencia">Abrir Frequência</Link></li>
         </ol>
       ) : (
         <ol style={{ lineHeight: 1.7, paddingLeft: '1.2rem' }}>
           <li><b>Confira as turmas em que você é o pedagogo supervisor.</b> {turmas || semTurma}</li>
-          <li><b>Confira os professores vinculados</b> a cada disciplina dessas turmas. <Link to="/turmas">Abrir Turmas</Link></li>
-          <li><b>Acompanhe os planos enviados</b> pelos professores para aprovar ou devolver com observação. <Link to="/para-aprovar">Abrir Planos para aprovar</Link></li>
+          <li><b>Confira os professores vinculados</b> a cada disciplina dessas turmas. <Link className="botao" to="/turmas">Abrir Turmas</Link></li>
+          <li><b>Acompanhe os planos enviados</b> pelos professores para aprovar ou devolver com observação. <Link className="botao" to="/para-aprovar">Abrir Planos para aprovar</Link></li>
         </ol>
       )}
       <button onClick={fechar}>Entendi</button>

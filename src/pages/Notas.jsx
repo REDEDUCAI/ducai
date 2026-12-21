@@ -180,7 +180,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
               <td>{!a.sem_paralela && <input type="date" disabled={travado} value={a.paralela_data || ''} onChange={(e) => infoParalela(a, 'paralela_data', e.target.value)} />}</td>
               <td>{!a.sem_paralela && <input disabled={travado} defaultValue={a.paralela_metodo || ''} placeholder="Opcional" onBlur={(e) => e.target.value !== (a.paralela_metodo || '') && infoParalela(a, 'paralela_metodo', e.target.value)} />}</td></tr>
           })}</tbody></table></div>
-        <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 20 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>
+        <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>
       </div>}
       {algumaRec && <div className="cartao">
         <b>Recuperação trimestral</b> <small>(Regimento, arts. 142 e 143: para quem não alcançou {minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)</small>
@@ -324,15 +324,15 @@ function Anual({ atual, alunos }) {
   const algumaRf = linhas.some((l) => l.completo && l.total < 60)
   return (
     <>
-      <div className="rolagem"><table>
-        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>NOA<small>0 a 100</small></th><th>Nota final</th><th>Frequência no componente</th><th>Situação</th></tr></thead>
+      <div className="rolagem"><table className="notas notas-anual">
+        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th><th>NOA (0 a 100)</th><th>Nota final</th><th>Frequência</th><th>Situação</th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
           <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
           <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>
           <td>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
-          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit === 'Em curso' ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
+          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit.startsWith('Cursando') ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
       </table></div>
       {algumaRf && <div className="cartao">
         <b>Recuperação final</b> <small>(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)</small>

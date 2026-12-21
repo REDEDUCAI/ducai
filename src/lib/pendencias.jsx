@@ -14,7 +14,7 @@ export function PendenciasProvider({ perfil, children }) {
   const admin = perfil.papel === 'admin'
   const gestor = admin || perfil.papel === 'pedagogo'
   async function recarregar() {
-    const [c, a, d, r, o, al, inc, ba, pp] = await Promise.all([
+    const [c, a, d, r, o, al, inc, ba, pp, enc] = await Promise.all([
       admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada,modo_trabalho').eq('papel', 'pendente').order('criado_em') : { data: [] },
       gestor ? supabase.from('planos_trimestrais').select('id,trimestre,turmas_ids,enviado_em,observacao_pedagogo,habilidades,avaliacoes,componentes(nome),perfis!professor_id(nome),turmas(nome,pedagogo_id)').eq('status', 'enviado').order('enviado_em') : { data: [] },
       supabase.from('planos_trimestrais').select('id,status,trimestre,devolvido_em,aprovado_em,observacao_pedagogo,componentes(nome),turmas(nome)').in('status', ['devolvido', 'aprovado']).eq('professor_id', perfil.id),
@@ -24,6 +24,7 @@ export function PendenciasProvider({ perfil, children }) {
       (gestor || perfil.secretaria) && perfil.escola_id ? supabase.rpc('inconsistencias', { p_escola: perfil.escola_id, p_ano: ANO_LETIVO }) : { data: [] },
       gestor || perfil.secretaria ? supabase.rpc('busca_ativa_alertas') : { data: 0 },
       supabase.rpc('paralelas_pendentes'),
+      supabase.from('encaminhamentos').select('id,professor_id,devolutiva,visto_professor').or(`devolutiva.is.null,and(professor_id.eq.${perfil.id},visto_professor.eq.false)`),
     ])
     const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: (d.data || []).filter((x) => x.status === 'devolvido'), ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
@@ -31,14 +32,18 @@ export function PendenciasProvider({ perfil, children }) {
     // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
     n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !soSecretaria(x.tipo))
     n.buscaAtiva = ba.data || 0
-    // Paralela não aplicada em até 20 dias após a avaliação principal (pedido do usuário, 21/12/2026)
+    // Paralela não aplicada em até 15 dias após a avaliação principal (pedido do usuário, 21/12/2026)
     n.paralelas = pp.data || []
+    // Encaminhamentos ao pedagógico: pedagogo vê os que aguardam atendimento; professor vê devolutivas novas
+    const e = enc.data || []
+    n.encPendentes = gestor ? e.filter((x) => !x.devolutiva && x.professor_id !== perfil.id).length : 0
+    n.encDevolutivas = e.filter((x) => x.professor_id === perfil.id && x.devolutiva && !x.visto_professor).length
     // Plano aprovado nos últimos 7 dias: aviso ao professor até ele clicar (fica guardado no navegador)
     const vistos = JSON.parse(localStorage.getItem('ducai-aprovados-vistos') || '[]')
     n.aprovados = (d.data || []).filter((x) => x.status === 'aprovado' && x.aprovado_em && Date.now() - new Date(x.aprovado_em) < 7 * 864e5 && !vistos.includes(x.id))
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
-    setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length })
+    setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas })
   }
   useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>

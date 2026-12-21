@@ -45,6 +45,12 @@ const ListaProvas = carregar(() => import('./pages/Provas').then((m) => ({ defau
 const ProvaTurma = carregar(() => import('./pages/ProvaTurma'))
 const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
+const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
+const Boletim = carregar(() => import('./pages/Boletim'))
+const PainelEscola = carregar(() => import('./pages/PainelEscola'))
+const Pedagogos = carregar(() => import('./pages/Pedagogos'))
+const Coordenadores = carregar(() => import('./pages/Coordenadores'))
+const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
@@ -80,6 +86,14 @@ export default function App() {
   const rota = useLocation().pathname
   // Regra: toda página abre (e reabre ao atualizar) no topo
   useEffect(() => { window.scrollTo(0, 0) }, [rota])
+  // Ao trocar de página, o menu suspenso fecha (mesmo com o mouse ainda em cima); reabre quando o mouse sai dele
+  useEffect(() => {
+    document.activeElement?.blur?.()
+    document.body.classList.add('menu-fechado')
+    const solta = (e) => { if (!e.target.closest?.('.menu-sub')) document.body.classList.remove('menu-fechado') }
+    document.addEventListener('pointerover', solta)
+    return () => document.removeEventListener('pointerover', solta)
+  }, [rota])
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
@@ -147,11 +161,12 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas'], <>
+          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
             <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
+            <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
           {sub('Planejamento', ['/plano-', '/planner', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
@@ -167,29 +182,34 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
-            {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
-            {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
+            {!autonomo && (gestor || secr || perfil.coordenacao) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
+            {!autonomo && <NavLink to="/encaminhamentos">Encaminhar ao pedagógico</NavLink>}
+            {!autonomo && <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
             {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}
-            {!autonomo && (gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
+            {!autonomo && (gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
+            {!autonomo && (admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
-            {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
+            {(gestor || secr) && <NavLink to="/pedagogos">Pedagogos</NavLink>}
+            {(gestor || secr) && <NavLink to="/coordenadores">Coordenadores</NavLink>}
+            <NavLink to="/estrutura">Estrutura da escola</NavLink>
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
             {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
+            {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
           {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
@@ -217,14 +237,16 @@ export default function App() {
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
-          {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
+          {(gestor || secr || perfil.coordenacao) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           {admin && <Route path="/mensagens" element={<Mensagens />} />}
           {!autonomo && gestor && <Route path="/acompanhamento-avaliacoes" element={<AcompanhamentoAvaliacoes />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
-          {gestor && <Route path="/estrutura" element={<Estrutura />} />}
+          {!autonomo && <Route path="/estrutura" element={<Estrutura />} />}
           {gestor && <Route path="/professores" element={<Professores />} />}
+          {(gestor || secr) && <Route path="/pedagogos" element={<Pedagogos />} />}
+          {(gestor || secr) && <Route path="/coordenadores" element={<Coordenadores />} />}
           {gestor && <Route path="/professores/novo" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/ficha/:fichaId" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/:id" element={<Professor />} />}
@@ -244,6 +266,8 @@ export default function App() {
           {!autonomo && <Route path="/frequencia" element={<Frequencia />} />}
           {!autonomo && <Route path="/conteudos" element={<Conteudos />} />}
           {!autonomo && <Route path="/notas" element={<Notas />} />}
+          {!autonomo && <Route path="/boletim" element={<Boletim />} />}
+          {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
           {(admin || secr || semG) && <Route path="/matricula" element={<Matricula />} />}
@@ -255,7 +279,8 @@ export default function App() {
           {!autonomo && <Route path="/horario" element={<HorarioTurmas />} />}
           {!autonomo && <Route path="/educacao-especial" element={<EducacaoEspecial />} />}
           {!autonomo && <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />}
-          {!autonomo && (gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {!autonomo && (admin || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {!autonomo && (gestor || secr) && <Route path="/painel-escola" element={<PainelEscola />} />}
           {(admin || semG) && <Route path="/regras-rede" element={<RegrasRede />} />}
           {(admin || semG) && <Route path="/semed" element={<Semed />} />}
           {(admin || semG) && <Route path="/ativacao" element={<Ativacao />} />}
@@ -263,6 +288,7 @@ export default function App() {
           {!autonomo && <Route path="/relatorios" element={<Relatorios />} />}
           {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
           <Route path="/registro" element={<RegistroRapido />} />
+          {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />
