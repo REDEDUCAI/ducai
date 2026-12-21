@@ -135,12 +135,11 @@ export default function IniciarTrimestre() {
 
       <div className="bloco b-verde">
         <h3>🤝 Projeto interdisciplinar do trimestre</h3>
-        <div className="duas">
-          {PROJ.map(([k, titulo]) => (
-            <label key={k} className="campo">{titulo}
-              {k === 'nome' ? <input value={ab.projeto[k] || ''} onChange={(e) => proj(k, e.target.value)} />
-                : <textarea rows={3} value={ab.projeto[k] || ''} onChange={(e) => proj(k, e.target.value)} />}
-            </label>
+        {/* Nome sozinho na 1ª linha; Descrição, Objetivos e Metodologia lado a lado na 2ª (pedido do usuário, 21/12/2026) */}
+        <label className="campo">Nome do projeto<input value={ab.projeto.nome || ''} onChange={(e) => proj('nome', e.target.value)} /></label>
+        <div className="proj-tres">
+          {PROJ.filter(([k]) => k !== 'nome').map(([k, titulo]) => (
+            <label key={k} className="campo">{titulo}<textarea rows={4} value={ab.projeto[k] || ''} onChange={(e) => proj(k, e.target.value)} /></label>
           ))}
         </div>
       </div>

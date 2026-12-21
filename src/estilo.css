@@ -903,3 +903,7 @@ table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 /* Paralela ao lado de cada avaliação (Notas) */
 table.notas th.th-par, table.notas td.td-par { background: #fff5f5; }
 table.notas th.th-par { font-size: .8em; color: #cf222e; }
+/* Projeto interdisciplinar: Descrição, Objetivos e Metodologia lado a lado, mesma altura */
+.proj-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: stretch; }
+.proj-tres textarea { width: 100%; min-height: 6rem; }
+@media (max-width: 760px) { .proj-tres { grid-template-columns: 1fr; } }
