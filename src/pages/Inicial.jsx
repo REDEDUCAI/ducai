@@ -110,7 +110,7 @@ function Galeria({ ampliar }) {
 // Página pública da DUCAI (visitante sem login)
 export default function Inicial({ logado }) {
   const entrar = logado ? '/areadetrabalho' : '/entrar'
-  const rotulo = logado ? 'Ir para a área de trabalho' : 'Entrar'
+  const rotulo = logado ? 'Acessar plataforma' : 'Entrar'
   const [amplia, setAmplia] = useState(null)
   const [menu, setMenu] = useState(false)
   const [slide, setSlide] = useState(0)
@@ -153,7 +153,7 @@ export default function Inicial({ logado }) {
           <h1>Menos papelada.<br /><em>Mais aprendizagem.</em></h1>
           <p className="lp2-just">A DUCAI reúne planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma, alinhada ao Currículo das Redes e à BNCC.</p>
           <div className="lp2-acoes">
-            <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Ir para a área de trabalho' : 'Comece grátis agora'}</Link>
+            <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Comece grátis agora'}</Link>
             <a href="#recursos" className="lp2-btn grande contorno">Ver recursos</a>
           </div>
           <ul className="lp2-garantias">
@@ -225,7 +225,7 @@ export default function Inicial({ logado }) {
 
       <section className="lp2-cta">
         <h2>Pronto para planejar menos no papel e acompanhar mais de perto?</h2>
-        <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande claro">{logado ? 'Ir para a área de trabalho' : 'Criar meu cadastro grátis'}</Link>
+        <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande claro">{logado ? 'Acessar plataforma' : 'Criar meu cadastro grátis'}</Link>
       </section>
 
       <section id="contato" className="lp2-secao lp2-cinza">
