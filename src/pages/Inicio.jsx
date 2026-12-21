@@ -81,6 +81,7 @@ export default function Inicio() {
 
   const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
+  const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   return (
     <section className="inicio">
       <div className="cartao painel-topo">
@@ -98,8 +99,8 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
-      {!autonomo && (gestor || perfil.secretaria || perfil.coordenacao) && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <PlannerResumo perfil={perfil} />
+      {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
 
       {autonomo ? (
@@ -118,11 +119,12 @@ export default function Inicio() {
         </>
       )}
 
-      <div className="indicadores">
-        <div><strong>{n.turmas ?? '…'}</strong><span>{n.turmas === 1 ? 'turma' : 'turmas'}</span></div>
-        {!autonomo && <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>}
+      {/* Com o Resumo da escola, turmas e alunos ficam dentro dele (pedido do usuário, 21/12/2026) */}
+      {(!temResumo || admin) && <div className="indicadores">
+        {!temResumo && <div><strong>{n.turmas ?? '…'}</strong><span>{n.turmas === 1 ? 'turma' : 'turmas'}</span></div>}
+        {!autonomo && !temResumo && <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>}
         {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
-      </div>
+      </div>}
 
       {[...new Set(visiveis.map((m) => m.g))].map((g) => (
         <div key={g} className={'bloco-' + COR[g]}>
