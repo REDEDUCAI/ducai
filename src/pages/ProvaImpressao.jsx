@@ -11,31 +11,44 @@ export default function ProvaImpressao() {
   const [d, setD] = useState(null)
   useEffect(() => {
     (async () => {
-      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,turno,escolas(nome,redes(municipio,logo))), componentes(nome)').eq('id', id).single()
+      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,turno,escolas(nome,redes(municipio,logo,logo_cabecalho))), componentes(nome)').eq('id', id).single()
       if (error) return setD({ erro: error.message })
-      const [pa, al, qs] = await Promise.all([
+      const [pa, al, qs, vi] = await Promise.all([
         supabase.from('provas_alunos').select('*').eq('prova_id', id),
         supabase.from('alunos').select('id,nome,numero').eq('turma_id', p.turma_id),
         supabase.from('questoes').select('*').in('id', p.questoes),
+        supabase.from('vinculos').select('perfis(nome)').eq('turma_id', p.turma_id).eq('componente_id', p.componente_id).limit(1).maybeSingle(),
       ])
       const am = Object.fromEntries((al.data || []).map((a) => [a.id, a])); const qm = Object.fromEntries((qs.data || []).map((q) => [q.id, q]))
       const lin = (pa.data || []).map((x) => ({ ...x, aluno: am[x.aluno_id] })).filter((x) => x.aluno).sort((a, b) => (a.aluno.numero ?? 999) - (b.aluno.numero ?? 999) || a.aluno.nome.localeCompare(b.aluno.nome))
-      setD({ p, lin, q: p.questoes.map((x) => qm[x]) })
+      setD({ p, lin, q: p.questoes.map((x) => qm[x]), prof: vi.data?.perfis?.nome || '' })
     })()
   }, [id])
   if (!d) return <p>Preparando a impressão...</p>
   if (d.erro) return <p>Não foi possível abrir a prova: {d.erro}</p>
-  const { p, lin, q } = d
+  const { p, lin, q, prof } = d
   const rede = p.turmas?.escolas?.redes
   const data = p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : '____/____/______'
   const qDo = (x, i) => q[x.ordem[i] - 1]
 
+  const logo = rede?.logo_cabecalho || rede?.logo
+  const src = logo ? (logo.startsWith('data:') ? logo : location.origin + logo) : ''
+  // Cabeçalho oficial das avaliações (modelo da rede de Guarapari), com o tipo de avaliação marcado
   const Cab = ({ x }) => (
-    <div className="pv-cab">
-      {rede?.logo && <img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="" height="46" />}
-      <div><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || '').toUpperCase()} · SECRETARIA MUNICIPAL DE EDUCAÇÃO</b><br />{(p.turmas?.escolas?.nome || '').toUpperCase()}<br />
-        <b>{p.titulo}</b> · {TIPOS[p.tipo]} · {p.componentes?.nome}{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''} · Data: {data}<br />
-        Aluno(a): <b>{x.aluno.nome}</b> · Nº {x.aluno.numero ?? '__'} · Turma {p.turmas?.nome}</div>
+    <div className="pv-cabo">
+      <div className="pv-cabo-topo">
+        {src ? <img src={src} alt="" className={rede?.logo_cabecalho ? 'larga' : ''} /> : <b>PREFEITURA MUNICIPAL DE {(rede?.municipio || '').toUpperCase()}</b>}
+        <div className="pv-cabo-esc">
+          <b>{(p.turmas?.escolas?.nome || '').toUpperCase()}</b><br />ENSINO FUNDAMENTAL
+          <div className="pv-cabo-tipo"><b>AVALIAÇÃO:</b>{Object.entries(TIPOS).map(([k, v]) => <span key={k} className={k === p.tipo ? 'marcado' : ''}><i>{k === p.tipo ? '✕' : ''}</i>{v.toUpperCase()}</span>)}</div>
+        </div>
+      </div>
+      <table className="pv-cabo-tab"><tbody>
+        <tr><th>PROFESSOR(A)</th><th>DISCIPLINA</th><th>DATA</th><th>PONTUAÇÃO</th><th rowSpan="2" className="nota">NOTA:</th></tr>
+        <tr><td>{prof || ' '}</td><td>{p.componentes?.nome}</td><td>{data}</td><td>{p.valor ? `${String(p.valor).replace('.', ',')} pontos` : ''}</td></tr>
+        <tr><td colSpan="4">ALUNO(A): <b>{x.aluno.nome}</b> · Nº {x.aluno.numero ?? '__'}</td><td>TURMA: <b>{p.turmas?.nome}</b></td></tr>
+      </tbody></table>
+      <p className="pv-cabo-tit"><b>{p.titulo}</b>{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''}</p>
     </div>)
 
   return (
