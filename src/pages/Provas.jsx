@@ -23,12 +23,12 @@ export function ListaProvas() {
       <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link></div>
       <h3>Provas montadas</h3>
       <table><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th></tr></thead>
-        <tbody>{modelos.map((p) => <tr key={p.id}><td><Link to={'/provas/' + p.id}>{p.titulo}</Link></td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
+        <tbody>{modelos.map((p) => <tr key={p.id}><td><Link to={'/provas/' + p.id}>{p.titulo}</Link><div className="prova-acoes"><Link to={'/provas/' + p.id}>✏️ Editar</Link></div></td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
           <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}</td></tr>)}</tbody></table>
       {!modelos.length && <p className="dica">Nenhuma prova montada ainda.</p>}
       <h3>Provas nas turmas</h3>
       <table><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th></tr></thead>
-        <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link></td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td></tr>)}</tbody></table>
+        <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link><div className="prova-acoes"><a href={'/provas/imprimir/' + p.id} target="_blank" rel="noreferrer">🖨 Imprimir</a><Link to={'/provas/' + p.id}>✏️ Editar</Link><a href={'/provas/imprimir/' + p.id + '?gabarito=1'} target="_blank" rel="noreferrer">🔑 Ver gabarito</a></div></td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td></tr>)}</tbody></table>
       {!copias.length && <p className="dica">Nenhuma prova vinculada a turmas.</p>}
     </section>
   )
@@ -67,7 +67,7 @@ export default function EditorProva() {
       if (turmaInicial) setMarcadas([turmaInicial])
       return
     }
-    supabase.from('provas').select('*').eq('id', id).single().then(async ({ data }) => {
+    supabase.from('provas').select('*,turmas(nome)').eq('id', id).single().then(async ({ data }) => {
       if (!data) return setMsg('Prova não encontrada.')
       setP({ ...data, data: data.data || '' })
       const r = await supabase.from('questoes').select('*').in('id', data.questoes)
@@ -140,7 +140,8 @@ export default function EditorProva() {
   return (
     <section>
       <Link to="/provas">‹ Voltar para provas</Link>
-      <h2>{p.id ? 'Editar prova' : 'Nova prova'}</h2>
+      <h2>{p.id ? 'Editar prova' : 'Nova prova'}{p.turmas?.nome ? ` · Turma ${p.turmas.nome}` : ''}</h2>
+      {p.turma_id && <p className="dica">Esta é a prova da turma. Ao trocar as questões, a ordem de cada aluno é sorteada de novo (só enquanto nenhum aluno foi corrigido). <a href={'/provas/turma/' + p.id}>Ir para a prova da turma</a></p>}
       <div className="linha form-cpf">
         <label className="campo-rotulo">Título<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Ex.: Avaliação de Matemática 1º trimestre" /></label>
         <label className="campo-rotulo">Tipo<select value={p.tipo} onChange={(e) => set({ tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -179,7 +180,7 @@ export default function EditorProva() {
       </ol>
       <div className="linha"><button onClick={salvar}>Salvar prova</button>{msg && <span className="aviso">{msg}</span>}</div>
 
-      {p.componente_id && <div className="cartao">
+      {p.componente_id && !p.turma_id && <div className="cartao">
         <h3>Vincular a turmas</h3>
         <p className="dica">Cada turma marcada recebe uma cópia desta prova, com uma prova individual para cada aluno ativo. Turmas do {p.ano}º ano em {comp?.nome}{gestor ? '' : ' em que você leciona'}.</p>
         <div className="turmas-marcar">

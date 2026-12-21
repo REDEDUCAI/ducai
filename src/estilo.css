@@ -873,3 +873,4 @@ table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2
 table.grade-freq th, table.grade-freq td { padding: .2rem .12rem; }
 table.grade-freq .fixa.nome { min-width: 11rem; }
 table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
+.prova-acoes { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .2rem; font-size: .82rem; } .prova-acoes a { white-space: nowrap; }
