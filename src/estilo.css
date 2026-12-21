@@ -1033,3 +1033,6 @@ section.inicio > *, section.inicio > .duas-colunas > * { margin-top: 0 !importan
 section.inicio .duas-colunas { gap: 1.6rem; }
 section.inicio .cartao { border: 1px solid #d5deee; border-left: 6px solid #12306b; border-radius: 12px; box-shadow: 0 3px 12px rgba(18, 48, 107, .10); padding: 1.2rem 1.4rem; }
 section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-child h3 { margin-top: 0; padding-bottom: .5rem; border-bottom: 1px solid #e3e9f4; }
+/* Ficha do aluno: as 7 abas em uma linha */
+.ficha-aluno .abas { flex-wrap: nowrap; gap: .3rem; overflow-x: auto; }
+.ficha-aluno .abas button { white-space: nowrap; font-size: .85rem; padding: .4rem .65rem; min-height: 2.2rem; }
