@@ -25,7 +25,7 @@ export default function Turmas() {
       supabase.from('vinculos').select('id, perfis(nome,email), turmas(nome), componentes(nome)'),
     ])
     setTurmas(t.data || []); setComps(c.data || []); setProfs(p.data || []); setVinc(l.data || [])
-    if (gestor) supabase.from('perfis').select('id,nome,email,papel').in('papel', ['pedagogo', 'admin']).order('nome').then(({ data }) => setPedagogos(data || []))
+    if (gestor || perfil.papel === 'admin' || perfil.secretaria) supabase.from('perfis').select('id,nome,email,papel').in('papel', ['pedagogo', 'admin']).order('nome').then(({ data }) => setPedagogos(data || []))
   }
   useEffect(() => { carregar() }, [])
 

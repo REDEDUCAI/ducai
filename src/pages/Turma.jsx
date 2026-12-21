@@ -17,6 +17,11 @@ export default function Turma() {
   const [previa, setPrevia] = useState(null)
   const [provas, setProvas] = useState([])
   const [equipe, setEquipe] = useState({})
+  // Só a secretaria (e o admin) vincula pedagogo supervisor e orientador (regra do usuário, 21/12/2026; travado no banco)
+  const defineEquipe = perfil.papel === 'admin' || perfil.secretaria
+  const [pedagogos, setPedagogos] = useState([])
+  useEffect(() => { if (defineEquipe) supabase.from('perfis').select('id,nome,email,papel').in('papel', ['pedagogo', 'admin']).order('nome').then(({ data }) => setPedagogos(data || [])) }, [])
+  const definirEquipe = async (campo, v) => { const { error } = await supabase.from('turmas').update({ [campo]: v || null }).eq('id', id); fim(error, 'Salvo.') }
   const [interv, setInterv] = useState([])
   const [fichaAluno, setFichaAluno] = useState(null)
 
@@ -101,7 +106,11 @@ export default function Turma() {
     <section>
       <Link to="/turmas">‹ Voltar para turmas</Link>
       <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
-      <p className="dica">Pedagogo(a) supervisor(a): <b>{equipe[turma.pedagogo_id] || 'não definido'}</b> · Orientador(a): <b>{equipe[turma.orientador_id] || 'não definido'}</b> (definidos pela secretaria)</p>
+      {defineEquipe ? <div className="cartao"><h3>Equipe pedagógica da turma</h3><div className="linha">
+        <label className="campo">Pedagogo(a) supervisor(a) <select value={turma.pedagogo_id || ''} onChange={(e) => definirEquipe('pedagogo_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>
+        <label className="campo">Orientador(a) escolar <select value={turma.orientador_id || ''} onChange={(e) => definirEquipe('orientador_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>
+      </div>{msg && <p className={msg.startsWith('Erro') ? 'erro' : 'ok'}>{msg}</p>}</div>
+        : <p className="dica">Pedagogo(a) supervisor(a): <b>{equipe[turma.pedagogo_id] || 'não definido'}</b> · Orientador(a): <b>{equipe[turma.orientador_id] || 'não definido'}</b> (definidos pela secretaria)</p>}
       <ProfessoresDaTurma turmaId={id} gestor={gestor} />
 
       <div className="cartao">
