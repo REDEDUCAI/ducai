@@ -24,7 +24,7 @@ export default function FichaAluno() {
   const [enc, setEnc] = useState([])
   const [ba, setBa] = useState(null)
   useEffect(() => {
-    supabase.from('alunos').select('id,numero,nome,ativo,nascimento,turma_id,estudante_id,turmas(nome,turno)').eq('id', id).maybeSingle().then(async ({ data }) => {
+    supabase.from('alunos').select('id,numero,nome,ativo,nascimento,turma_id,estudante_id,turmas!alunos_turma_id_fkey(nome,turno)').eq('id', id).maybeSingle().then(async ({ data }) => {
       setAl(data || false)
       if (!data) return
       const [c, t, x, i, r, e, b] = await Promise.all([
