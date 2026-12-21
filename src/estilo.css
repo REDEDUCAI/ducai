@@ -1022,3 +1022,4 @@ a.nome-aluno { color: inherit; text-decoration: none; border-bottom: 1px dotted 
 .linha > label.campo select, .linha > label.campo input:not([type=checkbox]):not([type=radio]), .linha > button, .linha > a.botao { height: 2.6rem; min-height: 2.6rem; box-sizing: border-box; margin-top: 0; margin-bottom: 0; }
 .linha > a.botao { display: inline-flex; align-items: center; align-self: flex-end; }
 #root > main:has(> section.inicio), main:has(section.inicio) { max-width: 1400px; }
+.hist-ano { margin-bottom: 1.2rem; } .hist-ano h4 { margin: .6rem 0 .3rem; color: #12306b; }
