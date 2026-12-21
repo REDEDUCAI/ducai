@@ -50,13 +50,13 @@ const PASSOS = [
   ['Trabalhe de verdade', 'Use sua conta pessoal. Pedagogos e equipes das escolas recebem o acesso pelo cadastro da própria rede ou escola.'],
 ]
 const TELAS = [
-  ['/telas/painel.jpg?v=5', 'Painel inicial com pendências e prioridades'],
-  ['/telas/plano.jpg?v=4', 'Plano de ensino trimestral'],
+  ['/telas/painel.jpg?v=6', 'Painel inicial com pendências e prioridades'],
+  ['/telas/plano.jpg?v=6', 'Plano de ensino trimestral'],
   ['/telas/planner.jpg?v=4', 'Planner semanal do professor'],
 ]
 const SLIDES = [
-  ['/telas/painel.jpg?v=5', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
-  ['/telas/plano.jpg?v=4', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
+  ['/telas/painel.jpg?v=6', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
+  ['/telas/plano.jpg?v=6', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
   ['/telas/planner.jpg?v=4', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
   ['/telas/frequencia.jpg?v=4', 'Frequência em um clique', 'Todos começam presentes: um clique marca a falta, e o atestado vira falta justificada.'],
   ['/telas/questoes.jpg?v=4', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
