@@ -874,3 +874,25 @@ table.grade-freq th, table.grade-freq td { padding: .2rem .12rem; }
 table.grade-freq .fixa.nome { min-width: 11rem; }
 table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .prova-acoes { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .2rem; font-size: .82rem; } .prova-acoes a { white-space: nowrap; }
+/* Cabeçalho oficial das avaliações (modelo da rede) */
+.pv-cabo { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; margin-bottom: 3mm; border: 1.5px solid #000; border-radius: 2mm; padding: 2.5mm 3mm 2mm; }
+.pv-cabo-topo { display: flex; align-items: center; gap: 5mm; }
+.pv-cabo-topo img { height: 18mm; width: auto; } .pv-cabo-topo img.larga { height: 16mm; }
+.pv-cabo-esc { flex: 1; text-align: center; font-size: 10pt; line-height: 1.35; }
+.pv-cabo-tipo { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2mm 3mm; margin-top: 1.5mm; border: 1px solid #000; padding: 1mm 2mm; font-size: 8pt; }
+.pv-cabo-tipo span { display: inline-flex; align-items: center; gap: 1mm; }
+.pv-cabo-tipo i { display: inline-block; width: 3.2mm; height: 3.2mm; border: 1px solid #000; font-style: normal; font-weight: 700; font-size: 7pt; line-height: 3.2mm; text-align: center; }
+.pv-cabo-tipo span.marcado { font-weight: 700; }
+.pv-cabo-tab { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+.pv-cabo-tab th, .pv-cabo-tab td { border: 1px solid #000; padding: 1mm 2mm; text-align: center; }
+.pv-cabo-tab th { font-size: 8pt; }
+.pv-cabo-tab td { height: 6mm; }
+.pv-cabo-tab tr:last-child td { text-align: left; }
+.pv-cabo-tab th.nota { width: 30mm; text-align: left; vertical-align: top; }
+.pv-cabo-tit { margin: 1.5mm 0 0; text-align: center; font-size: 9pt; }
+.pv-cabo-tab tr:last-child td:last-child { white-space: nowrap; }
+.pv-cabo-tipo .nome { font-weight: 700; font-size: 9.5pt; }
+.pv-cabo-tipo .selo-par { border: 1.5px solid #000; padding: 0 2mm; font-weight: 700; font-size: 8pt; letter-spacing: .5px; }
+.q-paralela span:last-child { display: flex; align-items: center; gap: .4rem; font-weight: 400; }
+.rec-cel { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.rec-nf { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; color: #555; cursor: pointer; }

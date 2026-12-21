@@ -6,13 +6,14 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
+import { ANO_LETIVO } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
   const [modelos, setModelos] = useState(null)
   const [copias, setCopias] = useState([])
   useEffect(() => {
-    supabase.from('provas').select('id,titulo,tipo,ano,trimestre,data,questoes,modelo_id,turma_id,turmas(nome),componentes(nome)').order('criado_em', { ascending: false })
+    supabase.from('provas').select('id,titulo,tipo,ano,trimestre,data,questoes,modelo_id,principal_id,turma_id,turmas(nome),componentes(nome)').order('criado_em', { ascending: false })
       .then(({ data }) => { setModelos((data || []).filter((p) => !p.turma_id)); setCopias((data || []).filter((p) => p.turma_id)) })
   }, [])
   if (!modelos) return <p>Carregando...</p>
@@ -23,12 +24,12 @@ export function ListaProvas() {
       <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link></div>
       <h3>Provas montadas</h3>
       <table><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th></tr></thead>
-        <tbody>{modelos.map((p) => <tr key={p.id}><td><Link to={'/provas/' + p.id}>{p.titulo}</Link><div className="prova-acoes"><Link to={'/provas/' + p.id}>✏️ Editar</Link></div></td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
+        <tbody>{modelos.map((p) => <tr key={p.id}><td><Link to={'/provas/' + p.id}>{p.titulo}</Link>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {modelos.find((m) => m.id === p.principal_id)?.titulo || 'não indicada'}</div>}{p.tipo === 'avaliacao' && <div className="dica">Paralela: {modelos.filter((m) => m.principal_id === p.id).map((m) => m.titulo).join(', ') || 'nenhuma'}</div>}<div className="prova-acoes"><Link to={'/provas/' + p.id}>✏️ Editar</Link></div></td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
           <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}</td></tr>)}</tbody></table>
       {!modelos.length && <p className="dica">Nenhuma prova montada ainda.</p>}
       <h3>Provas nas turmas</h3>
       <table><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th></tr></thead>
-        <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link><div className="prova-acoes"><a href={'/provas/imprimir/' + p.id} target="_blank" rel="noreferrer">🖨 Imprimir</a><Link to={'/provas/' + p.id}>✏️ Editar</Link><a href={'/provas/imprimir/' + p.id + '?gabarito=1'} target="_blank" rel="noreferrer">🔑 Ver gabarito</a></div></td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td></tr>)}</tbody></table>
+        <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {(modelos || []).find((m) => m.id === (modelos || []).find((x) => x.id === p.modelo_id)?.principal_id)?.titulo || '—'}</div>}<div className="prova-acoes"><a href={'/provas/imprimir/' + p.id} target="_blank" rel="noreferrer">🖨 Imprimir</a><Link to={'/provas/' + p.id}>✏️ Editar</Link><a href={'/provas/imprimir/' + p.id + '?gabarito=1'} target="_blank" rel="noreferrer">🔑 Ver gabarito</a></div></td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td></tr>)}</tbody></table>
       {!copias.length && <p className="dica">Nenhuma prova vinculada a turmas.</p>}
     </section>
   )
@@ -53,6 +54,8 @@ export default function EditorProva() {
   const [adaptar, setAdaptar] = useState(null)
   const [marcadas, setMarcadas] = useState([])
   const [copias, setCopias] = useState([])
+  const [avsPlano, setAvsPlano] = useState([])
+  const [principais, setPrincipais] = useState([])
   const [msg, setMsg] = useState('')
   const turmaInicial = sp.get('turma')
   const comp = comps.find((c) => c.id === p?.componente_id)
@@ -93,6 +96,21 @@ export default function EditorProva() {
 
   if (!p) return <p>{msg || 'Carregando...'}</p>
   const set = (c) => setP({ ...p, ...c })
+  // Avaliações do plano trimestral (mesmo componente, ano e trimestre): a prova leva o nome da avaliação do planejamento
+  useEffect(() => {
+    if (!p?.componente_id || !p?.trimestre) return setAvsPlano([])
+    supabase.from('planos_trimestrais').select('avaliacoes,turmas(serie,nome)').eq('componente_id', p.componente_id).eq('trimestre', p.trimestre).eq('ano_letivo', ANO_LETIVO)
+      .then(({ data }) => {
+        const m = new Map()
+        ;(data || []).filter((x) => anoDaTurma(x.turmas) === p.ano).forEach((x) => (x.avaliacoes || []).filter((a) => a.tipo).forEach((a) => { const nome = a.nome?.trim() || a.tipo; m.set(nome + '|' + (a.pontos || ''), { nome, pontos: a.pontos, data: a.data }) }))
+        setAvsPlano([...m.values()])
+      })
+  }, [p?.componente_id, p?.trimestre, p?.ano])
+  const trimestral = p && (p.tipo === 'avaliacao' || p.tipo === 'paralela')
+  useEffect(() => {
+    if (p?.tipo !== 'paralela' || !p.componente_id) return setPrincipais([])
+    supabase.from('provas').select('id,titulo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
+  }, [p?.tipo, p?.componente_id, p?.ano, p?.trimestre])
   const incluir = (q) => { if (p.questoes.length >= MAX_QUESTOES) return setMsg(`O cartão-resposta comporta até ${MAX_QUESTOES} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...p.questoes, q.id] }) }
   const tirar = (qid) => set({ questoes: p.questoes.filter((x) => x !== qid) })
   const mover = (i, d) => { const v = [...p.questoes]; const j = i + d; if (j < 0 || j >= v.length) return; [v[i], v[j]] = [v[j], v[i]]; set({ questoes: v }) }
@@ -118,7 +136,7 @@ export default function EditorProva() {
     if (!p.titulo.trim() || !p.componente_id) return setMsg('Preencha o título e o componente.'), null
     if (!p.questoes.length) return setMsg('Inclua pelo menos uma questão.'), null
     if (!(Number(p.valor) > 0)) return setMsg('Toda prova deve ter pontuação: informe o valor em pontos.'), null
-    const d = { titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor: Number(p.valor), questoes: p.questoes,
+    const d = { principal_id: p.tipo === 'paralela' ? p.principal_id || null : null, novo_metodo: p.tipo === 'paralela' ? p.novo_metodo || null : null, titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor: Number(p.valor), questoes: p.questoes,
       habilidades: [...new Set(p.questoes.map((x) => qs[x]?.habilidade).filter(Boolean))] }
     const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil) }).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message), null
@@ -143,14 +161,20 @@ export default function EditorProva() {
       <h2>{p.id ? 'Editar prova' : 'Nova prova'}{p.turmas?.nome ? ` · Turma ${p.turmas.nome}` : ''}</h2>
       {p.turma_id && <p className="dica">Esta é a prova da turma. Ao trocar as questões, a ordem de cada aluno é sorteada de novo (só enquanto nenhum aluno foi corrigido). <a href={'/provas/turma/' + p.id}>Ir para a prova da turma</a></p>}
       <div className="linha form-cpf">
-        <label className="campo-rotulo">Título<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Ex.: Avaliação de Matemática 1º trimestre" /></label>
-        <label className="campo-rotulo">Tipo<select value={p.tipo} onChange={(e) => set({ tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="campo-rotulo">Tipo<select value={trimestral ? 'avaliacao' : p.tipo} onChange={(e) => { const t = e.target.value; set({ tipo: t, titulo: (t === 'final' || t === 'noa') && !p.titulo.trim() ? TIPOS[t] : p.titulo }) }}>{Object.entries(TIPOS).filter(([k]) => k !== 'paralela').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        {trimestral && avsPlano.length > 0 && <label className="campo-rotulo">Avaliação do planejamento<select value="" onChange={(e) => { const a = avsPlano[Number(e.target.value)]; if (a) set({ titulo: a.nome, valor: a.pontos || p.valor, data: a.data || p.data }) }}><option value="">Escolha para preencher</option>{avsPlano.map((a, i) => <option key={i} value={i}>{a.nome}{a.pontos ? ` · ${a.pontos} pts` : ''}</option>)}</select></label>}
+        <label className="campo-rotulo">Nome da avaliação<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Como está no planejamento" /></label>
+        {trimestral && <label className="campo-rotulo q-paralela"><span>Recuperação</span><span><input type="checkbox" checked={p.tipo === 'paralela'} onChange={(e) => set({ tipo: e.target.checked ? 'paralela' : 'avaliacao' })} /> É a paralela desta avaliação</span></label>}
         <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{[6, 7, 8, 9].map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
         <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
         <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.valor} onChange={(e) => set({ valor: e.target.value })} required /></label>
         <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>
       </div>
+      {p.tipo === 'paralela' && <div className="linha form-cpf">
+        <label className="campo-rotulo">Paralela de qual avaliação<select value={p.principal_id || ''} onChange={(e) => set({ principal_id: e.target.value || null })}><option value="">Escolha a avaliação principal</option>{principais.map((x) => <option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label>
+        <label className="campo-rotulo" style={{ flex: 2 }}>Novo método de avaliação (sugerido, opcional)<input value={p.novo_metodo || ''} onChange={(e) => set({ novo_metodo: e.target.value })} placeholder="Se a paralela é aplicada, o método anterior não foi eficaz para a turma: qual será o novo?" /></label>
+      </div>}
       {p.tipo === 'monitoramento' && <p className="dica">Monitoramento: confere o conteúdo do trimestre anterior (o banco abaixo já filtra as habilidades do {p.trimestre > 1 ? p.trimestre - 1 + 'º' : 'trimestre anterior'} trimestre).</p>}
       {p.questoes.length > 0 && <p className="dica">Para trocar componente ou ano, retire as questões primeiro.</p>}
 

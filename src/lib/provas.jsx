@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 
-export const TIPOS = { avaliacao: 'Avaliação', diagnostica: 'Diagnóstica', monitoramento: 'Monitoramento' }
+// Tipos de avaliação do cabeçalho da rede (avaliacao = trimestral)
+export const TIPOS = { diagnostica: 'Diagnóstica', avaliacao: 'Trimestral', paralela: 'Paralela', monitoramento: 'Monitoramento', final: 'Recuperação final', noa: 'NOA' }
 export const LETRAS = 'ABCDE'
 export const MAX_QUESTOES = 30
 export const pct = (a, t) => (t ? Math.round((100 * a) / t) : 0)
