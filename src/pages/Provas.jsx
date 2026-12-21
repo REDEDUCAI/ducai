@@ -61,7 +61,8 @@ export default function EditorProva() {
   useEffect(() => {
     if (id === 'nova' || !id) {
       if (!opcoes) return
-      const o = turmaInicial && opcoes.find((x) => x.turma.id === turmaInicial)
+      const ult = localStorage.getItem('ducai-ultima-disciplina')
+      const o = (turmaInicial && opcoes.find((x) => x.turma.id === turmaInicial && (!ult || x.comp.id === ult))) || (turmaInicial && opcoes.find((x) => x.turma.id === turmaInicial)) || (ult && opcoes.find((x) => x.comp.id === ult))
       setP({ ...NOVA, componente_id: o?.comp.id || '', ano: anoDaTurma(o?.turma) || 6 })
       if (turmaInicial) setMarcadas([turmaInicial])
       return

@@ -24,6 +24,7 @@ export default function Relatorios() {
   const { opcoes } = useOpcoes(perfil)
   const [f, setF] = useState({ tipo: 'diario', turma: '', comp: '', tri: '1' })
   const turmas = turmasDe(opcoes)
+  useEffect(() => { if (!f.turma && turmas.length === 1) setF((x) => ({ ...x, turma: turmas[0].id })) }, [turmas.length])
   const comps = [...new Map((opcoes || []).filter((o) => o.turma.id === f.turma).map((o) => [o.comp.id, o.comp])).values()]
   const anual = f.tipo === 'anual', tipo = anual ? 'resultados' : f.tipo
   const precisaComp = tipo === 'diario', precisaTri = tipo === 'diario' || tipo === 'notas', semPeriodo = anual || tipo === 'boletim'
@@ -67,6 +68,7 @@ export function Panorama() {
   const [trimestres, setTrimestres] = useState([])
   const [dados, setDados] = useState(null)
   const turmas = turmasDe(opcoes)
+  useEffect(() => { if (!turma && turmas.length === 1) setTurma(turmas[0].id) }, [turmas.length])
   useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
   useEffect(() => {
     if (!turma) return setDados(null)
