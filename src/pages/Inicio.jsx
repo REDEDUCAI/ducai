@@ -10,6 +10,7 @@ import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
 import PrimeiroAcesso from '../components/PrimeiroAcesso'
+import ResumoEscola from '../components/ResumoEscola'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -97,6 +98,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && (gestor || perfil.secretaria || perfil.coordenacao) && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <PlannerResumo perfil={perfil} />
       <ResumoNota10 perfil={perfil} />
 
