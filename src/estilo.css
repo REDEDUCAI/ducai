@@ -1001,3 +1001,9 @@ table.panorama td.final { background: #f3f6f9; }
 .marcar-grade .caixa.vinculada { background: #d4edda; border-color: #1a7f37; color: #1a7f37; }
 .marcar-grade .caixa.ocupada { background: #f1f1f1; border-color: #d0d0d0; color: #888; }
 table.tab-grade tr.sel td { background: #fff7e0; }
+/* Filtros e botões na mesma linha, mesma altura, nomes inteiros (Emitir boletim) */
+.filtros-alinhados { align-items: flex-end; flex-wrap: wrap; gap: .6rem; }
+.filtros-alinhados label.campo { margin: 0; }
+.filtros-alinhados select { min-width: 12rem; width: auto; }
+.filtros-alinhados label.campo:nth-child(2) select { min-width: 22rem; }
+.filtros-alinhados select, .filtros-alinhados > button { height: 2.6rem; box-sizing: border-box; margin: 0; }

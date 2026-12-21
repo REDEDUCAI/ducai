@@ -23,7 +23,7 @@ export default function Boletim() {
     <section>
       <h2>Emitir boletim</h2>
       <p className="dica">Escolha a turma e o aluno. O boletim sai em tabela, na folha vertical, com o timbrado da escola, as notas de cada trimestre, recuperação final, NOA, faltas e situação.</p>
-      <div className="linha">
+      <div className="linha filtros-alinhados">
         <label className="campo">Turma <select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha…</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
         <label className="campo">Aluno(a) <select value={aluno} onChange={(e) => setAluno(e.target.value)} disabled={!alunos.length}><option value="">Escolha…</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero ? a.numero + ' · ' : ''}{a.nome}</option>)}</select></label>
         <button disabled={!aluno} onClick={() => emitir(aluno)}>🖨 Emitir boletim</button>
