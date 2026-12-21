@@ -1017,3 +1017,7 @@ a.nome-aluno { color: inherit; text-decoration: none; border-bottom: 1px dotted 
 .barra-turma { display: grid; grid-template-columns: 5.5rem 1fr 2.2rem; align-items: center; gap: 8px; text-decoration: none; color: inherit; padding: 3px 0; }
 .bt-trilho { background: #eef2f7; border-radius: 6px; height: 12px; overflow: hidden; } .bt-barra { display: block; height: 100%; background: #12306b; border-radius: 6px; }
 .barra-turma b { text-align: right; } .barra-turma:hover .bt-barra { background: #2a5bb8; }
+/* Alinhamento global: caixas e botões de uma mesma linha na mesma base e altura (pedido do usuário, 21/12/2026) */
+.linha > label.campo { margin-top: 0; margin-bottom: 0; }
+.linha > label.campo select, .linha > label.campo input:not([type=checkbox]):not([type=radio]), .linha > button, .linha > a.botao { height: 2.6rem; min-height: 2.6rem; box-sizing: border-box; margin-top: 0; margin-bottom: 0; }
+.linha > a.botao { display: inline-flex; align-items: center; align-self: flex-end; }
