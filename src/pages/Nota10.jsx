@@ -23,7 +23,7 @@ export const DISCRIM = { bullying: 'Bullying', racismo: 'Racismo', discriminacao
 const ACAO_CONSC = { tipo: 'conscientizacao', pontos: 5, rot: '🌍 Ação de conscientização da turma (+5)', turma: true }
 const ACOES_DISC = Object.entries(DISCRIM).map(([k, v]) => ({ tipo: 'discriminacao', categoria: k, pontos: -15, rot: v + ' (−15)', cls: 'roxo', aluno: true }))
 
-async function minhasTurmas(perfil) {
+export async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
   // Modo autônomo: só as turmas próprias (não mistura com a rede)
   if (modoDe(perfil) === 'autonomo') {

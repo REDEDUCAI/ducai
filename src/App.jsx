@@ -45,6 +45,7 @@ const ListaProvas = carregar(() => import('./pages/Provas').then((m) => ({ defau
 const ProvaTurma = carregar(() => import('./pages/ProvaTurma'))
 const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
+const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
@@ -175,11 +176,12 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
             {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
+            {!autonomo && <NavLink to="/encaminhamentos">Encaminhar ao pedagógico</NavLink>}
             {!autonomo && <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
@@ -271,6 +273,7 @@ export default function App() {
           {!autonomo && <Route path="/relatorios" element={<Relatorios />} />}
           {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
           <Route path="/registro" element={<RegistroRapido />} />
+          {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />

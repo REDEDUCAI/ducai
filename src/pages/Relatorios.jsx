@@ -82,7 +82,7 @@ export function Panorama() {
       <h2>Panorama das turmas</h2>
       <div className="linha">
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option><option value="todas">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <div className="abas" style={{ alignSelf: 'end' }}>{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
+        <div className="abas">{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
         {turma && turma !== 'todas' && <button style={{ alignSelf: 'end' }} onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}`, '_blank')}>Gerar PDF</button>}
       </div>
       {dados === 'carregando' && <p>Carregando...</p>}
