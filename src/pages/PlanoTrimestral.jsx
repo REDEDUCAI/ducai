@@ -216,7 +216,7 @@ export default function PlanoTrimestral() {
       {atual && estado === 'encerramento' && <p className="aviso">⏳ O {tri}º trimestre está em encerramento (conselho de classe, recuperação e ajustes): só o pedagogo pode alterar.</p>}
 
       {atual && plano && !avulsa && abertura !== undefined && !abertura?.iniciado && (
-        <p className="aviso">O {tri}º trimestre ainda não foi aberto para o turno {atual.turma.turno || 'Matutino'}. {gestor ? <Link to={`/iniciar-trimestre?tri=${tri}&turno=${atual.turma.turno || 'Matutino'}`}>Abrir trimestre</Link> : 'Aguarde a abertura pelo pedagogo para montar o plano.'}</p>
+        <p className="aviso">O {tri}º trimestre ainda não foi aberto para o turno {atual.turma.turno || 'Matutino'}. {gestor ? <Link className="botao" to={`/iniciar-trimestre?tri=${tri}&turno=${atual.turma.turno || 'Matutino'}`}>Abrir trimestre</Link> : 'Aguarde a abertura pelo pedagogo para montar o plano.'}</p>
       )}
       {atual && plano && (avulsa || abertura?.iniciado) && (
         <>

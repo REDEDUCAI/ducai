@@ -936,3 +936,10 @@ body.menu-fechado .menu-sub .menu-itens { display: none; }
 .hab-blocos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
 .hab-bloco { background: #fff; border: 1px solid #d0d7de; border-left: 5px solid #1a9e9a; border-radius: 8px; padding: .6rem .8rem; }
 .hab-bloco p { margin: .3rem 0; line-height: 1.4; }
+/* Tabelas em grade e ações como botões (pedido do usuário, 21/12/2026) */
+table.tab-grade { border: 1px solid #d0d7de; }
+table.tab-grade th, table.tab-grade td { border: 1px solid #d0d7de; vertical-align: middle; }
+table.tab-grade th { background: #f3f6f9; }
+.prova-acoes { gap: .4rem; }
+.prova-acoes a { display: inline-block; padding: .25rem .6rem; border: 1px solid #12306b; border-radius: 6px; color: #12306b; background: #fff; text-decoration: none; font-weight: 600; }
+.prova-acoes a:hover { background: #12306b; color: #fff; }
