@@ -77,7 +77,7 @@ textarea:disabled, input:disabled { background: #f5f7fa; color: #1f2933; }
 .pdf .faixa { background: #d9d9d9; text-align: center; }
 .pdf .sub th { background: #f2f2f2; font-size: 9pt; }
 .pdf-rodape { font-size: 8pt; color: #555; }
-@page { size: A4 landscape; margin: 1cm; }
+@page { size: A4 landscape; margin: 15mm; }
 @media print { .nao-imprimir { display: none; } body, :root { background: #fff; } .pdf { padding: 0; } tr { break-inside: avoid; } }
 .barra-pdf { position: sticky; top: 0; background: #fff; padding: .5rem 0; display: flex; gap: .75rem; align-items: center; }
 .aval select, .aval input { width: 100%; box-sizing: border-box; }
@@ -373,7 +373,7 @@ button.verde:hover { background: #17722f; }
 .acomp-tab th, .acomp-tab td { border: 1px solid #d5dce6; padding: .35rem .45rem; vertical-align: top; text-align: left; }
 .acomp-tab th { background: #eef2f8; }
 .so-imprimir { display: none; }
-@media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; } }
+@media print { .so-imprimir { display: block; } .acomp { margin: 0; } @page { size: landscape; margin: 15mm; } }
 @media print { body:has(.acomp) header, body:has(.acomp) .faixa-cpf, body:has(.acomp) .faixa-demo { display: none !important; } body:has(.acomp) main { margin: 0; max-width: none; } }
 .q-form textarea, .q-form input:not([type=radio]) { width: 100%; box-sizing: border-box; }
 .q-alt { display: flex; gap: .5rem; align-items: center; margin: .3rem 0; }
@@ -414,7 +414,7 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .pv-adapt { font-size: 7.5pt; font-weight: bold; border: 1px solid #000; padding: 0 2px; margin-right: 2mm; }
 .pv-fonte { font-size: 7pt; color: #444; } .pv-rodape { font-size: 7pt; text-align: center; color: #444; }
 .pv-gab { font-size: 9pt; border-collapse: collapse; } .pv-gab td, .pv-gab th { border: 1px solid #999; padding: 1mm 2mm; }
-@media print { @page { size: A4; margin: 10mm 12mm; } .pv-pag { padding: 0; } }
+@media print { @page { size: A4; margin: 15mm; } .pv-pag { padding: 0; } }
 /* Página inicial: ampliar telas na mesma página */
 .lp-amplia { display: block; position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; }
 .lp-amplia img { display: block; width: 100%; }
@@ -522,7 +522,7 @@ td.baixa { color: #c0392b; font-weight: 700; }
   body:has(.agenda-imprimir.ativa) #root > *:not(main), body:has(.agenda-imprimir.ativa) main > section > *:not(.agenda-imprimir) { display: none !important; }
   .agenda-imprimir.ativa { display: block; } .agenda-imprimir .agenda-card { break-inside: avoid; margin-bottom: 8mm; font-size: 15pt; min-height: 120mm; }
   .agenda-card, .agenda-card * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  @page { size: A4 landscape; }
+  @page { size: A4 landscape; margin: 15mm; }
 }
 
 /* Avisos em destaque na página inicial */
@@ -925,7 +925,7 @@ input.campo-ext:focus { outline: none; border-color: #1f6feb; background: #fff8d
 .pl-imp-dia { background: #f7f9fc; text-align: center; width: 4.5rem; }
 .pl-imp-ev td { background: #f3f0ff; }
 .pl-imp-nota td { background: #fffbe6; }
-@page paisagem { size: A4 landscape; margin: 10mm; }
+@page paisagem { size: A4 landscape; margin: 15mm; }
 @media print { .pl-imp th, .pl-imp-dia, .pl-imp-ev td, .pl-imp-nota td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* Notas em grade: uma coluna por item, bordas visíveis */
 table.notas { border: 1px solid #d0d7de; }

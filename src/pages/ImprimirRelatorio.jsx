@@ -18,7 +18,7 @@ export default function ImprimirRelatorio() {
   const comp = d.comps.find((c) => c.id === compId)
   return (
     <div className={'relatorio ' + (tipo === 'boletim' ? 'retrato' : 'paisagem')}>
-      <style>{`@page { size: A4 ${tipo === 'boletim' ? 'portrait' : 'landscape'}; margin: 8mm; }`}</style>
+      <style>{`@page { size: A4 ${tipo === 'boletim' ? 'portrait' : 'landscape'}; margin: 15mm; }`}</style>
       <div className="barra-pdf so-tela"><button onClick={() => window.print()}>Imprimir / salvar em PDF</button></div>
       {tipo === 'resultados' && <div className="pdf folha"><Cabecalho d={d} titulo={`RESULTADOS DA TURMA · ${tri ? tri + 'º TRIMESTRE' : 'ANO LETIVO'}${comp ? ' · ' + comp.nome.toUpperCase() : ''}`} /><TabelaPanorama d={d} tri={tri} trimestres={trimestres} compId={compId} /><Rodape /></div>}
       {tipo === 'diario' && comp && <DocDiario d={d} comp={comp} tri={tri || 1} trimestres={trimestres} />}
