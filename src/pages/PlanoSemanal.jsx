@@ -41,7 +41,7 @@ export default function PlanoSemanal() {
   const atual = opcoes?.find((o) => chave(o) === sel)
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
-  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])); const r = redeDoContexto(perfil); if (r) supabase.from('calendario_eventos').select('inicio,fim,tipo').eq('rede_id', r).in('tipo', ['feriado', 'recesso', 'ferias', 'planejamento', 'conselho', 'recuperacao', 'reuniao']).then(({ data }) => setEventos(data || [])) }, [])
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { const t = data || []; setTrimestres(t); const h = iso(new Date()); if (t.length && h < t[0].inicio) setSemana(segunda(t[0].inicio)) }); const r = redeDoContexto(perfil); if (r) supabase.from('calendario_eventos').select('inicio,fim,tipo').eq('rede_id', r).in('tipo', ['feriado', 'recesso', 'ferias', 'planejamento', 'conselho', 'recuperacao', 'reuniao']).then(({ data }) => setEventos(data || [])) }, [])
   useEffect(() => {
     if (!atual) return
     supabase.from('planos_semanais').select('id,semana_inicio,status,cumprido_em').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).order('semana_inicio')

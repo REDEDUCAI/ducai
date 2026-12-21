@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
 import { segundaDe } from '../lib/semana'
+import { trimestresDaRede } from '../lib/turnos'
 import { destaqueDe, textoDestaque } from '../lib/destaques'
 
 // Agenda da turma (Nota 10): o que cada disciplina vai trabalhar na semana, com os destaques do plano semanal.
@@ -32,6 +33,8 @@ export default function Agenda() {
   const [imprimir, setImprimir] = useState(null)
   const [conj, setConj] = useState(conjuntoDeOntem())
   useEffect(() => { if (!turma && turmas.length) setTurma(turmas[0].id) }, [turmas.length])
+  // Antes do início do ano letivo, abre na primeira semana do 1º trimestre
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { const t = (data || [])[0]; if (t && iso(new Date()) < t.inicio) setSemana(iso(segundaDe(new Date(t.inicio + 'T12:00:00')))) }) }, [])
   useEffect(() => {
     if (!turma) return
     setPlanos(null)

@@ -406,7 +406,7 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .pv-pag { break-after: page; padding: 4mm 0; }
 .pv-cab { display: flex; gap: 4mm; align-items: center; border-bottom: 1px solid #000; padding-bottom: 2mm; margin-bottom: 3mm; font-size: 9pt; }
 .cartao-resp { display: block; margin: 0 auto 4mm; }
-.pv-qs { padding-left: 6mm; } .pv-qs > li { break-inside: avoid; margin-bottom: 4mm; } .pv-qs img { max-width: 100%; max-height: 110mm; display: block; }
+.pv-qs { padding-left: 6mm; } .pv-qs > li { break-inside: avoid; margin-bottom: 4mm; } .pv-qs img { max-width: 100%; max-height: 70mm; display: block; }
 .pv-qs p { white-space: pre-line; margin: 1mm 0; } .pv-qs ol { margin: 1mm 0; }
 .pv-adapt { font-size: 7.5pt; font-weight: bold; border: 1px solid #000; padding: 0 2px; margin-right: 2mm; }
 .pv-fonte { font-size: 7pt; color: #444; } .pv-rodape { font-size: 7pt; text-align: center; color: #444; }
@@ -855,3 +855,21 @@ table.quadro-semana input:focus, table.quadro-semana textarea:focus { outline: 2
 @media (max-width: 600px) { .fc-linha { grid-template-columns: 1fr; } }
 .lp2-secao p.fc-intro { max-width: 720px; margin: .5rem auto 0; text-align: justify; }
 .fale-conosco .fc-aceite a { padding: 0; }
+/* Recorte de imagem das questões */
+.recorte-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.recorte-janela { background: #fff; border-radius: 10px; padding: 1rem 1.25rem; max-width: 860px; width: 100%; max-height: 95vh; overflow: auto; }
+.recorte-area { position: relative; display: inline-block; max-width: 100%; user-select: none; touch-action: none; border: 1px solid #ccc; }
+.recorte-area img { display: block; max-width: 100%; max-height: 60vh; }
+.recorte-sombra { position: absolute; background: rgba(0,0,0,.55); pointer-events: none; }
+.recorte-quadro { position: absolute; border: 2px dashed #1a7f37; }
+.recorte-quadro .alca { position: absolute; background: #1a7f37; border-radius: 4px; }
+.recorte-quadro .alca.h { left: 50%; width: 44px; height: 10px; margin-left: -22px; cursor: ns-resize; }
+.recorte-quadro .alca.v { top: 50%; width: 10px; height: 44px; margin-top: -22px; cursor: ew-resize; }
+.recorte-quadro .cima { top: -6px; } .recorte-quadro .baixo { bottom: -6px; } .recorte-quadro .esq { left: -6px; } .recorte-quadro .dir { right: -6px; }
+.recorte-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .5rem 1rem; margin: .75rem 0; }
+.recorte-controles label { display: flex; flex-direction: column; font-size: .9rem; }
+/* Frequência: todos os dias do mês aparecem sem cortar (tela mais larga e células compactas) */
+#root > main:has(table.grade-freq) { max-width: 1500px; }
+table.grade-freq th, table.grade-freq td { padding: .2rem .12rem; }
+table.grade-freq .fixa.nome { min-width: 11rem; }
+table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }

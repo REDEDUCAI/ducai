@@ -4,6 +4,7 @@ import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto } from '../lib/modo'
 import { ImgQuestao } from '../lib/provas'
+import RecorteImagem from '../components/RecorteImagem'
 
 const ANOS = [6, 7, 8, 9]
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
@@ -21,6 +22,7 @@ export default function Questoes() {
   const [curr, setCurr] = useState([])
   const [lista, setLista] = useState([])
   const [q, setQ] = useState(null)
+  const [corte, setCorte] = useState(null)
   const [msg, setMsg] = useState('')
   const c = comps.find((x) => x.id === comp)
 
@@ -102,11 +104,13 @@ export default function Questoes() {
             {x.resolucao && <details className="q-resol"><summary>Ver resolução</summary>{/^(https?:|\/)/.test(x.resolucao) ? <img className="q-img" src={x.resolucao} alt="Resolução" referrerPolicy="no-referrer" /> : <p style={{ whiteSpace: 'pre-line' }}>{x.resolucao}</p>}</details>}
             <div className="linha">
               {(x.situacao === 'rascunho' && x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => editar(x)}>Editar</button>}
+              {x.imagem && (x.situacao === 'rascunho' && x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => setCorte(x)}>✂️ Recortar imagem</button>}
               {gestor && <button className={x.situacao === 'aprovada' ? 'link' : 'verde'} onClick={() => aprovar(x, x.situacao !== 'aprovada')}>{x.situacao === 'aprovada' ? 'Voltar para rascunho' : '✓ Aprovar'}</button>}
               {(x.situacao === 'rascunho' && x.autor_id === perfil.id || perfil.papel === 'admin') && <button className="link" onClick={() => excluir(x)}>Excluir</button>}
             </div>
           </div>
         ))}
+        {corte && <RecorteImagem questao={corte} onFechar={() => setCorte(null)} onSalvo={(m) => { setLista((l) => l.map((y) => y.id === corte.id ? { ...y, ...m } : y)); setCorte(null); setMsg('Imagem recortada e salva.') }} />}
         {!visiveis.length && <p className="dica">Nenhuma questão {hab ? 'para esta habilidade' : `do ${ano}º ano neste componente`} ainda.</p>}
       </div>
     </section>

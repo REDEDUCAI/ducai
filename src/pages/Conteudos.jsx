@@ -5,6 +5,7 @@ import { useOpcoes, chave } from '../lib/opcoes'
 import Seletor from '../components/Seletor'
 import { CampoAuto } from '../lib/autosalvar'
 import { fmtData, hoje } from '../lib/diario'
+import { trimestresDaRede } from '../lib/turnos'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
 
 const segunda = (dia) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('sv-SE') }
@@ -45,6 +46,9 @@ function Lista({ t, c }) {
   const [planos, setPlanos] = useState([])
   const [data, setData] = useState(hoje())
   const [qtd, setQtd] = useState(1)
+  const { perfil } = useSessao()
+  // Antes do início do ano letivo, a data começa no 1º dia do 1º trimestre
+  useEffect(() => { trimestresDaRede(perfil).then(({ data: tr }) => { const i = (tr || [])[0]?.inicio; if (i && hoje() < i) setData(i) }) }, [])
   const [msg, setMsg] = useState('')
 
   const ler = () => supabase.from('diario_aulas').select('id,data,aulas,conteudo,observacao').eq('turma_id', t).eq('componente_id', c).order('data', { ascending: false }).then(({ data: d }) => setAulas(d || []))

@@ -133,6 +133,10 @@ export function EducacaoEspecial() {
   const [pei, setPei] = useState(null)
   const [msg, setMsg] = useState('')
   useEffect(() => { setAluno('') }, [turma])
+  // Alunos com PEI no ano aparecem primeiro na lista
+  const [comPei, setComPei] = useState([])
+  useEffect(() => { if (alunos.length) supabase.from('alunos_pei').select('aluno_id').in('aluno_id', alunos.map((a) => a.id)).eq('ano_letivo', ANO_LETIVO).then(({ data }) => setComPei((data || []).map((x) => x.aluno_id))) }, [alunos])
+  const ordenados = [...alunos.filter((a) => comPei.includes(a.id)), ...alunos.filter((a) => !comPei.includes(a.id))]
   useEffect(() => {
     if (!aluno) return
     setMsg('')
@@ -151,7 +155,7 @@ export function EducacaoEspecial() {
       <p className="dica">Plano Educacional Individualizado (PEI) e plano do AEE, construídos pela equipe e pelos professores da turma (Lei 13.146/2015, Lei Brasileira de Inclusão). O laudo é dado de saúde (LGPD, art. 11): só a equipe gestora vê e registra.</p>
       <div className="linha">
         <EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
-        <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)}><option value="">Escolha</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero}. {a.nome}</option>)}</select></label>
+        <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)}><option value="">Escolha</option>{ordenados.map((a) => <option key={a.id} value={a.id}>{comPei.includes(a.id) ? '★ ' : ''}{a.numero}. {a.nome}{comPei.includes(a.id) ? ' (tem PEI)' : ''}</option>)}</select></label>
       </div>
       {aluno && pei && <>
         {gestor && laudo && <fieldset><legend>Laudo (restrito à equipe gestora)</legend>
@@ -293,11 +297,11 @@ export function MinhasPendencias() {
   return (
     <section>
       <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
-      <p className="dica">Por turma e componente: chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
+      <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
       {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : r.itens.map(({ o, p }) => (
         <div key={o.turma.id + o.comp.id} className="cartao"><b>{o.turma.nome} · {o.comp.nome}</b>{o.professor && <small className="dica"> · {o.professor}</small>}
           <ul>{p.map((x) => <li key={x}>{x}</li>)}</ul>
-          <div className="linha"><a href="/frequencia">Frequência</a><a href="/notas">Notas</a><a href="/plano-semanal">Plano semanal</a></div>
+          <div className="linha"><a href="/frequencia">Frequência</a><a href="/notas">Notas</a><a href="/plano-trimestral">Plano trimestral</a><a href="/plano-semanal">Plano semanal</a></div>
         </div>
       ))}
     </section>
@@ -316,6 +320,7 @@ export function HorarioTurmas() {
   const { perfil, turmas } = useTurmas()
   const [turma, setTurma] = useState('')
   const [t, setT] = useState(null)
+  useEffect(() => { if (!turma && turmas.length === 1) setTurma(turmas[0].id) }, [turmas.length])
   const [comps, setComps] = useState([])
   const [profs, setProfs] = useState({})
   const [grade, setGrade] = useState({})

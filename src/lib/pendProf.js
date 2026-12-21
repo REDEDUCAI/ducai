@@ -10,7 +10,19 @@ const segundaDe = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getD
 export async function pendenciasProfessor(opcoes, trimestres) {
   const h = hoje()
   const tri = trimestres.find((t) => h >= t.inicio && h <= t.fim) || [...trimestres].reverse().find((t) => t.fim < h)
-  if (!tri || !opcoes?.length) return { tri, itens: [] }
+  if (!opcoes?.length) return { tri, itens: [] }
+  // Plano trimestral do trimestre em curso ou do próximo (turmas da rede: precisa ser enviado ao pedagogo)
+  const triPlano = trimestres.find((t) => t.fim >= h)
+  const daRede = opcoes.filter((o) => !o.turma.dono_id)
+  let semPlano = []
+  if (triPlano && daRede.length) {
+    const { data } = await supabase.from('planos_trimestrais').select('turma_id,turmas_ids,componente_id,status').in('turma_id', [...new Set(daRede.map((o) => o.turma.id))]).eq('ano_letivo', ANO_LETIVO).eq('trimestre', triPlano.numero)
+    const { data: d2 } = await supabase.from('planos_trimestrais').select('turma_id,turmas_ids,componente_id,status').overlaps('turmas_ids', [...new Set(daRede.map((o) => o.turma.id))]).eq('ano_letivo', ANO_LETIVO).eq('trimestre', triPlano.numero)
+    const planos = [...(data || []), ...(d2 || [])]
+    semPlano = daRede.filter((o) => !planos.some((pl) => pl.componente_id === o.comp.id && pl.status !== 'rascunho' && pl.status !== 'devolvido' && (pl.turma_id === o.turma.id || (pl.turmas_ids || []).includes(o.turma.id))))
+      .map((o) => ({ o, p: [`Plano trimestral do ${triPlano.numero}º trimestre: falta enviar ao pedagogo`] }))
+  }
+  if (!tri) return { tri: triPlano, itens: semPlano }
   const turmas = [...new Set(opcoes.map((o) => o.turma.id))]
   const [ps, da, av, al, as] = await Promise.all([
     supabase.from('planos_semanais').select('turma_id,componente_id,semana_inicio,status,aulas').in('turma_id', turmas).gte('semana_inicio', segundaDe(tri.inicio)).lte('semana_inicio', tri.fim),
@@ -38,6 +50,7 @@ export async function pendenciasProfessor(opcoes, trimestres) {
     if (avs.length < 3 && h >= fimMenos15.toLocaleDateString('sv-SE')) p.push(`${avs.length} avaliação(ões) cadastrada(s) no trimestre; o mínimo é 3 (Regimento, art. 125, I)`)
     if (h <= tri.fim && (!planoSemana || planoSemana.status !== 'enviado')) p.push(planoSemana ? 'Plano desta semana ainda não enviado ao pedagogo' : 'Plano desta semana não registrado')
     if (h > tri.fim && !(as.data || []).some(k)) p.push(`Diário do ${tri.numero}º trimestre não assinado`)
+    const sp = semPlano.find((x) => x.o === o); if (sp) p.unshift(sp.p[0])
     return { o, p }
   }).filter((x) => x.p.length)
   return { tri, itens }
