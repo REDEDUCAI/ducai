@@ -9,8 +9,11 @@ import { escolaDoContexto, modoDe } from '../lib/modo'
 import { usePendencias } from '../lib/pendencias'
 
 const ACOES = [
-  { tipo: 'positivo', pontos: 1, rot: '+1', cls: 'verde' }, { tipo: 'positivo', pontos: 2, rot: '+2', cls: 'verde' }, { tipo: 'positivo', pontos: 3, rot: '+3', cls: 'verde' },
-  { tipo: 'negativo', pontos: -1, rot: '−1', cls: 'amarelo' }, { tipo: 'negativo', pontos: -2, rot: '−2', cls: 'amarelo' }, { tipo: 'negativo', pontos: -3, rot: '−3', cls: 'amarelo' },
+  // Condutas (lista do usuário, 21/12/2026): os pontos são definidos pelo banco (conduta_pontos), não por quem registra
+  ...[['participou', 'Participou da aula', 2], ['entregou', 'Entregou a atividade no prazo', 2], ['ajudou', 'Ajudou um colega', 3], ['material', 'Cuidou do material e do espaço', 2], ['exemplar', 'Atitude exemplar ou liderança', 5]]
+    .map(([conduta, nome, p]) => ({ tipo: 'positivo', conduta, pontos: p, rot: `${nome} (+${p})`, cls: 'verde' })),
+  ...[['atraso', 'Atraso ou sem material', -2], ['nao_fez', 'Não fez a atividade', -2], ['conversa', 'Conversa ou celular atrapalhando a aula', -3], ['combinados', 'Descumpriu combinados da turma', -4], ['desrespeito', 'Desrespeito a colega ou professor', -5]]
+    .map(([conduta, nome, p]) => ({ tipo: 'negativo', conduta, pontos: p, rot: `${nome} (−${-p})`, cls: 'amarelo' })),
   { tipo: 'ocorrencia', gravidade: 'leve', pontos: -2, rot: 'Ocorrência leve (−2)', cls: 'laranja', aluno: true },
   { tipo: 'ocorrencia', gravidade: 'grave', pontos: -5, rot: 'Ocorrência grave (−5)', cls: 'vermelho', aluno: true },
   { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
@@ -71,7 +74,7 @@ export function RegistroRapido() {
     if (a.categoria && !window.confirm(`Registrar ${DISCRIM[a.categoria]} (−15 do aluno e da turma)? O pedagogo e a direção serão avisados.`)) return
     // ocorrência e discriminação: só os alunos; conscientização: só a turma; demais: turma e alunos marcados
     const alvo = a.aluno ? soAlunos : a.turma ? [null] : sel.map((x) => (x === 'turma' ? null : x))
-    const linhas = alvo.map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
+    const linhas = alvo.map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, conduta: a.conduta || null, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
     const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
     if (error) return setMsg('Erro: ' + error.message)
     const nomes = alvo.map((id) => (id ? alunos.find((x) => x.id === id)?.nome.split(' ')[0] : 'Turma ' + turma.nome)).join(', ')
@@ -103,7 +106,9 @@ export function RegistroRapido() {
           <div className="linha"><button onClick={voltar}>‹ Voltar e escolher outro</button><span>Para: <b>{sel.map(nomeCurto).join(', ')}</b></span></div>
           <p className="dica">3. Toque na ação: o registro é salvo na hora.</p>
           <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
-          <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+          {[['positivo', 'Condutas positivas'], ['negativo', 'Condutas negativas'], ['ocorrencia', 'Ocorrências (só aluno)']].map(([t, nome]) => <div key={t}><p className="dica"><b>{nome}</b></p>
+            <div className="rr-acoes rr-condutas">{ACOES.filter((a) => a.tipo === t).map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div></div>)}
+          <p className="dica">Os pontos de cada conduta são definidos automaticamente pelo sistema.</p>
           <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
           <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
           <div className="rr-acoes rr-um"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>

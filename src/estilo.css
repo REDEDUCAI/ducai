@@ -945,3 +945,6 @@ table.tab-grade th { background: #f3f6f9; }
 .prova-acoes a:hover { background: #12306b; color: #fff; }
 .rr-grade button.rr-turma { background: #e6f6f5; border-color: #1a9e9a; color: #0f6e6b; font-weight: 700; }
 .rr-grade button.rr-turma.marcado { background: #1a9e9a; color: #fff; }
+.rr-acoes.rr-condutas { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.rr-acoes.rr-condutas button:nth-child(n+7) { grid-column: auto; }
+.rr-acoes.rr-condutas button { font-size: .92rem; }
