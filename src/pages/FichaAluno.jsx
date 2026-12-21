@@ -11,6 +11,7 @@ import { fmtData, ANO } from '../lib/diario'
 // endereço) só aparece para quem o banco autoriza (secretaria e equipe gestora/pedagógica; LGPD art. 14).
 const ROT = { matricula: 'Matrícula', nome_social: 'Nome social', data_nascimento: 'Nascimento', sexo: 'Sexo', cor_raca: 'Cor/raça', naturalidade_municipio: 'Naturalidade', filiacao_1: 'Filiação 1', filiacao_2: 'Filiação 2', responsavel_nome: 'Responsável', responsavel_parentesco: 'Parentesco', telefone_1: 'Telefone', telefone_2: 'Telefone 2', email: 'E-mail', logradouro: 'Endereço', numero: 'Nº', bairro: 'Bairro', municipio: 'Município', transporte_publico: 'Transporte público', deficiencia: 'Deficiência', saude: 'Saúde', escola_anterior: 'Escola anterior', observacoes: 'Observações' }
 const ABAS = [['notas', 'Notas e frequência'], ['cadastro', 'Cadastro'], ['historico', 'Histórico'], ['intervencoes', 'Intervenções'], ['encaminhamentos', 'Encaminhamentos'], ['conduta', 'Conduta']]
+const dh = (t) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const val = (v) => (v === true ? 'Sim' : v === false ? 'Não' : Array.isArray(v) ? v.join(', ') : v || '—')
 
 export default function FichaAluno() {
@@ -35,8 +36,8 @@ export default function FichaAluno() {
       const [c, t, x, i, r, e, b] = await Promise.all([
         data.estudante_id && equipe ? supabase.from('estudantes').select('*').eq('id', data.estudante_id).maybeSingle() : { data: null },
         carregarTurma(data.turma_id), trimestresDaRede(perfil),
-        supabase.from('acompanhamentos').select('id,data,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
-        supabase.from('registros_conduta').select('id,data,tipo,gravidade,pontos,descricao,conduta,autor:perfis!registrado_por(nome)').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
+        supabase.from('acompanhamentos').select('id,data,criado_em,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
+        supabase.from('registros_conduta').select('id,data,criado_em,tipo,gravidade,pontos,descricao,conduta,autor:perfis!registrado_por(nome)').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
         supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva').eq('aluno_id', id).order('criado_em', { ascending: false }),
         supabase.from('busca_ativa').select('id,nivel').eq('aluno_id', id).maybeSingle(),
       ])
@@ -106,13 +107,13 @@ export default function FichaAluno() {
       </div>}
 
       {aba === 'intervencoes' && equipe && <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
-        {inter.length ? <ul className="lista-ficha">{inter.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · {x.perfis?.nome || '—'}{x.objetivo ? ' · ' + x.objetivo : ''}<br />{x.observacao}</li>)}</ul> : <p className="dica">Nenhuma intervenção registrada.</p>}
+        {inter.length ? <ul className="lista-ficha">{inter.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · {x.perfis?.nome || '—'} <small>(registrado em {dh(x.criado_em)})</small>{x.objetivo ? ' · ' + x.objetivo : ''}<br />{x.observacao}</li>)}</ul> : <p className="dica">Nenhuma intervenção registrada.</p>}
       </div>}
       {aba === 'encaminhamentos' && equipe && <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
         {enc.length ? <ul className="lista-ficha">{enc.map((x) => <li key={x.id}><b>{new Date(x.criado_em).toLocaleDateString('pt-BR')}</b> · {x.motivo}<br /><small>{x.devolutiva ? 'Devolutiva: ' + x.devolutiva : 'Aguardando atendimento'}</small></li>)}</ul> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
       </div>}
       {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências (professores e coordenação) ({cond.length})</h3>
-        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}{x.autor?.nome ? <small> · por {x.autor.nome}</small> : ''}</li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
+        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}<small> · registrado por {x.autor?.nome || '—'} em {dh(x.criado_em)}</small></li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
       </div>}
     </section>
   )
