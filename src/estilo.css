@@ -993,3 +993,10 @@ table.panorama td.final { background: #f3f6f9; }
 .pe-card b { font-size: 1.6rem; color: #12306b; } .pe-card span { font-size: .9rem; }
 .pe-card.alerta { border-left-color: #c0392b; } .pe-card.alerta b { color: #c0392b; }
 .pe-card.ok { border-left-color: #1a7f37; } .pe-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+/* Professor: blocos coloridos para disciplinas e turmas (pedido do usuário, 21/12/2026) */
+.marcar-grade .caixa { background: #eef3fb; border-color: #b9c8e3; }
+.marcar-grade .caixa.escolha { background: #fff7e0; border-color: #e8c66a; font-weight: 600; }
+.marcar-grade .caixa.turma { background: #e8f6ee; border-color: #9fd3b3; font-weight: 600; }
+.marcar-grade .caixa:has(input:checked) { background: #12306b; border-color: #12306b; color: #fff; }
+.marcar-grade .caixa.vinculada { background: #d4edda; border-color: #1a7f37; color: #1a7f37; }
+.marcar-grade .caixa.ocupada { background: #f1f1f1; border-color: #d0d0d0; color: #888; }
