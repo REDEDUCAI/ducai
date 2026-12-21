@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { usePendencias } from '../lib/pendencias'
+import { usePendencias, soSecretaria } from '../lib/pendencias'
 import { useOpcoes } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
 import { pendenciasProfessor } from '../lib/pendProf'
@@ -21,7 +21,7 @@ export default function Avisos({ perfil }) {
     alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} turma(s) com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
     buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} aluno(s) com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
     ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ocorrência(s) aguardando ciência.`, rota: '/nota10' },
-    ...inconsistencias.map((x) => ({ cor: 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
+    ...inconsistencias.map((x) => ({ cor: soSecretaria(x.tipo) ? 'amarelo' : 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
   ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])
   if (!avisos.length) return null
   return <div className="postits"><h4 className="avisos-titulo">Avisos</h4>{avisos.map((a) => <Link key={a.txt} to={a.rota} className={'postit ' + a.cor}>{a.txt}</Link>)}</div>
