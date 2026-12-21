@@ -95,7 +95,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
-      {!autonomo && perfil.papel === 'pedagogo' && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
       <PlannerResumo perfil={perfil} />
       <ResumoNota10 perfil={perfil} />
 

@@ -47,7 +47,7 @@ export function RegistroRapido() {
   const [desc, setDesc] = useState('')
   const [feito, setFeito] = useState(null)
   const [msg, setMsg] = useState('')
-  useEffect(() => { minhasTurmas(perfil).then(setTurmas) }, [])
+  useEffect(() => { minhasTurmas(perfil).then((t) => { setTurmas(t); if (t?.length === 1) setTurma(t[0]) }) }, [])
   useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]) }, [turma])
   const todaTurma = sel.includes('turma')
   const marcar = (id) => setSel(id === 'turma' ? (todaTurma ? [] : ['turma']) : sel.includes(id) ? sel.filter((x) => x !== id) : [...sel.filter((x) => x !== 'turma'), id])
