@@ -17,6 +17,8 @@ export default function Turma() {
   const [previa, setPrevia] = useState(null)
   const [provas, setProvas] = useState([])
   const [equipe, setEquipe] = useState({})
+  const [interv, setInterv] = useState([])
+  const [fichaAluno, setFichaAluno] = useState(null)
 
   async function carregar() {
     const [t, a] = await Promise.all([
@@ -26,6 +28,8 @@ export default function Turma() {
     setTurma(t.data); setAlunos(a.data || [])
     const ids = [t.data?.pedagogo_id, t.data?.orientador_id].filter(Boolean)
     if (ids.length) supabase.from('perfis').select('id,nome').in('id', ids).then(({ data }) => setEquipe(Object.fromEntries((data || []).map((p) => [p.id, p.nome]))))
+    // Intervenções pedagógicas: as da turma toda aparecem aqui; as de cada aluno, na ficha dele (pedido do usuário, 21/12/2026)
+    supabase.from('acompanhamentos').select('id,aluno_id,data,objetivo,material,atividade,observacao,perfis!autor_id(nome)').eq('turma_id', id).order('data', { ascending: false }).then(({ data }) => setInterv(data || []))
     supabase.from('provas').select('id,titulo,tipo,data,questoes,componentes(nome),provas_alunos(acertos)').eq('turma_id', id).order('data', { nullsFirst: false }).then(({ data }) => setProvas(data || []))
   }
   useEffect(() => { carregar() }, [id])
@@ -108,6 +112,13 @@ export default function Turma() {
           : <p className="dica">Nenhuma prova nesta turma ainda.</p>}
       </div>
 
+      <div className="cartao">
+        <h3>Intervenções pedagógicas com a turma toda ({interv.filter((x) => !x.aluno_id).length})</h3>
+        <div className="linha"><Link className="botao" to={'/acompanhamento-turma?turma=' + id}>+ Registrar intervenção</Link></div>
+        {interv.filter((x) => !x.aluno_id).map((x) => <Intervencao key={x.id} x={x} />)}
+        {!interv.some((x) => !x.aluno_id) && <p className="dica">Nenhuma intervenção com a turma toda. As de cada aluno ficam na ficha dele (botão na lista de alunos).</p>}
+      </div>
+
       {gestor && (
         <div className="duas">
           <form onSubmit={incluir} className="cartao">
@@ -141,7 +152,7 @@ export default function Turma() {
       )}
 
       <table>
-        <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th>{gestor && <th />}</tr></thead>
+        <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th><th>Ficha do aluno</th>{gestor && <th />}</tr></thead>
         <tbody>
           {alunos.map((a) => (
             <tr key={a.id} className={a.ativo ? '' : 'inativo'}>
@@ -152,6 +163,7 @@ export default function Turma() {
                 ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
                 : a.nome}</td>
               <td>{a.ativo ? 'Ativo' : 'Inativo'}</td>
+              <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>
               {gestor && (
                 <td>
                   <button className="link" onClick={() => alterar(a, { ativo: !a.ativo })}>{a.ativo ? 'Inativar' : 'Reativar'}</button>
@@ -163,7 +175,21 @@ export default function Turma() {
         </tbody>
       </table>
       {!alunos.length && <p>Nenhum aluno cadastrado nesta turma.</p>}
+      {fichaAluno && <div className="modal" onClick={(e) => e.target === e.currentTarget && setFichaAluno(null)}><div className="modal-caixa">
+        <div className="modal-barra"><b>Ficha do aluno · {fichaAluno.numero ? fichaAluno.numero + '. ' : ''}{fichaAluno.nome}</b><Link className="botao" to={'/acompanhamento-turma?turma=' + id + '&aluno=' + fichaAluno.id}>+ Registrar intervenção</Link><button className="link" onClick={() => setFichaAluno(null)}>Fechar</button></div>
+        <h3>Intervenções pedagógicas</h3>
+        {interv.filter((x) => x.aluno_id === fichaAluno.id).map((x) => <Intervencao key={x.id} x={x} />)}
+        {!interv.some((x) => x.aluno_id === fichaAluno.id) && <p className="dica">Nenhuma intervenção registrada para este aluno.</p>}
+      </div></div>}
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )
+}
+
+function Intervencao({ x }) {
+  return <div className="cartao">
+    <b>{x.data.split('-').reverse().join('/')}</b> <small className="dica">por {x.perfis?.nome}</small>
+    {x.objetivo && <div><b>Objetivo:</b> {x.objetivo}</div>}{x.material && <div><b>Material:</b> {x.material}</div>}{x.atividade && <div><b>Atividade:</b> {x.atividade}</div>}
+    <div><b>Observação:</b> {x.observacao}</div>
+  </div>
 }

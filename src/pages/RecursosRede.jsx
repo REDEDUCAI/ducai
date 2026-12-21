@@ -188,10 +188,11 @@ export function EducacaoEspecial() {
 // ===== 5) Registro de intervenções pedagógicas (antes "Acompanhamento da turma e do aluno") =====
 export function AcompanhamentoTurma() {
   const { perfil, turmas, gestor } = useTurmas()
-  const [turma, setTurma] = useState('')
+  const qs = new URLSearchParams(window.location.search)
+  const [turma, setTurma] = useState(qs.get('turma') || '')
   const alunos = useAlunosTurma(turma)
   const vazio = { aluno_id: '', data: hoje(), objetivo: '', material: '', atividade: '', observacao: '' }
-  const [f, setF] = useState(vazio)
+  const [f, setF] = useState({ ...vazio, aluno_id: qs.get('aluno') || '' })
   const [lista, setLista] = useState([])
   const [msg, setMsg] = useState('')
   const ler = () => turma && supabase.from('acompanhamentos').select('*,perfis!autor_id(nome)').eq('turma_id', turma).order('data', { ascending: false }).limit(100).then(({ data }) => setLista(data || []))
