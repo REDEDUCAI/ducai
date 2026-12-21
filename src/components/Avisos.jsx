@@ -9,7 +9,7 @@ import { pendenciasProfessor } from '../lib/pendProf'
 // Avisos em destaque na página inicial (bilhetes coloridos), a partir das pendências do sino e das pendências de lançamento
 const ORDEM = { vermelho: 0, amarelo: 1, verde: 2 }
 export default function Avisos({ perfil }) {
-  const { paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], alertas = [], inconsistencias = [], buscaAtiva = 0 } = usePendencias()
+  const { paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [] } = usePendencias()
   const { opcoes } = useOpcoes(perfil)
   const [prof, setProf] = useState(null)
   useEffect(() => { if (opcoes && perfil.papel === 'professor') trimestresDaRede(perfil).then(({ data }) => pendenciasProfessor(opcoes, data || []).then(setProf)) }, [opcoes])
@@ -20,6 +20,7 @@ export default function Avisos({ perfil }) {
     devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} ${devolvidos.length === 1 ? 'plano devolvido' : 'planos devolvidos'} para ajuste.`, rota: '/plano-trimestral' },
     ...aprovados.map((x) => ({ cor: 'verde', txt: `Plano aprovado: ${x.componentes?.nome} · ${x.turmas?.nome} · ${x.trimestre}º trimestre.`, rota: '/plano-trimestral', id: x.id })),
     alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} ${alertas.length === 1 ? 'turma' : 'turmas'} com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
+    paralelas.length > 0 && { cor: 'vermelho', txt: `${paralelas.length} ${paralelas.length === 1 ? 'paralela não aplicada' : 'paralelas não aplicadas'} em até 20 dias após a avaliação principal.`, rota: '/acompanhamento-avaliacoes' },
     buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} ${buscaAtiva === 1 ? 'aluno' : 'alunos'} com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
     ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ${ocorrencias.length === 1 ? 'ocorrência aguardando' : 'ocorrências aguardando'} ciência.`, rota: '/nota10' },
     ...inconsistencias.map((x) => ({ cor: soSecretaria(x.tipo) ? 'amarelo' : 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),

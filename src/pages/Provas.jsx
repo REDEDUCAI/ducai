@@ -94,8 +94,6 @@ export default function EditorProva() {
     return Object.values(vistos).sort((a, b) => a.nome.localeCompare(b.nome))
   }, [opcoes, p?.componente_id, p?.ano])
 
-  if (!p) return <p>{msg || 'Carregando...'}</p>
-  const set = (c) => setP({ ...p, ...c })
   // Avaliações do plano trimestral (mesmo componente, ano e trimestre): a prova leva o nome da avaliação do planejamento
   useEffect(() => {
     if (!p?.componente_id || !p?.trimestre) return setAvsPlano([])
@@ -111,6 +109,8 @@ export default function EditorProva() {
     if (p?.tipo !== 'paralela' || !p.componente_id) return setPrincipais([])
     supabase.from('provas').select('id,titulo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
   }, [p?.tipo, p?.componente_id, p?.ano, p?.trimestre])
+  if (!p) return <p>{msg || 'Carregando...'}</p>
+  const set = (c) => setP({ ...p, ...c })
   const incluir = (q) => { if (p.questoes.length >= MAX_QUESTOES) return setMsg(`O cartão-resposta comporta até ${MAX_QUESTOES} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...p.questoes, q.id] }) }
   const tirar = (qid) => set({ questoes: p.questoes.filter((x) => x !== qid) })
   const mover = (i, d) => { const v = [...p.questoes]; const j = i + d; if (j < 0 || j >= v.length) return; [v[i], v[j]] = [v[j], v[i]]; set({ questoes: v }) }

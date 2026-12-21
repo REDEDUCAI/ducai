@@ -40,11 +40,17 @@ export function calcularFrequencia(aulas, alunos, atestados, ini = []) {
 
 
 // Nota do trimestre = maior entre a soma das avaliações e a recuperação trimestral (decisão do usuário, 17/12/2026)
+// Nota da avaliação com a paralela: vale a maior (nunca diminui)
+export function notaEfetiva(a, alunoId) {
+  const v = Number(a.notas_lancamentos?.find((l) => l.aluno_id === alunoId)?.nota || 0)
+  const p = a.sem_paralela ? null : a.notas_paralela?.find((l) => l.aluno_id === alunoId)
+  return p && Number(p.nota) > v ? Number(p.nota) : v
+}
 export function notaTrimestreAluno(d, alunoId, tri, compId) {
   const avs = d.avs.filter((a) => a.trimestre === tri && (!compId || a.componente_id === compId))
   const i = (d.ini || []).find((x) => x.aluno_id === alunoId && x.trimestre === tri && (!compId || x.componente_id === compId) && x.nota !== null)
   if (!avs.length && !i) return null
-  const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === alunoId)?.nota || 0), 0) + Number(i?.nota || 0)
+  const s = avs.reduce((x, a) => x + notaEfetiva(a, alunoId), 0) + Number(i?.nota || 0)
   const r = d.rec.find((x) => x.aluno_id === alunoId && x.trimestre === tri && (!compId || x.componente_id === compId))
   return r && Number(r.nota) > s ? Number(r.nota) : s
 }

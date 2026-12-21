@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal } from './diario'
+import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, notaEfetiva, situacaoFinal, notaAnualFinal } from './diario'
 import { PONTOS_TRIMESTRE } from './modelo'
 
 const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
@@ -10,7 +10,7 @@ export async function carregarTurma(turmaId) {
     supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escolas(nome,redes(municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
     supabase.from('alunos').select('id,numero,nome,ativo').eq('turma_id', turmaId).order('numero').order('nome'),
     supabase.from('componentes').select('id,codigo,nome'),
-    supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,ordem,nome,tipo,data,valor,notas_lancamentos(aluno_id,nota)').eq('turma_id', turmaId).eq('ano_letivo', ANO).order('ordem'),
+    supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,ordem,nome,tipo,data,valor,sem_paralela,notas_lancamentos(aluno_id,nota),notas_paralela(aluno_id,nota,nao_fez)').eq('turma_id', turmaId).eq('ano_letivo', ANO).order('ordem'),
     supabase.from('notas_recuperacao').select('*').eq('turma_id', turmaId).eq('ano_letivo', ANO),
     supabase.from('notas_recuperacao_final').select('*').eq('turma_id', turmaId).eq('ano_letivo', ANO),
     supabase.from('diario_aulas').select('id,componente_id,data,aulas,conteudo,diario_faltas(aluno_id,faltas)').eq('turma_id', turmaId).order('data'),
@@ -131,9 +131,9 @@ export function DocNotasTabela({ d, comp, tri, avs }) {
       <h2>Notas do {tri}º trimestre ({PONTOS_TRIMESTRE[tri]} pontos)</h2>
       <table><thead><tr><th>Nº</th><th>Aluno</th>{avs.map((a) => <th key={a.id}>{a.nome}<br /><small>{fmtData(a.data)} · {Number(a.valor)}</small></th>)}<th>Soma</th><th>Rec.</th><th>Nota</th></tr></thead>
         <tbody>{d.alunos.map((al) => {
-          const s = avs.reduce((x, a) => x + Number(a.notas_lancamentos.find((l) => l.aluno_id === al.id)?.nota || 0), 0)
+          const s = avs.reduce((x, a) => x + notaEfetiva(a, al.id), 0)
           const r = d.rec.find((x) => x.aluno_id === al.id && x.componente_id === comp.id && x.trimestre === tri)
-          return <tr key={al.id}><td>{al.numero}</td><td className="nome">{al.nome}</td>{avs.map((a) => <td key={a.id}>{a.notas_lancamentos.find((l) => l.aluno_id === al.id)?.nota ?? '--'}</td>)}
+          return <tr key={al.id}><td>{al.numero}</td><td className="nome">{al.nome}</td>{avs.map((a) => { const p = a.notas_paralela?.find((l) => l.aluno_id === al.id); return <td key={a.id}>{a.notas_lancamentos.find((l) => l.aluno_id === al.id)?.nota ?? '--'}{p && <small> (P: {p.nao_fez ? 'NF' : Number(p.nota)})</small>}</td> })}
             <td>{arred(s)}</td><td>{r ? Number(r.nota) : '--'}</td><td><b>{arred(r && Number(r.nota) > s ? Number(r.nota) : s)}</b></td></tr>
         })}</tbody></table>
     </>

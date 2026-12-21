@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import { formatarCpf, cpfValido, soDigitos, UFS, MSG_CADASTRO } from '../lib/cpf'
-import CampoCidade from '../components/CampoCidade'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
-const ESTADOS = [['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'], ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']]
 
 export default function Login() {
   const [modo, setModo] = useState(new URLSearchParams(location.search).has('cadastro') ? 'criar' : 'entrar')
-  const [f, setF] = useState({ nome: '', email: '', senha: '', funcao: '', escola: '', componentes: [], cpf: '', nascimento: '', cpf_uf: '', mensagem: '' })
+  const [f, setF] = useState({ nome: '', email: '', senha: '', componentes: [], cpf: '', nascimento: '', cpf_uf: '', mensagem: '' })
   const [token, setToken] = useState('')
   const [giro, setGiro] = useState(0)
   const [existe, setExiste] = useState(false)
@@ -18,18 +16,6 @@ export default function Login() {
   const [msg, setMsg] = useState('')
   const [enviado, setEnviado] = useState(null)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  // Escola em etapas a partir do catálogo do Censo Escolar (INEP): Estado › Cidade › Rede › Escola
-  const [loc, setLoc] = useState({ uf: '', cidade: '', rede: '' })
-  const [cidades, setCidades] = useState([])
-  const [escolasR, setEscolasR] = useState([])
-  const escolhe = (k) => (e) => {
-    const v = e.target.value
-    const n = k === 'uf' ? { uf: v, cidade: '', rede: '' } : k === 'cidade' ? { ...loc, cidade: v, rede: '' } : { ...loc, rede: v }
-    setLoc(n); setF({ ...f, escola: '' })
-    if (k === 'uf') { setCidades([]); if (v) supabase.rpc('catalogo_municipios', { p_uf: v }).then(({ data }) => setCidades((data || []).map((x) => x.municipio))) }
-    if (k === 'rede') { setEscolasR([]); if (v) supabase.from('catalogo_escolas').select('inep,nome').eq('uf', n.uf).eq('municipio', n.cidade).eq('dependencia', v).order('nome').limit(1000).then(({ data }) => setEscolasR(data || [])) }
-  }
-
   useEffect(() => {
     if (modo !== "criar" || comps.length) return
     supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || []))
@@ -54,13 +40,13 @@ export default function Login() {
     }
     setExiste(false)
     if (modo === 'criar') {
-      if (['professor', 'individual'].includes(f.funcao) && !f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
+      if (!f.componentes.length) return setMsg('Marque pelo menos um componente curricular.')
     }
     const r = modo === 'entrar'
       ? await supabase.auth.signInWithPassword({ email: f.email, password: f.senha, options: { captchaToken: token || undefined } })
       : await supabase.auth.signUp({
           email: f.email, password: f.senha,
-          options: { emailRedirectTo: location.origin + '/entrar', captchaToken: token || undefined, data: { nome: f.nome, funcao: f.funcao, escola_inep: f.escola, componentes: f.funcao !== 'pedagogo' ? f.componentes : [] } },
+          options: { emailRedirectTo: location.origin + '/entrar', captchaToken: token || undefined, data: { nome: f.nome, funcao: 'individual', componentes: f.componentes } },
         })
     recomeca()
     if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado. Use um e-mail pessoal válido (e-mails temporários não são aceitos).' : r.error.message))
@@ -84,22 +70,9 @@ export default function Login() {
       {modo === 'criar' && (
         <>
           <input placeholder="Nome completo" value={f.nome} onChange={muda('nome')} required />
-          <select value={f.funcao} onChange={muda('funcao')} required>
-            <option value="">Sua função</option>
-            <option value="professor">Professor(a)</option>
-            <option value="pedagogo">Pedagogo(a)</option>
-            <option value="individual">Professor(a) em uso individual (sem vínculo com rede)</option>
-          </select>
-          {f.funcao !== 'individual' && <>
-            <select value={loc.uf} onChange={escolhe('uf')} required><option value="">Estado</option>{ESTADOS.map(([u, n]) => <option key={u} value={u}>{n}</option>)}</select>
-            {loc.uf && <CampoCidade cidades={cidades} valor={loc.cidade} onChange={(v) => escolhe('cidade')({ target: { value: v } })} required />}
-            {loc.cidade && <select value={loc.rede} onChange={escolhe('rede')} required><option value="">Rede</option><option value="Municipal">Rede municipal de {loc.cidade}</option><option value="Estadual">Rede estadual ({loc.uf})</option></select>}
-            {loc.rede && <select value={f.escola} onChange={muda('escola')} required><option value="">Sua escola</option>{escolasR.map((x) => <option key={x.inep} value={x.inep}>{x.nome}</option>)}</select>}
-            {loc.rede && !escolasR.length && <p className="dica">Carregando as escolas…</p>}
-          </>}
+          <p className="dica"><b>Conta de professor(a) para uso pessoal.</b> Você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia. Pedagogos e professores de uma rede ou escola que usa a DUCAI recebem o acesso pelo cadastro da própria escola.</p>
           <p className="dica">🔒 Depois de entrar, você terá 7 dias para informar CPF, data de nascimento e Estado (uma conta por pessoa).</p>
-          {f.funcao === 'individual' && <p className="dica">No uso individual você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia.</p>}
-          {(f.funcao === 'professor' || f.funcao === 'individual') && (
+          {(
             <fieldset className="opcoes">
               <legend>Componentes curriculares que leciona</legend>
               {comps.map((c) => (

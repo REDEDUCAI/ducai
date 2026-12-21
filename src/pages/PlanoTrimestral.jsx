@@ -1,4 +1,5 @@
 import { ANO_LETIVO } from '../lib/ano'
+import { redeDoContexto } from '../lib/modo'
 import SemTurma from '../components/SemTurma'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -171,6 +172,34 @@ export default function PlanoTrimestral() {
     setPlano(r.data); setMsg(aprovar ? 'Plano aprovado. O professor já pode montar os planos semanais.' : 'Plano devolvido ao professor com as observações.')
   }
 
+  // Carga horária trimestral automática (pedido do usuário, 21/12/2026): dias letivos do trimestre no calendário da rede
+  // (sem feriado, recesso, férias, planejamento, conselho, recuperação e reunião) × aulas do componente no horário da turma
+  const [carga, setCarga] = useState(null)
+  useEffect(() => {
+    if (!atual || atual.turma.dono_id) return setCarga(null)
+    const t = trimestres.find((x) => x.numero === tri)
+    if (!t) return setCarga({ aviso: 'o calendário da rede ainda não tem as datas deste trimestre' })
+    const r = redeDoContexto(perfil)
+    Promise.all([
+      supabase.from('horarios').select('dia').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id),
+      r ? supabase.from('calendario_eventos').select('inicio,fim').eq('rede_id', r).in('tipo', ['feriado', 'recesso', 'ferias', 'planejamento', 'conselho', 'recuperacao', 'reuniao']) : { data: [] },
+    ]).then(([h, ev]) => {
+      const porDia = {}; (h.data || []).forEach((x) => { porDia[x.dia] = (porDia[x.dia] || 0) + 1 })
+      if (!Object.keys(porDia).length) return setCarga({ aviso: 'a turma ainda não tem o horário deste componente (Escola › Horários)' })
+      let total = 0
+      for (let d = new Date(t.inicio + 'T12:00:00'); d <= new Date(t.fim + 'T12:00:00'); d.setDate(d.getDate() + 1)) {
+        const iso = d.toLocaleDateString('sv-SE'), dia = d.getDay()
+        if (dia === 0 || dia === 6 || (ev.data || []).some((e) => iso >= e.inicio && iso <= e.fim)) continue
+        total += porDia[dia] || 0
+      }
+      setCarga({ total })
+    })
+  }, [atual?.turma.id, atual?.comp.id, tri, trimestres.length])
+  useEffect(() => {
+    if (carga?.total === undefined || !plano || !podeEditar) return
+    const txt = carga.total + ' aulas'
+    if (plano.carga_horaria !== txt) setPlano((p) => ({ ...p, carga_horaria: txt }))
+  }, [carga?.total, plano?.id, podeEditar])
   if (!opcoes) return <p>Carregando...</p>
   if (!opcoes.length) return <SemTurma />
   const t = trimestres.find((x) => x.numero === tri)
@@ -215,7 +244,9 @@ export default function PlanoTrimestral() {
                 </div>
               )}
               <label className="campo curto">Carga horária trimestral
-                <input value={plano.carga_horaria || ''} disabled={!podeEditar} placeholder="Ex.: 60 aulas" onChange={(e) => setPlano({ ...plano, carga_horaria: e.target.value })} />
+                <input value={plano.carga_horaria || ''} disabled={!podeEditar || carga?.total !== undefined} placeholder="Ex.: 60 aulas" onChange={(e) => setPlano({ ...plano, carga_horaria: e.target.value })} />
+                {carga?.total !== undefined && <small className="dica">Calculada sozinha: dias letivos do trimestre no calendário × aulas no horário da turma.</small>}
+                {carga?.aviso && <small className="aviso">Cálculo automático indisponível: {carga.aviso}.</small>}
               </label>
               {plano.habilidades.length > 0 && (
                 <>

@@ -25,6 +25,8 @@ export default function Planner() {
   const [editor, setEditor] = useState(null)
   const [nota, setNota] = useState(null)
   const [relatorio, setRelatorio] = useState(null)
+  const [imprimir, setImprimir] = useState(null)
+  const [cumprir, setCumprir] = useState(null)
   const [msg, setMsg] = useState('')
   const [de, ate] = periodo(vista, ref)
 
@@ -50,9 +52,10 @@ export default function Planner() {
       <span className="pl-sit" aria-label={c.situacao === 'cumprido' ? 'Compromisso cumprido' : c.situacao === 'nao_cumprido' ? 'Compromisso não cumprido' : SITUACOES[c.situacao]}>
         {c.situacao === 'cumprido' ? '✓' : c.situacao === 'nao_cumprido' ? '✗' : ''}</span>
       <b>{c.dia_inteiro ? '' : hora(c.inicio) + ' '}{c.titulo}</b>
+      {!compacto && c.situacao_obs && <small className="pl-obs">📝 {c.situacao_obs}</small>}
       {!compacto && <small>{NOME_PRI[c.prioridade] || 'Prioridade não definida'}{encerradoSemInfo(c) ? ' · horário encerrado, cumprimento não informado' : ''}</small>}
       {!compacto && c.situacao === 'pendente' && <span className="pl-acoes">
-        <button title="Marcar como cumprido" onClick={(e) => { e.stopPropagation(); situacao(c, 'cumprido') }}>✓</button>
+        <button title="Marcar como cumprido (com observação opcional)" onClick={(e) => { e.stopPropagation(); setCumprir({ c, obs: c.situacao_obs || '' }) }}>✓</button>
         <button title="Marcar como não cumprido" onClick={(e) => { e.stopPropagation(); situacao(c, 'nao_cumprido') }}>✗</button></span>}
     </div>
   )
@@ -126,6 +129,7 @@ export default function Planner() {
         <div className="pl-nav">
           <button className="verde" onClick={() => novo(vista === 'dia' ? ref : null)}>+ Novo compromisso</button>
           <button onClick={() => setNota({ data: iso(ref), titulo: '', conteudo: '' })}>INSERIR NOTA</button>
+          <button onClick={() => setImprimir({ tipo: 'semana', dia: iso(ref), semana: iso(segunda(ref)), de: iso(de), ate: iso(ate), mes: ref.getMonth(), ano: ref.getFullYear() })}>🖨 Imprimir planner</button>
           <button onClick={() => setRelatorio({ mes: ref.getMonth(), ano: ref.getFullYear(), titulo: 'Relatório do Planner', pris: ['alta', 'media', 'baixa', 'nd'], sits: Object.keys(SITUACOES), detalhes: true, obs: true, notas: true, comentario: '' })}>Gerar relatório</button>
         </div>
       </div>
@@ -152,6 +156,20 @@ export default function Planner() {
       {msg && <p className="aviso">{msg}</p>}
       {editor && <Editor c={editor} escola={escola} fechar={(ok) => { setEditor(null); if (ok) carregar() }} />}
       {nota && <Nota n={nota} escola={escola} fechar={(ok) => { setNota(null); if (ok) carregar() }} />}
+      {imprimir && <Imprimir cfg={imprimir} setCfg={setImprimir} perfil={perfil} escola={escola} rede={rede} />}
+      {cumprir && <div className="modal" onClick={(e) => e.target === e.currentTarget && setCumprir(null)}>
+        <form className="modal-caixa janela-escola" onSubmit={async (e) => {
+          e.preventDefault()
+          const { error } = await supabase.from('compromissos').update({ situacao: 'cumprido', situacao_obs: cumprir.obs.trim() || null }).eq('id', cumprir.c.id)
+          if (error) return setMsg('Erro: ' + error.message)
+          setCumprir(null); carregar()
+        }}>
+          <h3>✓ Compromisso cumprido</h3>
+          <p><b>{cumprir.c.titulo}</b> · {new Date(cumprir.c.inicio).toLocaleDateString('pt-BR')}{cumprir.c.dia_inteiro ? '' : ' · ' + hora(cumprir.c.inicio)}</p>
+          <textarea rows={3} autoFocus placeholder="Observação: o que foi relevante (opcional)" value={cumprir.obs} onChange={(e) => setCumprir({ ...cumprir, obs: e.target.value })} />
+          <div className="linha"><button>Marcar como cumprido</button><button type="button" className="link" onClick={() => setCumprir(null)}>Cancelar</button></div>
+        </form>
+      </div>}
       {relatorio && <Relatorio cfg={relatorio} setCfg={setRelatorio} perfil={perfil} escola={escola} />}
     </section>
   )
@@ -308,6 +326,67 @@ function Relatorio({ cfg, setCfg, perfil, escola }) {
           {cfg.notas && dados.notas.map((n) => <p key={n.id}><b>📝 {deIso(n.data).toLocaleDateString('pt-BR')}{n.titulo ? ` · ${n.titulo}` : ''}:</b> {n.conteudo}</p>)}
           {cfg.comentario && <p><b>Comentário final:</b> {cfg.comentario}</p>}
           <p className="dica">Cumprir a agenda não equivale a comprovar a qualidade pedagógica do trabalho.</p>
+        </div>}
+      </div>
+    </div>
+  )
+}
+
+// Impressão do planner (pedido do usuário, 21/12/2026): dia, semana, período ou mês; folha na horizontal,
+// com compromissos (descrição, situação e observação), eventos da rede, notas do dia e observações do período.
+function Imprimir({ cfg, setCfg, perfil, escola, rede }) {
+  const [dados, setDados] = useState(null)
+  const intervalo = () => {
+    if (cfg.tipo === 'dia') return [deIso(cfg.dia), deIso(cfg.dia)]
+    if (cfg.tipo === 'semana') { const d = segunda(deIso(cfg.semana)); return [d, soma(d, 6)] }
+    if (cfg.tipo === 'mes') { const d = new Date(cfg.ano, cfg.mes, 1); return [d, fimMes(d)] }
+    return [deIso(cfg.de), deIso(cfg.ate)]
+  }
+  async function gerar() {
+    const [de, ate] = intervalo()
+    if (ate < de) return
+    let o = supabase.from('observacoes_periodo').select('tipo,inicio,texto').eq('perfil_id', perfil.id).gte('inicio', iso(soma(de, -6))).lte('inicio', iso(ate))
+    o = escola ? o.eq('escola_id', escola) : o.is('escola_id', null)
+    const [c, n, ob, ev] = await Promise.all([carregarCompromissos(perfil, escola, de, ate), carregarNotas(perfil, escola, de, ate), o, eventosDaRede(rede, de, ate, municipioDoContexto(perfil))])
+    const dias = []; for (let d = new Date(de); d <= ate; d = soma(d, 1)) dias.push(new Date(d))
+    setDados({ de, ate, dias, comps: c.data || [], notas: n.data || [], obs: (ob.data || []).filter((x) => x.texto?.trim()), ev: ev || [], em: new Date() })
+  }
+  const nomePeriodo = (de, ate) => cfg.tipo === 'dia' ? de.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+    : cfg.tipo === 'mes' ? `${MESES[cfg.mes]} de ${cfg.ano}` : `${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')}`
+  return (
+    <div className="modal" onClick={(e) => e.target === e.currentTarget && setCfg(null)}>
+      <div className="modal-caixa">
+        <div className="modal-barra nao-imprimir"><b>Imprimir planner</b>{dados && <><button onClick={() => window.print()}>🖨 Imprimir / salvar em PDF</button><button className="link" onClick={() => setDados(null)}>Mudar período</button></>}<button className="link" onClick={() => setCfg(null)}>Fechar</button></div>
+        {!dados ? <div className="janela-escola" style={{ maxWidth: 'none' }}>
+          <div className="pl-vistas">{[['dia', 'Dia'], ['semana', 'Semana'], ['periodo', 'Período'], ['mes', 'Mês todo']].map(([k, n]) => <button key={k} type="button" className={cfg.tipo === k ? 'ativo' : ''} onClick={() => setCfg({ ...cfg, tipo: k })}>{n}</button>)}</div>
+          <div className="linha">
+            {cfg.tipo === 'dia' && <label className="campo-rotulo">Dia<input type="date" value={cfg.dia} onChange={(e) => setCfg({ ...cfg, dia: e.target.value })} /></label>}
+            {cfg.tipo === 'semana' && <label className="campo-rotulo">Semana de (qualquer dia da semana)<input type="date" value={cfg.semana} onChange={(e) => setCfg({ ...cfg, semana: e.target.value })} /></label>}
+            {cfg.tipo === 'periodo' && <><label className="campo-rotulo">De<input type="date" value={cfg.de} onChange={(e) => setCfg({ ...cfg, de: e.target.value })} /></label>
+              <label className="campo-rotulo">Até<input type="date" value={cfg.ate} min={cfg.de} onChange={(e) => setCfg({ ...cfg, ate: e.target.value })} /></label></>}
+            {cfg.tipo === 'mes' && <><label className="campo-rotulo">Mês<select value={cfg.mes} onChange={(e) => setCfg({ ...cfg, mes: +e.target.value })}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
+              <label className="campo-rotulo">Ano<input type="number" value={cfg.ano} onChange={(e) => setCfg({ ...cfg, ano: +e.target.value })} /></label></>}
+          </div>
+          <p className="dica">A folha sai na horizontal, com todos os compromissos (descrição, prioridade, situação e observação), as datas da rede, as notas e as observações do período.</p>
+          <button onClick={gerar}>Gerar</button>
+        </div> : <div className="pl-imp">
+          <h2>DUCAI · Planner</h2>
+          <p><b>{perfil.nome}</b> · {nomePeriodo(dados.de, dados.ate)} · {perfil.ativa?.nome || perfil.escolas?.nome || 'Uso pessoal'}</p>
+          <table><thead><tr><th>Dia</th><th>Horário</th><th>Compromisso</th><th>Descrição</th><th>Prioridade</th><th>Situação</th><th>Observação</th></tr></thead>
+            <tbody>{dados.dias.map((d) => {
+              const k = iso(d), cs = dados.comps.filter((c) => iso(new Date(c.inicio)) === k), evs = noDia(dados.ev, k), ns = dados.notas.filter((n) => n.data === k)
+              if (!cs.length && !evs.length && !ns.length && cfg.tipo !== 'dia') return null
+              const rot = <td rowSpan={cs.length + evs.length + ns.length + (!cs.length && !evs.length ? 1 : 0)} className="pl-imp-dia"><b>{DIAS[(d.getDay() + 6) % 7]}</b><br />{d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</td>
+              const linhas = []
+              evs.forEach((e, i) => linhas.push(<tr key={k + 'e' + i} className="pl-imp-ev">{!linhas.length && rot}<td colSpan={6}>🏛 {TIPOS_EVENTO[e.tipo] || ''}: {e.titulo}</td></tr>))
+              cs.forEach((c) => linhas.push(<tr key={c.id}>{!linhas.length && rot}<td>{c.dia_inteiro ? 'Dia inteiro' : `${hora(c.inicio)}–${hora(c.fim)}`}</td><td><b>{c.titulo}</b></td><td>{c.descricao || ''}</td><td>{NOME_PRI[c.prioridade] || '—'}</td><td>{encerradoSemInfo(c) ? 'Sem confirmação' : SITUACOES[c.situacao]}</td><td>{c.situacao_obs || ''}</td></tr>))
+              if (!cs.length && !evs.length) linhas.push(<tr key={k + 'v'}>{rot}<td colSpan={6} className="dica">Sem compromissos.</td></tr>)
+              ns.forEach((n) => linhas.push(<tr key={n.id} className="pl-imp-nota"><td colSpan={6}>📝 <b>Nota{n.titulo ? `: ${n.titulo}` : ''}</b> · {n.conteudo}</td></tr>))
+              return linhas
+            })}</tbody></table>
+          {!dados.comps.length && <p className="dica">Nenhum compromisso no período.</p>}
+          {dados.obs.map((o) => <p key={o.tipo + o.inicio}><b>Observações {o.tipo === 'mes' ? 'do mês' : `da semana de ${deIso(o.inicio).toLocaleDateString('pt-BR')}`}:</b> {o.texto}</p>)}
+          <p className="dica">Emitido em {dados.em.toLocaleString('pt-BR')}.</p>
         </div>}
       </div>
     </div>

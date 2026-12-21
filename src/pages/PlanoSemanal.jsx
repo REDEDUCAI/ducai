@@ -76,10 +76,11 @@ export default function PlanoSemanal() {
   const marcarAula = (i, marca, idx) => {
     const a = plano.aulas[i]
     let j = idx !== undefined ? (idx === '' ? null : Number(idx)) : null
-    if (marca === 'avaliacao' && idx === undefined) { const k = avsPlano.findIndex((v) => v.data === a.data); j = k >= 0 ? k : avsPlano.length === 1 ? 0 : null }
+    if (marca && idx === undefined) { const k = marca === 'avaliacao' ? avsPlano.findIndex((v) => v.data === a.data) : -1; j = k >= 0 ? k : avsPlano.length === 1 ? 0 : null }
     const v = j !== null ? avsPlano[j] : null
-    const texto = marca === 'avaliacao' ? (v ? rotAv(v).replace(/ · prevista.*/, '') : '') : marca ? 'Recuperação paralela' : ''
-    const aulas = plano.aulas.map((x, k) => (k === i ? { ...x, marca: marca || null, marca_idx: j, marca_texto: texto, avaliacao: marca ? texto || x.avaliacao : x.avaliacao } : x))
+    const texto = marca === 'avaliacao' ? (v ? rotAv(v).replace(/ · prevista.*/, '') : '') : marca ? 'Paralela' + (v ? ' de: ' + (v.nome || v.tipo) : '') : ''
+    // marca_nome liga a aula à avaliação do diário (mesmo nome): usada no aviso de paralela não aplicada
+    const aulas = plano.aulas.map((x, k) => (k === i ? { ...x, marca: marca || null, marca_idx: j, marca_texto: texto, marca_nome: v ? (v.nome || v.tipo || '').trim() : null, avaliacao: marca ? texto || x.avaliacao : x.avaliacao } : x))
     setPlano({ ...plano, aulas, destaques: destaquesDasAulas(plano.destaques, aulas) })
   }
   const puxarHorario = () => {
@@ -221,7 +222,7 @@ export default function PlanoSemanal() {
                     <div className="linha">
                       {[['avaliacao', '📝 Avaliação'], ['recuperacao_paralela', '🎯 Avaliação paralela']].map(([t, r]) => (
                         <button key={t} type="button" disabled={!ed} className={a.marca === t ? 'chip ativo' : 'chip'} style={a.marca === t ? { background: '#cf222e', borderColor: '#cf222e' } : { borderColor: '#cf222e', color: '#cf222e' }} onClick={() => marcarAula(i, a.marca === t ? null : t)}>{r}</button>))}
-                      {a.marca === 'avaliacao' && <label className="campo" style={{ flex: 1 }}>Avaliação do plano de ensino<select value={a.marca_idx ?? ''} disabled={!ed} onChange={(e) => marcarAula(i, 'avaliacao', e.target.value)}><option value="">(escolha)</option>{avsPlano.map((v, j) => <option key={j} value={j}>{rotAv(v)}</option>)}</select></label>}
+                      {a.marca && <label className="campo" style={{ flex: 1 }}>{a.marca === 'avaliacao' ? 'Avaliação do plano de ensino' : 'Paralela de qual avaliação'}<select value={a.marca_idx ?? ''} disabled={!ed} onChange={(e) => marcarAula(i, a.marca, e.target.value)}><option value="">(escolha)</option>{avsPlano.map((v, j) => <option key={j} value={j}>{rotAv(v)}</option>)}</select></label>}
                       {a.marca && <small className="dica">Vai para a Agenda da turma.</small>}
                     </div>
                     <label className="campo">Avaliação / verificação<input value={a.avaliacao || ''} disabled={!ed} onChange={(e) => mudaAula(i, 'avaliacao', e.target.value)} /></label>

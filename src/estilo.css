@@ -10,7 +10,10 @@ main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
 .centro { max-width: 380px; margin: 10vh auto; display: flex; flex-direction: column; gap: .6rem; text-align: center; }
 input, select, button { font: inherit; padding: .5rem .6rem; border: 1px solid #c3cdd7; border-radius: 6px; }
 button { background: #12306b; color: #fff; border: none; cursor: pointer; }
-button.link { background: none; color: #12306b; text-decoration: underline; }
+/* Ações (button.link) viram botões com contorno em todo o site (pedido do usuário, 21/12/2026) */
+button.link { background: #fff; color: #12306b; border: 1.5px solid #12306b; border-radius: 8px; padding: .4rem .85rem; text-decoration: none; font-weight: 600; cursor: pointer; }
+td button.link, li button.link { padding: .2rem .55rem; font-size: .88em; }
+button.link:disabled { opacity: .5; cursor: default; }
 header button { background: #1a9e9a; }
 .aviso { color: #7a4b00; }
 .linha { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
@@ -896,3 +899,31 @@ table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .q-paralela span:last-child { display: flex; align-items: center; gap: .4rem; font-weight: 400; }
 .rec-cel { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .rec-nf { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; color: #555; cursor: pointer; }
+.lp2-centro { text-align: center; margin-top: 1.6rem; }
+/* Paralela ao lado de cada avaliação (Notas) */
+table.notas th.th-par, table.notas td.td-par { background: #fff5f5; }
+table.notas th.th-par { font-size: .8em; color: #cf222e; }
+/* Projeto interdisciplinar: Descrição, Objetivos e Metodologia lado a lado, mesma altura */
+.proj-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: stretch; }
+.proj-tres textarea { width: 100%; min-height: 6rem; }
+@media (max-width: 760px) { .proj-tres { grid-template-columns: 1fr; } }
+/* Notas e faltas externas: tabela com grade e campos sempre visíveis; destaque no campo em foco */
+table.tabela-ext { border-collapse: collapse; background: #fff; }
+table.tabela-ext th, table.tabela-ext td { border: 1px solid #c9d1dc; padding: .35rem .5rem; }
+table.tabela-ext thead th { background: #eef3fa; text-align: center; }
+table.tabela-ext tbody td:first-child { font-weight: 600; background: #f7f9fc; }
+table.tabela-ext tbody tr:nth-child(even) td:not(:first-child) { background: #fbfcfe; }
+input.campo-ext { width: 4.6rem; text-align: center; border: 1.5px solid #9aa8bb; border-radius: 6px; padding: .3rem; background: #fff; }
+input.campo-ext::placeholder { color: #b6bfcc; font-size: .8em; }
+input.campo-ext:focus { outline: none; border-color: #1f6feb; background: #fff8d6; box-shadow: 0 0 0 3px rgba(31, 111, 235, .25); }
+/* Planner: impressão na horizontal e observação do cumprimento */
+.pl-obs { display: block; color: #1a7f37; font-style: italic; }
+.pl-imp { page: paisagem; }
+.pl-imp table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.pl-imp th, .pl-imp td { border: 1px solid #c9d1dc; padding: .3rem .45rem; vertical-align: top; white-space: normal; }
+.pl-imp th { background: #eef3fa; }
+.pl-imp-dia { background: #f7f9fc; text-align: center; width: 4.5rem; }
+.pl-imp-ev td { background: #f3f0ff; }
+.pl-imp-nota td { background: #fffbe6; }
+@page paisagem { size: A4 landscape; margin: 10mm; }
+@media print { .pl-imp th, .pl-imp-dia, .pl-imp-ev td, .pl-imp-nota td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
