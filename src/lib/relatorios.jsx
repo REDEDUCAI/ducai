@@ -29,17 +29,18 @@ export const periodoDe = (trimestres, tri) => trimestres.find((t) => t.numero ==
 const noPeriodo = (aulas, per) => aulas.filter((a) => !per || (a.data >= per.inicio && a.data <= per.fim))
 
 // Panorama: por aluno e disciplina, nota (trimestre ou ano) e faltas; total e % de faltas; resultado
-export function panorama(d, tri, trimestres) {
+export function panorama(d, tri, trimestres, compId) {
   const per = tri ? periodoDe(trimestres, tri) : null
   const aulas = noPeriodo(d.aulas, per)
   const ini = d.ini.filter((x) => !tri || x.trimestre === tri)
   const geral = calcularFrequencia(aulas, d.alunos, d.atestados, ini)
   const porComp = Object.fromEntries(d.comps.map((c) => [c.id, calcularFrequencia(aulas.filter((a) => a.componente_id === c.id), d.alunos, d.atestados, ini.filter((x) => x.componente_id === c.id))]))
   const aulasDadas = Object.fromEntries(d.comps.map((c) => [c.id, aulas.filter((a) => a.componente_id === c.id).reduce((s, a) => s + a.aulas, 0)]))
-  const comps = d.comps.filter((c) => aulasDadas[c.id] > 0 || d.avs.some((a) => a.componente_id === c.id))
+  // Todas as disciplinas da turma (com professor vinculado, aula ou avaliação); filtro opcional por disciplina
+  const comps = d.comps.filter((c) => (d.prof[c.id] || aulasDadas[c.id] > 0 || d.avs.some((a) => a.componente_id === c.id)) && (!compId || c.id === compId))
   const linhas = d.alunos.map((al) => {
     const cel = Object.fromEntries(comps.map((c) => {
-      let nota, sit = null
+      let nota, sit = null, tris = null
       if (tri) nota = notaTrimestreAluno(d, al.id, tri, c.id)
       else {
         const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c.id)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
@@ -47,19 +48,22 @@ export function panorama(d, tri, trimestres) {
         const recf = r ? Number(r.nota) : null, noa = o ? Number(o.nota) : null
         nota = n.some((x) => x !== null) ? notaAnualFinal({ total, recf, noa }) : null
         sit = situacaoFinal({ completo, total, fr: geral[al.id]?.pct, recf, noa })
+        tris = n
       }
-      return [c.id, { nota, faltas: porComp[c.id][al.id].faltas, sit }]
+      return [c.id, { nota, tris, faltas: porComp[c.id][al.id].faltas, sit }]
     }))
     const g = geral[al.id]
-    let resultado = 'Em curso'
+    // Sem notas = Cursando (pedido do usuário, 21/12/2026); Aprovado só quando atinge a média em todas as disciplinas
+    let resultado = 'Cursando'
+    const comNota = comps.filter((c) => cel[c.id].nota !== null)
     if (!tri) {
       const sits = comps.map((c) => cel[c.id].sit)
       if (sits.length && sits.every((s) => s && s.startsWith('Aprovado'))) resultado = 'Aprovado'
       else if (sits.some((s) => s === 'Reprovado' || s === 'Reprovado por frequência')) resultado = 'Reprovado'
       else if (sits.some((s) => s === 'Recuperação final')) resultado = 'Recuperação final'
-    } else {
-      const baixas = comps.filter((c) => cel[c.id].nota !== null && cel[c.id].nota < PONTOS_TRIMESTRE[tri] * 0.6).length
-      resultado = baixas ? `${baixas} abaixo da média` : 'Na média'
+    } else if (comNota.length) {
+      const baixas = comNota.filter((c) => cel[c.id].nota < PONTOS_TRIMESTRE[tri] * 0.6).length
+      resultado = baixas ? `${baixas} abaixo da média` : comNota.length === comps.length ? 'Na média' : 'Cursando'
     }
     return { al, cel, faltas: g.faltas - g.compensadas, pctFaltas: g.total ? arred(((g.faltas - g.compensadas) / g.total) * 100) : null, resultado }
   })
@@ -81,23 +85,31 @@ export function Cabecalho({ d, titulo, sub }) {
 }
 export const Rodape = () => <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI" /><br />Gerado pela DUCAI em {new Date().toLocaleString('pt-BR')} · www.ducai.com.br</div>
 
-export function TabelaPanorama({ d, tri, trimestres }) {
-  const p = panorama(d, tri, trimestres)
+export function TabelaPanorama({ d, tri, trimestres, compId }) {
+  const p = panorama(d, tri, trimestres, compId)
   const f = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
-  return (
+  // Cor da nota: verde = na média (60% do valor ou mais); vermelho = abaixo da média
+  const cls = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
+  const ano = !tri, cols = ano ? 5 : 2
+  return (<>
     <table className="panorama">
       <thead>
-        <tr><th rowSpan={3}>Nº</th><th rowSpan={3}>Alunos</th>{p.comps.map((c) => <th key={c.id} colSpan={2}>{c.nome.toUpperCase()}</th>)}<th rowSpan={3}>Total de faltas</th><th rowSpan={3}>% de faltas</th><th rowSpan={3}>Resultado</th></tr>
-        <tr>{p.comps.map((c) => <th key={c.id} colSpan={2}>Aulas dadas: {p.aulasDadas[c.id]}</th>)}</tr>
-        <tr>{p.comps.map((c) => [<th key={c.id + 'n'}>Nota {tri ? tri + 'º tri' : 'final'}</th>, <th key={c.id + 'f'}>Faltas</th>])}</tr>
+        <tr><th rowSpan={3}>Nº</th><th rowSpan={3}>Alunos</th>{p.comps.map((c) => <th key={c.id} colSpan={cols}>{c.nome.toUpperCase()}</th>)}<th rowSpan={3}>Total de faltas</th><th rowSpan={3}>% de faltas</th><th rowSpan={3}>Resultado</th></tr>
+        <tr>{p.comps.map((c) => <th key={c.id} colSpan={cols}>Aulas dadas: {p.aulasDadas[c.id]}</th>)}</tr>
+        <tr>{p.comps.map((c) => ano
+          ? [<th key={c.id + '1'}>1º tri</th>, <th key={c.id + '2'}>2º tri</th>, <th key={c.id + '3'}>3º tri</th>, <th key={c.id + 'n'}>Final</th>, <th key={c.id + 'f'}>Faltas</th>]
+          : [<th key={c.id + 'n'}>Nota {tri}º tri</th>, <th key={c.id + 'f'}>Faltas</th>])}</tr>
       </thead>
       <tbody>{p.linhas.map((l) => (
         <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome">{l.al.nome}</td>
-          {p.comps.map((c) => [<td key={c.id + 'n'} className={l.cel[c.id].nota !== null && l.cel[c.id].nota < (tri ? PONTOS_TRIMESTRE[tri] : 100) * 0.6 ? 'baixa' : ''}>{f(l.cel[c.id].nota)}</td>, <td key={c.id + 'f'}>{l.cel[c.id].faltas}</td>])}
-          <td>{l.faltas}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : l.pctFaltas.toLocaleString('pt-BR')}</td><td>{l.resultado.toUpperCase()}</td></tr>
+          {p.comps.map((c) => { const x = l.cel[c.id]; return ano
+            ? [...[1, 2, 3].map((t) => <td key={c.id + t} className={cls(x.tris?.[t - 1], PONTOS_TRIMESTRE[t])}>{f(x.tris?.[t - 1])}</td>), <td key={c.id + 'n'} className={'final ' + cls(x.nota, 100)}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>]
+            : [<td key={c.id + 'n'} className={cls(x.nota, PONTOS_TRIMESTRE[tri])}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>] })}
+          <td>{l.faltas}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : l.pctFaltas.toLocaleString('pt-BR')}</td><td className={l.resultado === 'Aprovado' || l.resultado === 'Na média' ? 'media' : /abaixo|Reprovado|Recupera/.test(l.resultado) ? 'baixa' : ''}>{l.resultado.toUpperCase()}</td></tr>
       ))}</tbody>
     </table>
-  )
+    <p className="legenda-pan"><span className="media">■ Na média</span> (60% do valor ou mais: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Abaixo da média</span> · <b>--</b> sem nota · CURSANDO: ainda sem notas suficientes para o resultado</p>
+  </>)
 }
 
 // Diário de classe de uma disciplina no trimestre: frequência por dia, conteúdos, notas e visto do pedagogo

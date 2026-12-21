@@ -65,6 +65,7 @@ export function Panorama() {
   const { opcoes } = useOpcoes(perfil)
   const [turma, setTurma] = useState('')
   const [tri, setTri] = useState(0)
+  const [comp, setComp] = useState('')
   const [trimestres, setTrimestres] = useState([])
   const [dados, setDados] = useState(null)
   const turmas = turmasDe(opcoes)
@@ -82,17 +83,18 @@ export function Panorama() {
       <h2>Panorama das turmas</h2>
       <div className="linha">
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option><option value="todas">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+        <label className="campo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas as disciplinas</option>{(Array.isArray(dados) && dados[0] ? dados[0].comps.filter((c) => dados.some((d) => d.prof[c.id] || d.avs.some((a) => a.componente_id === c.id))) : []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <div className="abas">{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
-        {turma && turma !== 'todas' && <button style={{ alignSelf: 'end' }} onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}`, '_blank')}>Gerar PDF</button>}
+        {turma && turma !== 'todas' && <button onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}${comp ? '&comp=' + comp : ''}`, '_blank')}>🖨 Gerar PDF (horizontal)</button>}
       </div>
       {dados === 'carregando' && <p>Carregando...</p>}
       {Array.isArray(dados) && dados.map((d) => (
         <div key={d.turma.id} className="cartao">
           <h3>{d.turma.nome} <small>· {d.alunos.length} alunos</small></h3>
-          {!d.alunos.length ? <p className="dica">Sem alunos cadastrados.</p> : <div className="rolagem"><TabelaPanorama d={d} tri={tri} trimestres={trimestres} /></div>}
+          {!d.alunos.length ? <p className="dica">Sem alunos cadastrados.</p> : <div className="rolagem"><TabelaPanorama d={d} tri={tri} trimestres={trimestres} compId={comp || null} /></div>}
         </div>
       ))}
-      <p className="dica">Nota em vermelho: abaixo de 60% do valor. % de faltas sobre as aulas dadas em todas as disciplinas; acima de 25%, a frequência fica abaixo do mínimo de 75% (Regimento, art. 137).</p>
+      <p className="dica">% de faltas sobre as aulas dadas em todas as disciplinas; acima de 25%, a frequência fica abaixo do mínimo de 75% (Regimento, art. 137).</p>
     </section>
   )
 }

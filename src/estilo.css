@@ -958,3 +958,9 @@ table.tab-grade th { background: #f3f6f9; }
 .abas button:not(.link):not(.aba-tri) { background: #12306b; color: #fff; }
 .abas button.aba-tri { border-color: transparent; }
 .linha > label.campo select, .linha > label.campo input { min-height: 2.45rem; }
+td.media, .legenda-pan .media { color: #1a7f37; font-weight: 700; }
+.legenda-pan .baixa { color: #c0392b; font-weight: 700; }
+.legenda-pan { font-size: .8rem; margin: .4rem 0; }
+table.panorama td.final { background: #f3f6f9; }
+.pdf.paisagem, .pan-tela { page: paisagem; }
+.linha > button { align-self: flex-end; min-height: 2.45rem; }
