@@ -10,12 +10,12 @@ import { usePendencias } from '../lib/pendencias'
 
 const ACOES = [
   // Condutas (lista do usuário, 21/12/2026): os pontos são definidos pelo banco (conduta_pontos), não por quem registra
-  ...[['participou', 'Participou da aula', 2], ['entregou', 'Entregou a atividade no prazo', 2], ['ajudou', 'Ajudou um colega', 3], ['material', 'Cuidou do material e do espaço', 2], ['exemplar', 'Atitude exemplar ou liderança', 5]]
+  ...[['participou', 'Participou da aula', 1], ['entregou', 'Entregou a atividade no prazo', 1], ['ajudou', 'Ajudou um colega', 3], ['material', 'Cuidou do material e do espaço', 2], ['exemplar', 'Atitude exemplar ou liderança', 5]]
     .map(([conduta, nome, p]) => ({ tipo: 'positivo', conduta, pontos: p, rot: `${nome} (+${p})`, cls: 'verde' })),
   ...[['atraso', 'Atraso ou sem material', -2], ['nao_fez', 'Não fez a atividade', -2], ['conversa', 'Conversa ou celular atrapalhando a aula', -3], ['combinados', 'Descumpriu combinados da turma', -4], ['desrespeito', 'Desrespeito a colega ou professor', -5]]
     .map(([conduta, nome, p]) => ({ tipo: 'negativo', conduta, pontos: p, rot: `${nome} (−${-p})`, cls: 'amarelo' })),
-  { tipo: 'ocorrencia', gravidade: 'leve', pontos: -2, rot: 'Ocorrência leve (−2)', cls: 'laranja', aluno: true },
-  { tipo: 'ocorrencia', gravidade: 'grave', pontos: -5, rot: 'Ocorrência grave (−5)', cls: 'vermelho', aluno: true },
+  { tipo: 'ocorrencia', gravidade: 'leve', pontos: -5, rot: 'Ocorrência leve (−5)', cls: 'laranja', aluno: true },
+  { tipo: 'ocorrencia', gravidade: 'grave', pontos: -8, rot: 'Ocorrência grave (−8)', cls: 'vermelho', aluno: true },
   { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
 ]
 export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
