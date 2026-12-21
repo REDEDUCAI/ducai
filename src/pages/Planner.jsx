@@ -334,11 +334,19 @@ function Relatorio({ cfg, setCfg, perfil, escola }) {
 
 // Impressão do planner (pedido do usuário, 21/12/2026): dia, semana, período ou mês; folha na horizontal,
 // com compromissos (descrição, situação e observação), eventos da rede, notas do dia e observações do período.
+// Semanas do mês (segunda a domingo), numeradas 1 a 6; as do início e do fim contam só os dias do mês
+function semanasDoMes(ano, mes) {
+  const ini = new Date(ano, mes, 1), fim = fimMes(ini), lista = []
+  for (let s = segunda(ini); s <= fim; s = soma(s, 7)) lista.push([s < ini ? ini : s, soma(s, 6) > fim ? fim : soma(s, 6)])
+  return lista
+}
 function Imprimir({ cfg, setCfg, perfil, escola, rede }) {
   const [dados, setDados] = useState(null)
+  const semMes = cfg.semMes ?? cfg.mes, semAno = cfg.semAno ?? cfg.ano, semanas = semanasDoMes(semAno, semMes)
+  const semNum = cfg.semNum ?? Math.max(1, semanas.findIndex(([a, b]) => deIso(cfg.semana) >= a && deIso(cfg.semana) <= b) + 1)
   const intervalo = () => {
     if (cfg.tipo === 'dia') return [deIso(cfg.dia), deIso(cfg.dia)]
-    if (cfg.tipo === 'semana') { const d = segunda(deIso(cfg.semana)); return [d, soma(d, 6)] }
+    if (cfg.tipo === 'semana') return semanas[Math.min(semNum, semanas.length) - 1]
     if (cfg.tipo === 'mes') { const d = new Date(cfg.ano, cfg.mes, 1); return [d, fimMes(d)] }
     return [deIso(cfg.de), deIso(cfg.ate)]
   }
@@ -352,7 +360,8 @@ function Imprimir({ cfg, setCfg, perfil, escola, rede }) {
     setDados({ de, ate, dias, comps: c.data || [], notas: n.data || [], obs: (ob.data || []).filter((x) => x.texto?.trim()), ev: ev || [], em: new Date() })
   }
   const nomePeriodo = (de, ate) => cfg.tipo === 'dia' ? de.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
-    : cfg.tipo === 'mes' ? `${MESES[cfg.mes]} de ${cfg.ano}` : `${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')}`
+    : cfg.tipo === 'mes' ? `${MESES[cfg.mes]} de ${cfg.ano}`
+    : cfg.tipo === 'semana' ? `Semana ${Math.min(semNum, semanas.length)} de ${MESES[semMes]} de ${semAno} (${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')})` : `${de.toLocaleDateString('pt-BR')} a ${ate.toLocaleDateString('pt-BR')}`
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && setCfg(null)}>
       <div className="modal-caixa">
@@ -361,7 +370,9 @@ function Imprimir({ cfg, setCfg, perfil, escola, rede }) {
           <div className="pl-vistas">{[['dia', 'Dia'], ['semana', 'Semana'], ['periodo', 'Período'], ['mes', 'Mês todo']].map(([k, n]) => <button key={k} type="button" className={cfg.tipo === k ? 'ativo' : ''} onClick={() => setCfg({ ...cfg, tipo: k })}>{n}</button>)}</div>
           <div className="linha">
             {cfg.tipo === 'dia' && <label className="campo-rotulo">Dia<input type="date" value={cfg.dia} onChange={(e) => setCfg({ ...cfg, dia: e.target.value })} /></label>}
-            {cfg.tipo === 'semana' && <label className="campo-rotulo">Semana de (qualquer dia da semana)<input type="date" value={cfg.semana} onChange={(e) => setCfg({ ...cfg, semana: e.target.value })} /></label>}
+            {cfg.tipo === 'semana' && <><label className="campo-rotulo">Mês<select value={semMes} onChange={(e) => setCfg({ ...cfg, semMes: +e.target.value, semNum: 1 })}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
+              <label className="campo-rotulo">Ano<input type="number" value={semAno} onChange={(e) => setCfg({ ...cfg, semAno: +e.target.value, semNum: 1 })} /></label>
+              <label className="campo-rotulo">Semana<select value={Math.min(semNum, semanas.length)} onChange={(e) => setCfg({ ...cfg, semNum: +e.target.value })}>{semanas.map(([a, b], i) => <option key={i} value={i + 1}>Semana {i + 1} ({a.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a {b.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })})</option>)}</select></label></>}
             {cfg.tipo === 'periodo' && <><label className="campo-rotulo">De<input type="date" value={cfg.de} onChange={(e) => setCfg({ ...cfg, de: e.target.value })} /></label>
               <label className="campo-rotulo">Até<input type="date" value={cfg.ate} min={cfg.de} onChange={(e) => setCfg({ ...cfg, ate: e.target.value })} /></label></>}
             {cfg.tipo === 'mes' && <><label className="campo-rotulo">Mês<select value={cfg.mes} onChange={(e) => setCfg({ ...cfg, mes: +e.target.value })}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
