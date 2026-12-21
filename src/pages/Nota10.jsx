@@ -147,9 +147,10 @@ export default function Nota10() {
   useEffect(() => { carregarDevs(turmaSel) }, [turmaSel])
   const nomePessoa = (id) => pessoas.find((p) => p.id === id)?.nome
 
-  async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
+  async function carregarFech() { const { data } = await supabase.from('nota10_fechamentos').select('trimestre,resultado,fechado_em,automatico').eq('escola_id', escola).eq('ano', ANO); setFech(Object.fromEntries((data || []).map((f) => [f.trimestre, f]))) }
   async function carregarOcorr() { if (!gestor) return; const { data } = await supabase.from('registros_conduta').select('id,tipo,gravidade,categoria,encaminhamento,pontos,descricao,data,alunos(nome),turmas(nome,escola_id),perfis!registrado_por(nome)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null).order('data'); setOcorr((data || []).filter((o) => o.turmas?.escola_id === escola)) }
-  useEffect(() => { if (escola) { carregarFech(); carregarOcorr(); carregarPad() } }, [escola])
+  // Fechamento automático (pedido do usuário, 21/12/2026): trimestres vencidos fecham sozinhos ao abrir a tela
+  useEffect(() => { if (escola) { supabase.rpc('nota10_fechar_auto', { p_escola: escola, p_ano: ANO }).then(() => carregarFech()); carregarOcorr(); carregarPad() } }, [escola])
   useEffect(() => {
     if (!escola) return
     setDados(null); setAnterior(null)
@@ -158,12 +159,6 @@ export default function Nota10() {
     if (tri > 1) (fech[tri - 1] ? Promise.resolve({ data: fech[tri - 1].resultado }) : supabase.rpc('nota10', { p_escola: escola, p_ano: ANO, p_tri: tri - 1 })).then(({ data }) => setAnterior(data))
   }, [tri, escola, fech])
 
-  async function fechar() {
-    const rot = tri === 0 ? 'o Nota 10 ANUAL' : `o Nota 10 do ${tri}º trimestre`
-    if (!window.confirm(`Fechar ${rot}? O resultado será gravado com as estatísticas do sistema neste momento. Se fechar de novo, o resultado é recalculado.`)) return
-    const { error } = await supabase.rpc('fechar_nota10', { p_escola: escola, p_ano: ANO, p_tri: tri })
-    setMsg(error ? 'Erro: ' + error.message : `Nota 10 ${tri === 0 ? 'anual' : 'do ' + tri + 'º trimestre'} fechado.`); carregarFech()
-  }
   async function ciente(o) { const { error } = await supabase.from('registros_conduta').update({ ciente_em: new Date().toISOString(), ciente_por: perfil.id }).eq('id', o.id); if (!error) { carregarOcorr(); recarregar?.() } }
 
   const alunos = dados?.alunos || []; const turmas = dados?.turmas || []
@@ -188,8 +183,7 @@ export default function Nota10() {
         <Link className="botao" to="/registro">⚡ Registro rápido</Link>
       </div>
       <div className="linha">
-        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Anual ainda não fechado' : 'Prévia (resultado parcial, ainda não fechado)'}</span>
-        {gestor && <button className="verde" onClick={fechar}>{tri === 0 ? 'Fechar Nota 10 anual' : `Fechar Nota 10 do ${tri}º trimestre`}</button>}
+        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado ${fechado.automatico ? 'automaticamente ' : ''}em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Prévia: o anual fecha sozinho depois do 3º trimestre' : 'Prévia: fecha sozinho depois do fim do trimestre (+ dias de encerramento)'}</span>
         {dados && !dados.erro && <button className="link" onClick={() => window.print()}>🖨 Imprimir quadro de destaques</button>}
       </div>
       {tri === 0 && <p className="dica">O anual usa os pesos 30/30/40 dos três trimestres fechados (os mesmos do Regimento Comum).</p>}
