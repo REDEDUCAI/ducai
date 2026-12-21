@@ -98,8 +98,8 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
-      {!autonomo && (gestor || perfil.secretaria || perfil.coordenacao) && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <PlannerResumo perfil={perfil} />
+      {!autonomo && (gestor || perfil.secretaria || perfil.coordenacao) && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
 
       {autonomo ? (
