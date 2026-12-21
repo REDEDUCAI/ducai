@@ -63,7 +63,7 @@ export default function FichaAluno() {
   const b = d && d.alunos.some((x) => x.id === al.id) ? linhasAluno(d, al, tris) : null
   return (
     <section className="ficha-aluno">
-      <Link to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
+      <Link className="voltar" to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
       <h2>{al.nome}</h2>
       <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {al.ativo ? 'Ativo' : 'Inativo'}{al.nascimento ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
       <div className="linha">

@@ -50,7 +50,7 @@ export default function Professor() {
   const nomeTurma = (tid) => turmas.find((x) => x.id === tid)?.nome
   return (
     <section>
-      <Link to="/professores">‹ Voltar para professores</Link>
+      <Link className="voltar" to="/professores">‹ Voltar para professores</Link>
       <h2>{p.nome || p.email}{p.papel === 'pendente' && <span className="etq pend">Aguardando autorização</span>}</h2>
       <FichaProfessor perfil={p} />
       <div className="cartao">

@@ -46,7 +46,7 @@ export default function ProvaTurma() {
 
   return (
     <section>
-      <Link to={'/turmas/' + p.turma_id}>‹ Voltar para a turma {p.turmas?.nome}</Link>
+      <Link className="voltar" to={'/turmas/' + p.turma_id}>‹ Voltar para a turma {p.turmas?.nome}</Link>
       <h2>{p.titulo}</h2>
       <p className="dica">{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''} · {p.componentes?.nome} · Turma {p.turmas?.nome} · {q.length} questões · vale {p.valor} pontos · {corrigidos} de {linhas.length} corrigidas{p.data ? ' · ' + new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</p>
       <div className="abas linha">{[['alunos', 'Alunos e impressão'], ['manual', 'Correção manual'], ['camera', '📷 Correção pela câmera'], ['resultados', 'Resultados']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}</div>

@@ -7,7 +7,7 @@ export default function NovoProfessor() {
   const ir = useNavigate()
   return (
     <section>
-      <Link to="/professores">‹ Voltar para professores</Link>
+      <Link className="voltar" to="/professores">‹ Voltar para professores</Link>
       <h2>{fichaId ? 'Ficha do professor' : 'Novo professor'}</h2>
       <FichaProfessor fichaId={fichaId} comDisciplinas onSalva={(f) => !fichaId && ir('/professores/ficha/' + f.id, { replace: true })} />
     </section>
