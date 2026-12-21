@@ -47,6 +47,7 @@ const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
 const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Boletim = carregar(() => import('./pages/Boletim'))
+const PainelEscola = carregar(() => import('./pages/PainelEscola'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
@@ -179,7 +180,7 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede'], <>
+          {sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
@@ -189,7 +190,8 @@ export default function App() {
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
             {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}
-            {!autonomo && (gestor || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
+            {!autonomo && (gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
+            {!autonomo && (admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
@@ -271,7 +273,8 @@ export default function App() {
           {!autonomo && <Route path="/horario" element={<HorarioTurmas />} />}
           {!autonomo && <Route path="/educacao-especial" element={<EducacaoEspecial />} />}
           {!autonomo && <Route path="/acompanhamento-turma" element={<AcompanhamentoTurma />} />}
-          {!autonomo && (gestor || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {!autonomo && (admin || perfil.semed?.length > 0) && <Route path="/painel-rede" element={<PainelRede />} />}
+          {!autonomo && (gestor || secr) && <Route path="/painel-escola" element={<PainelEscola />} />}
           {(admin || semG) && <Route path="/regras-rede" element={<RegrasRede />} />}
           {(admin || semG) && <Route path="/semed" element={<Semed />} />}
           {(admin || semG) && <Route path="/ativacao" element={<Ativacao />} />}

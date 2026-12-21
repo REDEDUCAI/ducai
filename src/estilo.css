@@ -987,3 +987,9 @@ table.panorama td.final { background: #f3f6f9; }
 .pdf table.capa-dados { width: 70%; margin: 0 auto 20mm; font-size: 12pt; } .pdf .capa-dados th { width: 40%; background: #eef2f7; }
 .pdf .diario-freq td.fq-f, .pdf .diario-freq td.fq-j, .pdf .bol-tab th, .pdf .capa-dados th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pdf .diario-freq th, .pdf .diario-freq td { text-align: center; } .bloco-mes { break-inside: avoid; } .bloco-mes h3 { text-transform: capitalize; margin: .6rem 0 .2rem; }
+/* Painel da escola */
+.pe-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+.pe-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid #d5dbe3; border-left: 6px solid #12306b; background: #fff; color: #1f2933; text-decoration: none; }
+.pe-card b { font-size: 1.6rem; color: #12306b; } .pe-card span { font-size: .9rem; }
+.pe-card.alerta { border-left-color: #c0392b; } .pe-card.alerta b { color: #c0392b; }
+.pe-card.ok { border-left-color: #1a7f37; } .pe-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
