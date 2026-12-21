@@ -99,6 +99,10 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && <div className="cartao pend-hoje">
+        <h3>📋 Pendências de hoje</h3>
+        <ListaPendencias />
+      </div>}
       <PlannerResumo perfil={perfil} />
       {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
@@ -111,10 +115,6 @@ export default function Inicio() {
         </div>
       ) : (
         <>
-          <div className="cartao pend-hoje">
-            <h3>📋 Pendências de hoje</h3>
-            <ListaPendencias />
-          </div>
           <SituacaoPlanos perfil={perfil} gestor={gestor} />
         </>
       )}
