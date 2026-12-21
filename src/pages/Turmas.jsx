@@ -7,6 +7,8 @@ import { useSessao } from '../lib/sessao'
 export default function Turmas() {
   const { perfil } = useSessao()
   const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  // Quem define supervisor e orientador é a secretaria escolar (ou o admin); o pedagogo só consulta
+  const defineEquipe = perfil.papel === 'admin' || perfil.secretaria
   const [turmas, setTurmas] = useState([])
   const [comps, setComps] = useState([])
   const [profs, setProfs] = useState([])
@@ -58,21 +60,21 @@ export default function Turmas() {
         </form>
       )}
 
-      {gestor && (
+      {(gestor || perfil.secretaria) && (
         <>
           <h2>Pedagogo supervisor e orientador escolar de cada turma</h2>
-          <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela. O orientador escolar recebe as ocorrências e o relatório semanal da turma.</p>
+          <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela. O orientador escolar recebe as ocorrências e o relatório semanal da turma.{!defineEquipe && ' Quem define o supervisor e o orientador é a secretaria escolar.'}</p>
           <table>
             <thead><tr><th>Turma</th><th>Pedagogo supervisor</th><th>Pedagogo orientador escolar</th></tr></thead>
             <tbody>
               {turmas.map((t) => (
                 <tr key={t.id}><td>{t.nome}</td><td>
-                  <select value={t.pedagogo_id || ''} onChange={(e) => definirSupervisor(t, e.target.value)}>
+                  <select disabled={!defineEquipe} value={t.pedagogo_id || ''} onChange={(e) => definirSupervisor(t, e.target.value)}>
                     <option value="">Sem supervisor</option>
                     {pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}
                   </select>
                 </td><td>
-                  <select value={t.orientador_id || ''} onChange={(e) => definirOrientador(t, e.target.value)}>
+                  <select disabled={!defineEquipe} value={t.orientador_id || ''} onChange={(e) => definirOrientador(t, e.target.value)}>
                     <option value="">Sem orientador</option>
                     {pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}
                   </select>

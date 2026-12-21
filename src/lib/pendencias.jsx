@@ -3,6 +3,9 @@ import { supabase } from './supabase'
 import { semanaDoRelatorio } from './semana'
 import { ANO_LETIVO } from './ano'
 
+// Avisos de montagem da equipe da turma: tarefa da secretaria escolar (e do admin)
+export const soSecretaria = (tipo) => ['Turmas sem pedagogo supervisor', 'Turmas sem pedagogo orientador', 'Disciplinas sem professor'].some((p) => tipo.startsWith(p))
+
 const Ctx = createContext(null)
 
 // Pendências do usuário: cadastros (admin), planos para aprovar (supervisor/admin) e planos devolvidos (professor)
@@ -25,7 +28,7 @@ export function PendenciasProvider({ perfil, children }) {
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: d.data || [], ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
     // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
-    n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !x.tipo.startsWith('Turmas sem pedagogo supervisor'))
+    n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !soSecretaria(x.tipo))
     n.buscaAtiva = ba.data || 0
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
