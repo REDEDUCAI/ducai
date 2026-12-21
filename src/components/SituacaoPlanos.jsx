@@ -30,7 +30,7 @@ export default function SituacaoPlanos({ perfil, gestor }) {
       else {
         const v = t.data || []
         turmas = [...new Map(v.map((x) => [x.turmas.id, x.turmas])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
-        comps = [...new Map(v.map((x) => [x.componentes.id, x.componentes])).values()]
+        comps = [...new Map(v.map((x) => [x.componentes.id, x.componentes])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
         pares = new Set(v.map((x) => x.turmas.id + x.componentes.id))
       }
       const st = {}

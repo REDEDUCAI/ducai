@@ -72,7 +72,7 @@ export default function Inicio() {
   useEffect(() => {
     const conta = (q) => q.then((r) => r.count ?? 0)
     Promise.all([
-      conta(autonomo ? (perfil.escola_ativa_id ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id).eq('escola_id', perfil.escola_ativa_id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id)) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
+      conta(autonomo ? (perfil.escola_ativa_id ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id).eq('escola_id', perfil.escola_ativa_id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id)) : perfil.papel === 'professor' ? supabase.from('vinculos').select('turma_id, turmas!inner(dono_id)').eq('professor_id', perfil.id).is('turmas.dono_id', null).then((r) => ({ count: new Set((r.data || []).map((x) => x.turma_id)).size })) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
       conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
       admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
@@ -116,7 +116,7 @@ export default function Inicio() {
       )}
 
       <div className="indicadores">
-        <div><strong>{n.turmas ?? '…'}</strong><span>turmas</span></div>
+        <div><strong>{n.turmas ?? '…'}</strong><span>{n.turmas === 1 ? 'turma' : 'turmas'}</span></div>
         {!autonomo && <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>}
         {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
       </div>

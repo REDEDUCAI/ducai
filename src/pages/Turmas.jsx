@@ -47,7 +47,7 @@ export default function Turmas() {
     <section>
       <h2>Turmas {ANO_LETIVO}</h2>
       <p>Clique em uma turma para ver os alunos e os professores de cada disciplina.</p>
-      <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno} · alunos e professores</small></Link></li>)}</ul>
+      <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno}</small></Link></li>)}</ul>
 
       {gestor && (
         <form className="linha" onSubmit={criarTurma}>
@@ -89,7 +89,7 @@ export default function Turmas() {
         <>
           <h2>Minhas turmas</h2>
           <table><thead><tr><th>Turma</th><th>Disciplina</th></tr></thead>
-            <tbody>{vinc.map((x) => <tr key={x.id}><td>{x.turmas?.nome}</td><td>{x.componentes?.nome}</td></tr>)}</tbody></table>
+            <tbody>{[...vinc].sort((a, b) => (a.turmas?.nome || "").localeCompare(b.turmas?.nome || "") || (a.componentes?.nome || "").localeCompare(b.componentes?.nome || "")).map((x) => <tr key={x.id}><td>{x.turmas?.nome}</td><td>{x.componentes?.nome}</td></tr>)}</tbody></table>
         </>
       )}
       {msg && <p className="aviso">{msg}</p>}
