@@ -82,7 +82,7 @@ export default function Inicio() {
   const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   return (
-    <section>
+    <section className="inicio">
       <div className="cartao painel-topo">
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
