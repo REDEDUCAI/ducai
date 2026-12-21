@@ -80,6 +80,14 @@ export default function App() {
   const rota = useLocation().pathname
   // Regra: toda página abre (e reabre ao atualizar) no topo
   useEffect(() => { window.scrollTo(0, 0) }, [rota])
+  // Ao trocar de página, o menu suspenso fecha (mesmo com o mouse ainda em cima); reabre quando o mouse sai dele
+  useEffect(() => {
+    document.activeElement?.blur?.()
+    document.body.classList.add('menu-fechado')
+    const solta = (e) => { if (!e.target.closest?.('.menu-sub')) document.body.classList.remove('menu-fechado') }
+    document.addEventListener('pointerover', solta)
+    return () => document.removeEventListener('pointerover', solta)
+  }, [rota])
   const [menu, setMenu] = useState(false)
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
