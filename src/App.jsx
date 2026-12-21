@@ -48,6 +48,7 @@ const Nota10 = carregar(() => import('./pages/Nota10'))
 const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
+const Pedagogos = carregar(() => import('./pages/Pedagogos'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
@@ -196,11 +197,12 @@ export default function App() {
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado'], <>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
+            {(gestor || secr) && <NavLink to="/pedagogos">Pedagogos</NavLink>}
             {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
             {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
@@ -241,6 +243,7 @@ export default function App() {
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
           {gestor && <Route path="/estrutura" element={<Estrutura />} />}
           {gestor && <Route path="/professores" element={<Professores />} />}
+          {(gestor || secr) && <Route path="/pedagogos" element={<Pedagogos />} />}
           {gestor && <Route path="/professores/novo" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/ficha/:fichaId" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/:id" element={<Professor />} />}

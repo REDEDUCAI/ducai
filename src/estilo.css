@@ -1000,3 +1000,4 @@ table.panorama td.final { background: #f3f6f9; }
 .marcar-grade .caixa:has(input:checked) { background: #12306b; border-color: #12306b; color: #fff; }
 .marcar-grade .caixa.vinculada { background: #d4edda; border-color: #1a7f37; color: #1a7f37; }
 .marcar-grade .caixa.ocupada { background: #f1f1f1; border-color: #d0d0d0; color: #888; }
+table.tab-grade tr.sel td { background: #fff7e0; }
