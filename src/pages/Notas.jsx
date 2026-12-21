@@ -332,7 +332,7 @@ function Anual({ atual, alunos }) {
           <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>
           <td>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
-          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit === 'Em curso' ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
+          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit.startsWith('Em curso') ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
       </table></div>
       {algumaRf && <div className="cartao">
         <b>Recuperação final</b> <small>(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)</small>
