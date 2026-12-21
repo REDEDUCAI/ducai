@@ -10,7 +10,10 @@ main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; }
 .centro { max-width: 380px; margin: 10vh auto; display: flex; flex-direction: column; gap: .6rem; text-align: center; }
 input, select, button { font: inherit; padding: .5rem .6rem; border: 1px solid #c3cdd7; border-radius: 6px; }
 button { background: #12306b; color: #fff; border: none; cursor: pointer; }
-button.link { background: none; color: #12306b; text-decoration: underline; }
+/* Ações (button.link) viram botões com contorno em todo o site (pedido do usuário, 21/12/2026) */
+button.link { background: #fff; color: #12306b; border: 1.5px solid #12306b; border-radius: 8px; padding: .4rem .85rem; text-decoration: none; font-weight: 600; cursor: pointer; }
+td button.link, li button.link { padding: .2rem .55rem; font-size: .88em; }
+button.link:disabled { opacity: .5; cursor: default; }
 header button { background: #1a9e9a; }
 .aviso { color: #7a4b00; }
 .linha { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
