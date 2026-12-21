@@ -927,3 +927,8 @@ input.campo-ext:focus { outline: none; border-color: #1f6feb; background: #fff8d
 .pl-imp-nota td { background: #fffbe6; }
 @page paisagem { size: A4 landscape; margin: 10mm; }
 @media print { .pl-imp th, .pl-imp-dia, .pl-imp-ev td, .pl-imp-nota td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* Notas em grade: uma coluna por item, bordas visíveis */
+table.notas { border: 1px solid #d0d7de; }
+table.notas th, table.notas td { border: 1px solid #d0d7de; text-align: center; }
+table.notas th { background: #f3f6f9; vertical-align: middle; }
+table.notas th:nth-child(2), table.notas td:nth-child(2) { text-align: left; }

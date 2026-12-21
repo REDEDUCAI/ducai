@@ -324,8 +324,8 @@ function Anual({ atual, alunos }) {
   const algumaRf = linhas.some((l) => l.completo && l.total < 60)
   return (
     <>
-      <div className="rolagem"><table>
-        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>NOA<small>0 a 100</small></th><th>Nota final</th><th>Frequência no componente</th><th>Situação</th></tr></thead>
+      <div className="rolagem"><table className="notas notas-anual">
+        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th><th>NOA (0 a 100)</th><th>Nota final</th><th>Frequência</th><th>Situação</th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
           <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
