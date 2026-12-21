@@ -5,11 +5,13 @@ import { useSessao } from '../lib/sessao'
 import { trimestresDaRede } from '../lib/turnos'
 import { carregarTurma, linhasAluno, fmtNota, clsNota } from '../lib/relatorios'
 import { PONTOS_TRIMESTRE } from '../lib/modelo'
-import { fmtData } from '../lib/diario'
+import { fmtData, ANO } from '../lib/diario'
 
 // Cadastro e ficha do aluno (pedido do usuário, 21/12/2026). O cadastro completo (dados pessoais, responsáveis,
 // endereço) só aparece para quem o banco autoriza (secretaria e equipe gestora/pedagógica; LGPD art. 14).
 const ROT = { matricula: 'Matrícula', nome_social: 'Nome social', data_nascimento: 'Nascimento', sexo: 'Sexo', cor_raca: 'Cor/raça', naturalidade_municipio: 'Naturalidade', filiacao_1: 'Filiação 1', filiacao_2: 'Filiação 2', responsavel_nome: 'Responsável', responsavel_parentesco: 'Parentesco', telefone_1: 'Telefone', telefone_2: 'Telefone 2', email: 'E-mail', logradouro: 'Endereço', numero: 'Nº', bairro: 'Bairro', municipio: 'Município', transporte_publico: 'Transporte público', deficiencia: 'Deficiência', saude: 'Saúde', escola_anterior: 'Escola anterior', observacoes: 'Observações' }
+const ABAS = [['notas', 'Notas e frequência'], ['cadastro', 'Cadastro'], ['historico', 'Histórico'], ['intervencoes', 'Intervenções'], ['encaminhamentos', 'Encaminhamentos'], ['conduta', 'Conduta']]
+const dh = (t) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const val = (v) => (v === true ? 'Sim' : v === false ? 'Não' : Array.isArray(v) ? v.join(', ') : v || '—')
 
 export default function FichaAluno() {
@@ -23,41 +25,61 @@ export default function FichaAluno() {
   const [cond, setCond] = useState([])
   const [enc, setEnc] = useState([])
   const [ba, setBa] = useState(null)
+  const [aba, setAba] = useState('notas')
+  const [hist, setHist] = useState(null)
+  // Cadastro, histórico e registros: direção, secretaria, pedagogo e coordenação. Professor vê só as notas (usuário, 21/12/2026).
+  const equipe = perfil.papel === 'admin' || perfil.papel === 'pedagogo' || perfil.secretaria || perfil.coordenacao
   useEffect(() => {
     supabase.from('alunos').select('id,numero,nome,ativo,nascimento,turma_id,estudante_id,turmas!alunos_turma_id_fkey(nome,turno)').eq('id', id).maybeSingle().then(async ({ data }) => {
       setAl(data || false)
       if (!data) return
       const [c, t, x, i, r, e, b] = await Promise.all([
-        data.estudante_id ? supabase.from('estudantes').select('*').eq('id', data.estudante_id).maybeSingle() : { data: null },
+        data.estudante_id && equipe ? supabase.from('estudantes').select('*').eq('id', data.estudante_id).maybeSingle() : { data: null },
         carregarTurma(data.turma_id), trimestresDaRede(perfil),
-        supabase.from('acompanhamentos').select('id,data,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
-        supabase.from('registros_conduta').select('id,data,tipo,gravidade,pontos,descricao,conduta').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
-        supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva').eq('aluno_id', id).order('criado_em', { ascending: false }),
+        supabase.from('acompanhamentos').select('id,data,criado_em,objetivo,atividade,observacao,perfis!autor_id(nome)').eq('aluno_id', id).order('data', { ascending: false }),
+        supabase.from('registros_conduta').select('id,data,criado_em,tipo,gravidade,pontos,descricao,conduta,autor:perfis!registrado_por(nome)').eq('aluno_id', id).order('data', { ascending: false }).limit(50),
+        supabase.from('encaminhamentos').select('id,criado_em,motivo,devolutiva,prof:perfis!professor_id(nome),atendeu:perfis!atendido_por(nome)').eq('aluno_id', id).order('criado_em', { ascending: false }),
         supabase.from('busca_ativa').select('id,nivel').eq('aluno_id', id).maybeSingle(),
       ])
       setCad(c.data); setD(t); setTris(x.data || []); setInter(i.data || []); setCond(r.data || []); setEnc(e.data || []); setBa(b.data)
     })
   }, [id])
+  useEffect(() => { setHist(null) }, [id])
+  useEffect(() => {
+    if (aba !== 'historico' || hist) return
+    Promise.all([supabase.rpc('historico_aluno', { p_aluno: id }), supabase.from('componentes').select('id,codigo,nome')]).then(async ([h, co]) => {
+      if (h.error) return setHist({ erro: h.error.message })
+      const ORD = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
+      const comps = (co.data || []).sort((a, b) => (ORD.indexOf(a.codigo) + 99) % 99 - (ORD.indexOf(b.codigo) + 99) % 99)
+      const anos = await Promise.all((h.data || []).map(async (x) => {
+        const dd = { alunos: [{ id: x.aluno_id, nome: x.nome, numero: x.numero, ativo: true }], comps, prof: Object.fromEntries((x.comps_vinculo || []).map((c) => [c, true])), avs: x.avs, rec: x.rec, rf: x.rf, noa: x.noa, ini: x.ini, aulas: x.aulas, atestados: x.atestados }
+        const tr = (await trimestresDaRede(perfil, x.ano)).data || []
+        return { ...x, b: linhasAluno(dd, dd.alunos[0], tr) }
+      }))
+      setHist({ anos })
+    })
+  }, [aba, hist, id])
   if (al === null) return <p>Carregando...</p>
   if (!al) return <section><h2>Aluno não encontrado</h2><p>Você não tem acesso a este aluno.</p></section>
   const b = d && d.alunos.some((x) => x.id === al.id) ? linhasAluno(d, al, tris) : null
   return (
     <section className="ficha-aluno">
-      <Link to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
+      <Link className="voltar" to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
       <h2>{al.nome}</h2>
       <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {al.ativo ? 'Ativo' : 'Inativo'}{al.nascimento ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
       <div className="linha">
         <button onClick={() => window.open(`/relatorios/imprimir?tipo=boletim&turma=${al.turma_id}&aluno=${al.id}`, '_blank')}>🖨 Emitir boletim</button>
-        <Link className="botao" to={`/acompanhamento-turma?turma=${al.turma_id}&aluno=${al.id}`}>+ Registrar intervenção</Link>
-        <Link className="botao" to="/educacao-especial">PEI</Link>
+        {equipe && <><Link className="botao" to={`/acompanhamento-turma?turma=${al.turma_id}&aluno=${al.id}`}>+ Registrar intervenção</Link>
+        <Link className="botao" to="/educacao-especial">PEI</Link></>}
       </div>
+      {equipe && <div className="abas">{ABAS.map(([k, t]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{t}{k === 'intervencoes' ? ` (${inter.length})` : k === 'encaminhamentos' ? ` (${enc.length})` : k === 'conduta' ? ` (${cond.length})` : ''}</button>)}</div>}
 
-      <div className="cartao"><h3>Cadastro</h3>
+      {aba === 'cadastro' && equipe && <div className="cartao"><h3>Cadastro</h3>
         {cad ? <table className="tab-grade"><tbody>{Object.entries(ROT).map(([k, t]) => <tr key={k}><th>{t}</th><td>{k === 'data_nascimento' ? fmtData(cad[k]) : val(cad[k])}</td></tr>)}</tbody></table>
           : <p className="dica">{al.estudante_id ? 'O cadastro completo só aparece para a secretaria e a equipe pedagógica da escola.' : 'Este aluno ainda não tem cadastro completo de matrícula (feito pela secretaria em Nova matrícula).'}</p>}
-      </div>
+      </div>}
 
-      <div className="cartao"><h3>Notas e frequência</h3>
+      {aba === 'notas' && <div className="cartao"><h3>Notas e frequência · {ANO}</h3>
         {!b ? <p className="dica">Sem dados do diário.</p> : <>
           <div className="tabela-rolagem"><table className="tab-grade">
             <thead><tr><th>Componente</th><th>1º tri</th><th>2º tri</th><th>3º tri</th><th>Total</th><th>Rec. final</th><th>NOA</th><th>Nota final</th><th>Faltas</th><th>Situação</th></tr></thead>
@@ -67,17 +89,35 @@ export default function FichaAluno() {
           </table></div>
           <p>Frequência geral: <b className={b.g.pct !== null && b.g.pct < 75 ? 'baixa' : ''}>{b.g.pct === null ? '--' : b.g.pct + '%'}</b> · Resultado no ano: <b>{b.resultado}</b>{ba ? <> · <Link to="/busca-ativa">Busca Ativa: caso aberto</Link></> : ''}</p>
         </>}
-      </div>
+      </div>}
 
-      <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
-        {inter.length ? <ul className="lista-ficha">{inter.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · {x.perfis?.nome || '—'}{x.objetivo ? ' · ' + x.objetivo : ''}<br />{x.observacao}</li>)}</ul> : <p className="dica">Nenhuma intervenção registrada.</p>}
-      </div>
-      <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
-        {enc.length ? <ul className="lista-ficha">{enc.map((x) => <li key={x.id}><b>{new Date(x.criado_em).toLocaleDateString('pt-BR')}</b> · {x.motivo}<br /><small>{x.devolutiva ? 'Devolutiva: ' + x.devolutiva : 'Aguardando atendimento'}</small></li>)}</ul> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
-      </div>
-      <div className="cartao"><h3>Conduta e ocorrências ({cond.length})</h3>
-        {cond.length ? <ul className="lista-ficha">{cond.map((x) => <li key={x.id}><b>{fmtData(x.data)}</b> · <span className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</span> · {x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}{x.descricao ? ' · ' + x.descricao : ''}</li>)}</ul> : <p className="dica">Nenhum registro visível para você.</p>}
-      </div>
+      {aba === 'historico' && equipe && <div className="cartao"><h3>Histórico escolar</h3>
+        <p className="dica">Anos anteriores e escolas anteriores do aluno. O histórico acompanha o aluno quando ele é matriculado em outra escola; a escola anterior não vê os dados da escola nova.</p>
+        {!hist ? <p>Carregando...</p> : hist.erro ? <p className="erro">{hist.erro}</p> : !hist.anos.length ? <p className="dica">Nenhum ano anterior registrado na DUCAI.</p>
+          : hist.anos.map((x) => <div key={x.aluno_id} className="hist-ano">
+            <h4>{x.ano} · {x.turma} · {x.escola}{x.ativo ? '' : ' · matrícula encerrada'}</h4>
+            <div className="tabela-rolagem"><table className="tab-grade">
+              <thead><tr><th>Componente</th><th>1º tri</th><th>2º tri</th><th>3º tri</th><th>Total</th><th>Rec. final</th><th>NOA</th><th>Nota final</th><th>Faltas</th><th>Situação</th></tr></thead>
+              <tbody>{x.b.linhas.map((l) => <tr key={l.c.id}><td><b>{l.c.nome}</b></td>{l.n.map((n, i) => <td key={i} className={clsNota(n, PONTOS_TRIMESTRE[i + 1])}>{fmtNota(n)}</td>)}
+                <td className={clsNota(l.total, 100)}>{fmtNota(l.total)}</td><td>{l.r ? (l.r.nao_fez ? 'Não fez' : fmtNota(l.recf)) : '--'}</td><td>{l.o ? (l.o.nao_fez ? 'Não fez' : fmtNota(l.noa)) : '--'}</td>
+                <td className={clsNota(l.final, 100)}><b>{fmtNota(l.final)}</b></td><td>{l.fa}</td><td>{l.sit}</td></tr>)}</tbody>
+            </table></div>
+            <p>Frequência geral: <b>{x.b.g?.pct == null ? '--' : x.b.g.pct + '%'}</b> · Resultado: <b>{x.b.resultado}</b></p>
+          </div>)}
+      </div>}
+
+      {aba === 'intervencoes' && equipe && <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
+        {inter.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Objetivo</th><th>Atividade</th><th>Observação</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          <tbody>{inter.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.objetivo || '—'}</td><td>{x.atividade || '—'}</td><td>{x.observacao || '—'}</td><td>{x.perfis?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhuma intervenção registrada.</p>}
+      </div>}
+      {aba === 'encaminhamentos' && equipe && <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
+        {enc.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th><th>Devolutiva</th><th>Atendido por</th></tr></thead>
+          <tbody>{enc.map((x) => <tr key={x.id}><td>{x.motivo}</td><td>{x.prof?.nome || '—'}</td><td>{dh(x.criado_em)}</td><td>{x.devolutiva || 'Aguardando atendimento'}</td><td>{x.atendeu?.nome || '—'}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
+      </div>}
+      {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências (professores e coordenação) ({cond.length})</h3>
+        {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Tipo</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          <tbody>{cond.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}</td><td className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</td><td>{x.descricao || '—'}</td><td>{x.autor?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum registro visível para você.</p>}
+      </div>}
     </section>
   )
 }

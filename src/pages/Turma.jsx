@@ -105,7 +105,7 @@ export default function Turma() {
 
   return (
     <section>
-      <Link to="/turmas">‹ Voltar para turmas</Link>
+      <Link className="voltar" to="/turmas">‹ Voltar para turmas</Link>
       <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
       {defineEquipe ? <div className="cartao"><h3>Equipe pedagógica da turma</h3><div className="linha">
         <label className="campo">Pedagogo(a) supervisor(a) <select value={turma.pedagogo_id || ''} onChange={(e) => definirEquipe('pedagogo_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>

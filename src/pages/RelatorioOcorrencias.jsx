@@ -36,7 +36,7 @@ export default function RelatorioOcorrencias() {
   return (
     <section className="relatorio-ocorr">
       <div className="nao-imprimir linha">
-        <Link to="/nota10">‹ Nota 10</Link>
+        <Link className="voltar" to="/nota10">‹ Nota 10</Link>
         <button className="link" onClick={() => mover(-7)}>‹ Semana anterior</button>
         <button className="link" onClick={() => mover(7)}>Próxima semana ›</button>
         {turmas.some((t) => t.orientador_id === perfil.id) && <label><input type="checkbox" checked={soMinhas} onChange={(e) => setSoMinhas(e.target.checked)} /> Só as turmas que oriento</label>}

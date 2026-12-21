@@ -225,12 +225,10 @@ export function AcompanhamentoTurma() {
       <Msg m={msg} />
       {turma && <h3>Intervenções registradas nesta turma ({lista.length})</h3>}
       {turma && !lista.length && <p className="dica">Nenhuma intervenção registrada ainda.</p>}
-      {lista.map((x) => <div key={x.id} className="cartao">
-        <b>{x.data.split('-').reverse().join('/')} · {x.aluno_id ? nome(x.aluno_id) : 'Turma toda'}</b> <small className="dica">por {x.perfis?.nome}</small>
-        {x.objetivo && <div><b>Objetivo:</b> {x.objetivo}</div>}{x.material && <div><b>Material:</b> {x.material}</div>}{x.atividade && <div><b>Atividade:</b> {x.atividade}</div>}
-        <div>{x.observacao}</div>
-        {(x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => excluir(x.id)}>Excluir</button>}
-      </div>)}
+      {lista.length > 0 && <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Aluno</th><th>Objetivo</th><th>Material</th><th>Atividade</th><th>Observação</th><th>Registrado por</th><th>Registrado em</th><th></th></tr></thead>
+        <tbody>{lista.map((x) => <tr key={x.id}><td>{x.data.split('-').reverse().join('/')}</td><td>{x.aluno_id ? nome(x.aluno_id) : 'Turma toda'}</td><td>{x.objetivo || '—'}</td><td>{x.material || '—'}</td><td>{x.atividade || '—'}</td><td>{x.observacao || '—'}</td><td>{x.perfis?.nome || '—'}</td>
+          <td>{x.criado_em ? new Date(x.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+          <td>{(x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => excluir(x.id)}>Excluir</button>}</td></tr>)}</tbody></table></div>}
     </section>
   )
 }

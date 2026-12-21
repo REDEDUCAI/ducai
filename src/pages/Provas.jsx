@@ -159,7 +159,7 @@ export default function EditorProva() {
   const fonteHab = (c) => curr.find((h) => h.c === c)
   return (
     <section>
-      <Link to="/provas">‹ Voltar para provas</Link>
+      <Link className="voltar" to="/provas">‹ Voltar para provas</Link>
       <h2>{p.id ? 'Editar prova' : 'Nova prova'}{p.turmas?.nome ? ` · Turma ${p.turmas.nome}` : ''}</h2>
       {p.turma_id && <p className="dica">Esta é a prova da turma. Ao trocar as questões, a ordem de cada aluno é sorteada de novo (só enquanto nenhum aluno foi corrigido). <a href={'/provas/turma/' + p.id}>Ir para a prova da turma</a></p>}
       <div className="linha form-cpf">
