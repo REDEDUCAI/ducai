@@ -363,8 +363,8 @@ button.verde:hover { background: #17722f; }
 .nivel-gestao { background: #12306b; color: #fff; } .nivel-pedagogico { background: #0f766e; color: #fff; }
 .aplicacao { margin-top: 1rem; padding: 1rem; border: 1px solid #1a9e9a; border-radius: 10px; background: #f2fbf9; }
 .sit-aplicado { background: #dff3e4 !important; color: #14632b !important; } .sit-parcial { background: #fff4d6 !important; color: #6b4e00 !important; } .sit-nao_aplicado { background: #fde2e2 !important; color: #8a1c1c !important; }
-.acomp-cards { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-.acomp-cards > div { background: #fff; border: 1px solid #e3e8ef; border-radius: 10px; padding: .6rem .9rem; min-width: 110px; font-size: .85rem; }
+.acomp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: .5rem; margin: 1rem 0; }
+.acomp-cards > div { background: #fff; border: 1px solid #e3e8ef; border-radius: 10px; padding: .6rem .9rem; font-size: .85rem; }
 .acomp-cards b { display: block; font-size: 1.5rem; }
 .acomp-tab { width: 100%; border-collapse: collapse; font-size: .85rem; background: #fff; }
 .acomp-tab th, .acomp-tab td { border: 1px solid #d5dce6; padding: .35rem .45rem; vertical-align: top; text-align: left; }
