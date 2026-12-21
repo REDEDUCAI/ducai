@@ -180,7 +180,7 @@ export default function App() {
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
             {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
-            {!autonomo && <NavLink to="/acompanhamento-turma">Turma e aluno</NavLink>}
+            {!autonomo && <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
             {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
             {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}

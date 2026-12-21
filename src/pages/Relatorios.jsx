@@ -13,7 +13,7 @@ const GRUPOS = [
   ['Anuais', [['anual', 'Resultado final do ano letivo']]],
 ]
 const OUTROS = [
-  ['/panorama', 'Panorama das turmas', true], ['/busca-ativa', 'Busca Ativa (faltas)', 'ba'], ['/acompanhamento-turma', 'Acompanhamento da turma e do aluno', true],
+  ['/panorama', 'Panorama das turmas', true], ['/busca-ativa', 'Busca Ativa (faltas)', 'ba'], ['/acompanhamento-turma', 'Intervenções pedagógicas', true],
   ['/conselho', 'Conselho de classe', true], ['/relatorio-ocorrencias', 'Ocorrências (Programa Nota 10)', true], ['/agenda', 'Agenda da turma', true],
 ]
 const turmasDe = (opcoes) => [...new Map((opcoes || []).map((o) => [o.turma.id, o.turma])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
