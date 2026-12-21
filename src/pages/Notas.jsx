@@ -180,7 +180,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
               <td>{!a.sem_paralela && <input type="date" disabled={travado} value={a.paralela_data || ''} onChange={(e) => infoParalela(a, 'paralela_data', e.target.value)} />}</td>
               <td>{!a.sem_paralela && <input disabled={travado} defaultValue={a.paralela_metodo || ''} placeholder="Opcional" onBlur={(e) => e.target.value !== (a.paralela_metodo || '') && infoParalela(a, 'paralela_metodo', e.target.value)} />}</td></tr>
           })}</tbody></table></div>
-        <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 20 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>
+        <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>
       </div>}
       {algumaRec && <div className="cartao">
         <b>Recuperação trimestral</b> <small>(Regimento, arts. 142 e 143: para quem não alcançou {minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)</small>

@@ -48,7 +48,7 @@ export default function AcompanhamentoAvaliacoes() {
           const acima = notas.length && valor ? (notas.filter((x) => x / valor >= 0.6).length / notas.length) * 100 : null
           const data = d?.data || prev?.data || ''
           const s = notas.length ? (total && notas.length < total ? 'parcial' : 'aplicada') : !data ? 'sem_data' : data < h ? 'atrasada' : 'prevista'
-          // Paralela (uma por avaliação): aviso se não aplicada em até 20 dias após a principal (sem notas e sem marcação no plano semanal)
+          // Paralela (uma por avaliação): aviso se não aplicada em até 15 dias após a principal (sem notas e sem marcação no plano semanal)
           let par = null
           if (d && notas.length) {
             const dia = d.data || (d.notas_lancamentos || []).map((x) => x.atualizado_em.slice(0, 10)).sort()[0]
@@ -57,7 +57,7 @@ export default function AcompanhamentoAvaliacoes() {
             par = d.sem_paralela ? ['Sem paralela (todos acima da média)', '#57606a']
               : d.notas_paralela?.length ? [`Aplicada · ${d.notas_paralela.length} nota(s)`, '#1a7f37']
               : noPlano ? ['Prevista no plano semanal' + (d.paralela_data ? ' · ' + fmt(d.paralela_data) : ''), '#1f6feb']
-              : dias > 20 ? [`Não aplicada (${dias} dias)`, '#cf222e'] : [`Aguardando (${dias} de 20 dias)`, '#bf8700']
+              : dias > 15 ? [`Não aplicada (${dias} dias)`, '#cf222e'] : [`Aguardando (${dias} de 15 dias)`, '#bf8700']
           }
           linhas.push({ o, par, nome: [prev?.tipo || d?.tipo, prev?.nome || d?.nome].filter(Boolean).join(': '), valor, data, s, lancadas: notas.length, total, media, acima, foraDoPlano: !prev, plano })
         }
@@ -90,7 +90,7 @@ export default function AcompanhamentoAvaliacoes() {
   return (
     <section>
       <h2>Acompanhamento de avaliações</h2>
-      <p className="dica">Avaliações previstas no plano de ensino, datas, aplicação (notas lançadas no diário) e resultado por turma. Índice = média das notas em relação ao valor da avaliação; meta da rede: 60%. Paralela: uma por avaliação; fica em vermelho se não for aplicada em até 20 dias após a avaliação principal (sem notas da paralela e sem marcação no plano semanal).</p>
+      <p className="dica">Avaliações previstas no plano de ensino, datas, aplicação (notas lançadas no diário) e resultado por turma. Índice = média das notas em relação ao valor da avaliação; meta da rede: 60%. Paralela: uma por avaliação; fica em vermelho se não for aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem marcação no plano semanal).</p>
       <div className="linha">
         <label className="campo">Trimestre<select value={tri} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>

@@ -31,7 +31,7 @@ export function PendenciasProvider({ perfil, children }) {
     // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
     n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !soSecretaria(x.tipo))
     n.buscaAtiva = ba.data || 0
-    // Paralela não aplicada em até 20 dias após a avaliação principal (pedido do usuário, 21/12/2026)
+    // Paralela não aplicada em até 15 dias após a avaliação principal (pedido do usuário, 21/12/2026)
     n.paralelas = pp.data || []
     // Plano aprovado nos últimos 7 dias: aviso ao professor até ele clicar (fica guardado no navegador)
     const vistos = JSON.parse(localStorage.getItem('ducai-aprovados-vistos') || '[]')
