@@ -47,22 +47,35 @@ export function RegistroRapido() {
   const [desc, setDesc] = useState('')
   const [feito, setFeito] = useState(null)
   const [msg, setMsg] = useState('')
+  const [etapa, setEtapa] = useState('quem')
+  const [varios, setVarios] = useState(false)
+  const [busca, setBusca] = useState('')
   useEffect(() => { minhasTurmas(perfil).then((t) => { setTurmas(t); if (t?.length === 1) setTurma(t[0]) }) }, [])
-  useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]) }, [turma])
+  useEffect(() => { if (turma) supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma.id).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome').then(({ data }) => setAlunos(data || [])); setSel([]); setEtapa('quem'); setBusca('') }, [turma])
   const todaTurma = sel.includes('turma')
-  const marcar = (id) => setSel(id === 'turma' ? (todaTurma ? [] : ['turma']) : sel.includes(id) ? sel.filter((x) => x !== id) : [...sel.filter((x) => x !== 'turma'), id])
+  const soAlunos = sel.filter((x) => x !== 'turma')
+  // 1 toque: escolhe e já abre a conduta; com "Marcar mais de um", marca vários (alunos e turma juntos) e depois Continuar
+  const marcar = (id) => {
+    if (!varios) { setSel([id]); setEtapa('conduta'); setMsg(''); return }
+    setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
+  }
+  const voltar = () => { setEtapa('quem'); setMsg('') }
+  const nomeCurto = (id) => id === 'turma' ? 'Turma toda' : alunos.find((x) => x.id === id)?.nome.split(' ').slice(0, 2).join(' ')
+  const filtrados = alunos.filter((a) => !busca.trim() || (a.numero + ' ' + a.nome).toLowerCase().includes(busca.trim().toLowerCase()))
 
   async function registrar(a) {
     if (!sel.length) return setMsg('Toque no aluno ou em "Turma toda" primeiro.')
-    if (a.aluno && todaTurma) return setMsg('Ocorrência é sempre de um aluno. Escolha o(s) aluno(s).')
-    if (a.turma && !todaTurma) return setMsg('Ação de conscientização vale para a turma toda. Toque em "Turma toda".')
+    if (a.aluno && !soAlunos.length) return setMsg('Ocorrência é sempre de um aluno. Volte e escolha o(s) aluno(s).')
+    if (a.turma && !todaTurma) return setMsg('Ação de conscientização vale para a turma toda. Volte e marque "Turma toda".')
     if (a.turma && desc.trim().length < 10) return setMsg('Descreva a ação de conscientização no campo Motivo (projeto, campanha, roda de conversa...).')
     if (a.categoria && !window.confirm(`Registrar ${DISCRIM[a.categoria]} (−15 do aluno e da turma)? O pedagogo e a direção serão avisados.`)) return
-    const linhas = (todaTurma ? [null] : sel).map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
+    // ocorrência e discriminação: só os alunos; conscientização: só a turma; demais: turma e alunos marcados
+    const alvo = a.aluno ? soAlunos : a.turma ? [null] : sel.map((x) => (x === 'turma' ? null : x))
+    const linhas = alvo.map((aluno_id) => ({ turma_id: turma.id, aluno_id, tipo: a.tipo, gravidade: a.gravidade || null, categoria: a.categoria || null, pontos: a.pontos, descricao: desc.trim() || null }))
     const { data, error } = await supabase.from('registros_conduta').insert(linhas).select('id')
     if (error) return setMsg('Erro: ' + error.message)
-    const nomes = todaTurma ? 'Turma ' + turma.nome : sel.map((id) => alunos.find((x) => x.id === id)?.nome.split(' ')[0]).join(', ')
-    setFeito({ ids: data.map((x) => x.id), texto: `${a.rot} · ${nomes}` }); setMsg(''); setSel([]); setDesc('')
+    const nomes = alvo.map((id) => (id ? alunos.find((x) => x.id === id)?.nome.split(' ')[0] : 'Turma ' + turma.nome)).join(', ')
+    setFeito({ ids: data.map((x) => x.id), texto: `${a.rot} · ${nomes}` }); setMsg(''); setSel([]); setDesc(''); setEtapa('quem')
     if (navigator.vibrate) navigator.vibrate(80)
   }
   async function desfazer() { const { error } = await supabase.from('registros_conduta').delete().in('id', feito.ids); setMsg(error ? 'Erro: ' + error.message : 'Registro desfeito.'); setFeito(null) }
@@ -76,17 +89,26 @@ export function RegistroRapido() {
         {!turmas.length && <SemTurma />}
       </> : <>
         <div className="linha"><button className="link" onClick={() => setTurma(null)}>‹ Trocar turma</button><b>Turma {turma.nome}</b></div>
-        <p className="dica">2. Toque no(s) aluno(s) ou em "Turma toda". 3. Toque na ação: o registro é salvo na hora.</p>
-        <div className="rr-grade alunos">
-          <button className={todaTurma ? 'marcado' : ''} onClick={() => marcar('turma')}>👥 Turma toda</button>
-          {alunos.map((a) => <button key={a.id} className={sel.includes(a.id) ? 'marcado' : ''} onClick={() => marcar(a.id)}>{a.numero ? a.numero + '. ' : ''}{a.nome.split(' ').slice(0, 2).join(' ')}</button>)}
-        </div>
-        <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
-        <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
-        <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
-        <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
-        <div className="rr-acoes rr-um"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
-        <p className="dica">Cada caso de discriminação já é encaminhado à orientação escolar no registro. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
+        {etapa === 'quem' ? <>
+          <p className="dica">2. Escolha a turma toda ou o aluno. Para aplicar a mesma conduta a vários (alunos e turma juntos), use "Marcar mais de um".</p>
+          <input className="rr-desc" type="search" placeholder="🔍 Buscar aluno pelo nome ou número" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <div className="linha"><button className={varios ? '' : 'link'} onClick={() => { setVarios(!varios); setSel([]) }}>{varios ? '☑ Marcando mais de um' : '☐ Marcar mais de um'}</button>
+            {varios && <button disabled={!sel.length} onClick={() => setEtapa('conduta')}>Continuar ({sel.length}) ›</button>}</div>
+          <div className="rr-grade alunos">
+            {!busca.trim() && <button className={'rr-turma' + (todaTurma ? ' marcado' : '')} onClick={() => marcar('turma')}>👥 Turma toda</button>}
+            {filtrados.map((a) => <button key={a.id} className={sel.includes(a.id) ? 'marcado' : ''} onClick={() => marcar(a.id)}>{a.numero ? a.numero + '. ' : ''}{a.nome.split(' ').slice(0, 2).join(' ')}</button>)}
+          </div>
+          {!filtrados.length && <p className="dica">Nenhum aluno encontrado.</p>}
+        </> : <>
+          <div className="linha"><button onClick={voltar}>‹ Voltar e escolher outro</button><span>Para: <b>{sel.map(nomeCurto).join(', ')}</b></span></div>
+          <p className="dica">3. Toque na ação: o registro é salvo na hora.</p>
+          <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
+          <div className="rr-acoes">{ACOES.map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+          <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
+          <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>
+          <div className="rr-acoes rr-um"><button className="rr-verde" onClick={() => registrar(ACAO_CONSC)}>{ACAO_CONSC.rot}</button></div>
+          <p className="dica">Cada caso de discriminação já é encaminhado à orientação escolar no registro. Ações de conscientização (Lei 10.639/2003) somam +5 para a turma, com descrição.</p>
+        </>}
         {feito && <p className="aviso">✓ Registrado: {feito.texto} <button className="link" onClick={desfazer}>Desfazer</button></p>}
         {msg && <p className="aviso">{msg}</p>}
         <p className="dica">Ocorrências grave, gravíssima e de discriminação avisam o pedagogo. Você pode desfazer um registro seu em até 24 horas.</p>

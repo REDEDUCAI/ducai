@@ -943,3 +943,5 @@ table.tab-grade th { background: #f3f6f9; }
 .prova-acoes { gap: .4rem; }
 .prova-acoes a { display: inline-block; padding: .25rem .6rem; border: 1px solid #12306b; border-radius: 6px; color: #12306b; background: #fff; text-decoration: none; font-weight: 600; }
 .prova-acoes a:hover { background: #12306b; color: #fff; }
+.rr-grade button.rr-turma { background: #e6f6f5; border-color: #1a9e9a; color: #0f6e6b; font-weight: 700; }
+.rr-grade button.rr-turma.marcado { background: #1a9e9a; color: #fff; }
