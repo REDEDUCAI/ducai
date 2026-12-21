@@ -49,6 +49,7 @@ const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
 const Pedagogos = carregar(() => import('./pages/Pedagogos'))
+const Coordenadores = carregar(() => import('./pages/Coordenadores'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
@@ -185,7 +186,7 @@ export default function App() {
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
-            {!autonomo && (gestor || secr) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
+            {!autonomo && (gestor || secr || perfil.coordenacao) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
             {!autonomo && <NavLink to="/encaminhamentos">Encaminhar ao pedagógico</NavLink>}
             {!autonomo && <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>}
             {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
@@ -197,13 +198,14 @@ export default function App() {
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos'], <>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             {(gestor || secr) && <NavLink to="/pedagogos">Pedagogos</NavLink>}
-            {gestor && <NavLink to="/estrutura">Estrutura da escola</NavLink>}
+            {(gestor || secr) && <NavLink to="/coordenadores">Coordenadores</NavLink>}
+            <NavLink to="/estrutura">Estrutura da escola</NavLink>
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
             {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
@@ -235,15 +237,16 @@ export default function App() {
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
-          {(gestor || secr) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
+          {(gestor || secr || perfil.coordenacao) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           {admin && <Route path="/mensagens" element={<Mensagens />} />}
           {!autonomo && gestor && <Route path="/acompanhamento-avaliacoes" element={<AcompanhamentoAvaliacoes />} />}
           <Route path="/turmas/:id" element={<Turma />} />
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
-          {gestor && <Route path="/estrutura" element={<Estrutura />} />}
+          {!autonomo && <Route path="/estrutura" element={<Estrutura />} />}
           {gestor && <Route path="/professores" element={<Professores />} />}
           {(gestor || secr) && <Route path="/pedagogos" element={<Pedagogos />} />}
+          {(gestor || secr) && <Route path="/coordenadores" element={<Coordenadores />} />}
           {gestor && <Route path="/professores/novo" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/ficha/:fichaId" element={<NovoProfessor />} />}
           {gestor && <Route path="/professores/:id" element={<Professor />} />}

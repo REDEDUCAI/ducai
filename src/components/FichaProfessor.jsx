@@ -4,6 +4,8 @@ import { useSessao } from '../lib/sessao'
 import { TURNOS } from '../lib/turnos'
 
 const VINCULOS = ['Efetivo', 'Designação temporária (DT)', 'Outro']
+// Integral exclui os demais; marcar um turno tira o Integral (pedido do usuário, 21/12/2026)
+const escolherTurno = (atual, t) => t === 'Integral' ? (atual.includes('Integral') ? [] : ['Integral']) : atual.includes(t) ? atual.filter((x) => x !== t) : [...atual.filter((x) => x !== 'Integral'), t]
 const VAZIA = { turnos: [], nome: '', email: '', telefone: '', matricula: '', vinculo_funcional: '', formacao: '', pos_graduacao: '', carga_horaria: '', disciplinas: [], observacoes: '' }
 
 // Ficha cadastral do professor (nova, por id da ficha ou pelo perfil já ligado)
@@ -25,6 +27,7 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
 
   async function salvar(e) {
     e.preventDefault()
+    if (!(f.turnos || []).length) return setMsg('Escolha o turno de trabalho (Integral ou os turnos).')
     const { id, criado_em, atualizado_em, ...dados } = f
     if (!dados.escola_id) dados.escola_id = escolas[0]?.id || null
     if (perfil) dados.perfil_id = perfil.id
@@ -65,9 +68,9 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
           </label>
         )}
       </div>
-      <p className="dica">Turno(s) de trabalho</p>
+      <p className="dica"><b>Turno de trabalho (obrigatório):</b> marque Integral ou os turnos em que o profissional trabalha (ex.: Matutino e Vespertino).</p>
       <div className="marcar-grade">{TURNOS.map((t) => (
-        <label key={t} className="caixa"><input type="checkbox" checked={(f.turnos || []).includes(t)} onChange={() => setF({ ...f, turnos: (f.turnos || []).includes(t) ? f.turnos.filter((x) => x !== t) : [...(f.turnos || []), t] })} /> {t}</label>
+        <label key={t} className="caixa turma"><input type="checkbox" checked={(f.turnos || []).includes(t)} onChange={() => setF({ ...f, turnos: escolherTurno(f.turnos || [], t) })} /> {t}</label>
       ))}</div>
       {comDisciplinas && (
         <>
