@@ -20,13 +20,13 @@ export default function ImprimirRelatorio() {
     <div className={'relatorio ' + (tipo === 'boletim' ? 'retrato' : 'paisagem')}>
       <style>{`@page { size: A4 ${tipo === 'boletim' ? 'portrait' : 'landscape'}; margin: 15mm; }`}</style>
       <div className="barra-pdf so-tela"><button onClick={() => window.print()}>Imprimir / salvar em PDF</button></div>
-      {tipo === 'resultados' && <div className="pdf folha"><Cabecalho d={d} titulo={`RESULTADOS DA TURMA · ${tri ? tri + 'º TRIMESTRE' : 'ANO LETIVO'}${comp ? ' · ' + comp.nome.toUpperCase() : ''}`} /><TabelaPanorama d={d} tri={tri} trimestres={trimestres} compId={compId} /><Rodape /></div>}
+      {tipo === 'resultados' && <div className="pdf folha"><Cabecalho d={d} titulo={`RESULTADOS DA TURMA · ${tri ? tri + 'º TRIMESTRE' : 'ANO LETIVO'}${comp ? ' · ' + comp.nome.toUpperCase() : ''}`} /><TabelaPanorama d={d} tri={tri} trimestres={trimestres} compId={compId} /><Rodape d={d} /></div>}
       {tipo === 'diario' && comp && <DocDiario d={d} comp={comp} tri={tri || 1} trimestres={trimestres} />}
       {tipo === 'frequencia' && <DocFrequencia d={d} tri={tri} trimestres={trimestres} />}
       {tipo === 'notas' && <div className="pdf folha"><Cabecalho d={d} titulo={`NOTAS · ${tri || 1}º TRIMESTRE`} />
         {d.comps.filter((c) => d.avs.some((a) => a.componente_id === c.id && a.trimestre === (tri || 1))).map((c) => <div key={c.id} className="bloco"><h2>{c.nome}</h2><DocNotasTabela d={d} comp={c} tri={tri || 1} avs={d.avs.filter((a) => a.componente_id === c.id && a.trimestre === (tri || 1))} /></div>)}
-        <Rodape /></div>}
-      {tipo === 'boletim' && <DocBoletim d={d} trimestres={trimestres} />}
+        <Rodape d={d} /></div>}
+      {tipo === 'boletim' && <DocBoletim d={d} trimestres={trimestres} alunoId={q.get('aluno')} />}
       <MarcaDucai />
     </div>
   )

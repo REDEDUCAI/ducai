@@ -46,6 +46,8 @@ const ProvaTurma = carregar(() => import('./pages/ProvaTurma'))
 const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
 const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
+const Boletim = carregar(() => import('./pages/Boletim'))
+const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
@@ -156,11 +158,12 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas'], <>
+          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
             <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
+            <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
           {sub('Planejamento', ['/plano-', '/planner', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
@@ -191,7 +194,7 @@ export default function App() {
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial'], <>
+          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
@@ -200,6 +203,7 @@ export default function App() {
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
             {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
+            {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
           {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
@@ -254,6 +258,8 @@ export default function App() {
           {!autonomo && <Route path="/frequencia" element={<Frequencia />} />}
           {!autonomo && <Route path="/conteudos" element={<Conteudos />} />}
           {!autonomo && <Route path="/notas" element={<Notas />} />}
+          {!autonomo && <Route path="/boletim" element={<Boletim />} />}
+          {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
           {(admin || secr || semG) && <Route path="/matricula" element={<Matricula />} />}
