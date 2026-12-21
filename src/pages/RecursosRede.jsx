@@ -133,6 +133,10 @@ export function EducacaoEspecial() {
   const [pei, setPei] = useState(null)
   const [msg, setMsg] = useState('')
   useEffect(() => { setAluno('') }, [turma])
+  // Alunos com PEI no ano aparecem primeiro na lista
+  const [comPei, setComPei] = useState([])
+  useEffect(() => { if (alunos.length) supabase.from('alunos_pei').select('aluno_id').in('aluno_id', alunos.map((a) => a.id)).eq('ano_letivo', ANO_LETIVO).then(({ data }) => setComPei((data || []).map((x) => x.aluno_id))) }, [alunos])
+  const ordenados = [...alunos.filter((a) => comPei.includes(a.id)), ...alunos.filter((a) => !comPei.includes(a.id))]
   useEffect(() => {
     if (!aluno) return
     setMsg('')
@@ -151,7 +155,7 @@ export function EducacaoEspecial() {
       <p className="dica">Plano Educacional Individualizado (PEI) e plano do AEE, construídos pela equipe e pelos professores da turma (Lei 13.146/2015, Lei Brasileira de Inclusão). O laudo é dado de saúde (LGPD, art. 11): só a equipe gestora vê e registra.</p>
       <div className="linha">
         <EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
-        <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)}><option value="">Escolha</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero}. {a.nome}</option>)}</select></label>
+        <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)}><option value="">Escolha</option>{ordenados.map((a) => <option key={a.id} value={a.id}>{comPei.includes(a.id) ? '★ ' : ''}{a.numero}. {a.nome}{comPei.includes(a.id) ? ' (tem PEI)' : ''}</option>)}</select></label>
       </div>
       {aluno && pei && <>
         {gestor && laudo && <fieldset><legend>Laudo (restrito à equipe gestora)</legend>
