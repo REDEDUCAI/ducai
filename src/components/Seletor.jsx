@@ -20,7 +20,15 @@ export default function Seletor({ opcoes, onChange, multiplo }) {
   const chaves = achadas.map(chave)
 
   useEffect(() => { onChange(multiplo ? chaves : chaves[0] || '') }, [chaves.join()])
-  useEffect(() => { if (comps.length === 1 && !comp) setComp(comps[0].id) }, [opcoes])
+  // Poupa cliques: lembra a última disciplina e escolhe sozinho quando só há um ano ou uma turma
+  useEffect(() => {
+    if (comp) return
+    const ultima = localStorage.getItem('ducai-ultima-disciplina')
+    if (comps.length === 1) setComp(comps[0].id)
+    else if (ultima && comps.some((c) => c.id === ultima)) setComp(ultima)
+  }, [opcoes])
+  useEffect(() => { if (comp) localStorage.setItem('ducai-ultima-disciplina', comp); if (comp && !ano && anos.length === 1) setAno(anos[0]) }, [comp])
+  useEffect(() => { if (ano && !letras.length && doAno.length === 1) setLetras([doAno[0].turma.id]) }, [ano, comp])
   // Turma própria e turma da rede não se misturam no mesmo plano
   const marcar = (o) => {
     const id = o.turma.id
