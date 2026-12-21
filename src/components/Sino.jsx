@@ -16,8 +16,8 @@ export default function Sino() {
         {ocorrencias.length > 0 && <Link to="/nota10">⚠ {ocorrencias.length} ocorrência(s) grave(s) ou de discriminação para ciência</Link>}
         {alertas.map((x) => <Link key={x.turma_id + x.componente_id} to={x.nota_baixa ? '/notas' : '/frequencia'}>📉 {x.turma} · {x.componente}: {[x.freq_baixa && `${x.freq_baixa} aluno(s) com frequência abaixo de 75%`, x.nota_baixa && `${x.nota_baixa} aluno(s) com nota abaixo de 60%`].filter(Boolean).join(' e ')}</Link>)}
         {paralelas.map((x) => <Link key={x.avaliacao_id} to="/acompanhamento-avaliacoes">🎯 Paralela não aplicada: {x.avaliacao} · {x.componente} · {x.turma} ({x.dias} dias)</Link>)}
-        {encPendentes > 0 && <Link to="/encaminhamentos">📨 {encPendentes} aluno(s) encaminhado(s) ao pedagógico aguardando atendimento</Link>}
-        {encDevolutivas > 0 && <Link to="/encaminhamentos">📨 {encDevolutivas} devolutiva(s) do pedagógico sobre alunos que você encaminhou</Link>}
+        {encPendentes > 0 && <Link to="/encaminhamentos">📨 {encPendentes} aluno(s) encaminhado(s) a você aguardando atendimento</Link>}
+        {encDevolutivas > 0 && <Link to="/encaminhamentos">📨 {encDevolutivas} devolutiva(s) sobre alunos que você encaminhou</Link>}
         {buscaAtiva > 0 && <Link to="/busca-ativa">🚸 Busca Ativa: {buscaAtiva} aluno(s) acima de 7,5% de faltas sem acompanhamento</Link>}
         {inconsistencias.map((x) => <Link key={x.tipo} to={x.onde}>🧩 {x.tipo}: {x.quantidade}</Link>)}
         {relatorio && <Link to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências ({relatorio.map((s) => s.slice(8, 10) + '/' + s.slice(5, 7)).join(' a ')})</Link>}

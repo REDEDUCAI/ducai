@@ -24,7 +24,7 @@ export function PendenciasProvider({ perfil, children }) {
       (gestor || perfil.secretaria) && perfil.escola_id ? supabase.rpc('inconsistencias', { p_escola: perfil.escola_id, p_ano: ANO_LETIVO }) : { data: [] },
       gestor || perfil.secretaria ? supabase.rpc('busca_ativa_alertas') : { data: 0 },
       supabase.rpc('paralelas_pendentes'),
-      supabase.from('encaminhamentos').select('id,professor_id,devolutiva,visto_professor').or(`devolutiva.is.null,and(professor_id.eq.${perfil.id},visto_professor.eq.false)`),
+      supabase.from('encaminhamentos').select('id,professor_id,devolutiva,visto_professor,destino').or(`devolutiva.is.null,and(professor_id.eq.${perfil.id},visto_professor.eq.false)`),
     ])
     const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: (d.data || []).filter((x) => x.status === 'devolvido'), ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
@@ -36,7 +36,7 @@ export function PendenciasProvider({ perfil, children }) {
     n.paralelas = pp.data || []
     // Encaminhamentos ao pedagógico: pedagogo vê os que aguardam atendimento; professor vê devolutivas novas
     const e = enc.data || []
-    n.encPendentes = gestor ? e.filter((x) => !x.devolutiva && x.professor_id !== perfil.id).length : 0
+    n.encPendentes = e.filter((x) => !x.devolutiva && x.professor_id !== perfil.id && (admin || (gestor && (x.destino || 'pedagogo') === 'pedagogo') || (perfil.coordenacao && x.destino === 'coordenacao'))).length
     n.encDevolutivas = e.filter((x) => x.professor_id === perfil.id && x.devolutiva && !x.visto_professor).length
     // Plano aprovado nos últimos 7 dias: aviso ao professor até ele clicar (fica guardado no navegador)
     const vistos = JSON.parse(localStorage.getItem('ducai-aprovados-vistos') || '[]')
