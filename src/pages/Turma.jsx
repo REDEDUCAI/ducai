@@ -119,7 +119,7 @@ export default function Turma() {
           <div className="cartao">
             <h3>Importar planilha do Excel</h3>
             <p className="dica">Uma coluna com o título "Nome" (e, se quiser, uma coluna "Nº"). <a href="/modelo-alunos.xlsx" download>Baixar modelo</a></p>
-            <input type="file" accept=".xlsx" onChange={lerPlanilha} />
+            <label className="botao-arquivo">📂 Escolher planilha (.xlsx)<input type="file" accept=".xlsx" onChange={lerPlanilha} style={{ display: 'none' }} /></label>
           </div>
         </div>
       )}
