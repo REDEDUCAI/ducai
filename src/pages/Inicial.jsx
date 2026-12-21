@@ -203,6 +203,7 @@ export default function Inicial({ logado }) {
             </div>
           ))}
         </div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-cinza">
@@ -218,6 +219,7 @@ export default function Inicial({ logado }) {
       <section id="como-funciona" className="lp2-secao lp2-cinza">
         <h2>Comece em 3 passos</h2>
         <div className="lp2-passos">{PASSOS.map(([t, d], i) => <div key={t} className="lp2-passo"><b>{i + 1}</b><h3>{t}</h3><p>{d}</p></div>)}</div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-lgpd">
