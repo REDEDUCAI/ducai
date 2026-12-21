@@ -61,7 +61,7 @@ const vale = (x) => x !== null && x !== undefined && !isNaN(x)
 export function situacaoFinal({ completo, total, fr, recf, noa }) {
   // Ano em andamento: ao atingir 60 pontos já aparece "Aprovado" (pedido do usuário, 21/12/2026);
   // a frequência mínima (75%, art. 137) só se confirma no fim do ano.
-  if (!completo) return total >= 60 ? (fr !== null && fr !== undefined && fr < 75 ? 'Em curso (frequência abaixo de 75%)' : 'Aprovado') : 'Em curso'
+  if (!completo) return total >= 60 ? (fr !== null && fr !== undefined && fr < 75 ? 'Cursando (frequência abaixo de 75%)' : 'Aprovado') : 'Cursando'
   if (fr !== null && fr !== undefined && fr < 75) return 'Reprovado por frequência'
   if (total >= 60) return 'Aprovado'
   if (!vale(recf)) return 'Recuperação final'
