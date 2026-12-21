@@ -40,7 +40,7 @@ export default function ProvaImpressao() {
         {src ? <img src={src} alt="" className={rede?.logo_cabecalho ? 'larga' : ''} /> : <b>PREFEITURA MUNICIPAL DE {(rede?.municipio || '').toUpperCase()}</b>}
         <div className="pv-cabo-esc">
           <b>{(p.turmas?.escolas?.nome || '').toUpperCase()}</b><br />ENSINO FUNDAMENTAL
-          <div className="pv-cabo-tipo"><b>AVALIAÇÃO:</b>{Object.entries(TIPOS).map(([k, v]) => <span key={k} className={k === p.tipo ? 'marcado' : ''}><i>{k === p.tipo ? '✕' : ''}</i>{v.toUpperCase()}</span>)}</div>
+          <div className="pv-cabo-tipo"><b>AVALIAÇÃO:</b> <span className="nome">{(p.titulo || TIPOS[p.tipo] || '').toUpperCase()}</span>{p.tipo === 'paralela' && <span className="selo-par">PARALELA</span>}{p.trimestre && p.tipo !== 'final' && p.tipo !== 'noa' && <span>· {p.trimestre}º TRIMESTRE</span>}</div>
         </div>
       </div>
       <table className="pv-cabo-tab"><tbody>
@@ -48,7 +48,6 @@ export default function ProvaImpressao() {
         <tr><td>{prof || ' '}</td><td>{p.componentes?.nome}</td><td>{data}</td><td>{p.valor ? `${String(p.valor).replace('.', ',')} pontos` : ''}</td></tr>
         <tr><td colSpan="4">ALUNO(A): <b>{x.aluno.nome}</b> · Nº {x.aluno.numero ?? '__'}</td><td>TURMA: <b>{p.turmas?.nome}</b></td></tr>
       </tbody></table>
-      <p className="pv-cabo-tit"><b>{p.titulo}</b>{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''}</p>
     </div>)
 
   return (

@@ -875,7 +875,7 @@ table.grade-freq .fixa.nome { min-width: 11rem; }
 table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .prova-acoes { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .2rem; font-size: .82rem; } .prova-acoes a { white-space: nowrap; }
 /* Cabeçalho oficial das avaliações (modelo da rede) */
-.pv-cabo { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; margin-bottom: 3mm; }
+.pv-cabo { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; margin-bottom: 3mm; border: 1.5px solid #000; border-radius: 2mm; padding: 2.5mm 3mm 2mm; }
 .pv-cabo-topo { display: flex; align-items: center; gap: 5mm; }
 .pv-cabo-topo img { height: 18mm; width: auto; } .pv-cabo-topo img.larga { height: 16mm; }
 .pv-cabo-esc { flex: 1; text-align: center; font-size: 10pt; line-height: 1.35; }
@@ -891,3 +891,6 @@ table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .pv-cabo-tab th.nota { width: 30mm; text-align: left; vertical-align: top; }
 .pv-cabo-tit { margin: 1.5mm 0 0; text-align: center; font-size: 9pt; }
 .pv-cabo-tab tr:last-child td:last-child { white-space: nowrap; }
+.pv-cabo-tipo .nome { font-weight: 700; font-size: 9.5pt; }
+.pv-cabo-tipo .selo-par { border: 1.5px solid #000; padding: 0 2mm; font-weight: 700; font-size: 8pt; letter-spacing: .5px; }
+.q-paralela span:last-child { display: flex; align-items: center; gap: .4rem; font-weight: 400; }

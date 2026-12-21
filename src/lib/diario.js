@@ -49,10 +49,27 @@ export function notaTrimestreAluno(d, alunoId, tri, compId) {
   return r && Number(r.nota) > s ? Number(r.nota) : s
 }
 // Regimento, arts. 137, 144 e 146
-export function situacaoFinal({ completo, total, fr, recf }) {
+// NOA (rede de Guarapari, definição do usuário 21/12/2026): depois do conselho de classe final, para quem ficou abaixo
+// de 60 pontos no ano em até 2 disciplinas; vale 100; a nota maior substitui a atual (nunca diminui); aprova com 60.
+const vale = (x) => x !== null && x !== undefined && !isNaN(x)
+export function situacaoFinal({ completo, total, fr, recf, noa }) {
   if (!completo) return 'Em curso'
   if (fr !== null && fr !== undefined && fr < 75) return 'Reprovado por frequência'
   if (total >= 60) return 'Aprovado'
-  if (recf === null || recf === undefined || isNaN(recf)) return 'Recuperação final'
-  return recf >= 60 ? 'Aprovado após recuperação final' : 'Reprovado'
+  if (!vale(recf)) return 'Recuperação final'
+  if (recf >= 60) return 'Aprovado após recuperação final'
+  if (vale(noa)) return Math.max(total, recf, noa) >= 60 ? 'Aprovado após NOA' : 'Reprovado'
+  return 'Reprovado'
+}
+// Nota anual final do componente: a maior entre o total, a recuperação final e a NOA
+export const notaAnualFinal = ({ total, recf, noa }) => Math.max(total, vale(recf) ? recf : 0, vale(noa) ? noa : 0)
+// Componentes em que o aluno ficou abaixo de 60 no ano (depois da recuperação final), para saber se pode fazer a NOA (até 2)
+export function reprovadosPorNota(d, alunoId) {
+  const comps = [...new Set(d.avs.map((a) => a.componente_id))]
+  return comps.filter((c) => {
+    const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, alunoId, x, c))
+    if (!n.every((x) => x !== null)) return false
+    const total = n.reduce((s, x) => s + x, 0), r = (d.rf || []).find((x) => x.aluno_id === alunoId && x.componente_id === c)
+    return total < 60 && !(r && Number(r.nota) >= 60)
+  }).length
 }

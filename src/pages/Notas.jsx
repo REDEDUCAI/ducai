@@ -7,7 +7,7 @@ import { trimestresDaRede } from '../lib/turnos'
 import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE } from '../lib/modelo'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
-import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal } from '../lib/diario'
+import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../lib/diario'
 
 // Regimento Comum (Guarapari, 2010): art. 125, I (mínimo 3 instrumentos), art. 134 §4º (30/30/40),
 // art. 137 (60 pontos e 75%), art. 142 (recuperação trimestral até 60% do valor do trimestre), art. 144 (recuperação final)
@@ -207,31 +207,54 @@ function Anual({ atual, alunos }) {
   const [d, setD] = useState(null)
   const [rf, setRf] = useState({})
   const [info, setInfo] = useState({ data: '', conteudos: '' })
+  const [noa, setNoa] = useState({})
+  const [infoN, setInfoN] = useState({ data: '', conteudos: '' })
   const [msg, setMsg] = useState('')
   const t = atual.turma.id, c = atual.comp.id
   function ler() {
     Promise.all([
-      supabase.from('notas_avaliacoes').select('id,trimestre,notas_lancamentos(aluno_id,nota)').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
-      supabase.from('notas_recuperacao').select('aluno_id,trimestre,nota').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
+      supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,notas_lancamentos(aluno_id,nota)').eq('turma_id', t).eq('ano_letivo', ANO),
+      supabase.from('notas_recuperacao').select('aluno_id,componente_id,trimestre,nota').eq('turma_id', t).eq('ano_letivo', ANO),
       supabase.from('diario_aulas').select('data,aulas,componente_id,diario_faltas(aluno_id,faltas)').eq('turma_id', t),
       supabase.from('atestados').select('aluno_id,tipo,inicio,fim').eq('turma_id', t),
-      supabase.from('notas_recuperacao_final').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
+      supabase.from('notas_recuperacao_final').select('*').eq('turma_id', t).eq('ano_letivo', ANO),
       supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,nota,faltas').eq('turma_id', t).eq('ano_letivo', ANO),
-    ]).then(([a, r, f, at, x, ni]) => {
-      const iniC = (ni.data || []).filter((y) => y.componente_id === c)
-      setD({ avs: a.data || [], rec: r.data || [], ini: iniC, freq: calcularFrequencia((f.data || []).filter((y) => y.componente_id === c), alunos, at.data || [], iniC), geral: calcularFrequencia(f.data || [], alunos, at.data || [], ni.data || []) })
-      setRf(Object.fromEntries((x.data || []).map((y) => [y.aluno_id, String(y.nota)])))
-      if (x.data?.[0]) setInfo({ data: x.data[0].data || '', conteudos: x.data[0].conteudos || '' })
+      supabase.from('notas_noa').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO),
+    ]).then(([a, r, f, at, x, ni, no]) => {
+      const iniC = (ni.data || []).filter((y) => y.componente_id === c), rfC = (x.data || []).filter((y) => y.componente_id === c)
+      // todas as disciplinas (para a NOA: até 2 disciplinas abaixo de 60 no ano)
+      const todas = { avs: a.data || [], rec: r.data || [], ini: ni.data || [], rf: x.data || [] }
+      setD({ todas, avs: (a.data || []).filter((y) => y.componente_id === c), rec: (r.data || []).filter((y) => y.componente_id === c), ini: iniC, freq: calcularFrequencia((f.data || []).filter((y) => y.componente_id === c), alunos, at.data || [], iniC), geral: calcularFrequencia(f.data || [], alunos, at.data || [], ni.data || []) })
+      setRf(Object.fromEntries(rfC.map((y) => [y.aluno_id, String(y.nota)])))
+      setNoa(Object.fromEntries((no.data || []).map((y) => [y.aluno_id, String(y.nota)])))
+      if (rfC[0]) setInfo({ data: rfC[0].data || '', conteudos: rfC[0].conteudos || '' })
+      if (no.data?.[0]) setInfoN({ data: no.data[0].data || '', conteudos: no.data[0].conteudos || '' })
     })
   }
   useEffect(ler, [alunos.length])
   const autoRf = useAutoSalvar(() => salvarRf())
   if (!d) return <p>Carregando...</p>
   const linhas = alunos.map((al) => {
-    const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
-    const fr = d.freq[al.id]?.pct, recf = num(rf[al.id])
-    return { al, n, total, completo, fr, recf, sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf }) }
+    const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
+    const fr = d.freq[al.id]?.pct, recf = num(rf[al.id]), vn = num(noa[al.id])
+    const semNoa = situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf })
+    const nReprov = semNoa === 'Reprovado' ? reprovadosPorNota(d.todas, al.id) : 0
+    const podeNoa = semNoa === 'Reprovado' && nReprov <= 2
+    const noaV = podeNoa && vn !== null && !isNaN(vn) ? vn : null
+    return { al, n, total, completo, fr, recf, nReprov, podeNoa, noa: noaV, final: notaAnualFinal({ total, recf, noa: noaV }), sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf, noa: noaV }) }
   })
+  const autoNoa = useAutoSalvar(() => salvarNoa())
+  async function salvarNoa() {
+    const up = [], del = []
+    for (const l of linhas) {
+      const v = num(noa[l.al.id])
+      if (v === null || !l.podeNoa) del.push(l.al.id)
+      else if (isNaN(v) || v < 0 || v > 100) return (`NOA de ${l.al.nome} vai de 0 a 100.`)
+      else up.push({ turma_id: t, componente_id: c, ano_letivo: ANO, aluno_id: l.al.id, nota: v, data: infoN.data || null, conteudos: infoN.conteudos || null, atualizado_em: new Date().toISOString() })
+    }
+    if (up.length) { const r = await supabase.from('notas_noa').upsert(up); if (r.error) return r.error.message }
+    if (del.length) await supabase.from('notas_noa').delete().eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).in('aluno_id', del)
+  }
   async function salvarRf() {
     const up = [], del = []
     for (const l of linhas) {
@@ -248,10 +271,12 @@ function Anual({ atual, alunos }) {
   return (
     <>
       <div className="rolagem"><table>
-        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>Frequência no componente</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri<small>30</small></th><th>2º tri<small>30</small></th><th>3º tri<small>40</small></th><th>Total<small>100</small></th><th>Recuperação final<small>0 a 100</small></th><th>NOA<small>0 a 100</small></th><th>Nota final</th><th>Frequência no componente</th><th>Situação</th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td>{l.al.nome}</td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
           <td>{l.completo && l.total < 60 ? <input className="nota" inputMode="decimal" value={rf[l.al.id] ?? ''} onChange={(e) => { setRf({ ...rf, [l.al.id]: e.target.value }); autoRf.agendar() }} onBlur={autoRf.agora} /> : <small>—</small>}</td>
+          <td>{l.podeNoa ? <input className="nota" inputMode="decimal" value={noa[l.al.id] ?? ''} onChange={(e) => { setNoa({ ...noa, [l.al.id]: e.target.value }); autoNoa.agendar() }} onBlur={autoNoa.agora} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>
+          <td>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
           <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit === 'Em curso' ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
       </table></div>
@@ -262,6 +287,14 @@ function Anual({ atual, alunos }) {
           <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={info.conteudos} onChange={(e) => { setInfo({ ...info, conteudos: e.target.value }); autoRf.agendar() }} onBlur={autoRf.agora} /></label>
         </div>
         <StatusSalvo estado={autoRf.estado} erro={autoRf.erro} /> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
+      </div>}
+      {linhas.some((l) => l.podeNoa) && <div className="cartao">
+        <b>NOA</b> <small>(depois do conselho de classe final, para quem ficou abaixo de 60 pontos no ano em até 2 disciplinas; vale 100 pontos; a nota maior substitui a anual, nunca diminui; aprovado com 60)</small>
+        <div className="linha">
+          <label className="campo">Data<input type="date" value={infoN.data} onChange={(e) => { setInfoN({ ...infoN, data: e.target.value }); autoNoa.agendar() }} /></label>
+          <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={infoN.conteudos} onChange={(e) => { setInfoN({ ...infoN, conteudos: e.target.value }); autoNoa.agendar() }} onBlur={autoNoa.agora} /></label>
+        </div>
+        <StatusSalvo estado={autoNoa.estado} erro={autoNoa.erro} />
       </div>}
       <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos faz a recuperação final, que vale 100 pontos e aprova com 60 (arts. 144 e 146). A coluna mostra a frequência neste componente; a situação usa a frequência sobre o total da carga horária (art. 137).</p>
     </>

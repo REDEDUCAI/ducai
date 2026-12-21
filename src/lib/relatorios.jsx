@@ -1,12 +1,12 @@
 import { supabase } from './supabase'
-import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, situacaoFinal } from './diario'
+import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal } from './diario'
 import { PONTOS_TRIMESTRE } from './modelo'
 
 const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
 
 // Tudo o que o diário da turma tem no ano (todas as disciplinas)
 export async function carregarTurma(turmaId) {
-  const [t, al, co, av, rec, rf, au, at, fe, vi, ni] = await Promise.all([
+  const [t, al, co, av, rec, rf, au, at, fe, vi, ni, no] = await Promise.all([
     supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escolas(nome,redes(municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
     supabase.from('alunos').select('id,numero,nome,ativo').eq('turma_id', turmaId).order('numero').order('nome'),
     supabase.from('componentes').select('id,codigo,nome'),
@@ -18,10 +18,11 @@ export async function carregarTurma(turmaId) {
     supabase.from('diario_fechamentos').select('*, conferidor:perfis!conferido_por(nome)').eq('turma_id', turmaId).eq('ano_letivo', ANO),
     supabase.from('vinculos').select('componente_id,perfis(nome)').eq('turma_id', turmaId),
     supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,nota,faltas').eq('turma_id', turmaId).eq('ano_letivo', ANO),
+    supabase.from('notas_noa').select('aluno_id,componente_id,nota').eq('turma_id', turmaId).eq('ano_letivo', ANO),
   ])
   const comps = (co.data || []).sort((a, b) => (ORDEM.indexOf(a.codigo) + 99) % 99 - (ORDEM.indexOf(b.codigo) + 99) % 99)
   const prof = Object.fromEntries((vi.data || []).map((v) => [v.componente_id, v.perfis?.nome]))
-  return { turma: t.data, alunos: (al.data || []).filter((a) => a.ativo), comps, avs: av.data || [], rec: rec.data || [], rf: rf.data || [], aulas: au.data || [], atestados: at.data || [], fech: fe.data || [], prof, ini: ni.data || [] }
+  return { turma: t.data, alunos: (al.data || []).filter((a) => a.ativo), comps, avs: av.data || [], rec: rec.data || [], rf: rf.data || [], aulas: au.data || [], atestados: at.data || [], fech: fe.data || [], prof, ini: ni.data || [], noa: no.data || [] }
 }
 
 export const periodoDe = (trimestres, tri) => trimestres.find((t) => t.numero === tri)
@@ -42,9 +43,10 @@ export function panorama(d, tri, trimestres) {
       if (tri) nota = notaTrimestreAluno(d, al.id, tri, c.id)
       else {
         const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c.id)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
-        const r = d.rf.find((x) => x.aluno_id === al.id && x.componente_id === c.id)
-        nota = n.some((x) => x !== null) ? total : null
-        sit = situacaoFinal({ completo, total, fr: geral[al.id]?.pct, recf: r ? Number(r.nota) : null })
+        const r = d.rf.find((x) => x.aluno_id === al.id && x.componente_id === c.id), o = (d.noa || []).find((x) => x.aluno_id === al.id && x.componente_id === c.id)
+        const recf = r ? Number(r.nota) : null, noa = o ? Number(o.nota) : null
+        nota = n.some((x) => x !== null) ? notaAnualFinal({ total, recf, noa }) : null
+        sit = situacaoFinal({ completo, total, fr: geral[al.id]?.pct, recf, noa })
       }
       return [c.id, { nota, faltas: porComp[c.id][al.id].faltas, sit }]
     }))
@@ -157,13 +159,14 @@ export function DocBoletim({ d, trimestres }) {
   return d.alunos.map((al) => (
     <div key={al.id} className="pdf folha quebra">
       <Cabecalho d={d} titulo="BOLETIM ESCOLAR" sub={`Aluno(a): ${al.numero ? al.numero + ' · ' : ''}${al.nome}`} />
-      <table><thead><tr><th>Componente</th><th>1º tri<br /><small>30</small></th><th>2º tri<br /><small>30</small></th><th>3º tri<br /><small>40</small></th><th>Total</th><th>Rec. final</th><th>Faltas</th><th>Situação</th></tr></thead>
+      <table><thead><tr><th>Componente</th><th>1º tri<br /><small>30</small></th><th>2º tri<br /><small>30</small></th><th>3º tri<br /><small>40</small></th><th>Total</th><th>Rec. final</th><th>NOA</th><th>Faltas</th><th>Situação</th></tr></thead>
         <tbody>{d.comps.filter((c) => d.avs.some((a) => a.componente_id === c.id) || d.aulas.some((a) => a.componente_id === c.id)).map((c) => {
           const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c.id)), total = n.reduce((s, x) => s + (x || 0), 0)
           const r = d.rf.find((x) => x.aluno_id === al.id && x.componente_id === c.id)
           const fc = calcularFrequencia(d.aulas.filter((a) => a.componente_id === c.id), [al], d.atestados, d.ini.filter((x) => x.componente_id === c.id))[al.id]
-          const sit = situacaoFinal({ completo: n.every((x) => x !== null), total, fr: geral[al.id].pct, recf: r ? Number(r.nota) : null })
-          return <tr key={c.id}><td>{c.nome}</td>{n.map((x, i) => <td key={i}>{x === null ? '--' : arred(x)}</td>)}<td><b>{arred(total)}</b></td><td>{r ? Number(r.nota) : '--'}</td><td>{fc.faltas}</td><td>{sit}</td></tr>
+          const o = (d.noa || []).find((x) => x.aluno_id === al.id && x.componente_id === c.id)
+          const sit = situacaoFinal({ completo: n.every((x) => x !== null), total, fr: geral[al.id].pct, recf: r ? Number(r.nota) : null, noa: o ? Number(o.nota) : null })
+          return <tr key={c.id}><td>{c.nome}</td>{n.map((x, i) => <td key={i}>{x === null ? '--' : arred(x)}</td>)}<td><b>{arred(total)}</b></td><td>{r ? Number(r.nota) : '--'}</td><td>{o ? Number(o.nota) : '--'}</td><td>{fc.faltas}</td><td>{sit}</td></tr>
         })}</tbody></table>
       <p>Frequência geral: <b>{geral[al.id].pct ?? '--'}{geral[al.id].pct !== null && '%'}</b> · Aprovação: 60 pontos e 75% de frequência (Regimento, art. 137).</p>
       <p className="assinaturas"><span>Pedagogo(a)</span><span>Responsável</span></p>
