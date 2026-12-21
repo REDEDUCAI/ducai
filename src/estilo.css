@@ -955,6 +955,6 @@ table.tab-grade th { background: #f3f6f9; }
 .linha > .abas { align-self: flex-end; }
 .abas { flex-wrap: wrap; align-items: stretch; }
 .abas button { min-height: 2.45rem; padding: .45rem .9rem; border: 1.5px solid #12306b; border-radius: 8px; font-weight: 600; font-size: .95rem; }
-.abas button:not(.link) { background: #12306b; color: #fff; }
+.abas button:not(.link):not(.aba-tri) { background: #12306b; color: #fff; }
 .abas button.aba-tri { border-color: transparent; }
 .linha > label.campo select, .linha > label.campo input { min-height: 2.45rem; }
