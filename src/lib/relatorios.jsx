@@ -18,7 +18,7 @@ export async function carregarTurma(turmaId) {
     supabase.from('diario_fechamentos').select('*, conferidor:perfis!conferido_por(nome)').eq('turma_id', turmaId).eq('ano_letivo', ANO),
     supabase.from('vinculos').select('componente_id,perfis(nome)').eq('turma_id', turmaId),
     supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,nota,faltas').eq('turma_id', turmaId).eq('ano_letivo', ANO),
-    supabase.from('notas_noa').select('aluno_id,componente_id,nota').eq('turma_id', turmaId).eq('ano_letivo', ANO),
+    supabase.from('notas_noa').select('aluno_id,componente_id,nota,nao_fez').eq('turma_id', turmaId).eq('ano_letivo', ANO),
   ])
   const comps = (co.data || []).sort((a, b) => (ORDEM.indexOf(a.codigo) + 99) % 99 - (ORDEM.indexOf(b.codigo) + 99) % 99)
   const prof = Object.fromEntries((vi.data || []).map((v) => [v.componente_id, v.perfis?.nome]))
@@ -166,7 +166,7 @@ export function DocBoletim({ d, trimestres }) {
           const fc = calcularFrequencia(d.aulas.filter((a) => a.componente_id === c.id), [al], d.atestados, d.ini.filter((x) => x.componente_id === c.id))[al.id]
           const o = (d.noa || []).find((x) => x.aluno_id === al.id && x.componente_id === c.id)
           const sit = situacaoFinal({ completo: n.every((x) => x !== null), total, fr: geral[al.id].pct, recf: r ? Number(r.nota) : null, noa: o ? Number(o.nota) : null })
-          return <tr key={c.id}><td>{c.nome}</td>{n.map((x, i) => <td key={i}>{x === null ? '--' : arred(x)}</td>)}<td><b>{arred(total)}</b></td><td>{r ? Number(r.nota) : '--'}</td><td>{o ? Number(o.nota) : '--'}</td><td>{fc.faltas}</td><td>{sit}</td></tr>
+          return <tr key={c.id}><td>{c.nome}</td>{n.map((x, i) => <td key={i}>{x === null ? '--' : arred(x)}</td>)}<td><b>{arred(total)}</b></td><td>{r ? (r.nao_fez ? 'Não fez' : Number(r.nota)) : '--'}</td><td>{o ? (o.nao_fez ? 'Não fez' : Number(o.nota)) : '--'}</td><td>{fc.faltas}</td><td>{sit}</td></tr>
         })}</tbody></table>
       <p>Frequência geral: <b>{geral[al.id].pct ?? '--'}{geral[al.id].pct !== null && '%'}</b> · Aprovação: 60 pontos e 75% de frequência (Regimento, art. 137).</p>
       <p className="assinaturas"><span>Pedagogo(a)</span><span>Responsável</span></p>

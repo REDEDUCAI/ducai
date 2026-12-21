@@ -894,3 +894,5 @@ table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .pv-cabo-tipo .nome { font-weight: 700; font-size: 9.5pt; }
 .pv-cabo-tipo .selo-par { border: 1.5px solid #000; padding: 0 2mm; font-weight: 700; font-size: 8pt; letter-spacing: .5px; }
 .q-paralela span:last-child { display: flex; align-items: center; gap: .4rem; font-weight: 400; }
+.rec-cel { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.rec-nf { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; color: #555; cursor: pointer; }
