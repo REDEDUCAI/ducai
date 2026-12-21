@@ -42,7 +42,7 @@ export default function ListaPendencias({ so }) {
         <div key={p.id} className="pend pend-env">
           <span>📨 <b>{p.componentes?.nome}</b> · {p.turmas?.nome}{p.turmas_ids?.length > 1 ? ` e mais ${p.turmas_ids.length - 1}` : ''} · {p.trimestre}º tri · {p.perfis?.nome} · enviado {quando(p.enviado_em)}</span>
           <a href={`/plano-de-ensino/${p.id}`} target="_blank" rel="noreferrer">Ler o plano</a>
-          <input placeholder="Observações (obrigatório para devolver)" value={obs[p.id] || ''} onChange={(e) => setObs({ ...obs, [p.id]: e.target.value })} />
+          <input placeholder="Observação ao professor" title="Obrigatória para devolver o plano" value={obs[p.id] || ''} onChange={(e) => setObs({ ...obs, [p.id]: e.target.value })} />
           <button onClick={() => decidir(p, true)}>✓ Aprovar</button>
           <button className="devolver" onClick={() => decidir(p, false)}>↩ Devolver</button>
         </div>

@@ -15,12 +15,12 @@ export default function Avisos({ perfil }) {
   useEffect(() => { if (opcoes && perfil.papel === 'professor') trimestresDaRede(perfil).then(({ data }) => pendenciasProfessor(opcoes, data || []).then(setProf)) }, [opcoes])
   const n = (prof?.itens || []).reduce((t, x) => t + x.p.length, 0)
   const avisos = [
-    n > 0 && { cor: 'amarelo', txt: `Você tem ${n} pendência(s) de lançamento no diário e nos planos.`, rota: '/pendencias' },
-    paraAprovar.length > 0 && { cor: 'amarelo', txt: `${paraAprovar.length} plano(s) aguardando sua aprovação.`, rota: '/para-aprovar' },
-    devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} plano(s) devolvido(s) para ajuste.`, rota: '/plano-trimestral' },
-    alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} turma(s) com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
-    buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} aluno(s) com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
-    ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ocorrência(s) aguardando ciência.`, rota: '/nota10' },
+    n > 0 && { cor: 'amarelo', txt: `Você tem ${n} ${n === 1 ? 'pendência' : 'pendências'} de lançamento no diário e nos planos.`, rota: '/pendencias' },
+    paraAprovar.length > 0 && { cor: 'amarelo', txt: `${paraAprovar.length} ${paraAprovar.length === 1 ? 'plano aguardando' : 'planos aguardando'} sua aprovação.`, rota: '/para-aprovar' },
+    devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} ${devolvidos.length === 1 ? 'plano devolvido' : 'planos devolvidos'} para ajuste.`, rota: '/plano-trimestral' },
+    alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} ${alertas.length === 1 ? 'turma' : 'turmas'} com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
+    buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} ${buscaAtiva === 1 ? 'aluno' : 'alunos'} com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
+    ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ${ocorrencias.length === 1 ? 'ocorrência aguardando' : 'ocorrências aguardando'} ciência.`, rota: '/nota10' },
     ...inconsistencias.map((x) => ({ cor: soSecretaria(x.tipo) ? 'amarelo' : 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
   ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])
   if (!avisos.length) return null
