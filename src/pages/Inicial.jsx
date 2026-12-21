@@ -45,9 +45,9 @@ const PERFIS = [
   ['Secretaria e gestão da rede', 'Redes estaduais e municipais: matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
 ]
 const PASSOS = [
-  ['Crie seu cadastro', 'Só nome, e-mail e senha.'],
+  ['Crie sua conta de professor(a)', 'Uso pessoal: só nome, e-mail, senha e os componentes que leciona.'],
   ['Explore a demonstração', 'Turmas, alunos e planos fictícios já prontos.'],
-  ['Trabalhe de verdade', 'Use sua conta individual ou, autorizado pela rede, entre na sua escola.'],
+  ['Trabalhe de verdade', 'Use sua conta pessoal. Pedagogos e equipes das escolas recebem o acesso pelo cadastro da própria rede ou escola.'],
 ]
 const TELAS = [
   ['/telas/painel.jpg?v=5', 'Painel inicial com pendências e prioridades'],
@@ -203,7 +203,7 @@ export default function Inicial({ logado }) {
             </div>
           ))}
         </div>
-        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta'}</Link></div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta de professor(a)'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-cinza">
@@ -219,7 +219,7 @@ export default function Inicial({ logado }) {
       <section id="como-funciona" className="lp2-secao lp2-cinza">
         <h2>Comece em 3 passos</h2>
         <div className="lp2-passos">{PASSOS.map(([t, d], i) => <div key={t} className="lp2-passo"><b>{i + 1}</b><h3>{t}</h3><p>{d}</p></div>)}</div>
-        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta'}</Link></div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta de professor(a)'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-lgpd">

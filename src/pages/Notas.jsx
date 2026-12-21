@@ -244,6 +244,7 @@ function Anual({ atual, alunos }) {
   }
   useEffect(ler, [alunos.length])
   const autoRf = useAutoSalvar(() => salvarRf())
+  const autoNoa = useAutoSalvar(() => salvarNoa())
   if (!d) return <p>Carregando...</p>
   const linhas = alunos.map((al) => {
     const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, al.id, x, c)), total = n.reduce((s, x) => s + (x || 0), 0), completo = n.every((x) => x !== null)
@@ -254,7 +255,6 @@ function Anual({ atual, alunos }) {
     const noaV = podeNoa && vn !== null && !isNaN(vn) ? vn : null
     return { al, n, total, completo, fr, recf, nReprov, podeNoa, noa: noaV, final: notaAnualFinal({ total, recf, noa: noaV }), sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf, noa: noaV }) }
   })
-  const autoNoa = useAutoSalvar(() => salvarNoa())
   async function salvarNoa() {
     const up = [], del = []
     for (const l of linhas) {

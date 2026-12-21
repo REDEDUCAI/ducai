@@ -4,7 +4,7 @@ import { usePendencias } from '../lib/pendencias'
 
 // Busca Ativa: alunos com faltas elevadas, sinalização por cor e registro das ações por aluno.
 // Referências: LDB art. 12, VIII (faltas acima de 30% do percentual permitido = 7,5% das aulas: notificar Conselho Tutelar,
-// juiz e Ministério Público) e ECA art. 56, II (comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão).
+// redação da Lei 13.803/2019) e ECA art. 56, II (comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão).
 const NIVEIS = {
   observacao: { cor: 'amarelo', nome: 'Em observação', curto: 'Observação' },
   alerta: { cor: 'laranja', nome: 'Em alerta', curto: 'Alerta' },
@@ -74,7 +74,7 @@ export default function BuscaAtiva() {
         <h2>🚸 Busca Ativa</h2>
         <button type="button" className="nao-imprimir" onClick={() => window.print()}>🖨️ Emitir relatório</button>
       </div>
-      <p className="dica nao-imprimir">Alunos com faltas acima de {String(LIMITE).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar, o juiz e o Ministério Público. O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
+      <p className="dica nao-imprimir">Alunos com faltas acima de {String(LIMITE).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar (redação da Lei 13.803/2019). O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
       <div className="ba-legenda">{Object.values(NIVEIS).map((n) => <span key={n.cor}><i className={n.cor} />{n.nome}</span>)}</div>
       <div className="linha nao-imprimir">
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas</option>{turmas.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</select></label>

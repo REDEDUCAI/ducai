@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
@@ -22,7 +23,9 @@ function useTurmas() {
   return { perfil, opcoes, gestor, turmas }
 }
 function EscolheTurma({ turmas, turma, setTurma }) {
-  useEffect(() => { if (!turma && turmas.length) setTurma(turmas[0].id) }, [turmas.length])
+  const { perfil } = useSessao()
+  // abre primeiro a turma que o pedagogo supervisiona
+  useEffect(() => { if (!turma && turmas.length) setTurma((turmas.find((t) => t.pedagogo_id === perfil.id) || turmas[0]).id) }, [turmas.length])
   return <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
 }
 function useAlunosTurma(turma) {
@@ -73,7 +76,7 @@ export function HabilidadesPendentes() {
 }
 
 // ===== 3) Conselho de classe =====
-const DELIB = ['', 'Aprovado', 'Aprovado pelo conselho', 'Recuperação', 'Retido', 'Em acompanhamento']
+const DELIB = ['', 'Aprovado', 'Aprovado pelo conselho', 'Recuperação', 'Encaminhado à NOA', 'Retido', 'Em acompanhamento']
 export function Conselho() {
   const { turmas, gestor } = useTurmas()
   const [turma, setTurma] = useState('')
@@ -87,14 +90,15 @@ export function Conselho() {
     supabase.from('conselhos_classe').select('*').eq('turma_id', turma).eq('ano_letivo', ANO_LETIVO).eq('etapa', etapa).maybeSingle()
       .then(({ data }) => setC(data || { turma_id: turma, ano_letivo: ANO_LETIVO, etapa, data: hoje(), turno: '', participantes: '', ata: '', alunos: [] }))
   }, [turma, etapa])
+  const pend = useRef(null)
+  const auto = useAutoSalvar(async () => {
+    const { id, registrado_por, ...d } = pend.current
+    const { error } = await supabase.from('conselhos_classe').upsert({ ...d, atualizado_em: new Date().toISOString() }, { onConflict: 'turma_id,ano_letivo,etapa' })
+    return error ? error.message : true
+  })
+  const muda = (novo) => { setC(novo); pend.current = novo; auto.agendar() }
   const doAluno = (id) => c.alunos.find((x) => x.aluno_id === id) || {}
-  const setAluno = (id, k, v) => setC({ ...c, alunos: [...c.alunos.filter((x) => x.aluno_id !== id), { ...doAluno(id), aluno_id: id, [k]: v }] })
-  async function salvar() {
-    const { id, registrado_por, ...d } = c
-    const { data, error } = await supabase.from('conselhos_classe').upsert({ ...d, atualizado_em: new Date().toISOString() }, { onConflict: 'turma_id,ano_letivo,etapa' }).select().single()
-    if (error) return setMsg('Erro: ' + error.message)
-    setC(data); setMsg('Conselho de classe salvo.')
-  }
+  const setAluno = (id, k, v) => muda({ ...c, alunos: [...c.alunos.filter((x) => x.aluno_id !== id), { ...doAluno(id), aluno_id: id, [k]: v }] })
   return (
     <section>
       <h2>Conselho de classe</h2>
@@ -106,16 +110,16 @@ export function Conselho() {
       {!c ? <p>Carregando...</p> : <fieldset disabled={!gestor} className="sem-borda">
         <p className="dica">Consulte o <a href="/panorama">Panorama das turmas</a> (notas e faltas) durante a reunião.{!gestor && ' Somente leitura: o registro é feito pelo pedagógico.'}</p>
         <div className="linha">
-          <label className="campo">Data<input type="date" value={c.data} onChange={(e) => setC({ ...c, data: e.target.value })} /></label>
-          <label className="campo">Turno<select value={c.turno || ''} onChange={(e) => setC({ ...c, turno: e.target.value })}><option></option><option>Matutino</option><option>Vespertino</option><option>Noturno</option></select></label>
+          <label className="campo">Data<input type="date" value={c.data} onChange={(e) => muda({ ...c, data: e.target.value })} /></label>
+          <label className="campo">Turno<select value={c.turno || ''} onChange={(e) => muda({ ...c, turno: e.target.value })}><option></option><option>Matutino</option><option>Vespertino</option><option>Noturno</option></select></label>
         </div>
-        <label className="campo">Participantes<input value={c.participantes || ''} onChange={(e) => setC({ ...c, participantes: e.target.value })} /></label>
-        <label className="campo">Ata (análise geral da turma, decisões e encaminhamentos)<textarea rows={5} value={c.ata || ''} onChange={(e) => setC({ ...c, ata: e.target.value })} /></label>
+        <label className="campo">Participantes<input value={c.participantes || ''} onChange={(e) => muda({ ...c, participantes: e.target.value })} /></label>
+        <label className="campo">Ata (análise geral da turma, decisões e encaminhamentos)<textarea rows={5} value={c.ata || ''} onChange={(e) => muda({ ...c, ata: e.target.value })} /></label>
         <div className="tabela-rolagem"><table><thead><tr><th>Nº</th><th>Aluno</th><th>Deliberação</th><th>Encaminhamento</th></tr></thead>
           <tbody>{alunos.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td>
-            <td><select value={doAluno(a.id).deliberacao || ''} onChange={(e) => setAluno(a.id, 'deliberacao', e.target.value)}>{DELIB.filter((x) => etapa === 4 || !['Aprovado', 'Aprovado pelo conselho', 'Retido'].includes(x)).map((x) => <option key={x}>{x}</option>)}</select></td>
+            <td><select value={doAluno(a.id).deliberacao || ''} onChange={(e) => setAluno(a.id, 'deliberacao', e.target.value)}>{DELIB.filter((x) => etapa === 4 || !['Aprovado', 'Aprovado pelo conselho', 'Encaminhado à NOA', 'Retido'].includes(x)).map((x) => <option key={x}>{x}</option>)}</select></td>
             <td><input value={doAluno(a.id).encaminhamento || ''} onChange={(e) => setAluno(a.id, 'encaminhamento', e.target.value)} /></td></tr>)}</tbody></table></div>
-        {gestor && <button onClick={salvar}>Salvar conselho</button>}
+        {gestor && <StatusSalvo {...auto} />}
       </fieldset>}
       <Msg m={msg} />
     </section>

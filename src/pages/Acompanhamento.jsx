@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { SITUACOES_APL } from '../components/Aplicacao'
+import { trimestresDaRede } from '../lib/turnos'
 
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
@@ -20,6 +21,8 @@ export default function Acompanhamento() {
   const [msg, setMsg] = useState('')
   const nomeEscola = escolas.find((e) => e.id === escola)?.nome || perfil.escolas?.nome || ''
 
+  // antes do início do ano letivo, abre a 1ª semana do 1º trimestre
+  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { const t = (data || [])[0]; if (t && iso(new Date()) < t.inicio) setSemana(segunda(t.inicio)) }) }, [])
   useEffect(() => { if (admin) supabase.from('escolas').select('id,nome').eq('modo', 'institucional').order('nome').then(({ data }) => setEscolas(data || [])) }, [])
   useEffect(() => {
     if (!escola) return
