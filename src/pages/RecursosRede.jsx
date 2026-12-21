@@ -68,7 +68,7 @@ export function HabilidadesPendentes() {
         {SITUACOES.map((x) => { const l = res.filter((h) => h.s === x.id); return (
           <details key={x.id} open={x.id === 'atrasada' || x.id === 'periodo'}>
             <summary style={{ color: x.cor }}><b>{x.nome}</b> ({l.length})</summary>
-            {l.length ? <ul>{l.map((h) => <li key={h.c}><b>{h.c}</b> {h.t} <small className="dica">· {h.u}{h.tri?.length ? ` · ${h.tri.map((n) => n + 'º').join(', ')} tri` : ''}</small></li>)}</ul> : <p className="dica">Nenhuma.</p>}
+            {l.length ? <div className="hab-blocos">{l.map((h) => <div key={h.c} className="hab-bloco" style={{ borderLeftColor: x.cor }}><b style={{ color: x.cor }}>{h.c}</b><p>{h.t}</p><small className="dica">{h.u}{h.tri?.length ? ` · ${h.tri.map((n) => n + 'º').join(', ')} trimestre` : ''}</small></div>)}</div> : <p className="dica">Nenhuma.</p>}
           </details>) })}
       </>}
     </section>
