@@ -3,7 +3,7 @@ import { usePendencias, marcarAprovadosVistos } from '../lib/pendencias'
 
 // Sino com o total de pendências
 export default function Sino() {
-  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, total } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], total } = usePendencias()
   return (
     <div className="menu-sub sino" tabIndex={0} title="Pendências">
       <span>🔔{total > 0 && <b className="contador">{total}</b>}</span>
@@ -15,6 +15,7 @@ export default function Sino() {
         {aprovados.map((x) => <Link key={x.id} to="/plano-trimestral" onClick={() => { marcarAprovadosVistos([x.id]); recarregar() }}>✅ Plano aprovado: {x.componentes?.nome} · {x.turmas?.nome} · {x.trimestre}º tri{x.observacao_pedagogo ? ` ("${x.observacao_pedagogo}")` : ''}</Link>)}
         {ocorrencias.length > 0 && <Link to="/nota10">⚠ {ocorrencias.length} ocorrência(s) grave(s) ou de discriminação para ciência</Link>}
         {alertas.map((x) => <Link key={x.turma_id + x.componente_id} to={x.nota_baixa ? '/notas' : '/frequencia'}>📉 {x.turma} · {x.componente}: {[x.freq_baixa && `${x.freq_baixa} aluno(s) com frequência abaixo de 75%`, x.nota_baixa && `${x.nota_baixa} aluno(s) com nota abaixo de 60%`].filter(Boolean).join(' e ')}</Link>)}
+        {paralelas.map((x) => <Link key={x.avaliacao_id} to="/acompanhamento-avaliacoes">🎯 Paralela não aplicada: {x.avaliacao} · {x.componente} · {x.turma} ({x.dias} dias)</Link>)}
         {buscaAtiva > 0 && <Link to="/busca-ativa">🚸 Busca Ativa: {buscaAtiva} aluno(s) acima de 7,5% de faltas sem acompanhamento</Link>}
         {inconsistencias.map((x) => <Link key={x.tipo} to={x.onde}>🧩 {x.tipo}: {x.quantidade}</Link>)}
         {relatorio && <Link to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências ({relatorio.map((s) => s.slice(8, 10) + '/' + s.slice(5, 7)).join(' a ')})</Link>}

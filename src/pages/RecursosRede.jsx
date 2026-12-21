@@ -147,12 +147,17 @@ export function EducacaoEspecial() {
     if (gestor) supabase.from('alunos_laudos').select('*').eq('aluno_id', aluno).maybeSingle().then(({ data }) => setLaudo(data || { aluno_id: aluno, descricao: '', data_laudo: null, profissional: '', observacao: '' }))
     supabase.from('alunos_pei').select('*').eq('aluno_id', aluno).eq('ano_letivo', ANO_LETIVO).maybeSingle().then(({ data }) => setPei(data || { aluno_id: aluno, ano_letivo: ANO_LETIVO }))
   }, [aluno])
-  async function salvar() {
-    const agora = new Date().toISOString()
-    if (gestor && laudo?.descricao?.trim()) { const { error } = await supabase.from('alunos_laudos').upsert({ ...laudo, data_laudo: laudo.data_laudo || null, atualizado_em: agora }); if (error) return setMsg('Erro: ' + error.message) }
-    const { error } = await supabase.from('alunos_pei').upsert({ ...pei, atualizado_em: agora }, { onConflict: 'aluno_id,ano_letivo' })
-    setMsg(error ? 'Erro: ' + error.message : 'Salvo.')
-  }
+  // Salvamento automático (regra do usuário): laudo e PEI salvam logo após a digitação
+  const pend = useRef({})
+  const auto = useAutoSalvar(async () => {
+    const agora = new Date().toISOString(), { laudo: l, pei: p } = pend.current
+    if (gestor && l?.descricao?.trim()) { const { error } = await supabase.from('alunos_laudos').upsert({ ...l, data_laudo: l.data_laudo || null, atualizado_em: agora }); if (error) return error.message }
+    if (p) { const { id, ...d } = p; const { error } = await supabase.from('alunos_pei').upsert({ ...d, atualizado_em: agora }, { onConflict: 'aluno_id,ano_letivo' }); if (error) return error.message }
+    return true
+  })
+  const mudaLaudo = (v) => { setLaudo(v); pend.current = { ...pend.current, laudo: v }; auto.agendar() }
+  const mudaPei = (v) => { setPei(v); pend.current = { ...pend.current, pei: v }; auto.agendar() }
+  useEffect(() => { pend.current = {} }, [aluno])
   return (
     <section>
       <h2>Educação especial</h2>
@@ -163,17 +168,17 @@ export function EducacaoEspecial() {
       </div>
       {aluno && pei && <>
         {gestor && laudo && <fieldset><legend>Laudo (restrito à equipe gestora)</legend>
-          <label className="campo">Descrição do laudo<input value={laudo.descricao || ''} onChange={(e) => setLaudo({ ...laudo, descricao: e.target.value })} /></label>
+          <label className="campo">Descrição do laudo<input value={laudo.descricao || ''} onChange={(e) => mudaLaudo({ ...laudo, descricao: e.target.value })} /></label>
           <div className="linha">
-            <label className="campo">Data<input type="date" value={laudo.data_laudo || ''} onChange={(e) => setLaudo({ ...laudo, data_laudo: e.target.value })} /></label>
-            <label className="campo">Profissional<input value={laudo.profissional || ''} onChange={(e) => setLaudo({ ...laudo, profissional: e.target.value })} /></label>
+            <label className="campo">Data<input type="date" value={laudo.data_laudo || ''} onChange={(e) => mudaLaudo({ ...laudo, data_laudo: e.target.value })} /></label>
+            <label className="campo">Profissional<input value={laudo.profissional || ''} onChange={(e) => mudaLaudo({ ...laudo, profissional: e.target.value })} /></label>
           </div>
-          <label className="campo">Observação<input value={laudo.observacao || ''} onChange={(e) => setLaudo({ ...laudo, observacao: e.target.value })} /></label>
+          <label className="campo">Observação<input value={laudo.observacao || ''} onChange={(e) => mudaLaudo({ ...laudo, observacao: e.target.value })} /></label>
         </fieldset>}
         <fieldset><legend>PEI {ANO_LETIVO}</legend>
-          {PEI.map(([k, t]) => <label key={k} className="campo">{t}<textarea rows={k === 'publico_alvo' ? 1 : 3} value={pei[k] || ''} onChange={(e) => setPei({ ...pei, [k]: e.target.value })} /></label>)}
+          {PEI.map(([k, t]) => <label key={k} className="campo">{t}<textarea rows={k === 'publico_alvo' ? 1 : 3} value={pei[k] || ''} onChange={(e) => mudaPei({ ...pei, [k]: e.target.value })} /></label>)}
         </fieldset>
-        <button onClick={salvar}>Salvar</button>
+        <StatusSalvo {...auto} />
       </>}
       <Msg m={msg} />
     </section>

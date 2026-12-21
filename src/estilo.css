@@ -897,3 +897,6 @@ table.grade-freq .fq { width: 1.6rem; min-width: 1.6rem; }
 .rec-cel { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .rec-nf { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; color: #555; cursor: pointer; }
 .lp2-centro { text-align: center; margin-top: 1.6rem; }
+/* Paralela ao lado de cada avaliação (Notas) */
+table.notas th.th-par, table.notas td.td-par { background: #fff5f5; }
+table.notas th.th-par { font-size: .8em; color: #cf222e; }
