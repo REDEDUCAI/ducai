@@ -1,4 +1,4 @@
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, rotuloAno } from '../lib/ano'
 import SemTurma from '../components/SemTurma'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -247,7 +247,7 @@ export default function PlanoSemanal() {
               {podeEditar && !gestor && anos.length > 0 && (
                 <fieldset><legend>Este plano vale também para</legend>
                   <div className="linha">
-                    <label className="campo">Ano<select value={anoSel || ''} onChange={(e) => setAnoSel(Number(e.target.value))}>{anos.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+                    <label className="campo">Ano<select value={anoSel || ''} onChange={(e) => setAnoSel(Number(e.target.value))}>{anos.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select></label>
                     {irmas.map((o) => <label key={o.turma.id}><input type="checkbox" checked={extras.includes(o.turma.id)} onChange={() => setExtras(extras.includes(o.turma.id) ? extras.filter((x) => x !== o.turma.id) : [...extras, o.turma.id])} /> {o.turma.nome.replace(/^\s*\d+\s*[º°ª.]*\s*(ano)?\s*/i, '') || o.turma.nome}</label>)}
                   </div>
                   <small className="dica">As aulas de cada turma marcada são puxadas do horário dela. Se a turma já tiver plano nesta semana, ele será substituído.</small>
