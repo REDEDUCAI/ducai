@@ -1,6 +1,6 @@
 import { ANO_LETIVO, rotuloAno } from '../lib/ano'
 import SemTurma from '../components/SemTurma'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { trimestresDaRede } from '../lib/turnos'
 import { redeDoContexto, modoDe } from '../lib/modo'
@@ -15,8 +15,12 @@ import { QuadroDestaques, destaquesValidos, destaquesDasAulas } from '../lib/des
 import Erer from '../components/Erer'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
 import BlocoNivelamento from '../components/BlocoNivelamento'
+import { StatusSalvo } from '../lib/autosalvar'
 
 const VAZIO = { erer: [], nivelamento: [], quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
+// O que o professor preenche: só isto dispara o salvamento automático
+const CAMPOS = ['erer', 'nivelamento', 'quadro', 'aulas', 'destaques', 'habilidades', 'conteudos', 'atividades', 'recursos', 'avaliacao', 'aulas_previstas']
+const snap = (p) => JSON.stringify(CAMPOS.map((k) => p?.[k] ?? null))
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
 const fmt = (s) => s.split('-').reverse().join('/')
@@ -40,6 +44,18 @@ export default function PlanoSemanal() {
   const [horario, setHorario] = useState([])
   const [eventos, setEventos] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
+  // Salvamento automático: fila única (um salvamento por vez) e versão já gravada, para só salvar o que mudou
+  const contexto = sel + '|' + semana
+  const contextoRef = useRef(contexto)
+  contextoRef.current = contexto
+  const salvoRef = useRef('')
+  const pendente = useRef(null)
+  const fila = useRef(Promise.resolve())
+  const idsNovos = useRef({})
+  const [auto, setAuto] = useState({ estado: '', erro: '' })
+  const receber = (p) => { salvoRef.current = snap(p); setPlano({ ...p, contexto }) }
+  // Grava já o que estiver pendente e espera a fila terminar
+  const gravarPendente = () => { const f = pendente.current; pendente.current = null; if (f) f(); return fila.current }
   const tri = trimestres.find((t) => semana >= segunda(t.inicio) && semana <= t.fim)
 
   useEffect(() => { trimestresDaRede(perfil).then(({ data }) => { const t = data || []; setTrimestres(t); const h = iso(new Date()); if (t.length && h < t[0].inicio) setSemana(segunda(t[0].inicio)) }); const r = redeDoContexto(perfil); if (r) supabase.from('calendario_eventos').select('inicio,fim,tipo').eq('rede_id', r).in('tipo', ['feriado', 'recesso', 'ferias', 'planejamento', 'conselho', 'recuperacao', 'reuniao']).then(({ data }) => setEventos(data || [])) }, [])
@@ -49,13 +65,17 @@ export default function PlanoSemanal() {
       .then(({ data }) => setSemanas(data || []))
   }, [sel, plano?.id, plano?.status, plano?.cumprido_em])
   useEffect(() => {
-    if (!atual) return setPlano(null)
-    setMsg('')
-    const base = supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
-    base.eq('semana_inicio', semana).maybeSingle().then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
+    const gravado = gravarPendente()
+    if (!atual) { setPlano(null); return }
+    setMsg(''); setAuto({ estado: '', erro: '' })
+    let vivo = true
+    // Espera o salvamento em andamento antes de ler, para não abrir uma versão antiga
+    gravado.then(() => supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('semana_inicio', semana).maybeSingle())
+      .then(({ data }) => { if (vivo) receber(data || { ...VAZIO, novo: true }) })
     if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status,avaliacoes,erer').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri.numero).maybeSingle()
       .then(({ data }) => setDoTrimestre(data))
     else setDoTrimestre(null)
+    return () => { vivo = false }
   }, [sel, semana, tri?.numero])
 
   useEffect(() => {
@@ -84,12 +104,18 @@ export default function PlanoSemanal() {
     const aulas = plano.aulas.map((x, k) => (k === i ? { ...x, marca: marca || null, marca_idx: j, marca_texto: texto, marca_nome: v ? (v.nome || v.tipo || '').trim() : null, avaliacao: marca ? texto || x.avaliacao : x.avaliacao } : x))
     setPlano({ ...plano, aulas, destaques: destaquesDasAulas(plano.destaques, aulas) })
   }
+  const aulasDoHorario = () => slots(atual.turma.id).map((x, i) => ({ habilidades: [], conteudo: '', metodologia: '', avaliacao: '', ...(plano.aulas || [])[i], data: x.data, n: x.n }))
   const puxarHorario = () => {
-    const sl = slots(atual.turma.id)
-    if (!sl.length) return setMsg('Erro: esta turma ainda não tem horário cadastrado para este componente (Escola › Horário das turmas).')
-    setPlano({ ...plano, aulas: sl.map((x, i) => ({ habilidades: [], conteudo: '', metodologia: '', avaliacao: '', ...(plano.aulas || [])[i], data: x.data, n: x.n })) })
+    if (!slots(atual.turma.id).length) return setMsg('Erro: esta turma ainda não tem horário cadastrado para este componente (Escola › Horário das turmas).')
+    setPlano({ ...plano, aulas: aulasDoHorario() })
   }
-  useEffect(() => { if (plano?.novo && !(plano.aulas || []).length && atual && slots(atual.turma.id).length) puxarHorario() }, [plano?.novo, horario, semana])
+  // Aulas do horário em plano novo: preenchimento da tela, não conta como alteração do professor (não cria rascunho sozinho)
+  useEffect(() => {
+    if (!plano?.novo || plano.contexto !== contexto || (plano.aulas || []).length || !atual || !slots(atual.turma.id).length) return
+    const novo = { ...plano, aulas: aulasDoHorario() }
+    if (snap(plano) === salvoRef.current) salvoRef.current = snap(novo)
+    setPlano(novo)
+  }, [plano?.novo, plano?.contexto, horario, semana])
   useEffect(() => {
     if (!atual) return
     supabase.from('diario_aulas').select('aulas').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).gte('data', semana).lte('data', sexta(semana))
@@ -102,10 +128,11 @@ export default function PlanoSemanal() {
   async function avaliarAula(i, situacao) {
     const motivo = situacao === 'nao_aplicada' ? prompt('Motivo de a aula não ter sido dada:') : null
     if (situacao === 'nao_aplicada' && !motivo) return
+    await gravarPendente()
     const { error } = await supabase.rpc('avaliar_aula_plano', { p_plano: plano.id, p_idx: i, p_situacao: situacao, p_motivo: motivo })
     if (error) return setMsg('Erro: ' + error.message)
     const { data } = await supabase.from('planos_semanais').select('*').eq('id', plano.id).single()
-    setPlano(data); setMsg(situacao === 'aplicada' ? 'Aula confirmada e lançada no diário (data, aulas e conteúdo). A chamada continua em Diário › Frequência.' : 'Aula registrada como não dada.')
+    receber(data); setMsg(situacao === 'aplicada' ? 'Aula confirmada e lançada no diário (data, aulas e conteúdo). A chamada continua em Diário › Frequência.' : 'Aula registrada como não dada.')
   }
   const mesmas = (opcoes || []).filter((o) => atual && o.comp.id === atual.comp.id && o.turma.id !== atual.turma.id)
   const anos = [...new Set(mesmas.map((o) => anoDaTurma(o.turma)).filter(Boolean))].sort()
@@ -124,10 +151,11 @@ export default function PlanoSemanal() {
   const podeConfirmar = !autonomo && plano && !plano.novo && !plano.cumprido_em && seteDias(semana) <= hojeIso && (admin || gestor || plano.professor_id === perfil.id)
   async function confirmar() {
     if (!confirm('Confirmar que o plano desta semana foi cumprido? O conteúdo e as observações do quadro vão para o diário nas aulas previstas.')) return
+    await gravarPendente()
     const { data: n, error } = await supabase.rpc('confirmar_plano_semanal', { p_plano: plano.id })
     if (error) return setMsg('Erro: ' + error.message)
     const { data } = await supabase.from('planos_semanais').select('*').eq('id', plano.id).single()
-    setPlano(data); setMsg(`Plano confirmado como cumprido. ${n} aula(s) lançada(s) no diário. A chamada continua em Diário › Frequência.`)
+    receber(data); setMsg(`Plano confirmado como cumprido. ${n} aula(s) lançada(s) no diário. A chamada continua em Diário › Frequência.`)
   }
   const campo = (k, titulo, dica) => (
     <label className="campo">{titulo}
@@ -135,25 +163,74 @@ export default function PlanoSemanal() {
     </label>
   )
 
+  const ERRO_DESTAQUE = 'informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.'
+  const montar = (status) => ({
+    erer: plano.erer || [], nivelamento: plano.nivelamento || [], quadro: linhasDoQuadro([...plano.habilidades, ...(plano.nivelamento || [])], plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
+    habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
+    aulas_previstas: (plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
+  })
+  // Grava na fila; devolve a mensagem de erro ou ''. Turma e semana são as do momento da digitação, mesmo que a tela já tenha mudado
+  function gravar(status) {
+    const dados = montar(status), enviado = snap(plano), novo = plano.novo, id = plano.id
+    fila.current = fila.current.then(async () => {
+      const existente = novo ? idsNovos.current[contexto] : id
+      // Com a internet lenta, a mesma versão pode entrar duas vezes na fila: a segunda não precisa ir ao banco
+      if (existente && status === plano.status && contextoRef.current === contexto && salvoRef.current === enviado) return ''
+      const r = existente
+        ? await supabase.from('planos_semanais').update(dados).eq('id', existente).select().single()
+        : await supabase.from('planos_semanais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, semana_inicio: semana }).select().single()
+      if (r.error) return r.error.message
+      if (novo) idsNovos.current[contexto] = r.data.id
+      if (contextoRef.current === contexto) {
+        salvoRef.current = enviado
+        const { id, professor_id, plano_trimestral_id, status, atualizado_em } = r.data
+        // Só os dados do registro: o que foi digitado durante o salvamento continua na tela
+        setPlano((p) => (p?.contexto === contexto ? { ...p, id, professor_id, plano_trimestral_id, status, atualizado_em, novo: false } : p))
+      }
+      return ''
+    }).catch((e) => e.message)
+    return fila.current
+  }
+  async function gravarAuto() {
+    const mostrar = (estado, erro = '') => contextoRef.current === contexto && setAuto({ estado, erro })
+    if (!destaquesValidos(plano.destaques)) return mostrar('erro', ERRO_DESTAQUE)
+    mostrar('salvando')
+    const erro = await gravar(plano.status)
+    if (erro) mostrar('erro', erro); else if (!pendente.current) mostrar('salvo')
+  }
+  // Salva sozinho logo após a última alteração; ao trocar de turma, de semana ou de página, grava na hora o que faltava
+  useEffect(() => {
+    if (!plano || !podeEditar || plano.contexto !== contexto) return
+    if (snap(plano) === salvoRef.current) { if (pendente.current) { pendente.current = null; setAuto({ estado: '', erro: '' }) } return }
+    const f = gravarAuto
+    pendente.current = f
+    setAuto({ estado: 'pendente', erro: '' })
+    const t = setTimeout(() => { if (pendente.current === f) gravarPendente() }, 1500)
+    return () => clearTimeout(t)
+  }, [plano])
+  useEffect(() => () => { gravarPendente() }, [])
+  useEffect(() => {
+    const aviso = (e) => { if (pendente.current) { gravarPendente(); e.preventDefault(); e.returnValue = '' } }
+    window.addEventListener('beforeunload', aviso)
+    return () => window.removeEventListener('beforeunload', aviso)
+  }, [])
+
+  // Copia o plano para as outras turmas marcadas (substitui o que houver nelas): só por botão, nunca sozinho
+  async function copiarParaTurmas(status) {
+    const dados = montar(status)
+    const limpo = { ...dados, aulas: dados.aulas.map(({ situacao, motivo, avaliado_por, avaliado_em, ...a }) => a), plano_trimestral_id: null }
+    const daTurma = (t) => { const sl = slots(t); if (!sl.length) return limpo.aulas; return sl.map((x, i) => ({ ...(limpo.aulas[i] || limpo.aulas[limpo.aulas.length - 1] || {}), data: x.data, n: x.n })) }
+    const e = await supabase.from('planos_semanais').upsert(extras.map((t) => { const au = daTurma(t); return { ...limpo, aulas: au, aulas_previstas: au.length ? au.reduce((s, a) => s + (Number(a.n) || 0), 0) : limpo.aulas_previstas, professor_id: perfil.id, turma_id: t, componente_id: atual.comp.id, semana_inicio: semana } }), { onConflict: 'turma_id,componente_id,semana_inicio' })
+    return e.error ? ' Erro ao aplicar nas outras turmas: ' + e.error.message : ` Também aplicado em ${extras.length} turma(s).`
+  }
   async function salvar(status) {
-    if (!destaquesValidos(plano.destaques)) return setMsg('Erro: informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.')
-    const dados = {
-      erer: plano.erer || [], nivelamento: plano.nivelamento || [], quadro: linhasDoQuadro([...plano.habilidades, ...(plano.nivelamento || [])], plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
-      habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
-      aulas_previstas: (plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
-    }
-    const r = plano.novo
-      ? await supabase.from('planos_semanais').insert({ ...dados, professor_id: perfil.id, turma_id: atual.turma.id, componente_id: atual.comp.id, semana_inicio: semana }).select().single()
-      : await supabase.from('planos_semanais').update(dados).eq('id', plano.id).select().single()
-    if (r.error) return setMsg('Erro: ' + r.error.message)
-    let rep = ''
-    if (extras.length) {
-      const limpo = { ...dados, aulas: dados.aulas.map(({ situacao, motivo, avaliado_por, avaliado_em, ...a }) => a), plano_trimestral_id: null }
-      const daTurma = (t) => { const sl = slots(t); if (!sl.length) return limpo.aulas; return sl.map((x, i) => ({ ...(limpo.aulas[i] || limpo.aulas[limpo.aulas.length - 1] || {}), data: x.data, n: x.n })) }
-      const e = await supabase.from('planos_semanais').upsert(extras.map((t) => { const au = daTurma(t); return { ...limpo, aulas: au, aulas_previstas: au.length ? au.reduce((s, a) => s + (Number(a.n) || 0), 0) : limpo.aulas_previstas, professor_id: perfil.id, turma_id: t, componente_id: atual.comp.id, semana_inicio: semana } }), { onConflict: 'turma_id,componente_id,semana_inicio' })
-      rep = e.error ? ' Erro ao aplicar nas outras turmas: ' + e.error.message : ` Também aplicado em ${extras.length} turma(s).`
-    }
-    setPlano(r.data); setMsg((status === 'enviado' ? 'Plano da semana enviado ao pedagogo.' : 'Rascunho salvo.') + rep)
+    if (!destaquesValidos(plano.destaques)) return setMsg('Erro: ' + ERRO_DESTAQUE)
+    pendente.current = null
+    const erro = await gravar(status)
+    if (erro) return setMsg('Erro: ' + erro)
+    setAuto({ estado: 'salvo', erro: '' })
+    const rep = extras.length ? await copiarParaTurmas(status) : ''
+    setMsg((status === 'enviado' && plano.status !== 'enviado' ? 'Plano da semana enviado ao pedagogo.' : 'Plano salvo.') + rep)
   }
   async function salvarObs() {
     const { error } = await supabase.from('planos_semanais').update({ observacao_pedagogo: plano.observacao_pedagogo }).eq('id', plano.id)
@@ -256,9 +333,11 @@ export default function PlanoSemanal() {
                   <small className="dica">As aulas de cada turma marcada são puxadas do horário dela. Se a turma já tiver plano nesta semana, ele será substituído.</small>
                 </fieldset>
               )}
+              {podeEditar && <p className="dica">💾 O plano é salvo automaticamente enquanto você preenche.</p>}
+              {podeEditar && <StatusSalvo estado={auto.estado} erro={auto.erro} />}
               {podeEditar && (
                 <div className="linha">
-                  <button className="link" onClick={() => salvar('rascunho')}>Salvar rascunho</button>
+                  {extras.length > 0 && <button onClick={() => salvar(plano.status)}>Aplicar nas turmas marcadas</button>}
                   {!livre && <button onClick={() => salvar('enviado')} disabled={!plano.habilidades.length}>Enviar ao pedagogo</button>}
                 </div>
               )}
