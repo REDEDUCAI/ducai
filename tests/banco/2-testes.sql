@@ -348,6 +348,16 @@ select t.recusa('Sala: placar de turma alheia não', $$insert into sala_placares
 select set_config('request.jwt.claim.sub', x::text, false), t.ok('Sala: outra conta não vê atividade nem placar', t.conta('sala_atividades where not modelo') = 0 and t.conta('sala_placares') = 0) from unnest(array[t.i('auto2')]) x \g /dev/null
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.ok('Sala: administrador não vê atividade nem placar', t.conta('sala_atividades where not modelo') = 0 and t.conta('sala_placares') = 0);
+-- Limites por plano (0122); a conta está no Pago desde o teste dos planos
+select definir_plano('auto@teste.local', 'gratis') \g /dev/null
+reset role; update planos_config set ativo = true; set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('Sala, Grátis: a atividade salva continua e os modelos somem', t.conta('sala_atividades where not modelo') = 1 and t.conta('sala_atividades where modelo') = 0);
+select t.recusa('Sala, Grátis: segunda atividade é barrada', $$insert into sala_atividades(titulo) values ('Segunda')$$, 'Limite do seu plano: 1');
+select t.aceita('Sala, Grátis: continua editando a que já tem', $$update sala_atividades set titulo = 'Minha 2' where not modelo$$);
+reset role; update planos_config set ativo = false; set role authenticated;
+select t.aceita('Sala, limites desligados: cria outra', $$insert into sala_atividades(titulo) values ('Segunda')$$);
+select t.ok('Sala, limites desligados: vê os modelos', t.conta('sala_atividades where modelo') = 14);
 
 -- ===== Documentos (0160) e Jornada (0161) =====
 reset role;

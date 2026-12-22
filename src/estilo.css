@@ -1144,3 +1144,6 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .jd .cartao { padding: 1rem 1.25rem; } .jd ul { list-style: none; padding: 0; margin: .5rem 0 0; } .jd li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .5rem 0; border-top: 1px solid #e4e7eb; overflow-wrap: anywhere; } .jd li > span:first-child { flex: 1; min-width: 0; } .jd li small { display: block; color: #616e7c; } .jd li a { white-space: nowrap; }
 .pulso-op { display: grid; gap: .4rem; } .pulso-op button { text-align: left; } .pulso-res { margin: .75rem 0; display: grid; gap: .3rem; } .pulso-res > div { display: grid; grid-template-columns: minmax(110px, 1fr) 1fr 3rem; gap: .5rem; align-items: center; font-size: .9rem; } .pulso-res i { background: #e8edf3; border-radius: 4px; } .pulso-res u { display: block; height: .7rem; background: #1a9e9a; border-radius: 4px; }
 @media (max-width: 640px) { .jd-grade { grid-template-columns: minmax(0, 1fr); } .jd-acoes .acao-rapida { flex: 1 1 140px; } }
+/* Menu do topo sempre em uma linha: cada título não quebra e o espaço encolhe em telas médias */
+header nav > a, .menu-sub > span { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1320px) { header { gap: .7rem; } header nav { gap: .6rem; font-size: .92rem; } }

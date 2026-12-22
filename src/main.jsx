@@ -7,6 +7,7 @@ window.scrollTo(0, 0)
 import { SessaoProvider } from './lib/sessao'
 import App from './App'
 import './estilo.css'
+import './celular.css'
 
 // Mostra o erro na tela em vez de deixar a página em branco
 class Falha extends Component {

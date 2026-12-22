@@ -29,7 +29,7 @@ export default function FaleConosco() {
         <label>Assunto<select value={f.assunto} onChange={m('assunto')}>{ASSUNTOS.map((a) => <option key={a}>{a}</option>)}</select></label>
       </div>
       <label>Mensagem<textarea required rows={4} value={f.mensagem} onChange={m('mensagem')} maxLength={3000} /></label>
-      <label className="fc-aceite"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> Concordo que meus dados sejam usados só para responder a este contato (<a href="/privacidade">Política de Privacidade</a>).</label>
+      <label className="fc-aceite"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> <span>Concordo que meus dados sejam usados só para responder a este contato (<a href="/privacidade">Política de Privacidade</a>).</span></label>
       <button className="lp2-btn" disabled={envio}>{envio ? 'Enviando...' : 'Enviar mensagem'}</button>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
     </form>
