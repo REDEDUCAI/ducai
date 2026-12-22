@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { letrasDe, ImgQuestao } from '../lib/provas'
+import { confirmar } from '../lib/perguntar'
 
 // Prova online: o aluno entra com o código da prova dele (sem login), responde e envia. A correção é automática.
 // Aceita o código digitado sem o hífen (os antigos têm sempre 8 caracteres e ficam como estão)
@@ -24,7 +25,7 @@ export default function Responder() {
   }
   async function enviar() {
     const faltam = resp.length - feitas
-    if (!window.confirm(faltam ? `Ainda há ${faltam} questão(ões) sem resposta. Enviar mesmo assim? Depois de enviar, não dá para mudar.` : 'Enviar a prova? Depois de enviar, não dá para mudar.')) return
+    if (!(await confirmar(faltam ? `Ainda há ${faltam} questão(ões) sem resposta. Enviar mesmo assim? Depois de enviar, não dá para mudar.` : 'Enviar a prova? Depois de enviar, não dá para mudar.', 'Enviar prova', 'Voltar'))) return
     setOcupado(true)
     const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: comHifen(codigo), p_respostas: resp, p_textos: textos })
     setOcupado(false)

@@ -1193,3 +1193,8 @@ a.baixar-sala:hover { background: #d3efec; }
 .botao-imagem { display: inline-block; border: 1px solid var(--azul, #14306b); color: var(--azul, #14306b); font-weight: 600; border-radius: 8px; padding: .5rem .9rem; cursor: pointer; margin-right: .6rem; }
 .campo-imagem .q-img { max-height: 260px; width: auto; }
 .abas.fontes { margin: .6rem 0; }
+dialog.confirmar { margin: auto; position: fixed; inset: 0; width: min(92vw, 420px); height: fit-content; text-align: center; padding: 28px 22px; border: 0; border-top: 5px solid #12306b; border-radius: 14px; box-shadow: 0 16px 48px rgba(0,0,0,.3); }
+dialog.confirmar::backdrop { background: rgba(10, 20, 50, .55); }
+dialog.confirmar p { margin: 0 0 20px; font-size: 1.15rem; }
+dialog.confirmar div { display: flex; gap: 10px; justify-content: center; }
+dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700; }
