@@ -37,7 +37,7 @@ export default function PrepararOffline({ atividades, turmas }) {
       </div>
       <div className="linha">
         <button className="verde" disabled={!tipo || indo || !turmas} onClick={baixar}>{indo ? 'Preparando…' : pacote ? 'Atualizar o que está guardado' : 'Disponibilizar sem internet'}</button>
-        <Link className="botao" to="/sala-offline">Abrir a Sala sem internet</Link>
+        <Link className="botao" to="/sala-offline">⬇ Baixar e abrir a Sala sem internet</Link>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
     </details>

@@ -40,14 +40,20 @@ export const armazemLocal = {
   gravar: async (turma, equipes) => { const p = await lerPlacar(turma); await gravar(chave(turma), { equipes, base: p?.base || null, pendente: true }); return true },
 }
 
-// Guarda no aparelho as telas já baixadas e as imagens das questões
-async function guardarArquivos(imagens) {
+// Guarda no aparelho as telas já baixadas: a Sala instalada abre sem internet, mesmo antes de preparar uma aula
+export async function guardarTelas() {
   const html = await (await fetch('/', { cache: 'no-store' })).text()
   const daPagina = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|png|jpg|webmanifest))[^"]*"/g)].map((m) => m[1])
   const usados = performance.getEntriesByType('resource').map((e) => new URL(e.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith('/assets/')).map((u) => u.pathname)
-  await caches.delete('ducai-sala')
   const c = await caches.open('ducai-sala')
-  await c.addAll([...new Set(['/', ...daPagina, ...usados])])
+  await c.addAll([...new Set(['/', '/sala.webmanifest', '/logo-horizontal.jpg', ...daPagina, ...usados])])
+  return c
+}
+
+// Telas e imagens das questões escolhidas
+async function guardarArquivos(imagens) {
+  await caches.delete('ducai-sala')
+  const c = await guardarTelas()
   const falhas = []
   for (const url of imagens) {
     try { if (!url.startsWith('/')) throw new Error(); const r = await fetch(url); if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) throw new Error(); await c.put(url, r) } catch { falhas.push(url) }
