@@ -13,7 +13,7 @@ export default function Professores() {
     Promise.all([
       supabase.from('perfis').select('id,nome,email,papel,disciplinas,vinculos(id)').in('papel', ['professor', 'pendente']).order('nome'),
       supabase.from('fichas_professores').select('id,nome,email,telefone,disciplinas,perfil_id').order('nome'),
-      supabase.from('componentes').select('codigo,nome'),
+      supabase.from('componentes').select('codigo,nome').eq('fundamental', true),
     ]).then(([p, f, c]) => {
       const fichas = f.data || []
       const comFicha = new Set(fichas.map((x) => x.perfil_id).filter(Boolean))

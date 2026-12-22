@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { carregarBncc } from '../lib/bncc'
+import { carregarBncc, doTrimestre } from '../lib/bncc'
 
 // Seletor de habilidades: Currículo do ES (Orientações Curriculares SEDU 2026) + BNCC.
 // Por padrão mostra as habilidades do ano e do trimestre; "limitar" restringe às do plano trimestral.
@@ -11,11 +11,14 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
 
   const lista = useMemo(() => {
     let l = todas.filter((h) => !ano || h.a.includes(ano))
+    // EJA e alguns casos do Médio não têm trimestre definido pela SEDU: mostra a lista toda
+    const semTri = l.length > 0 && l.every((h) => !h.tri.length)
+    if (trimestre) l = l.map((h) => doTrimestre(h, trimestre))
     if (somenteLeitura) return l.filter((h) => valor.includes(h.c))
     const b = busca.trim().toLowerCase()
     if (soPeriodo || (!verTodas && !b)) {
       if (limitar?.length) l = l.filter((h) => limitar.includes(h.c) || valor.includes(h.c))
-      else if (trimestre) l = l.filter((h) => h.tri.includes(trimestre) || valor.includes(h.c))
+      else if (trimestre && !semTri) l = l.filter((h) => h.tri.includes(trimestre) || valor.includes(h.c))
     }
     if (b) l = l.filter((h) => [h.c, h.t, h.o, h.u, h.e, h.d].join(' ').toLowerCase().includes(b))
     return l
@@ -51,8 +54,8 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
                   ? prioritarias.includes(h.c) && <span className="prio on">★ Prioritária</span>
                   : <button type="button" className={'prio' + (prioritarias.includes(h.c) ? ' on' : '')} title="Marcar como habilidade prioritária" onClick={(e) => prio(e, h.c)}>{prioritarias.includes(h.c) ? '★ Prioritária' : '☆ Marcar como prioritária'}</button>)}
                 <small className="etiquetas">
-                  {h.tri.length ? <i>{h.tri.map((n) => n + 'º').join(', ')} tri</i> : <i className="bncc">BNCC · sem trimestre no Currículo ES</i>}
-                  {h.o && <> · {h.o}</>}
+                  {h.tri.length ? <i>{h.tri.map((n) => n + 'º').join(', ')} tri</i> : <i className="bncc">{h.f === 'ES' ? 'Currículo ES · sem trimestre definido' : 'BNCC · sem trimestre no Currículo ES'}</i>}
+                  {h.o && <> · {h.o}</>}{h.obs && <> · <b>Atenção:</b> {h.obs}</>}
                 </small>
                 {(h.e || (h.d && h.d !== 'Não há.')) && (
                   <small className="extra">{h.e && <>Expectativas: {h.e}</>}{h.d && h.d !== 'Não há.' && <> · Descritores: {h.d}</>}</small>
@@ -62,7 +65,7 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
           ))}
         </details>
       ))}
-      {!lista.length && <p className="dica">Nenhuma habilidade para mostrar.</p>}
+      {!lista.length && <p className="dica">{todas.some((h) => !ano || h.a.includes(ano)) ? 'Nenhuma habilidade para mostrar.' : 'A SEDU-ES ainda não publicou lista de habilidades desta disciplina para esta série ou etapa. Use os campos de texto do plano.'}</p>}
       <p className="dica">Fontes: Orientações Curriculares 2026 (SEDU-ES, Currículo do Espírito Santo) e BNCC (MEC, 2018).</p>
     </div>
   )

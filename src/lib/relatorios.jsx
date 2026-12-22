@@ -236,10 +236,10 @@ export function DocBoletim({ d, trimestres, alunoId }) {
         </thead><tbody>{linhas.map((l) => (
           <tr key={l.c.id}><td className="nome"><b>{l.c.nome}</b></td>
             {l.n.map((x, i) => [<td key={'n' + i} className={cls(x, PONTOS_TRIMESTRE[i + 1])}>{f(x)}</td>, <td key={'f' + i}>{l.ft[i] === null || (x === null && !l.ft[i]) ? '--' : l.ft[i]}</td>])}
-            <td className={cls(l.total, 100)}>{f(l.total)}</td>
+            <td className={propria && l.n.includes(null) ? '' : cls(l.total, 100)}>{f(l.total)}</td>
             <td className={l.r?.nao_fez ? 'baixa' : cls(l.recf, 100)}>{l.r ? (l.r.nao_fez ? 'Não fez' : f(l.recf)) : '--'}</td>
             {!propria && <td className={l.o?.nao_fez ? 'baixa' : cls(l.noa, 100)}>{l.o ? (l.o.nao_fez ? 'Não fez' : f(l.noa)) : '--'}</td>}
-            <td className={'final ' + cls(l.final, 100)}>{f(l.final)}</td><td>{l.fa}</td>
+            <td className={'final ' + (propria && l.n.includes(null) ? '' : cls(l.final, 100))}>{propria && l.n.includes(null) ? '--' : f(l.final)}</td><td>{l.fa}</td>
             {!propria && <td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td>}</tr>
         ))}</tbody></table>
         <div className="bol-res">

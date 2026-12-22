@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { etapaDaTurma } from '../lib/ano'
 import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
 import { ImgQuestao, TIPOS, letrasDe, gabaritoDe, CartaoResposta } from '../lib/provas'
 
@@ -12,7 +13,7 @@ export default function ProvaImpressao() {
   const [d, setD] = useState(null)
   useEffect(() => {
     (async () => {
-      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,turno,dono_id,timbre_rede,escolas(nome,redes(nome,tipo,municipio,logo,logo_cabecalho))), componentes(nome)').eq('id', id).single()
+      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,serie,turno,dono_id,timbre_rede,escolas(nome,redes(nome,tipo,uf,municipio,logo,logo_cabecalho))), componentes(nome)').eq('id', id).single()
       if (error) return setD({ erro: error.message })
       const [pa, al, qs, vi] = await Promise.all([
         supabase.from('provas_alunos').select('*').eq('prova_id', id),
@@ -41,7 +42,7 @@ export default function ProvaImpressao() {
       <div className="pv-cabo-topo">
         {src ? <img src={src} alt="" className={rede?.logo_cabecalho ? 'larga' : ''} /> : !propria && <b>{linhasDaRede(rede)[0]}</b>}
         <div className="pv-cabo-esc">
-          <b>{(p.turmas?.escolas?.nome || '').toUpperCase()}</b><br />ENSINO FUNDAMENTAL
+          <b>{(p.turmas?.escolas?.nome || '').toUpperCase()}</b><br />{etapaDaTurma(p.turmas).split(' - ')[0].toUpperCase()}
           <div className="pv-cabo-tipo"><b>AVALIAÇÃO:</b> <span className="nome">{(p.titulo || TIPOS[p.tipo] || '').toUpperCase()}</span>{p.tipo === 'paralela' && <span className="selo-par">PARALELA</span>}{p.trimestre && p.tipo !== 'final' && p.tipo !== 'noa' && <span>· {p.trimestre}º TRIMESTRE</span>}</div>
         </div>
       </div>

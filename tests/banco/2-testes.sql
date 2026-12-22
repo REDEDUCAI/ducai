@@ -298,6 +298,19 @@ update perfis set nome = 'outro', cpf_hash = 'ficticio-x' where id = t.i('novo1'
 select t.ok('autorização: bloqueada pelo administrador, não se libera', (select papel from perfis where id = t.i('novo1')) = 'pendente');
 set role authenticated;
 
+-- ===== Rede estadual do ES (0100) =====
+reset role;
+select t.ok('rede estadual: 11 Superintendências e 78 municípios, sem repetir', (select count(*) = 11 and sum(cardinality(municipios)) = 78 from superintendencias) and (select count(distinct m) = 78 from superintendencias, unnest(municipios) m));
+select t.ok('rede estadual: brasão cadastrado e nenhuma escola ativada', (select logo is not null from redes where tipo = 'estadual' and uf = 'ES') and not exists (select 1 from escolas e join redes r on r.id = e.rede_id where r.tipo = 'estadual' and e.modo = 'institucional'));
+select t.ok('componentes: a rede municipal continua com 8', (select count(*) from componentes where fundamental) = 8 and (select count(*) from componentes) > 8);
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('autonomo')::text, false) \g /dev/null
+select t.ok('superintendências: usuário logado lê', t.conta('superintendencias') = 11);
+select t.recusa('superintendências: professor não altera', $$insert into superintendencias(rede_id, nome, municipios) select rede_id, 'X', '{}' from superintendencias limit 1$$, 'row-level security');
+reset role; set role anon;
+select t.recusa('superintendências: visitante não lê', 'select 1 from superintendencias limit 1', 'permission denied');
+reset role; set role authenticated;
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
