@@ -11,23 +11,36 @@ export default function Login() {
   const [f, setF] = useState({ nome: '', email: '', senha: '', componentes: [], cpf: '', nascimento: '', cpf_uf: '', mensagem: '' })
   const [token, setToken] = useState('')
   const [giro, setGiro] = useState(0)
+  const [pessoa, setPessoa] = useState(false) // a verificação só começa quando a pessoa marca a caixa
+  const [falhaComps, setFalhaComps] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [existe, setExiste] = useState(false)
-  const recomeca = () => { setToken(''); setGiro(giro + 1) }
+  const recomeca = () => { setToken(''); setPessoa(false); setGiro(giro + 1) }
   const [comps, setComps] = useState([])
   const [msg, setMsg] = useState(erroGoogle)
   const [enviado, setEnviado] = useState(null)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   useEffect(() => {
-    if (modo !== "criar" || comps.length) return
-    supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps((data || []).filter((c) => !c.codigo.startsWith('X') && !['PV', 'EO', 'EL', 'CD'].includes(c.codigo))))
-  }, [modo])
+    if (modo !== 'criar' || comps.length) return
+    let vivo = true, espera
+    setFalhaComps(false)
+    // Se a conexão oscilar, tenta mais duas vezes antes de avisar
+    const carregar = (n) => supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => {
+      if (!vivo) return
+      if (data?.length) return setComps(data.filter((c) => !c.codigo.startsWith('X') && !['PV', 'EO', 'EL', 'CD'].includes(c.codigo)))
+      if (n < 3) espera = setTimeout(() => carregar(n + 1), n * 1000)
+      else setFalhaComps(true)
+    })
+    carregar(1)
+    return () => { vivo = false; clearTimeout(espera) }
+  }, [modo, tentativa])
 
   const marca = (cod) => setF({ ...f, componentes: f.componentes.includes(cod) ? f.componentes.filter((c) => c !== cod) : [...f.componentes, cod] })
 
   async function enviar(e) {
     e.preventDefault()
     setMsg('')
-    if (temCaptcha && modo !== 'contestar' && !token) return setMsg('Aguarde a verificação de segurança (não sou robô) e tente de novo.')
+    if (temCaptcha && modo !== 'contestar' && !token) return setMsg(pessoa ? 'Aguarde a verificação de segurança terminar e tente de novo.' : 'Marque a caixa "Sou uma pessoa" para fazer a verificação de segurança.')
     if (modo === 'contestar') {
       const { data, error } = await supabase.rpc('contestar_cpf', { p_cpf: f.cpf, p_nome: f.nome, p_email: f.email, p_mensagem: f.mensagem })
       if (error || data !== 'ok') return setMsg(error ? 'Erro: ' + error.message : { cpf_invalido: MSG_CADASTRO.cpf_invalido, dados: 'Informe seu nome completo e um e-mail válido.', limite: 'Este CPF já recebeu contestações hoje. Aguarde a análise.' }[data])
@@ -76,6 +89,9 @@ export default function Login() {
           {(
             <fieldset className="opcoes">
               <legend>Componentes curriculares que leciona</legend>
+              {!comps.length && (falhaComps
+                ? <p className="aviso">A lista não carregou. <button type="button" onClick={() => setTentativa(tentativa + 1)}>Tentar de novo</button></p>
+                : <p className="dica">Carregando a lista…</p>)}
               {comps.map((c) => (
                 <label key={c.codigo}><input type="checkbox" checked={f.componentes.includes(c.codigo)} onChange={() => marca(c.codigo)} /> {c.nome}</label>
               ))}
@@ -94,7 +110,10 @@ export default function Login() {
       {modo === 'contestar' ? null : modo === 'recuperar'
         ? <p className="dica">Informe o e-mail do seu cadastro. Enviaremos um link para você criar uma nova senha.</p>
         : <input type="password" placeholder="Senha (mínimo 8 caracteres)" minLength={8} value={f.senha} onChange={muda('senha')} required />}
-      {modo !== 'contestar' && <Turnstile onToken={setToken} reinicio={giro} />}
+      {modo !== 'contestar' && temCaptcha && <>
+        <label><input type="checkbox" checked={pessoa} onChange={(e) => { setPessoa(e.target.checked); setToken(''); setMsg('') }} /> Sou uma pessoa (fazer a verificação de segurança)</label>
+        {pessoa && <Turnstile onToken={setToken} reinicio={giro} />}
+      </>}
       <button type="submit">{{ entrar: 'Entrar', criar: 'Enviar cadastro', recuperar: 'Enviar link de recuperação', contestar: 'Enviar contestação' }[modo]}</button>
       {(modo === 'entrar' || modo === 'criar') && <EntrarGoogle criar={modo === 'criar'} onErro={setMsg} />}
       {existe && <button type="button" className="link" onClick={() => { setModo('contestar'); setMsg('') }}>Este CPF é meu e não fui eu: contestar</button>}

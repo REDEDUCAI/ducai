@@ -50,7 +50,7 @@ export default function Privacidade() {
       </ul>
 
       <h2>6. Onde os dados ficam</h2>
-      <p>O banco de dados fica no Supabase, em servidores na cidade de São Paulo. O site é entregue pela Cloudflare, que também faz a verificação contra robôs (Turnstile) nas telas de entrada e cadastro. Esses serviços processam os dados apenas para manter a plataforma funcionando. Cópias de segurança do banco são guardadas de forma privada, com acesso restrito à administração da plataforma.</p>
+      <p>O banco de dados fica no Supabase, em servidores na cidade de São Paulo. O site é entregue pela Cloudflare, que também faz a verificação contra robôs (Turnstile) nas telas de entrada e cadastro. Esses serviços processam os dados apenas para manter a plataforma funcionando. O envio dos e-mails da plataforma é feito pelo serviço Resend. Cópias de segurança do banco são guardadas de forma privada no GitHub, com acesso restrito à administração da plataforma. Esses serviços podem usar servidores fora do Brasil.</p>
 
       <h2>7. Segurança</h2>
       <ul>

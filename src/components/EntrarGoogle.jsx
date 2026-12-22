@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 const volta = new URLSearchParams(location.hash.slice(1) || location.search)
 export const erroGoogle = !volta.get('error') || /otp|expired/.test(volta.get('error_code') || '') ? ''
   : volta.get('error') === 'access_denied' ? 'A entrada com o Google foi cancelada. Tente de novo ou use e-mail e senha.'
-  : 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.'
+  : 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.' + (volta.get('error_code') || volta.get('error') ? ` (código: ${volta.get('error_code') || volta.get('error')})` : '')
 
 // O botão só aparece quando o Google está ligado no painel do Supabase: não há nada a mudar no código ao ligar ou desligar
 let ligado
