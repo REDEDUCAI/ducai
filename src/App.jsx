@@ -3,7 +3,7 @@ import { MarcaDucai } from './lib/marca'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
-import { modoDe, podeAutonomo } from './lib/modo'
+import { modoDe, podeAutonomo, temSala } from './lib/modo'
 import { SoPlano } from './lib/planos'
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
@@ -85,6 +85,10 @@ const PainelRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ 
 const RegrasRede = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.RegrasRede })))
 const MinhasPendencias = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.MinhasPendencias })))
 const HorarioTurmas = carregar(() => import('./pages/RecursosRede').then((m) => ({ default: m.HorarioTurmas })))
+const Sala = carregar(() => import('./pages/Sala'))
+const SalaAtividade = carregar(() => import('./pages/SalaAtividade'))
+const SalaJogo = carregar(() => import('./pages/SalaJogo'))
+const SalaTurma = carregar(() => import('./pages/SalaTurma'))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -197,6 +201,7 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
+          {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
@@ -315,6 +320,10 @@ export default function App() {
           {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
           {!autonomo && <Route path="/registro" element={<RegistroRapido />} />}
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
+          {temSala(perfil) && <Route path="/sala" element={<Sala />} />}
+          {temSala(perfil) && <Route path="/sala/turma" element={<SalaTurma />} />}
+          {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
+          {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />

@@ -5,7 +5,7 @@ import { useSessao } from '../lib/sessao'
 import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
-import { modoDe, rotuloVinculo } from '../lib/modo'
+import { modoDe, rotuloVinculo, temSala } from '../lib/modo'
 import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
@@ -39,6 +39,7 @@ const MODULOS = [
   { g: 'Dia a dia', id: 'semanal', nome: 'Plano semanal', desc: 'Previsão por aula, puxada do horário da turma', rota: '/plano-semanal' },
   { g: 'Dia a dia', id: 'relatorios', nome: 'Notas', desc: 'Avaliações, recuperação e resultado do trimestre', rota: '/notas', rede: true },
   { g: 'Dia a dia', id: 'painel', nome: 'Minhas pendências', desc: 'Faltas, conteúdos e notas ainda não lançados', rota: '/pendencias', rede: true },
+  { g: 'Dia a dia', id: 'sala', nome: 'DUCAI Sala', desc: 'Roleta, equipes, quiz, forca e cruzadinha', rota: '/sala', sala: true },
   { g: 'Dia a dia', id: 'planner', nome: 'Planner', desc: 'Prioridades da semana e calendário da rede', rota: '/planner' },
   { g: 'Planejamento', id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades do Currículo do ES e da BNCC', rota: '/plano-trimestral' },
   { g: 'Planejamento', id: 'aplicacao', nome: 'Planos para aprovar', desc: 'Conferir, aprovar ou devolver com observação', rota: '/para-aprovar', gestor: true },
@@ -80,7 +81,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo) && (!m.sala || temSala(perfil))).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   return (

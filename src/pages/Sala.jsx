@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { rotuloAno } from '../lib/ano'
+import { JOGOS, palavrasValidas, podeJogar } from '../lib/sala'
+import '../components/sala/sala.css'
+
+// DUCAI Sala: ferramentas e jogos para usar durante a aula
+export default function Sala() {
+  const nav = useNavigate()
+  const [lista, setLista] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [comp, setComp] = useState('')
+  const carregar = () => supabase.from('sala_atividades').select('id,modelo,titulo,ano,palavras,questoes,componente_id,componentes(nome)').order('atualizado_em', { ascending: false })
+    .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as atividades. Atualize a página.') })
+  useEffect(() => { carregar() }, [])
+  async function copiar(a) {
+    const { data, error } = await supabase.from('sala_atividades').insert({ titulo: (a.modelo ? a.titulo : a.titulo + ' (cópia)').slice(0, 120), componente_id: a.componente_id, ano: a.ano, palavras: a.palavras, questoes: a.questoes }).select('id').single()
+    if (error) return setMsg('Não foi possível copiar: ' + error.message)
+    nav('/sala/atividade/' + data.id)
+  }
+  async function excluir(a) {
+    if (!window.confirm(`Excluir a atividade "${a.titulo}"? Ela não poderá ser recuperada.`)) return
+    const { error } = await supabase.from('sala_atividades').delete().eq('id', a.id)
+    setMsg(error ? 'Não foi possível excluir: ' + error.message : 'Atividade excluída.'); carregar()
+  }
+  const cartao = (a) => (
+    <li key={a.id} className="cartao">
+      <div><b>{a.titulo}</b><p className="dica">{[a.componentes?.nome, a.ano && rotuloAno(a.ano), contar(palavrasValidas(a.palavras).length, 'palavra'), a.questoes.length > 0 && contar(a.questoes.length, 'questão', 'questões')].filter(Boolean).join(' · ')}</p></div>
+      <div className="sl-jogos">{Object.entries(JOGOS).map(([k, j]) => podeJogar(a, k) && <Link key={k} to={`/sala/jogar/${a.id}/${k}`}>{j.icone} {j.nome}</Link>)}</div>
+      <div className="linha sl-acoes">{!a.modelo && <button className="link" onClick={() => nav('/sala/atividade/' + a.id)}>✏️ Editar</button>}<button className="link" onClick={() => copiar(a)}>{a.modelo ? 'Usar uma cópia' : 'Duplicar'}</button>{!a.modelo && <button className="link" onClick={() => excluir(a)}>Excluir</button>}</div>
+    </li>)
+  const minhas = (lista || []).filter((a) => !a.modelo), modelos = (lista || []).filter((a) => a.modelo)
+  const comps = [...new Set(modelos.map((a) => a.componentes?.nome).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  return (
+    <section>
+      <h2>DUCAI Sala</h2>
+      <p className="dica">Para usar durante a aula, no projetor, na TV, no computador ou no celular.</p>
+      <div className="sl-ferramentas">
+        <Link to="/sala/turma"><span>🎡</span><b>Roleta da turma</b><small>Sortear um aluno sem repetir</small></Link>
+        <Link to="/sala/turma?ver=equipes"><span>🏆</span><b>Equipes e placar</b><small>Formar grupos e marcar pontos</small></Link>
+        <Link to="/sala/atividade/nova"><span>➕</span><b>Nova atividade</b><small>Uma lista serve para os quatro jogos</small></Link>
+      </div>
+      {msg && <p className="aviso" role="status">{msg}</p>}
+      <h3>Minhas atividades</h3>
+      {!lista ? <p>Carregando...</p> : minhas.length ? <ul className="sl-cartoes">{minhas.map(cartao)}</ul> : <p className="dica">Você ainda não criou atividades. Crie uma ou use uma cópia de um modelo pronto.</p>}
+      {modelos.length > 0 && <><div className="linha sl-entre"><h3>Modelos prontos</h3><label className="campo-rotulo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas</option>{comps.map((c) => <option key={c}>{c}</option>)}</select></label></div>
+        <ul className="sl-cartoes">{modelos.filter((a) => !comp || a.componentes?.nome === comp).sort((a, b) => a.titulo.localeCompare(b.titulo)).map(cartao)}</ul></>}
+    </section>
+  )
+}
+const contar = (n, um, varios = um + 's') => n > 0 && `${n} ${n === 1 ? um : varios}`

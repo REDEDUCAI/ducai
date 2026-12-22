@@ -298,6 +298,23 @@ update perfis set nome = 'outro', cpf_hash = 'ficticio-x' where id = t.i('novo1'
 select t.ok('autorização: bloqueada pelo administrador, não se libera', (select papel from perfis where id = t.i('novo1')) = 'pendente');
 set role authenticated;
 
+-- ===== DUCAI Sala (0120 e 0121) =====
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('Sala: cria a própria atividade', $$insert into sala_atividades(titulo, palavras) values ('Minha', '[{"palavra":"Sol","dicas":["Estrela"]}]')$$);
+select t.recusa('Sala: não cria modelo', $$insert into sala_atividades(titulo, modelo) values ('Falso modelo', true)$$, 'row-level security');
+select t.recusa('Sala: não cria em nome de outro', $$insert into sala_atividades(titulo, autor_id) values ('X', t.i('auto2'))$$, 'row-level security');
+select t.ok('Sala: vê os 14 modelos prontos, com disciplina', t.conta('sala_atividades where modelo and componente_id is not null') = 14);
+select t.recusa('Sala: não altera modelo', $$update sala_atividades set titulo = 'X' where modelo$$);
+select t.recusa('Sala: não apaga modelo', $$delete from sala_atividades where modelo$$);
+select t.aceita('Sala: placar sem turma', $$insert into sala_placares(equipes) values ('[]') on conflict (autor_id, turma_id) do update set equipes = excluded.equipes$$);
+select t.aceita('Sala: placar sem turma é um só', $$insert into sala_placares(equipes) values ('[{"nome":"A"}]') on conflict (autor_id, turma_id) do update set equipes = excluded.equipes$$);
+select t.ok('Sala: um placar gravado', t.conta('sala_placares') = 1);
+select t.aceita('Sala: placar da própria turma', $$insert into sala_placares(turma_id) values (t.i('tauto'))$$);
+select t.recusa('Sala: placar de turma alheia não', $$insert into sala_placares(turma_id) values (t.i('tb'))$$, 'row-level security');
+select set_config('request.jwt.claim.sub', x::text, false), t.ok('Sala: outra conta não vê atividade nem placar', t.conta('sala_atividades where not modelo') = 0 and t.conta('sala_placares') = 0) from unnest(array[t.i('auto2')]) x \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('Sala: administrador não vê atividade nem placar', t.conta('sala_atividades where not modelo') = 0 and t.conta('sala_placares') = 0);
+
 -- ===== Rede estadual do ES (0100) =====
 reset role;
 select t.ok('rede estadual: 11 Superintendências e 78 municípios, sem repetir', (select count(*) = 11 and sum(cardinality(municipios)) = 78 from superintendencias) and (select count(distinct m) = 78 from superintendencias, unnest(municipios) m));
@@ -327,7 +344,7 @@ select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
-select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee']) x;
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'sala_atividades', 'sala_placares']) x;
 select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
 reset role;
 
