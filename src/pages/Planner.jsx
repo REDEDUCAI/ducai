@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { datasErer } from '../lib/erer'
 import { useSessao } from '../lib/sessao'
 import { escolaDoContexto, municipioDoContexto, redeDoContexto } from '../lib/modo'
 import {
@@ -32,7 +33,10 @@ export default function Planner() {
 
   async function carregar() {
     const [c, n, e] = await Promise.all([carregarCompromissos(perfil, escola, de, ate), carregarNotas(perfil, escola, de, ate), eventosDaRede(rede, de, ate, municipioDoContexto(perfil))])
-    setComps(c.data || []); setNotas(n.data || []); setEventos(e)
+    setComps(c.data || []); setNotas(n.data || []); 
+    // Datas de ERER somadas ao calendário; o 20/11 não se repete quando a rede já o publicou
+    const er = datasErer(iso(de), iso(ate), perfil.ativa?.uf || perfil.escolas?.uf).filter((d) => !e.some((x) => x.inicio === d.inicio && /consci[êe]ncia negra|povos ind[íi]genas|igualdade racial/i.test(x.titulo)))
+    setEventos([...e, ...er.map((d) => ({ ...d, id: 'erer' + d.inicio + d.fim, tipo: 'erer' }))])
   }
   useEffect(() => { carregar() }, [vista, iso(ref)])
 
@@ -59,7 +63,7 @@ export default function Planner() {
         <button title="Marcar como não cumprido" onClick={(e) => { e.stopPropagation(); situacao(c, 'nao_cumprido') }}>✗</button></span>}
     </div>
   )
-  const evRede = (e) => <div key={e.id + 'r'} className={`pl-ev ev-${e.tipo}`} title={TIPOS_EVENTO[e.tipo]}>🏛 {e.titulo}</div>
+  const evRede = (e) => <div key={e.id + 'r'} className={`pl-ev ev-${e.tipo}`} title={e.tipo === 'erer' ? `${e.titulo} (${e.base})` : TIPOS_EVENTO[e.tipo]}>{e.tipo === 'erer' ? '✊🏾' : '🏛'} {e.titulo}</div>
 
   // Um dia com a agenda horária
   function colunaDia(d, i) {
@@ -150,7 +154,7 @@ export default function Planner() {
 
       {vista === 'mes' ? vistaMes() : <div className={`pl-semana ${vista}`}>{(vista === 'dia' ? [ref] : Array.from({ length: 7 }, (_, i) => soma(de, i))).map((d, i) => colunaDia(d, vista === 'dia' ? (ref.getDay() + 6) % 7 : i))}</div>}
       {!rede ? <p className="dica">Escolha uma escola de trabalho (TROCAR VÍNCULO) para ver o calendário oficial da rede.</p>
-        : !eventos.length && <p className="dica">🏛 Datas do calendário oficial da rede aparecem aqui quando a administração publica o calendário do ano.</p>}
+        : !eventos.some((e) => e.tipo !== 'erer') && <p className="dica">🏛 Datas do calendário oficial da rede aparecem aqui quando a administração publica o calendário do ano.</p>}
 
       <Observacao key={tipoObs + inicioObs + escola} perfil={perfil} escola={escola} tipo={tipoObs} inicio={inicioObs} />
       {msg && <p className="aviso">{msg}</p>}

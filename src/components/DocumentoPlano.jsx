@@ -3,6 +3,7 @@ import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
 import { RECURSOS_TEC, METODOLOGIAS, areaDo, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
 import { nivelDaTurma, etapaDaTurma, ehEja } from '../lib/ano'
 import { doTrimestre } from '../lib/bncc'
+import { BASE_LEGAL, NOME_ERER } from '../lib/erer'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
 const CX = { display: 'inline-block', width: '14px', height: '14px', lineHeight: '14px', border: '1.5px solid #333', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', verticalAlign: 'middle', marginRight: '4px' }
@@ -60,6 +61,14 @@ export default function DocumentoPlano({ d, bncc }) {
           <tr><th colSpan={4} className="faixa">INTERDISCIPLINARIDADE</th></tr>
           <tr><td colSpan={4}><b>Temas integradores a serem desenvolvidos no trimestre</b>{linhas(d.temas_integradores)}</td></tr>
           <tr><td colSpan={4}><b>Habilidades (objetos de conhecimento) correlacionadas com habilidades de outros componentes</b>{linhas(d.interdisciplinaridade)}</td></tr>
+          {(d.erer || []).some((x) => x.tema?.trim()) && <>
+            <tr><th colSpan={4} className="faixa">{NOME_ERER.toUpperCase()}</th></tr>
+            {d.erer.filter((x) => x.tema?.trim()).map((x) => (
+              <tr key={x.id}><td colSpan={4}><b>{x.tema}</b>{x.habilidades?.length > 0 && ` (${x.habilidades.join(', ')})`}{x.atividade && linhas(x.atividade)}
+                {x.material && <div><b>Material:</b> {x.material}</div>}{x.avaliacao && <div><b>Avaliação:</b> {x.avaliacao}</div>}</td></tr>
+            ))}
+            <tr><td colSpan={4}><small>Base legal: {BASE_LEGAL}</small></td></tr>
+          </>}
           <tr><th colSpan={4} className="faixa">NIVELAMENTO</th></tr>
           <tr><td colSpan={4}>{linhas(d.nivelamento)}</td></tr>
           <tr><th colSpan={4} className="faixa">COMPETÊNCIAS DIGITAIS &amp; METODOLOGIAS INOVADORAS</th></tr>
