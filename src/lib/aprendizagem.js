@@ -11,7 +11,7 @@ export const SITUACAO = {
 }
 export const NIVEIS = { inicial: 'Inicial', parcial: 'Parcial', consistente: 'Consistente', retomar: 'Precisa retomar' }
 export const TIPOS_EVIDENCIA = { observacao: 'Observação', producao: 'Produção do aluno', atividade: 'Atividade', avaliacao: 'Avaliação', outro: 'Outro' }
-export const STATUS_INTERV = { planejada: 'Planejada', andamento: 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada' }
+export const STATUS_INTERV = { planejada: 'Rascunho', andamento: 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada' }
 export const REFERENCIA = 60 // % de acerto: mesma referência usada nos resultados das provas
 
 const maisDias = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
@@ -49,8 +49,10 @@ export function situacaoAluno(registros) {
 // Habilidades de um plano de intervenção (registros antigos têm só uma)
 export const codigosDe = (i) => (i.habilidades?.length ? i.habilidades : [i.habilidade])
 
-// Rascunho: plano aberto sem nada preenchido. Não conta como tratado e a habilidade continua na Coerência.
-export const rascunho = (i) => i.status === 'planejada' && ![i.objetivo, i.estrategia, i.atividade, i.recursos, i.verificacao, i.revisao].some((x) => x?.trim())
+// Rascunho: plano ainda não efetivado. Não conta como tratado e a habilidade continua na Coerência.
+export const rascunho = (i) => i.status === 'planejada'
+// Mínimo para efetivar o plano
+export const faltaParaEfetivar = (i) => [['objetivo', 'Objetivo'], ['estrategia', 'Estratégia']].filter(([k]) => !i[k]?.trim()).map(([, nome]) => nome)
 
 export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais = [], diario = [], provas = [], questoes = [], evidencias = [], intervencoes = [], alunos = [] }) {
   // O mesmo código pode existir em mais de um ano: o da turma vem primeiro
