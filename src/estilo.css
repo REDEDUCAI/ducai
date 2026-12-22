@@ -1139,3 +1139,6 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 @media (max-width: 640px) { .apr-topo button { width: 100%; padding: .8rem; } .apr-kpis { grid-template-columns: 1fr 1fr; } .apr-item { flex-wrap: wrap; } .modal:has(.evid-caixa) { padding: .5rem; } }
 .apr .tabela-rolagem { overflow-x: auto; position: relative; }
 .apr > .dica, .apr .linha + .dica { margin-bottom: .7rem; } .apr-mapa .sit { min-width: 2.1rem; justify-content: center; }
+/* Menu do topo sempre em uma linha: cada título não quebra e o espaço encolhe em telas médias */
+header nav > a, .menu-sub > span { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1320px) { header { gap: .7rem; } header nav { gap: .6rem; font-size: .92rem; } }

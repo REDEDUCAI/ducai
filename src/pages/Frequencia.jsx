@@ -226,7 +226,7 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
           return (
             <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td>
               <td>{c.faltas}{c.compensadas > 0 && <small> ({c.compensadas} comp.)</small>}</td><td className={cor(c.pct)}>{c.pct === null ? '—' : c.pct + '%'}</td>
-              {!propria && <><td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : g.pct + '%'}</td></>}
+              {!propria && <><td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : String(g.pct).replace('.', ',') + '%'}</td></>}
               <td>{propria ? (c.pct !== null && c.pct < 75 ? 'Abaixo de 75%' : '') : g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
           )
         })}</tbody>

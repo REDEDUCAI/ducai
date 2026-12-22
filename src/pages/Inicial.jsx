@@ -24,16 +24,19 @@ const PILARES = [
     [IC.plano, 'Plano trimestral', 'Habilidades do Currículo das Redes e da BNCC, estratégias, avaliações e projeto interdisciplinar.'],
     [IC.semana, 'Plano semanal em quadro', 'Habilidade, eixo, objeto de conhecimento, conteúdo e metodologia; aulas puxadas do horário e confirmação de plano cumprido.'],
     [IC.check, 'Habilidades não trabalhadas', 'O que ficou para trás, o que falta no período e bloco de nivelamento para retomar com a turma.'],
+    [IC.trofeu, 'DUCAI Sala', 'Roleta da turma, equipes com placar, quiz, forca e cruzadinha para usar durante a aula.'],
     [IC.horario, 'Horários e agenda', 'Horário em formato de planner e agenda colorida da turma, com provas e recuperações em destaque.'],
   ] },
   { cor: 'verde', titulo: 'Avaliação', frase: 'Provas prontas e corrigidas em minutos.', itens: [
-    [IC.banco, 'Banco de questões', 'Questões ligadas às habilidades da BNCC, prontas para montar provas.'],
+    [IC.banco, 'Banco de questões', 'Questões de múltipla escolha, verdadeiro ou falso e abertas, ligadas às habilidades do currículo.'],
     [IC.prova, 'Provas individuais', 'Ordem das questões embaralhada por aluno e impressão com cartão-resposta.'],
     [IC.qr, 'Correção pelo celular', 'A câmera lê o QR Code e o cartão-resposta; o resultado sai por habilidade e por aluno.'],
+    [IC.check, 'Boletim e relatórios em PDF', 'Notas, faltas e resultados da turma prontos para imprimir ou salvar.'],
     [IC.painel, 'Acompanhamento de avaliações', 'Datas previstas, o que foi aplicado e o índice de resultado de cada turma para o pedagogo.'],
   ] },
   { cor: 'dourado', titulo: 'Monitoramento', frase: 'Quem precisa de ajuda aparece primeiro.', itens: [
     [IC.diario, 'Diário de classe', 'Frequência em grade, conteúdos das aulas, notas e recuperação seguindo o Regimento da rede.'],
+    [IC.banco, 'Mapa da aprendizagem', 'O que foi planejado, trabalhado e avaliado em cada habilidade, e quem precisa retomar.'],
     [IC.painel, 'Painéis e alertas', 'Alunos abaixo de 75% de frequência ou de 60% na nota, pendências e painel da rede.'],
     [IC.escudo, 'Busca Ativa', 'Alunos com faltas elevadas, registro das ações com a família e encaminhamentos.'],
     [IC.trofeu, 'Programa Nota 10', 'Ranking das turmas, registro rápido de conduta e combate à discriminação.'],
@@ -46,7 +49,7 @@ const PERFIS = [
 ]
 // Conta pessoal do professor em destaque na página inicial (pedido do usuário, 22/12/2026)
 const CONTA = [
-  [IC.plano, 'Plano pronto para entregar', 'Habilidades do 1º ao 9º ano e o plano em PDF ou Word.'],
+  [IC.plano, 'Plano pronto para entregar', 'Do 1º ano ao Ensino Médio e EJA, com o plano em PDF ou Word.'],
   [IC.qr, 'Prova corrigida pelo celular', 'Uma prova para cada aluno e a câmera lê o cartão-resposta.'],
   [IC.diario, 'Frequência e notas', 'Chamada em um clique, com médias calculadas para você.'],
   [IC.escudo, 'Só sua', 'Não depende da escola: turmas, planos e notas aparecem só para você.'],
@@ -66,15 +69,23 @@ const TELAS = [
 const BANNERS = [
   { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
   { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp?v=1', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
-  { cor: 'azul', selo: 'Planejamento', titulo: 'O plano de ensino pronto para entregar.', texto: 'Escolha as habilidades do Currículo do Espírito Santo e da BNCC, do 1º ao 9º ano, e baixe o plano em PDF ou Word.', botao: 'Começar meu plano', destino: 'conta', tela: ['/telas/banner-plano.webp?v=1', 'Plano de ensino gerado na DUCAI'], nota: 'Do 1º ao 9º ano' },
-  { cor: 'verde', selo: 'Avaliação', titulo: 'Monte a prova, imprima e corrija pelo celular.', texto: 'São cerca de 1.000 questões no banco e uma prova para cada aluno. A câmera lê o cartão-resposta e a nota sai na hora.', botao: 'Ver como funciona', destino: 'recursos', arte: 'prova' },
-  { cor: 'azul', selo: 'Diário de classe', titulo: 'Chamada em um clique.\nMédias calculadas para você.', texto: 'Frequência, conteúdos e notas da turma em um só lugar, com salvamento automático da chamada.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-frequencia.webp?v=1', 'Frequência da turma em grade'], nota: 'Um clique marca a falta' },
-  { cor: 'verde', selo: 'Acompanhamento', titulo: 'Veja quem precisa de ajuda antes do fim do trimestre.', texto: 'A DUCAI avisa quando a frequência ou a nota do estudante pede atenção, para a escola agir a tempo.', botao: 'Ver como funciona', destino: 'recursos', arte: 'alerta' },
+  { cor: 'dourado', selo: 'Novo · DUCAI Sala', titulo: 'A aula vira jogo,\ne a turma inteira participa.', texto: 'Roleta para sortear alunos, equipes com placar, quiz, forca e cruzadinha. Projete na TV ou na lousa e comece a jogar.', botao: 'Quero usar na minha aula', destino: 'conta', tela: ['/telas/banner-sala.webp?v=1', 'Roleta da turma projetada na aula'], nota: 'Sorteio sem repetir aluno' },
+  { cor: 'azul', selo: 'Planejamento', titulo: 'O plano de ensino pronto para entregar.', texto: 'Escolha as habilidades do Currículo do Espírito Santo e da BNCC e baixe o plano em PDF ou Word. Para o Ensino Fundamental, o Ensino Médio e a EJA.', botao: 'Começar meu plano', destino: 'conta', tela: ['/telas/banner-plano.webp?v=1', 'Plano de ensino gerado na DUCAI'], nota: 'Do 1º ano ao Ensino Médio' },
+  { cor: 'verde', selo: 'Avaliação', titulo: 'Monte a prova, imprima e corrija pelo celular.', texto: 'Questões de múltipla escolha, verdadeiro ou falso e abertas, com uma prova para cada aluno. A câmera lê o cartão-resposta e soma os acertos.', botao: 'Ver como funciona', destino: 'recursos', arte: 'prova' },
+  { cor: 'azul', selo: 'Diário de classe', titulo: 'Chamada em um clique.\nMédias calculadas para você.', texto: 'Frequência, conteúdos e notas em um só lugar. No fim do trimestre, o boletim e os relatórios saem em PDF.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-frequencia.webp?v=1', 'Frequência da turma em grade'], nota: 'Um clique marca a falta' },
+  { cor: 'verde', selo: 'Novo · Aprendizagem', titulo: 'Do que foi planejado ao que o aluno aprendeu.', texto: 'O mapa da aprendizagem reúne os seus planos, o diário e as provas corrigidas e mostra quais habilidades cada aluno precisa retomar.', botao: 'Ver como funciona', destino: 'recursos', tela: ['/telas/banner-mapa.webp?v=1', 'Mapa da aprendizagem da turma por habilidade'], nota: 'Habilidade por habilidade' },
+  { cor: 'azul', selo: 'Acompanhamento', titulo: 'Veja quem precisa de ajuda antes do fim do trimestre.', texto: 'A DUCAI avisa quando a frequência ou a nota do estudante pede atenção, para a escola agir a tempo.', botao: 'Ver como funciona', destino: 'recursos', arte: 'alerta' },
   { cor: 'dourado', selo: 'Programa Nota 10 · para escolas', titulo: 'Boas atitudes também contam pontos.', texto: 'Participação, colaboração e respeito entram no ranking das turmas, com registro rápido feito pela equipe da escola.', botao: 'Levar para a minha escola', destino: 'contato', arte: 'nota10' },
   { cor: 'azul', selo: 'Para escolas e redes', titulo: 'Da sala de aula à secretaria, todos na mesma rede.', texto: 'Professor, pedagogo, secretaria e gestão trabalham conectados, e cada um vê só o que precisa para o seu trabalho.', botao: 'Levar para a minha escola', destino: 'contato', arte: 'rede' },
 ]
 const GALERIA = [
+  ['/telas/sala-roleta.jpg?v=1', 'DUCAI Sala: roleta da turma'],
+  ['/telas/sala-quiz.jpg?v=1', 'DUCAI Sala: quiz com placar das equipes'],
+  ['/telas/mapa.jpg?v=1', 'Mapa da aprendizagem por habilidade'],
   ...TELAS,
+  ['/telas/boletim.jpg?v=1', 'Boletim da turma em PDF'],
+  ['/telas/sala-cruzadinha.jpg?v=1', 'DUCAI Sala: cruzadinha para projetar ou imprimir'],
+  ['/telas/ideb.jpg?v=1', 'Indicadores da escola: Ideb (números de exemplo)'],
   ['/telas/questoes.jpg?v=4', 'Banco de questões por habilidade'],
   ['/telas/provas.jpg?v=4', 'Montagem de provas com QR Code'],
   ['/telas/frequencia.jpg?v=4', 'Frequência da turma em grade'],
