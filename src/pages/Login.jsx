@@ -18,7 +18,7 @@ export default function Login() {
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   useEffect(() => {
     if (modo !== "criar" || comps.length) return
-    supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || []))
+    supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps((data || []).filter((c) => !c.codigo.startsWith('X') && !['PV', 'EO', 'EL', 'CD'].includes(c.codigo))))
   }, [modo])
 
   const marca = (cod) => setF({ ...f, componentes: f.componentes.includes(cod) ? f.componentes.filter((c) => c !== cod) : [...f.componentes, cod] })

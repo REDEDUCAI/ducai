@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { ANOS_EF } from '../lib/ano'
+import { ANOS_EF, NIVEIS_MEDIO_EJA, rotuloAno } from '../lib/ano'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { ImgQuestao } from '../lib/provas'
@@ -28,7 +28,7 @@ export default function Questoes() {
   const [msg, setMsg] = useState('')
   const c = comps.find((x) => x.id === comp)
 
-  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').order('nome').then(({ data }) => { setComps(data || []); if (data?.length) setComp(data.find((x) => x.codigo === 'MA')?.id || data[0].id) }) }, [])
+  useEffect(() => { (autonomo ? supabase.from('componentes').select('id,codigo,nome') : supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true)).order('nome').then(({ data }) => { setComps(data || []); if (data?.length) setComp(data.find((x) => x.codigo === 'MA')?.id || data[0].id) }) }, [])
   useEffect(() => { if (c) carregarBncc(c.codigo).then(setCurr); setHab('') }, [comp])
   async function carregar() {
     if (!comp) return
@@ -66,11 +66,12 @@ export default function Questoes() {
       <p className="dica">Questões objetivas organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você cadastra ficam só com você e já podem entrar nas suas provas.' : 'O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas entram nas provas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
       <div className="linha">
         <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-        <div className="abas">{ANOS.map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{a}º ano</button>)}</div>
+        <div className="abas">{ANOS.map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{a}º ano</button>)}
+          {autonomo && <select value={ano > 9 ? ano : ''} onChange={(e) => { setAno(Number(e.target.value)); setHab('') }}><option value="" disabled>Ensino Médio e EJA</option>{NIVEIS_MEDIO_EJA.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select>}</div>
       </div>
       <label className="campo-rotulo">Habilidade (entre parênteses: questões no banco)
         <select value={hab} onChange={(e) => setHab(e.target.value)}>
-          <option value="">Todas as habilidades do {ano}º ano ({lista.length})</option>
+          <option value="">Todas as habilidades · {rotuloAno(ano)} ({lista.length})</option>
           {habs.map((x) => <option key={x.c} value={x.c}>{x.c} ({conta(x.c)}) {x.tri?.length ? `· ${x.tri.join('/')}º tri` : ''} · {x.t.slice(0, 90)}…</option>)}
         </select></label>
       {h && <div className="bloco"><b>{h.c}</b> {h.t}{h.d && h.d !== 'Não há.' && <p className="dica"><b>Descritor(es):</b> {h.d}</p>}</div>}
@@ -78,7 +79,7 @@ export default function Questoes() {
       {msg && <p className="aviso">{msg}</p>}
 
       {q && <form className="cartao q-form" onSubmit={salvar}>
-        <h3>{q.id ? 'Editar questão' : 'Nova questão'} · {ano}º ano · {hab}</h3>
+        <h3>{q.id ? 'Editar questão' : 'Nova questão'} · {rotuloAno(ano)} · {hab}</h3>
         <label className="campo-rotulo">Enunciado<textarea rows={4} value={q.enunciado} onChange={(e) => setQ({ ...q, enunciado: e.target.value })} required /></label>
         {q.alternativas.map((a, i) => (
           <label key={i} className="q-alt"><input type="radio" name="correta" checked={q.correta === i} onChange={() => setQ({ ...q, correta: i })} title="Correta" />
@@ -113,7 +114,7 @@ export default function Questoes() {
           </div>
         ))}
         {corte && <RecorteImagem questao={corte} onFechar={() => setCorte(null)} onSalvo={(m) => { setLista((l) => l.map((y) => y.id === corte.id ? { ...y, ...m } : y)); setCorte(null); setMsg('Imagem recortada e salva.') }} />}
-        {!visiveis.length && <p className="dica">Nenhuma questão {hab ? 'para esta habilidade' : `do ${ano}º ano neste componente`} ainda.</p>}
+        {!visiveis.length && <p className="dica">Nenhuma questão {hab ? 'para esta habilidade' : `(${rotuloAno(ano)}) neste componente`} ainda.</p>}
       </div>
     </section>
   )

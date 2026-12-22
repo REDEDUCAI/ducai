@@ -36,7 +36,7 @@ function EscolheHabilidades({ turma, valor, muda, bloqueado }) {
   const [comps, setComps] = useState([])
   const [cod, setCod] = useState('')
   const [ano, setAno] = useState(anoDaTurma(turma) || 6)
-  useEffect(() => { supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('codigo,nome').eq('fundamental', true).order('nome').then(({ data }) => setComps(data || [])) }, [])
   const troca = async (codigos) => {
     const cur = await carregarBncc(cod)
     muda(codigos.map((c) => valor.find((h) => h.c === c) || { c, t: cur.find((h) => h.c === c)?.t || '' }))

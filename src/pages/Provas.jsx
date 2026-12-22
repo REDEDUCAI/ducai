@@ -6,7 +6,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
-import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF, rotuloAno } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
@@ -62,7 +62,7 @@ export default function EditorProva() {
   const turmaInicial = sp.get('turma')
   const comp = comps.find((c) => c.id === p?.componente_id)
 
-  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('id,codigo,nome,fundamental').order('nome').then(({ data }) => setComps(data || [])) }, [])
   useEffect(() => {
     if (id === 'nova' || !id) {
       if (!opcoes) return
@@ -101,7 +101,7 @@ export default function EditorProva() {
   // Avaliações do plano trimestral (mesmo componente, ano e trimestre): a prova leva o nome da avaliação do planejamento
   useEffect(() => {
     if (!p?.componente_id || !p?.trimestre) return setAvsPlano([])
-    supabase.from('planos_trimestrais').select('avaliacoes,turmas(serie,nome)').eq('componente_id', p.componente_id).eq('trimestre', p.trimestre).eq('ano_letivo', ANO_LETIVO)
+    supabase.from('planos_trimestrais').select('avaliacoes,turmas(serie,nome,turno)').eq('componente_id', p.componente_id).eq('trimestre', p.trimestre).eq('ano_letivo', ANO_LETIVO)
       .then(({ data }) => {
         const m = new Map()
         ;(data || []).filter((x) => anoDaTurma(x.turmas) === p.ano).forEach((x) => (x.avaliacoes || []).filter((a) => a.tipo).forEach((a) => { const nome = a.nome?.trim() || a.tipo; m.set(nome + '|' + (a.pontos || ''), { nome, pontos: a.pontos, data: a.data }) }))
@@ -114,6 +114,9 @@ export default function EditorProva() {
     supabase.from('provas').select('id,titulo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
   }, [p?.tipo, p?.componente_id, p?.ano, p?.trimestre])
   if (!p) return <p>{msg || 'Carregando...'}</p>
+  // Médio e EJA só aparecem para quem tem turma dessas séries ou etapas
+  const anos = [...new Set([...ANOS_EF, ...(opcoes || []).map((o) => anoDaTurma(o.turma)), p.ano])].filter(Boolean).sort((a, b) => a - b)
+  const compsVis = comps.filter((c) => c.fundamental || c.id === p.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
   const set = (c) => setP({ ...p, ...c })
   const incluir = (q) => { if (p.questoes.length >= MAX_QUESTOES) return setMsg(`O cartão-resposta comporta até ${MAX_QUESTOES} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...p.questoes, q.id] }) }
   const tirar = (qid) => set({ questoes: p.questoes.filter((x) => x !== qid) })
@@ -169,8 +172,8 @@ export default function EditorProva() {
         {trimestral && avsPlano.length > 0 && <label className="campo-rotulo">Avaliação do planejamento<select value="" onChange={(e) => { const a = avsPlano[Number(e.target.value)]; if (a) set({ titulo: a.nome, valor: a.pontos || p.valor, data: a.data || p.data }) }}><option value="">Escolha para preencher</option>{avsPlano.map((a, i) => <option key={i} value={i}>{a.nome}{a.pontos ? ` · ${a.pontos} pts` : ''}</option>)}</select></label>}
         <label className="campo-rotulo">Nome da avaliação<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Como está no planejamento" /></label>
         {trimestral && <label className="campo-rotulo q-paralela"><span>Recuperação</span><span><input type="checkbox" checked={p.tipo === 'paralela'} onChange={(e) => set({ tipo: e.target.checked ? 'paralela' : 'avaliacao' })} /> É a paralela desta avaliação</span></label>}
-        <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-        <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{ANOS_EF.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+        <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{compsVis.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+        <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{anos.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select></label>
         <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
         <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.valor} onChange={(e) => set({ valor: e.target.value })} required /></label>
         <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>
@@ -210,18 +213,18 @@ export default function EditorProva() {
 
       {p.componente_id && !p.turma_id && <div className="cartao">
         <h3>Vincular a turmas</h3>
-        <p className="dica">Cada turma marcada recebe uma cópia desta prova, com uma prova individual para cada aluno ativo. Turmas do {p.ano}º ano em {comp?.nome}{gestor ? '' : ' em que você leciona'}.</p>
+        <p className="dica">Cada turma marcada recebe uma cópia desta prova, com uma prova individual para cada aluno ativo. Turmas: {rotuloAno(p.ano)}, em {comp?.nome}{gestor ? '' : ' em que você leciona'}.</p>
         <div className="turmas-marcar">
           {turmasPossiveis.map((t) => { const ja = copias.find((c) => c.turma_id === t.id); return (
             <label key={t.id}>{ja ? <Link to={'/provas/turma/' + ja.id}>✓ {t.nome}</Link> : <><input type="checkbox" checked={marcadas.includes(t.id)} onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, t.id] : marcadas.filter((x) => x !== t.id))} /> {t.nome}</>}</label>) })}
-          {!turmasPossiveis.length && <span className="dica">Nenhuma turma do {p.ano}º ano com este componente.</span>}
+          {!turmasPossiveis.length && <span className="dica">Nenhuma turma ({rotuloAno(p.ano)}) com este componente.</span>}
         </div>
         <div className="linha"><button className="verde" onClick={vincular} disabled={!marcadas.length}>Salvar e vincular às turmas marcadas ({marcadas.length})</button></div>
         {copias.length > 0 && <p className="dica">Mudanças feitas depois na prova montada não alteram as cópias já vinculadas.</p>}
       </div>}
 
       {p.componente_id && <div className="cartao">
-        <h3>Banco de questões · {comp?.nome} · {p.ano}º ano</h3>
+        <h3>Banco de questões · {comp?.nome} · {rotuloAno(p.ano)}</h3>
         <div className="linha">
           <select value={triF} onChange={(e) => { setTriF(e.target.value); setHab('') }}><option value="">Todos os trimestres</option>{[1, 2, 3].map((t) => <option key={t} value={t}>Habilidades do {t}º trimestre</option>)}</select>
           <select value={hab} onChange={(e) => setHab(e.target.value)}><option value="">Todas as habilidades</option>{habs.map((h) => <option key={h.c} value={h.c}>{h.c} ({banco.filter((q) => q.habilidade === h.c).length}) · {h.t.slice(0, 80)}…</option>)}</select>
