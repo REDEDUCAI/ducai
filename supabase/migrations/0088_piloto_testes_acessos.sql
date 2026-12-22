@@ -62,6 +62,7 @@ create index if not exists acessos_sensiveis_aluno on public.acessos_sensiveis (
 alter table public.acessos_sensiveis enable row level security;
 drop policy if exists acessos_gestor on public.acessos_sensiveis;
 create policy acessos_gestor on public.acessos_sensiveis for select to authenticated using (exists (select 1 from alunos a where a.id = aluno_id and gere_turma(a.turma_id)));
+revoke all on public.acessos_sensiveis from anon, authenticated;
 grant select on public.acessos_sensiveis to authenticated;  -- só leitura: ninguém altera nem apaga o registro
 
 -- Um registro por pessoa, aluno e tipo a cada 10 minutos (evita repetição ao trocar de tela)
