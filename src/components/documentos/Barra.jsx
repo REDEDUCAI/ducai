@@ -42,7 +42,7 @@ export default function Barra({ editor, inserirImagem }) {
       <B on={s.cit} faz={() => c().toggleBlockquote().run()} nome="Citação">❝</B><B on={s.link} faz={link} nome={s.link ? 'Tirar o link' : 'Link'}>🔗</B>
       <B faz={() => arq.current.click()} nome="Inserir imagem">🖼 Imagem</B><input ref={arq} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) inserirImagem(f) }} />
       {!s.tabela && <B faz={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} nome="Inserir tabela">▦ Tabela</B>}
-      <B faz={() => c().insertContent({ type: 'quebra' }).run()} nome="Quebra de página">⤓ Nova página</B>
+      <B faz={() => c().insertContent([{ type: 'quebra' }, { type: 'paragraph' }]).run()} nome="Quebra de página">⤓ Nova página</B>
       {s.tabela && <span className="doc-extra">Tabela: <B faz={() => c().addRowAfter().run()} nome="Incluir linha">+ linha</B><B faz={() => c().addColumnAfter().run()} nome="Incluir coluna">+ coluna</B><B faz={() => c().deleteRow().run()} nome="Excluir linha">− linha</B><B faz={() => c().deleteColumn().run()} nome="Excluir coluna">− coluna</B><B faz={() => c().deleteTable().run()} nome="Excluir tabela">Excluir tabela</B></span>}
       {s.imagem && <span className="doc-extra">Imagem: {[[25, 'Pequena'], [50, 'Média'], [100, 'Grande']].map(([l, n]) => <B key={l} on={s.larg === l} faz={() => c().updateAttributes('imagem', { largura: l }).run()} nome={'Imagem ' + n.toLowerCase()}>{n}</B>)}<B faz={() => c().deleteSelection().run()} nome="Excluir imagem">Excluir imagem</B></span>}
     </div>

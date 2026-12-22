@@ -178,7 +178,6 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
           {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas', '/boletim', '/relatorios'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
@@ -193,7 +192,8 @@ export default function App() {
             <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
-          {sub('Planejamento', ['/plano-', '/planner', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
+          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
+            {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/planner">Planner</NavLink>
@@ -201,6 +201,7 @@ export default function App() {
             {gestor && <NavLink to="/para-aprovar">Planos para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento" end>Acompanhamento da aplicação</NavLink>}
             <NavLink to="/habilidades-pendentes">Habilidades não trabalhadas</NavLink>
+            {autonomo && <NavLink to="/documentos">Documentos</NavLink>}
           </>)}
           {sub('Avaliação', ['/questoes', '/provas'], <>
             <NavLink to="/provas" end>Provas</NavLink>
@@ -208,7 +209,6 @@ export default function App() {
           </>)}
           {autonomo && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
-          {autonomo && <NavLink to="/documentos">Documentos</NavLink>}
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>

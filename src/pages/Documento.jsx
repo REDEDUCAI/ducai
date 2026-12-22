@@ -95,7 +95,7 @@ function Folha({ d, sessao, reabrir }) {
       const { data, error } = await supabase.from('documento_imagens').insert({ documento_id: d.id, dados }).select('id').single()
       if (error) throw error
       imagens.current = { ...imagens.current, [data.id]: dados }
-      editorRef.current.chain().focus().insertContent({ type: 'imagem', attrs: { id: data.id, largura: 100 } }).run(); setMsg('')
+      editorRef.current.chain().focus().insertContent([{ type: 'imagem', attrs: { id: data.id, largura: 100 } }, { type: 'paragraph' }]).run(); setMsg('')
     } catch (e) { setMsg('A imagem não foi incluída: ' + e.message) }
   }
   const editorRef = useRef(null); editorRef.current = editor
