@@ -127,7 +127,8 @@ export default function Inicio() {
       {!autonomo && <SituacaoPlanos perfil={perfil} gestor={gestor} />}
 
       {/* Com o Resumo da escola, turmas e alunos ficam dentro dele (pedido do usuário, 21/12/2026) */}
-      {(!temResumo || admin) && <div className="indicadores">
+      {/* Na Conta Pessoal o cartão solto de turmas não aparece (pedido do usuário, 22/12/2026) */}
+      {!autonomo && (!temResumo || admin) && <div className="indicadores">
         {!temResumo && <div><strong>{n.turmas ?? '…'}</strong><span>{n.turmas === 1 ? 'turma' : 'turmas'}</span></div>}
         {!autonomo && !temResumo && <div><strong>{n.alunos ?? '…'}</strong><span>alunos ativos</span></div>}
         {admin && <Link to="/usuarios"><strong>{n.pendentes ?? '…'}</strong><span>aguardando autorização</span></Link>}
