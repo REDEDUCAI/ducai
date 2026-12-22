@@ -21,7 +21,7 @@ begin
   if not exists (select 1 from escola_anos where escola_id = p_escola and ano = p_ano - 1 and situacao = 'encerrado') then
     raise exception 'Encerre antes o ano letivo % da escola.', p_ano - 1; end if;
   if not exists (select 1 from anos_letivos where rede_id = rd and ano = p_ano and situacao = 'aberto') then
-    raise exception 'A rede ainda não abriu o ano letivo % da rede (com os trimestres cadastrados).', p_ano; end if;
+    raise exception 'A rede ainda não abriu o ano letivo % (com os trimestres cadastrados).', p_ano; end if;
   if exists (select 1 from escola_anos where escola_id = p_escola and ano = p_ano and situacao = 'aberto') then
     raise exception 'As turmas de % já foram consolidadas e liberadas.', p_ano; end if;
   insert into escola_anos (escola_id, ano, situacao) values (p_escola, p_ano, 'preparacao') on conflict (escola_id, ano) do nothing;
