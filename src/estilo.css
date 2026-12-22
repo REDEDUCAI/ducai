@@ -621,6 +621,14 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .lp2-passo { text-align: center; padding: 1.2rem; }
 .lp2-passo b { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--verde); color: #fff; font-size: 1.3rem; margin-bottom: .6rem; }
 .lp2-passo h3 { margin: .2rem 0 .3rem; }
+.lp2-conta { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+.lp2-conta h2, .lp2-conta .lp2-sub { text-align: left; margin-left: 0; } .lp2-conta .lp2-sub { margin-bottom: 1.4rem; }
+.lp2-conta-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .2rem 1.4rem; }
+.lp2-conta small { color: var(--suave); }
+.lp2-conta .lp2-acoes { margin: .8rem 0 .7rem; }
+.lp2-conta-tela { display: block; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 30px 60px -20px rgba(18,48,107,.35), 0 0 0 1px #e3e9f2; }
+.lp2-conta-tela img { display: block; width: 100%; } .lp2-conta-tela img + img { border-top: 10px solid #eef2f7; }
+@media (max-width: 900px) { .lp2-conta { grid-template-columns: 1fr; } }
 .lp2-lgpd { display: flex; align-items: center; gap: 1.4rem; max-width: 900px; }
 .lp2-lgpd h2 { text-align: left; }
 .lp2-lgpd p { color: var(--suave); line-height: 1.6; margin: 0; }

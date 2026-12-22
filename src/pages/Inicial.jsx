@@ -44,6 +44,13 @@ const PERFIS = [
   ['Pedagogo', 'Aprova planos, confirma as aulas dadas, acompanha turmas e conselhos de classe sem papelada.'],
   ['Secretaria e gestão da rede', 'Redes estaduais e municipais: matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
 ]
+// Conta pessoal do professor em destaque na página inicial (pedido do usuário, 22/12/2026)
+const CONTA = [
+  [IC.plano, 'Plano pronto para entregar', 'Habilidades do 1º ao 9º ano e o plano em PDF ou Word.'],
+  [IC.qr, 'Prova corrigida pelo celular', 'Uma prova para cada aluno e a câmera lê o cartão-resposta.'],
+  [IC.diario, 'Frequência e notas', 'Chamada em um clique, com médias calculadas para você.'],
+  [IC.escudo, 'Só sua', 'Não depende da escola: turmas, planos e notas aparecem só para você.'],
+]
 const PASSOS = [
   ['Crie sua conta de professor(a)', 'Uso pessoal: só nome, e-mail, senha e os componentes que leciona.'],
   ['Explore a demonstração', 'Turmas, alunos e planos fictícios já prontos.'],
@@ -183,6 +190,25 @@ export default function Inicial({ logado }) {
       <section className="lp2-missao">
         <small>Nossa missão</small>
         <p>Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</p>
+      </section>
+
+      <section id="conta-professor" className="lp2-secao lp2-conta">
+        <div>
+          <span className="lp2-selo">Conta pessoal do professor</span>
+          <h2>É professor(a)? Comece hoje, por conta própria.</h2>
+          <p className="lp2-sub">Você não precisa esperar a sua escola ou a sua rede. Crie a sua conta, monte as suas turmas e use a DUCAI no dia a dia.</p>
+          <div className="lp2-conta-itens">{CONTA.map(([ic, t, d]) => <div key={t} className="lp2-item"><span className="lp2-ic"><Icone d={ic} /></span><div><b>{t}</b><p>{d}</p></div></div>)}</div>
+          <div className="lp2-acoes">
+            <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar minha conta grátis'}</Link>
+            <Link to="/professor" className="lp2-btn grande contorno">Conhecer a conta</Link>
+          </div>
+          <small>Sem custo para começar e sem cartão.</small>
+        </div>
+        <Link to="/professor" className="lp2-conta-tela" title="Conhecer a conta pessoal do professor">
+          <span className="lp2-janela"><i /><i /><i /></span>
+          <img src="/telas/prof-frequencia.webp" alt="Frequência da turma na conta pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
+          <img src="/telas/prof-plano.webp" alt="Plano de ensino gerado na conta pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
+        </Link>
       </section>
 
       <section className="lp2-faixa-numeros">
