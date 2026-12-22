@@ -216,11 +216,12 @@ function Resultados({ d, linhas }) {
   const porAluno = linhas.filter((x) => x.corrigido_em)
   // Acerto de um aluno nas questões de um grupo (habilidade ou descritor): qs traz a numeração da prova montada
   const doAluno = (x, qs) => pct(qs.reduce((s, k) => { const i = x.ordem.indexOf(k); return i < 0 ? s : s + pontosDe(q[k - 1], x.respostas?.[i]) }, 0), qs.length)
-  const cruzar = (titulo, grupos) => { const cols = Object.entries(grupos); return <>
-    <h3>Aluno × {titulo}</h3>
-    <div className="rolagem"><table className="cruzada"><thead><tr><th>Aluno</th>{cols.map(([c], j) => <th key={c} title={c}>{c.length > 14 ? `${titulo[0].toUpperCase()}${j + 1}` : c}</th>)}</tr></thead>
+  const cruzar = (titulo, grupos) => { const cols = Object.entries(grupos); const sigla = (c, j) => (c.length > 14 ? `${titulo[0].toUpperCase()}${j + 1}` : c); return <>
+    <h4>Acerto de cada aluno por {titulo}</h4>
+    <div className="rolagem"><table className="tab-res cruzada"><thead><tr><th>Aluno</th>{cols.map(([c], j) => <th key={c} title={c}>{sigla(c, j)}</th>)}</tr></thead>
       <tbody>{porAluno.map((x) => <tr key={x.id}><td>{x.aluno.numero}. {x.aluno.nome}</td>{cols.map(([c, g]) => { const v = doAluno(x, g.qs); return <td key={c} className={corPct(v)}>{v}%</td> })}</tr>)}</tbody></table></div>
-    {cols.some(([c]) => c.length > 14) && <p className="dica">{cols.map(([c], j) => `${titulo[0].toUpperCase()}${j + 1}: ${c}`).join(' · ')}</p>}
+    {cols.some(([c]) => c.length > 14) && <table className="tab-res legenda"><thead><tr><th>Sigla</th><th>{titulo[0].toUpperCase() + titulo.slice(1)}</th></tr></thead>
+      <tbody>{cols.map(([c], j) => <tr key={c}><td>{sigla(c, j)}</td><td>{c}</td></tr>)}</tbody></table>}
   </> }
   const media1 = (v) => (v.length ? v.reduce((s, y) => s + Number(y), 0) / v.length : null)
   const notaMedia = media1(porAluno.map((x) => notaDe(p, x)))
@@ -229,13 +230,14 @@ function Resultados({ d, linhas }) {
     const l = Object.entries(grupos).map(([c, g]) => ({ c, qs: g.qs, v: pct(g.certo, g.tot) })).sort((a, b) => b.v - a.v || a.c.localeCompare(b.c))
     const nomes = (v) => l.filter((x) => x.v === v).map((x) => x.c).join(', ')
     return <>
-      <h3>Ranking de acertos por {um}</h3>
+      <h3>{varios[0].toUpperCase() + varios.slice(1)}: ranking de acertos da turma</h3>
       {l.length > 1 && (l[0].v === l.at(-1).v ? <p>Todas as {varios === 'descritores' ? 'questões por descritor' : varios} tiveram {l[0].v}% de acerto.</p>
         : <p>✅ Mais acertos: <b>{nomes(l[0].v)}</b> ({l[0].v}%). ⚠️ Menos acertos: <b>{nomes(l.at(-1).v)}</b> ({l.at(-1).v}%).</p>)}
-      <table><thead><tr><th>Posição</th><th>{um[0].toUpperCase() + um.slice(1)}</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
+      <table className="tab-res ranking em-cartoes"><thead><tr><th>Posição</th><th>{um[0].toUpperCase() + um.slice(1)}</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
         <tbody>{l.map((x) => <tr key={x.c}><td>{l.findIndex((y) => y.v === x.v) + 1}º</td><td>{rotulo(x.c)}</td><td>{x.qs.join(', ')}</td><td><div className="barra"><span className={corPct(x.v)} style={{ width: x.v + '%' }} /></div>{x.v}%</td></tr>)}</tbody></table>
     </>
   }
+  const letras = [...'ABCDE'].slice(0, Math.max(...q.map((x) => x.alternativas.length)))
   const imprimir = () => { document.body.classList.add('imprimindo-relatorio'); addEventListener('afterprint', () => document.body.classList.remove('imprimindo-relatorio'), { once: true }); window.print() }
   const seq = [...outras].filter((o) => o.provas_alunos.some((x) => x.acertos != null)).sort((a, b) => (a.data || a.criado_em).localeCompare(b.data || b.criado_em))
   const diag = seq.find((o) => o.tipo === 'diagnostica')
@@ -246,42 +248,56 @@ function Resultados({ d, linhas }) {
     <div className="resultados">
       <div className="nao-imprimir"><button onClick={imprimir}>🖨 Imprimir relatório / salvar em PDF</button></div>
       <div className="so-imprimir"><h2>Relatório da avaliação · {p.titulo}</h2><p>{TIPOS[p.tipo]} · {p.componentes?.nome} · Turma {p.turmas?.nome} · {q.length} questões · vale {num(p.valor)} pontos · emitido em {new Date().toLocaleDateString('pt-BR')}</p></div>
-      <div className="kpis">
-        <div className="cartao"><small>Nota média (de {num(p.valor)})</small><b>{num(Math.round(notaMedia * 10) / 10)}</b></div>
-        {comTempo.length > 0 && <div className="cartao"><small>Tempo médio (online)</small><b>{tempoDe(Math.round(media1(comTempo.map((x) => x.tempo_total))))}</b></div>}
-        <div className="cartao"><small>Média da turma</small><b className={corPct(media)}>{media}%</b></div>
-        <div className="cartao"><small>Mediana</small><b>{mediana}%</b></div>
-        <div className="cartao"><small>Alunos com 60% ou mais</small><b>{acima} de {feitos.length}</b></div>
-        <div className="cartao"><small>Corrigidas</small><b>{feitos.length} de {linhas.length}</b></div>
+      <div className="cartao bloco-res">
+        <h3>Resumo da turma</h3>
+        <table className="tab-res resumo"><thead><tr><th>Indicador</th><th>Resultado</th></tr></thead><tbody>
+          <tr><td>Provas corrigidas</td><td>{feitos.length} de {linhas.length}</td></tr>
+          <tr><td>Nota média (de {num(p.valor)})</td><td>{num(Math.round(notaMedia * 10) / 10)}</td></tr>
+          <tr><td>Média de acertos</td><td className={corPct(media)}>{media}%</td></tr>
+          <tr><td>Mediana de acertos</td><td>{mediana}%</td></tr>
+          <tr><td>Alunos com 60% ou mais</td><td>{acima} de {feitos.length}</td></tr>
+          {comTempo.length > 0 && <tr><td>Tempo médio (online)</td><td>{tempoDe(Math.round(media1(comTempo.map((x) => x.tempo_total))))}</td></tr>}
+        </tbody></table>
+        <p className="dica">Referência de 60%: média de aprovação do Regimento Comum das Escolas de Guarapari.</p>
       </div>
-      <p className="dica">Referência de 60%: média de aprovação do Regimento Comum das Escolas de Guarapari.</p>
+
+      <div className="cartao bloco-res">
+        <h3>Alunos: notas e tempos</h3>
+        <table className="tab-res em-cartoes"><thead><tr><th>Aluno</th><th>Acertos</th><th>% de acertos</th><th>Nota</th><th>Tempo total</th><th>Média entre respostas</th></tr></thead>
+          <tbody>{porAluno.map((x) => <tr key={x.id}><td>{x.aluno.numero}. <NomeAluno id={x.aluno.id} nome={x.aluno.nome} /></td><td>{num(x.acertos)}/{n}</td><td className={corPct(pct(x.acertos, n))}>{pct(x.acertos, n)}%</td><td><b>{num(notaDe(p, x))}</b></td><td>{tempoDe(x.tempo_total)}</td><td>{tempoDe(x.tempo_entre)}</td></tr>)}</tbody></table>
+      </div>
+
+      <div className="cartao bloco-res">
+        <h3>Questões: acertos e marcações</h3>
+        <p className="dica">Numeração e letras da prova montada. A coluna da resposta certa aparece em destaque.</p>
+        <table className="tab-res em-cartoes"><thead><tr><th>Questão</th><th>Habilidade</th><th>Vale</th><th>Gabarito</th><th>Acerto</th>{letras.map((l) => <th key={l}>Marcou {l}</th>)}<th>Em branco</th></tr></thead>
+          <tbody>{stats.porQ.map((s, k) => <tr key={k}><td>{k + 1}ª questão{q[k].adaptada && <span className="selo alerta">ADAPTADA</span>}</td><td>{q[k].habilidade || 'sem código'}</td><td>{num(valeDe(p, q[k].id))}</td><td>{gabaritoDe(q[k])}</td><td className={corPct(pct(s.certo, s.tot))}>{pct(s.certo, s.tot)}%</td>
+            {letras.map((l, j) => <td key={l} className={j === q[k].correta && q[k].formato !== 'aberta' ? 'certa' : ''}>{j >= q[k].alternativas.length ? '—' : q[k].formato === 'vf' || q[k].formato === 'aberta' ? `${letrasDe(q[k])[j]}: ${s.alt[j]}` : s.alt[j]}</td>)}<td>{s.branco}</td></tr>)}</tbody></table>
+      </div>
 
       <SoPlano recurso="resultado_habilidade">
-      {p.turmas?.dono_id && <p className="nao-imprimir"><Link className="acao-rapida azul" to={`/aprendizagem?turma=${p.turma_id}&comp=${p.componente_id}&aba=recomposicao`}><span>🧭</span>Ver quem precisa de retomada</Link></p>}
-      {ranking('habilidade', 'habilidades', stats.porH, (c) => <><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></>)}
-      {ranking('descritor', 'descritores', porD, (c) => c)}
-      {cruzar('habilidade', stats.porH)}
-      {cruzar('descritor', porD)}
-      <CompararTurmas p={p} q={q} descDe={descDe} />
+      <div className="cartao bloco-res">
+        {ranking('habilidade', 'habilidades', stats.porH, (c) => <><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></>)}
+        {cruzar('habilidade', stats.porH)}
+        {p.turmas?.dono_id && <p className="nao-imprimir"><Link className="acao-rapida azul" to={`/aprendizagem?turma=${p.turma_id}&comp=${p.componente_id}&aba=recomposicao`}><span>🧭</span>Ver quem precisa de retomada</Link></p>}
+      </div>
+      <div className="cartao bloco-res">
+        {ranking('descritor', 'descritores', porD, (c) => c)}
+        {cruzar('descritor', porD)}
+      </div>
+      <div className="cartao bloco-res"><CompararTurmas p={p} q={q} descDe={descDe} /></div>
       </SoPlano>
 
-      <h3>Notas</h3>
-      <table><thead><tr><th>Aluno</th><th>Acertos</th><th>% de acertos</th><th>Nota</th><th>Tempo total</th><th>Média entre respostas</th></tr></thead>
-        <tbody>{porAluno.map((x) => <tr key={x.id}><td>{x.aluno.numero}. {x.aluno.nome}</td><td>{num(x.acertos)}/{n}</td><td className={corPct(pct(x.acertos, n))}>{pct(x.acertos, n)}%</td><td><b>{num(notaDe(p, x))}</b></td><td>{tempoDe(x.tempo_total)}</td><td>{tempoDe(x.tempo_entre)}</td></tr>)}</tbody></table>
-
-      <h3>Por questão (numeração da prova montada)</h3>
-      <table><thead><tr><th>Questão</th><th>Habilidade</th><th>Vale</th><th>Gabarito</th><th>Acerto</th><th>Marcações A · B · C · D · E · em branco</th></tr></thead>
-        <tbody>{stats.porQ.map((s, k) => <tr key={k}><td>{k + 1}{q[k].adaptada && <span className="selo alerta">ADAPTADA</span>}</td><td>{q[k].habilidade || 'sem código'}</td><td>{num(valeDe(p, q[k].id))}</td><td>{gabaritoDe(q[k])}</td><td className={corPct(pct(s.certo, s.tot))}>{pct(s.certo, s.tot)}%</td>
-          <td>{q[k].alternativas.map((_, j) => <span key={j} className={j === q[k].correta ? 'q-certa' : ''}> {letrasDe(q[k])[j]}: {s.alt[j]} ·</span>)} branco: {s.branco}</td></tr>)}</tbody></table>
-
-      <h3>Por aluno e evolução {diag ? 'desde a diagnóstica' : ''}</h3>
-      {!diag && <p className="dica">Ainda não há diagnóstica corrigida desta turma neste componente. Quando houver, a evolução aparece aqui.</p>}
-      <table><thead><tr><th>Aluno</th>{seq.map((o) => <th key={o.id} className={o.id === p.id ? 'atual' : ''}>{TIPOS[o.tipo]}<br /><small>{o.titulo.slice(0, 28)}</small></th>)}{diag && <th>Evolução</th>}</tr></thead>
-        <tbody>
+      <div className="cartao bloco-res">
+        <h3>Evolução da turma {diag ? 'desde a diagnóstica' : ''}</h3>
+        {!diag && <p className="dica">Ainda não há diagnóstica corrigida desta turma neste componente. Quando houver, a evolução aparece aqui.</p>}
+        {(seq.length > 1 || diag) && <div className="rolagem"><table className="tab-res cruzada"><thead><tr><th>Aluno</th>{seq.map((o) => <th key={o.id} className={o.id === p.id ? 'atual' : ''}>{TIPOS[o.tipo]}<br /><small>{o.titulo.slice(0, 28)}</small></th>)}{diag && <th>Evolução</th>}</tr></thead>
+          <tbody>
           {alunos.filter((a) => a.ativo).map((a) => { const vs = seq.map((o) => pOf(o, a.id)); const ini = diag ? pOf(diag, a.id) : null; const fim = pOf(p.id === diag?.id ? seq.at(-1) : seq.find((o) => o.id === p.id), a.id); return (
             <tr key={a.id}><td>{a.numero}. <NomeAluno id={a.id} nome={a.nome} /></td>{vs.map((v, k) => <td key={k} className={v == null ? '' : corPct(v)}>{v == null ? '—' : v + '%'}</td>)}{diag && <td>{ini != null && fim != null ? `${fim - ini >= 0 ? '+' : ''}${fim - ini} p.p.` : '—'}</td>}</tr>) })}
           <tr className="total"><td>Média da turma</td>{seq.map((o) => { const v = mOf(o); return <td key={o.id}>{v == null ? '—' : v + '%'}</td> })}{diag && <td>{(() => { const a = mOf(diag), b = mOf(p.id === diag.id ? seq.at(-1) : seq.find((o) => o.id === p.id)); return a != null && b != null ? `${b - a >= 0 ? '+' : ''}${b - a} p.p.` : '—' })()}</td>}</tr>
-        </tbody></table>
+          </tbody></table></div>}
+      </div>
     </div>
   )
 }
@@ -310,11 +326,11 @@ function CompararTurmas({ p, q, descDe }) {
     return { id: pr.id, nome: pr.turmas?.nome, n: feitos.length, nota: feitos.length ? media((x) => notaDe(pr, x)) : null, ac: feitos.length ? Math.round(media((x) => pct(x.acertos, pr.questoes.length))) : null, h, ds }
   }).filter((t) => t.n).sort((a, b) => b.ac - a.ac || (a.nome || '').localeCompare(b.nome || ''))
   if (turmas.length < 2) return <><h3>Comparação entre turmas</h3><p className="dica">Quando outra turma fizer esta mesma prova e for corrigida, a comparação aparece aqui.</p></>
-  const tabela = (titulo, campo) => <div className="rolagem"><table className="cruzada"><thead><tr><th>{titulo}</th>{turmas.map((t) => <th key={t.id}>{t.nome}</th>)}</tr></thead>
+  const tabela = (titulo, campo) => <div className="rolagem"><table className="tab-res cruzada"><thead><tr><th>{titulo}</th>{turmas.map((t) => <th key={t.id}>{t.nome}</th>)}</tr></thead>
     <tbody>{[...new Set(turmas.flatMap((t) => Object.keys(t[campo])))].sort().map((k) => <tr key={k}><td>{k}</td>{turmas.map((t) => { const g = t[campo][k]; const v = g ? pct(g.certo, g.tot) : null; return <td key={t.id} className={v == null ? '' : corPct(v)}>{v == null ? '—' : v + '%'}</td> })}</tr>)}</tbody></table></div>
   return <>
     <h3>Comparação entre turmas</h3>
-    <table><thead><tr><th>Posição</th><th>Turma</th><th>Corrigidas</th><th>% de acertos</th><th>Nota média</th></tr></thead>
+    <table className="tab-res em-cartoes"><thead><tr><th>Posição</th><th>Turma</th><th>Corrigidas</th><th>% de acertos</th><th>Nota média</th></tr></thead>
       <tbody>{turmas.map((t, i) => <tr key={t.id} className={t.id === p.id ? 'atual' : ''}><td>{i + 1}º</td><td>{t.nome}</td><td>{t.n}</td><td className={corPct(t.ac)}>{t.ac}%</td><td>{num(Math.round(t.nota * 10) / 10)}</td></tr>)}</tbody></table>
     {tabela('Habilidade', 'h')}
     {tabela('Descritor', 'ds')}

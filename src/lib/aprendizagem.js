@@ -3,11 +3,11 @@
 // avaliada (caiu em prova corrigida) e evidenciada (há evidência registrada).
 
 export const SITUACAO = {
-  sem: { nome: 'Sem evidência', icone: '–', dica: 'Ainda não há prova corrigida nem evidência deste aluno nesta habilidade.' },
-  inicial: { nome: 'Evidência inicial', icone: '•', dica: 'Há evidência registrada, ainda sem classificação ou classificada como inicial.' },
-  desenvolvimento: { nome: 'Em desenvolvimento', icone: '••', dica: 'O registro mais recente é uma evidência parcial ou uma prova com 60% ou mais de acerto.' },
-  consistente: { nome: 'Evidência consistente', icone: '✓', dica: 'O registro mais recente é uma evidência consistente, ou uma prova com 60% ou mais depois de outro registro positivo.' },
-  retomar: { nome: 'Precisa de retomada', icone: '↻', dica: 'O registro mais recente pede retomada ou é uma prova com menos de 60% de acerto na habilidade.' },
+  sem: { nome: 'Sem evidência', curto: 'Sem registro', icone: '–', dica: 'Ainda não há prova corrigida nem evidência deste aluno nesta habilidade.' },
+  inicial: { nome: 'Evidência inicial', curto: 'Inicial', icone: '•', dica: 'Há evidência registrada, ainda sem classificação ou classificada como inicial.' },
+  desenvolvimento: { nome: 'Em desenvolvimento', curto: 'Desenvolvendo', icone: '••', dica: 'O registro mais recente é uma evidência parcial ou uma prova com 60% ou mais de acerto.' },
+  consistente: { nome: 'Evidência consistente', curto: 'Consistente', icone: '✓', dica: 'O registro mais recente é uma evidência consistente, ou uma prova com 60% ou mais depois de outro registro positivo.' },
+  retomar: { nome: 'Precisa de retomada', curto: 'Retomar', icone: '↻', dica: 'O registro mais recente pede retomada ou é uma prova com menos de 60% de acerto na habilidade.' },
 }
 export const NIVEIS = { inicial: 'Inicial', parcial: 'Parcial', consistente: 'Consistente', retomar: 'Precisa retomar' }
 export const TIPOS_EVIDENCIA = { observacao: 'Observação', producao: 'Produção do aluno', atividade: 'Atividade', avaliacao: 'Avaliação', outro: 'Outro' }

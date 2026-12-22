@@ -1127,13 +1127,13 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .apr-topo { align-items: center; justify-content: space-between; margin-bottom: .2rem; } .apr-topo h2 { margin: 0; }
 .apr-kpis { margin: 1rem 0; } .apr-kpis b i { font-size: .9rem; font-weight: 400; font-style: normal; color: #5b6b82; } .apr-kpis .barra { width: 100%; }
 .apr .cartao { margin-bottom: .8rem; } .apr-confirma { border-left: 5px solid #e3a400; padding: 1rem; } .apr-confirma .linha { margin: .6rem 0 0; align-items: center; }
-.apr-mapa th button { background: none; color: #12306b; padding: .2rem; font-weight: 600; text-align: left; } .apr-mapa thead button { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .78rem; }
+.apr-mapa th button { background: none; color: #12306b; padding: .2rem; font-weight: 600; text-align: left; } .apr-mapa thead th { vertical-align: top; min-width: 9rem; } .apr-mapa thead button { padding: 0; font-size: .95rem; } .apr-mapa thead small, .apr-mapa thead em { display: block; font-weight: 400; font-style: normal; text-align: left; font-size: .75rem; line-height: 1.3; color: #5b6b82; margin-top: .2rem; } .apr-mapa thead em { color: #b3261e; font-weight: 600; }
 .apr-mapa td, .apr-mapa tfoot td { text-align: center; } .apr-mapa tr > th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; text-align: left; min-width: 9rem; max-width: 14rem; }
 .sit { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 6px; font-weight: 600; background: #f1f3f6; color: #5b6b82; } .sit i { font-style: normal; font-size: 1.05rem; line-height: 1.2; }
 .sit.inicial { background: #e6edf8; color: #12306b; } .sit.desenvolvimento { background: #fbf1d3; color: #6b4e00; } .sit.consistente { background: #dcf3ee; color: #0f5f5b; } .sit.retomar { background: #fde8e6; color: #b3261e; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .apr-legenda ul { padding-left: 0; list-style: none; display: grid; gap: .5rem; } .apr-legenda { padding: .8rem 1rem; margin-top: 1rem; }
-.apr-cob td:not(:first-child), .apr-cob th:not(:first-child) { text-align: center; white-space: nowrap; } .apr-cob .apr-un th { text-align: left; background: #eef3fa; } .apr-cob td:first-child { min-width: 16rem; }
+.apr-cob { width: 100%; border-collapse: collapse; } .apr-cob th, .apr-cob td { border: 1px solid #c3cdd7; padding: .45rem .55rem; text-align: center; vertical-align: middle; } .apr-cob thead th { background: #12306b; color: #fff; } .apr-cob tbody td:nth-child(2) { text-align: left; } .apr-cob tbody td:first-child { white-space: nowrap; } .apr-cob .apr-un th { text-align: left; background: #eef3fa; }
 .apr-sim { background: #dcf3ee; color: #0f5f5b; padding: .25rem .6rem; font-weight: 700; } .apr-nao { color: #5b6b82; font-size: .85rem; }
 .apr-linha { padding-left: 1.1rem; margin: .3rem 0; } .apr-linha li { margin: .25rem 0; } .apr time { color: #5b6b82; font-size: .85rem; }
 .apr-janela { max-width: 760px; } .apr-janela h4, .apr-interv h4 { margin: .8rem 0 .2rem; color: #12306b; } .apr-janela .hab-bloco, .apr-ev { margin-bottom: .6rem; } .apr-ev .linha { margin: .4rem 0 0; }
@@ -1204,3 +1204,23 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .pv-vale { float: right; font-size: .85em; font-weight: 600; }
 .cruzada th, .cruzada td { text-align: center; } .cruzada td:first-child, .cruzada th:first-child { text-align: left; }
 @media print { body.imprimindo-relatorio header, body.imprimindo-relatorio nav, body.imprimindo-relatorio .faixa-cpf, body.imprimindo-relatorio .faixa-demo, body.imprimindo-relatorio section > :not(.resultados), body.imprimindo-relatorio .nao-imprimir { display: none !important; } body.imprimindo-relatorio main { margin: 0; max-width: none; } body.imprimindo-relatorio .barra span, body.imprimindo-relatorio .barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.bloco-res { margin: 1rem 0; padding: 1rem; } .bloco-res:empty { display: none; } .bloco-res h3 { margin: 0 0 .6rem; color: #12306b; border-bottom: 3px solid #12306b; padding-bottom: .35rem; } .bloco-res h4 { margin: 1.2rem 0 .4rem; color: #12306b; }
+.resultados table.tab-res { width: 100%; border-collapse: collapse; font-size: .92rem; margin-bottom: .6rem; }
+.resultados .tab-res th { background: #12306b; color: #fff; text-align: left; padding: .45rem .55rem; }
+.resultados .tab-res td { border: 1px solid #c3cdd7; padding: .4rem .55rem; }
+.resultados .tab-res tbody tr:nth-child(even) td { background: #f2f5fa; }
+.resultados .tab-res th.atual { background: #1a7f7a; }
+.resultados .tab-res td.certa { background: #c8f2d4; font-weight: 700; }
+.resultados table.resumo { max-width: 34rem; } .resumo td:last-child { font-weight: 700; }
+.resultados table.legenda { font-size: .82rem; }
+@media screen and (max-width: 820px) { .resultados table.tab-res.em-cartoes td, .resultados table.tab-res.em-cartoes tbody tr:nth-child(even) td { border: 0; background: none; } .resultados table.tab-res.em-cartoes td.certa { background: #c8f2d4; } .bloco-res { padding: .8rem; } }
+@media print { .bloco-res { box-shadow: none; border: 0; padding: 0; } .bloco-res h3, .bloco-res h4 { break-after: avoid; } .resultados .tab-res { font-size: 9.5pt; } .resultados .tab-res th, .resultados .tab-res td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .rolagem { overflow: visible; } }
+.apr-mapa, .apr-habs { width: 100%; border-collapse: collapse; } .apr-mapa th, .apr-mapa td, .apr-habs th, .apr-habs td { border: 1px solid #c3cdd7; padding: .4rem .55rem; } .apr-habs { margin-top: 1rem; font-size: .88rem; } .apr-habs th { text-align: left; }
+.apr-chave { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; list-style: none; padding: 0; margin: .4rem 0 .7rem; font-size: .85rem; }
+.apr-opcoes { align-items: center; justify-content: space-between; } .apr-opcoes > * { margin: 0; }
+@media screen and (max-width: 820px) { .apr table.em-cartoes th, .apr table.em-cartoes td { border: 0; } .apr .apr-mapa.em-cartoes tbody th { display: block; position: static; max-width: none; } .apr .apr-mapa.em-cartoes .sit { min-width: 0; } }
+@media print { .apr-mapa, .apr-habs { font-size: 8.5pt; } .apr-mapa thead th { min-width: 0; } .sit, .apr-chave .sit { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.apr-mapa thead th, .apr-habs thead th { background: #eef3fa; } .apr-habs td:not(:nth-child(2)), .apr-habs th:not(:nth-child(2)) { text-align: center; }
+.resultados .tab-res th:not(:first-child), .resultados .tab-res td:not(:first-child) { text-align: center; } .resultados .tab-res.ranking td:nth-child(2), .resultados .tab-res.ranking th:nth-child(2), .resultados .tab-res.legenda td:nth-child(2) { text-align: left; } .resultados .tab-res td { vertical-align: middle; }
+@media screen and (max-width: 820px) { .resultados .tab-res.em-cartoes td:not(:first-child), .resultados .tab-res.ranking.em-cartoes td:nth-child(2) { text-align: left; } .apr table.apr-cob.em-cartoes td, .apr table.apr-habs.em-cartoes td { border: 0; text-align: left; } .apr table.apr-cob.em-cartoes tr.apr-un { background: none; border: 0; box-shadow: none; padding: 0; } .apr .apr-cob.em-cartoes .apr-un th { display: block; border: 0; } }
+@media print { .apr-cob { font-size: 8.5pt; } .apr-cob thead th, .apr-cob .apr-un th, .apr-mapa thead th, .apr-habs thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

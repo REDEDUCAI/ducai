@@ -111,7 +111,7 @@ export default function Aprendizagem() {
         <Confirmar {...ctx} />
         <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status)).length : 0
           return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>
-        {['mapa', 'cobertura'].includes(aba) && <div className="linha nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
+        {['mapa', 'cobertura'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
         {aba === 'mapa' && <Mapa {...ctx} />}
         {aba === 'cobertura' && <Cobertura {...ctx} />}
         {aba === 'evidencias' && <Evidencias {...ctx} />}
@@ -144,14 +144,19 @@ function Legenda() {
     <p className="dica">A situação descreve os registros feitos até agora. Ela não é nota nem afirma que o aluno aprendeu ou não aprendeu: quem conclui é o professor. A referência de 60% é a mesma dos resultados das provas.</p></details>
 }
 
+const resumir = (t, n = 55) => (t && t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + '…' : t || '')
+
 function Mapa({ d, visiveis, setDetalhe }) {
   if (!visiveis.length) return <Vazio />
   if (!d.alunos.length) return <p className="dica">Esta turma ainda não tem alunos. <Link to="/minhas-turmas">Abrir Minhas turmas</Link></p>
   return <>
+    <ul className="apr-chave" aria-label="Legenda">{Object.entries(SITUACAO).map(([k, v]) => <li key={k}><span className={'sit ' + k}>{v.curto}</span> {v.nome}</li>)}</ul>
     <p className="dica nao-imprimir">Toque no nome do aluno para ver o percurso dele, ou no código para ver a habilidade.</p>
-    <div className="tabela-rolagem"><table className="apr-mapa"><thead><tr><th>Aluno</th>{visiveis.map((l) => <th key={l.h.c}><button title={l.h.t} onClick={() => setDetalhe({ hab: l.h.c })}>{l.h.c}</button></th>)}</tr></thead>
-      <tbody>{d.alunos.map((a) => <tr key={a.id}><th><button onClick={() => setDetalhe({ aluno: a.id })}>{a.numero ? a.numero + '. ' : ''}{a.nome}</button></th>{visiveis.map((l) => <td key={l.h.c}><Sit s={l.alunos[a.id].situacao} /></td>)}</tr>)}</tbody>
-      <tfoot><tr><th>Precisam de retomada</th>{visiveis.map((l) => <td key={l.h.c}>{l.retomar.length || '–'}</td>)}</tr></tfoot></table></div>
+    <div className="tabela-rolagem"><table className="apr-mapa em-cartoes"><thead><tr><th>Aluno</th>{visiveis.map((l) => <th key={l.h.c} data-curto={l.h.c}>
+      <button title={l.h.t} onClick={() => setDetalhe({ hab: l.h.c })}>{l.h.c}</button><small>{resumir(l.h.t)}</small><em>{l.retomar.length ? `${l.retomar.length} de ${d.alunos.length} para retomar` : 'ninguém para retomar'}</em></th>)}</tr></thead>
+      <tbody>{d.alunos.map((a) => <tr key={a.id}><th><button onClick={() => setDetalhe({ aluno: a.id })}>{a.numero ? a.numero + '. ' : ''}{a.nome}</button></th>{visiveis.map((l) => { const s = l.alunos[a.id].situacao; return <td key={l.h.c}><span className={'sit ' + s} title={SITUACAO[s].nome + ': ' + SITUACAO[s].dica}>{SITUACAO[s].curto}</span></td> })}</tr>)}</tbody></table></div>
+    <table className="apr-habs em-cartoes"><thead><tr><th>Código</th><th>Habilidade</th><th>Para retomar</th></tr></thead>
+      <tbody>{visiveis.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.length || '—'}</td></tr>)}</tbody></table>
     <Legenda />
   </>
 }
@@ -160,9 +165,9 @@ function Cobertura({ visiveis, setDetalhe }) {
   if (!visiveis.length) return <Vazio />
   const grupos = visiveis.reduce((g, l) => ((g[l.h.u || 'Outras'] ||= []).push(l), g), {})
   return <>
-    <div className="tabela-rolagem"><table className="apr-cob"><thead><tr><th>Habilidade</th>{DIMENSOES.map(([k, n, dica]) => <th key={k} title={dica}>{n}</th>)}</tr></thead>
-      {Object.entries(grupos).map(([u, ls]) => <tbody key={u}><tr className="apr-un"><th colSpan={5}>{u}</th></tr>{ls.map((l) => (
-        <tr key={l.h.c}><td><b>{l.h.c}</b> <small>{l.h.t}</small></td>{DIMENSOES.map(([k, n]) => { const x = regsDe(l, k); return (
+    <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th>{DIMENSOES.map(([k, n, dica]) => <th key={k} title={dica}>{n}</th>)}</tr></thead>
+      {Object.entries(grupos).map(([u, ls]) => <tbody key={u}><tr className="apr-un"><th colSpan={6}>{u}</th></tr>{ls.map((l) => (
+        <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td>{DIMENSOES.map(([k, n]) => { const x = regsDe(l, k); return (
           <td key={k}>{x.length ? <button className="apr-sim" onClick={() => setDetalhe({ hab: l.h.c })} aria-label={`${n}: sim, ${x.length} registro(s). Ver origem`}>✓ <small>{x.length}</small></button> : <span className="apr-nao" title={k === 'trabalhada' && l.confirmar.length ? 'Há semana aguardando a sua confirmação' : `Ainda não ${n.toLowerCase()}`}>{k === 'trabalhada' && l.confirmar.length ? '? confirmar' : '—'}</span>}</td>) })}</tr>))}</tbody>)}</table></div>
     <details className="cartao apr-legenda"><summary>Planejada, trabalhada, avaliada e evidenciada: qual é a diferença</summary><ul>{DIMENSOES.map(([k, n, dica]) => <li key={k}><b>{n}:</b> {dica}</li>)}</ul>
       <p className="dica">Planejar não é o mesmo que ter trabalhado, e avaliar não é o mesmo que ter aprendido. Toque em ✓ para ver de onde veio cada informação.</p></details>
