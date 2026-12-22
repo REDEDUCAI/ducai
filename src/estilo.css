@@ -1236,3 +1236,18 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .apr-efetivar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; background: #fdf3d8; border: 1px solid #d9a514; border-radius: .5rem; padding: .7rem; margin: .5rem 0; } .apr-efetivar > span { flex: 1; min-width: 14rem; }
 .apr-campos { border: 0; margin: 0; padding: 0; min-width: 0; } .apr-campos:disabled input, .apr-campos:disabled textarea, .apr-campos:disabled select { background: #f3f5f8; color: #2b3440; } .apr-acoes { margin: .5rem 0; flex-wrap: wrap; } .apr-acoes .apr-excluir { color: #b42318; border-color: #b42318; }
 .apr-resultado { border: 1px solid #c3cdd7; border-radius: .5rem; padding: .7rem; margin: .5rem 0; } .apr-resultado h4 { margin-top: 0; }
+
+/* Cores nas abas e ações (pedido do usuário, 22/12): uma cor por posição, sem vermelho (reservado a perigo).
+   Aba ativa = cor cheia; inativa = fundo claro. Abas de trimestre e de situação mantêm as cores próprias. */
+@media screen {
+  .abas > button { --cor: #1d4ed8; --claro: #e8effd; }
+  .abas > button:nth-of-type(6n+2) { --cor: #0f766e; --claro: #e2f4f1; }
+  .abas > button:nth-of-type(6n+3) { --cor: #6d28d9; --claro: #f0e9fd; }
+  .abas > button:nth-of-type(6n+4) { --cor: #a14a06; --claro: #fdf0dc; }
+  .abas > button:nth-of-type(6n+5) { --cor: #166534; --claro: #e6f4e9; }
+  .abas > button:nth-of-type(6n) { --cor: #0b6580; --claro: #e0f3f8; }
+  .abas > button.link:not(.aba-tri) { background: var(--claro); color: var(--cor); border-color: var(--cor); }
+  .abas > button:not(.link):not(.aba-tri):not([class*=sit-]) { background: var(--cor); color: #fff; border-color: var(--cor); box-shadow: 0 3px 8px rgba(16,24,40,.28); }
+  .abas > button.link:not(.aba-tri):not(:disabled):hover { background: var(--cor); color: #fff !important; }
+  button.link { background: #eef3fc; }
+}

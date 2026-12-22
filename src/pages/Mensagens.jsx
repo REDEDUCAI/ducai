@@ -14,8 +14,8 @@ export default function Mensagens() {
     <section>
       <h2>Mensagens do Fale conosco</h2>
       <div className="linha abas">
-        <button className={filtro === 'novas' ? 'ativo' : ''} onClick={() => setFiltro('novas')}>Novas ({lista.filter((c) => !c.lida).length})</button>
-        <button className={filtro === 'todas' ? 'ativo' : ''} onClick={() => setFiltro('todas')}>Todas ({lista.length})</button>
+        <button className={filtro === 'novas' ? '' : 'link'} onClick={() => setFiltro('novas')}>Novas ({lista.filter((c) => !c.lida).length})</button>
+        <button className={filtro === 'todas' ? '' : 'link'} onClick={() => setFiltro('todas')}>Todas ({lista.length})</button>
       </div>
       {!ls.length && <p className="dica">Nenhuma mensagem {filtro === 'novas' ? 'nova' : ''}.</p>}
       {ls.map((c) => (
