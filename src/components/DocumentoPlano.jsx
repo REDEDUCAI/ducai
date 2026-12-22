@@ -1,6 +1,8 @@
 import { MISSAO } from '../lib/marca'
 import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
-import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
+import { RECURSOS_TEC, METODOLOGIAS, areaDo, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
+import { nivelDaTurma, etapaDaTurma, ehEja } from '../lib/ano'
+import { doTrimestre } from '../lib/bncc'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
 const CX = { display: 'inline-block', width: '14px', height: '14px', lineHeight: '14px', border: '1.5px solid #333', textAlign: 'center', fontSize: '11px', fontWeight: 'bold', verticalAlign: 'middle', marginRight: '4px' }
@@ -19,8 +21,8 @@ function Caixas({ itens, valor, outro }) {
 }
 
 export default function DocumentoPlano({ d, bncc }) {
-  const ano = parseInt(d.turmas.serie || d.turmas.nome, 10)
-  const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
+  const ano = nivelDaTurma(d.turmas)
+  const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano))).map((h) => doTrimestre(h, d.trimestre))
   const turno = d.turmas.turno || ''
   const rede = d.turmas.escolas?.redes
   const propria = !!d.turmas.dono_id
@@ -39,11 +41,11 @@ export default function DocumentoPlano({ d, bncc }) {
         <tbody>
           <tr><th colSpan={4} className="faixa">IDENTIFICAÇÃO DO PLANO</th></tr>
           <tr><td colSpan={4}><b>Escola:</b> {d.turmas.escolas?.nome}</td></tr>
-          <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> Ensino Fundamental - {ano && ano <= 5 ? 'Anos Iniciais' : 'Anos Finais'}</td></tr>
+          <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> {etapaDaTurma(d.turmas)}{ano >= 10 && ` · ${d.turmas.serie.replace(/ \(.*/, '')}`}</td></tr>
           <tr><td colSpan={2}><b>{d.turmas_nomes?.includes(',') ? 'Turmas' : 'Turma'}:</b> {d.turmas_nomes || d.turmas.nome}</td>
-            <td colSpan={2}><b>Turno:</b> {C(turno === 'Matutino')} Manhã {C(turno === 'Vespertino')} Tarde {C(turno === 'Noturno')} Noite {C(turno === 'Integral')} Integral</td></tr>
-          <tr><td colSpan={4}><b>Trimestre:</b> {C(d.trimestre === 1)} 1º {C(d.trimestre === 2)} 2º {C(d.trimestre === 3)} 3º</td></tr>
-          <tr><td colSpan={2}><b>Área de conhecimento:</b> {AREA[d.componentes.codigo]}</td><td colSpan={2}><b>Componente curricular:</b> {d.componentes.nome}</td></tr>
+            <td colSpan={2}><b>Turno:</b> {C(turno === 'Matutino')} Manhã {C(turno === 'Vespertino')} Tarde {C(turno === 'Noturno')} Noite {ano >= 10 && <>{C(turno === 'Intermediário')} Intermediário </>}{C(turno === 'Integral')} Integral</td></tr>
+          <tr><td colSpan={4}><b>Trimestre:</b> {C(d.trimestre === 1)} 1º {C(d.trimestre === 2)} 2º {C(d.trimestre === 3)} 3º{ehEja(ano) && <> &nbsp; <b>Semestre:</b> {C(d.turmas.semestre === 1)} 1º {C(d.turmas.semestre === 2)} 2º</>}</td></tr>
+          <tr><td colSpan={2}><b>Área de conhecimento:</b> {areaDo(d.componentes.codigo, ano)}</td><td colSpan={2}><b>{ano >= 10 ? 'Componente/Unidade curricular' : 'Componente curricular'}:</b> {d.componentes.nome}</td></tr>
           <tr><td colSpan={4}><b>Professor(a):</b> {d.perfis?.nome}</td></tr>
           <tr><td colSpan={4}><b>Carga horária trimestral:</b> {d.carga_horaria}</td></tr>
           <tr><th colSpan={4} className="faixa">SISTEMATIZAÇÃO DAS APRENDIZAGENS</th></tr>

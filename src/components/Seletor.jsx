@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { chave } from '../lib/opcoes'
 import { anoDaTurma } from '../lib/bncc'
+import { rotuloAno } from '../lib/ano'
 
 const partes = (nome) => { const m = /^(\d+)\s*º\s*(.*)$/.exec(nome.trim()); return m ? [m[1] + 'º', m[2].trim()] : [nome, ''] }
-const anoDe = (t) => (anoDaTurma(t) ? anoDaTurma(t) + 'º' : partes(t.nome)[0])
+const anoDe = (t) => (anoDaTurma(t) ? (anoDaTurma(t) < 10 ? anoDaTurma(t) + 'º' : rotuloAno(anoDaTurma(t))) : partes(t.nome)[0])
 const rot = (t) => (partes(t.nome)[1] || t.nome) + (t.dono_id ? ' (minha turma)' : '')
 
 // Escolha em três campos: Disciplina, Ano e Turma.
@@ -47,7 +48,7 @@ export default function Seletor({ opcoes, onChange, multiplo, inicial }) {
           <option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
         </select>
       </label>
-      <label>Ano
+      <label>{anos.some((a) => /série|etapa/.test(a)) ? 'Ano, série ou etapa' : 'Ano'}
         <select value={ano} disabled={!comp} onChange={(e) => { setAno(e.target.value); setLetras([]) }}>
           <option value="">Escolha</option>{anos.map((a) => <option key={a}>{a}</option>)}
         </select>

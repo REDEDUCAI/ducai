@@ -19,7 +19,7 @@ export default function Professor() {
   async function carregar() {
     const [a, c, t, v] = await Promise.all([
       supabase.from('perfis').select('*, escolas!escola_id(nome)').eq('id', id).single(),
-      supabase.from('componentes').select('id,codigo,nome').order('nome'),
+      supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true).order('nome'),
       supabase.from('turmas').select('id,nome').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
       supabase.from('vinculos').select('id,professor_id,turma_id,componente_id,perfis(nome)'),
     ])

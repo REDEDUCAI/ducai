@@ -17,7 +17,7 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    supabase.from('componentes').select('codigo,nome').order('nome').then(({ data }) => setComps(data || []))
+    supabase.from('componentes').select('codigo,nome').eq('fundamental', true).order('nome').then(({ data }) => setComps(data || []))
     supabase.from('escolas').select('id,nome').order('nome').then(({ data }) => setEscolas(data || []))
     const q = fichaId ? supabase.from('fichas_professores').select('*').eq('id', fichaId).maybeSingle()
       : perfil ? supabase.from('fichas_professores').select('*').eq('perfil_id', perfil.id).maybeSingle() : null

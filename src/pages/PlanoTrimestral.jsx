@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase'
 import { trimestresDaRede, estadosTrimestre, trimestreDoPainel, NOME_ESTADO } from '../lib/turnos'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave, rotulo } from '../lib/opcoes'
-import { anoDaTurma } from '../lib/bncc'
+import { anoDaTurma, doTrimestre } from '../lib/bncc'
+import { rotuloAno } from '../lib/ano'
 import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
 import { MAX_AVALIACOES } from '../lib/modelo'
@@ -84,7 +85,7 @@ export default function PlanoTrimestral() {
   // Logo da rede da escola da turma própria, para a prévia do documento
   const [redeTurma, setRedeTurma] = useState(null)
   const redeId = propria ? escolhidas[0].turma.escolas?.rede_id : null
-  useEffect(() => { setRedeTurma(null); if (redeId) supabase.from('redes').select('nome,tipo,municipio,logo').eq('id', redeId).maybeSingle().then(({ data }) => setRedeTurma(data)) }, [redeId])
+  useEffect(() => { setRedeTurma(null); if (redeId) supabase.from('redes').select('nome,tipo,uf,municipio,logo').eq('id', redeId).maybeSingle().then(({ data }) => setRedeTurma(data)) }, [redeId])
   const avulsa = perfil.escolas?.modo === 'avulsa' || propria
   const estado = avulsa ? 'aberto' : estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
@@ -134,8 +135,8 @@ export default function PlanoTrimestral() {
   const [destinos, setDestinos] = useState(null)
   async function abrirCompartilhar() {
     const t = escolhidas[0].turma
-    const { data } = await supabase.from('vinculos').select('turmas(id,nome,serie,escola_id,dono_id,escolas(nome))').eq('professor_id', perfil.id).eq('componente_id', escolhidas[0].comp.id)
-    setDestinos((data || []).map((x) => x.turmas).filter((x) => x && x.dono_id === perfil.id && x.serie === t.serie && x.escola_id !== t.escola_id))
+    const { data } = await supabase.from('vinculos').select('turmas(id,nome,serie,turno,escola_id,dono_id,escolas(nome))').eq('professor_id', perfil.id).eq('componente_id', escolhidas[0].comp.id)
+    setDestinos((data || []).map((x) => x.turmas).filter((x) => x && x.dono_id === perfil.id && anoDaTurma(x) === anoDaTurma(t) && x.escola_id !== t.escola_id))
   }
   async function compartilhar(d) {
     const { error } = await supabase.from('planos_trimestrais').insert({ ...Object.fromEntries(CAMPOS.map((k) => [k, plano[k]])), turmas_ids: [d.id], status: 'rascunho', professor_id: perfil.id, turma_id: d.id, componente_id: escolhidas[0].comp.id, ano_letivo: {ANO_LETIVO}, trimestre: tri })
@@ -237,7 +238,7 @@ export default function PlanoTrimestral() {
           {podeEditar && <p className="dica">💾 O rascunho é salvo automaticamente enquanto você preenche.</p>}
           {!(gestor && !admin && plano.novo) && (
             <>
-              <h3>Habilidades: Currículo do ES e BNCC ({anoDaTurma(atual.turma)}º ano · {atual.comp.nome})</h3>
+              <h3>Habilidades: Currículo do ES e BNCC ({rotuloAno(anoDaTurma(atual.turma))} · {atual.comp.nome})</h3>
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri} valor={plano.habilidades}
                 somenteLeitura={!podeEditar} onChange={(v) => setPlano((p) => ({ ...p, habilidades: v }))}
                 prioritarias={plano.prioritarias || []} onPrioritarias={(v) => setPlano((p) => ({ ...p, prioritarias: v }))} />
@@ -258,7 +259,7 @@ export default function PlanoTrimestral() {
                   <table className="sistem">
                     <thead><tr><th>Unidade temática / Campo</th><th>Objeto de conhecimento</th><th>Habilidade</th><th>Estratégias, metodologias e materiais</th></tr></thead>
                     <tbody>
-                      {bncc.filter((h) => plano.habilidades.includes(h.c) && h.a.includes(anoDaTurma(atual.turma))).map((h) => (
+                      {bncc.filter((h) => plano.habilidades.includes(h.c) && h.a.includes(anoDaTurma(atual.turma))).map((h) => doTrimestre(h, tri)).map((h) => (
                         <tr key={h.c}>
                           <td>{h.u}</td><td>{h.o}</td><td><b>{h.c}</b> {h.t}</td>
                           <td><textarea rows={3} disabled={!podeEditar} value={plano.estrategias?.[h.c] || ''}
