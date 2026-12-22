@@ -39,7 +39,7 @@ update escolas set modo = 'institucional' where id = t.i('outra');
 insert into escola_cargos(escola_id, codigo, nome, setor, nivel, ordem) select t.i('marinalva'), c, c, 'x', n, 99 from (values ('t_sec','secretaria'), ('t_dir','gestao'), ('t_coord','coordenacao')) x(c, n);
 insert into lotacoes(perfil_id, escola_id, cargo, turnos) values (t.i('sec'), t.i('marinalva'), 't_sec', '{}'), (t.i('dir'), t.i('marinalva'), 't_dir', '{}'),
   (t.i('coordM'), t.i('marinalva'), 't_coord', '{Matutino}'), (t.i('coordV'), t.i('marinalva'), 't_coord', '{Vespertino}');
-insert into lotacoes(perfil_id, escola_id, cargo) values (t.i('aee'), t.i('marinalva'), 'professor_sala_recursos');
+insert into lotacoes(perfil_id, escola_id, cargo) values (t.i('aee'), t.i('marinalva'), 'professor_colaborativo');
 insert into semed_membros(rede_id, perfil_id, setor, nivel) values (t.i('rede'), t.i('semed'), 'Pedagógico', 'pedagogico');
 
 -- Calendário fictício em um ano já passado: todas as datas são anteriores a hoje
@@ -168,21 +168,23 @@ select t.aceita('PEI: professor envia', $$select mudar_status_pei(t.i('a1'), 202
 select t.recusa('PEI: enviado trava para o professor', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"c"}')$$, 'com o pedagogo');
 select t.recusa('PEI: não grava direto na tabela', $$update alunos_pei set status = 'aprovado'$$, 'permission denied');
 select set_config('request.jwt.claim.sub', t.i('aee')::text, false) \g /dev/null
-select t.ok('PEI: sala de recursos sem aluno indicado não vê turma nem aluno', (select count(*) from pei_turmas(2025)) = 0 and (select count(*) from pei_alunos(t.i('t6'), 2025)) = 0);
-select t.recusa('PEI: sala de recursos não abre aluno que não atende', $$select abrir_educacao_especial(t.i('a1'), 2025)$$, 'não tem acesso');
-select t.recusa('PEI: sala de recursos não se indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica');
+select t.ok('PEI: cargo colaborativo existe na escola', exists (select 1 from escola_cargos where escola_id = t.i('marinalva') and codigo = 'professor_colaborativo'));
+select t.ok('PEI: colaborativo sem aluno indicado não vê turma nem aluno', (select count(*) from pei_turmas(2025)) = 0 and (select count(*) from pei_alunos(t.i('t6'), 2025)) = 0);
+select t.recusa('PEI: colaborativo não abre aluno que não atende', $$select abrir_educacao_especial(t.i('a1'), 2025)$$, 'não tem acesso');
+select t.recusa('PEI: colaborativo não se indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica');
 select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
 select t.recusa('PEI: professor da turma não indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica');
 select t.recusa('PEI: secretaria não indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica') from set_config('request.jwt.claim.sub', t.i('sec')::text, false);
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
-select t.recusa('PEI: só indica quem é da sala de recursos', $$select definir_aee(t.i('a1'), t.i('profA'))$$, 'não está na sala de recursos');
-select t.aceita('PEI: pedagogo indica o professor da sala de recursos', $$select definir_aee(t.i('a1'), t.i('aee'))$$);
+select t.recusa('PEI: só indica quem é colaborativo', $$select definir_aee(t.i('a1'), t.i('profA'))$$, 'não é Professor(a) Colaborativo(a)');
+select t.aceita('PEI: pedagogo indica o professor colaborativo', $$select definir_aee(t.i('a1'), t.i('aee'))$$);
 select set_config('request.jwt.claim.sub', t.i('aee')::text, false) \g /dev/null
-select t.ok('PEI: sala de recursos vê só o aluno que atende', (select count(*) from pei_turmas(2025)) = 1 and (select array_agg(id) from pei_alunos(t.i('t6'), 2025)) = array[t.i('a1')]);
-select t.recusa('PEI: sala de recursos não abre colega de turma do aluno', $$select abrir_educacao_especial(t.i('a2'), 2025)$$, 'não tem acesso');
-select t.ok('PEI: sala de recursos vê os dados da família, sem o laudo', x->'pei'->'dados'->>'mae' = 'Mãe fictícia' and x->'laudo' = 'null'::jsonb) from abrir_educacao_especial(t.i('a1'), 2025) x;
-select t.aceita('PEI: sala de recursos cria o 2º semestre', $$select salvar_pei(t.i('a1'), 2025, 2, '{"objetivos":"x"}')$$);
-select t.recusa('PEI: sala de recursos não abre aluno de outra escola', $$select abrir_educacao_especial(t.i('ab'), 2025)$$, 'não tem acesso');
+select t.ok('PEI: colaborativo vê só o aluno que atende', (select count(*) from pei_turmas(2025)) = 1 and (select array_agg(id) from pei_alunos(t.i('t6'), 2025)) = array[t.i('a1')]);
+select t.recusa('PEI: colaborativo não abre colega de turma do aluno', $$select abrir_educacao_especial(t.i('a2'), 2025)$$, 'não tem acesso');
+select t.ok('PEI: colaborativo vê os dados da família, sem o laudo', x->'pei'->'dados'->>'mae' = 'Mãe fictícia' and x->'laudo' = 'null'::jsonb) from abrir_educacao_especial(t.i('a1'), 2025) x;
+select t.aceita('PEI: colaborativo grava dado de saúde', $$select salvar_pei(t.i('a1'), 2025, 2, '{"medicamentos":"nao"}')$$);
+select t.aceita('PEI: colaborativo cria o 2º semestre', $$select salvar_pei(t.i('a1'), 2025, 2, '{"objetivos":"x"}')$$);
+select t.recusa('PEI: colaborativo não abre aluno de outra escola', $$select abrir_educacao_especial(t.i('ab'), 2025)$$, 'não tem acesso');
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('PEI: pedagogo vê quantos aguardam aprovação', (select aguardando from pei_turmas(2025) where id = t.i('t6')) = 1);
 select t.recusa('PEI: não devolve sem observação', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'devolvido')$$, 'observação ou uma sugestão');
