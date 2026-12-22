@@ -1231,3 +1231,5 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .apr-escolha .linha button { white-space: normal; height: auto; }
 .pend-plano { flex-basis: 100%; grid-column: 1 / -1; }
 .apr-interv .linha .selo { align-self: center; }
+.cartao.apr-interv { border: 2px solid #12306b; padding-top: 0; margin-top: 2rem; overflow: hidden; scroll-margin-top: 5rem; }
+.apr-interv .apr-faixa { background: #12306b; color: #fff; font-weight: 700; padding: .6rem 1rem; margin: 0 -2rem .8rem; padding-inline: 2rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
