@@ -67,6 +67,7 @@ export default function EducacaoEspecial() {
   const [obs, setObs] = useState('')
   const [acessos, setAcessos] = useState([])
   const [escola, setEscola] = useState(null)
+  const [profsAee, setProfsAee] = useState([])
   const [previa, setPrevia] = useState(null)
   const [msg, setMsg] = useState('')
   const t = turmas?.find((x) => x.id === turma)
@@ -123,6 +124,7 @@ export default function EducacaoEspecial() {
     if (minha !== vez.current) return
     if (error) { setR(null); return setMsg('Erro: ' + error.message) }
     setR(data); setDados({ ...data.cadastro, ...data.pei?.dados }); setObs(data.pei?.observacao_pedagogo || '')
+    if (data.define_aee) supabase.rpc('pei_professores_aee', { p_turma: turma }).then(({ data: l }) => minha === vez.current && setProfsAee(l || []))
     if (!data.gestor) return
     setLaudo(data.laudo || { descricao: '', data_laudo: '', profissional: '', observacao: '' })
     const { data: l } = await supabase.from('acessos_sensiveis').select('id,tipo,em,perfis(nome)').eq('aluno_id', aluno).order('em', { ascending: false }).limit(30)
@@ -130,6 +132,16 @@ export default function EducacaoEspecial() {
   }
   useEffect(() => { vez.current++; setR(null); setDados({}); setLaudo(null); setAcessos([]); setMsg(''); setPrevia(null); if (aluno) abrir() }, [aluno, sem])
 
+  // Só o professor indicado aqui (e a equipe) acessa o PEI do aluno pela sala de recursos
+  async function definirAee(id) {
+    const { error } = await supabase.rpc('definir_aee', { p_aluno: aluno, p_perfil: id || null })
+    if (error) return setMsg('Erro: ' + error.message)
+    const nome = profsAee.find((x) => x.id === id)?.nome || ''
+    setR((x) => ({ ...x, aee: id }))
+    if (r.pei && ['rascunho', 'devolvido'].includes(r.pei.status)) mudar({ professor_especializado: nome })
+    else if (!r.pei) setDados((d) => ({ ...d, professor_especializado: nome }))
+    setMsg(nome ? `${nome} agora acessa o PEI deste aluno.` : 'Este aluno está sem professor da sala de recursos.')
+  }
   async function mudarStatus(status) {
     const ok = await gravar()
     if (ok !== true) return setMsg('Erro: ' + ok)
@@ -181,6 +193,10 @@ export default function EducacaoEspecial() {
         {status !== 'aprovado' && !(status === 'enviado' && !r.gestor) && <p className="dica">💾 Tudo é salvo automaticamente enquanto você preenche. Os dados do cadastro do aluno já vêm preenchidos.</p>}
         {sem === 2 && ['rascunho', 'devolvido'].includes(status) && <p><button onClick={copiar}>⧉ Copiar do 1º semestre</button></p>}
 
+        {r.define_aee && <label className="campo pei-aee">Professor(a) da sala de recursos que atende este aluno
+          <select value={r.aee || ''} onChange={(e) => definirAee(e.target.value)}><option value="">Nenhum</option>{profsAee.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+          <small className="dica">{profsAee.length ? 'Só o professor indicado aqui acessa este PEI pela sala de recursos.' : 'A escola ainda não tem professor da sala de recursos cadastrado (Escola › Estrutura da escola).'}</small></label>}
+
         {r.gestor && laudo && <details className="cartao"><summary>🔒 Laudo (restrito à equipe gestora)</summary>
           <label className="campo">Descrição do laudo<input value={laudo.descricao || ''} onChange={(e) => mudaLaudo({ ...laudo, descricao: e.target.value })} /></label>
           <div className="linha">
@@ -197,7 +213,7 @@ export default function EducacaoEspecial() {
             <summary><b>{s.n}. {s.titulo}</b> {campos.length > 0 && <span className={'selo ' + (feito ? 'ok' : '')}>{feito ? '✓ Preenchida' : s.n >= 12 ? 'No fim do semestre' : 'A preencher'}</span>}</summary>
             {s.dica && <p className="dica">{s.dica}</p>}
             {s.n === 1 && <p>{dados.nome} · Nascimento: {dados.nascimento ? dados.nascimento.split('-').reverse().join('/') + ` (${idade(dados.nascimento)} anos)` : 'não informado no cadastro'} · {dados.turma} · {dados.turno} · {dados.escola}</p>}
-            {campos.length < s.campos.filter((c) => visivel(c, dados)).length && <p className="dica">🔒 {campos.length ? 'Os dados de saúde desta seção são restritos' : 'Seção restrita'} à equipe gestora, à secretaria e à educação especial.</p>}
+            {campos.length < s.campos.filter((c) => visivel(c, dados)).length && <p className="dica">🔒 {campos.length ? 'Os dados de saúde desta seção são restritos' : 'Seção restrita'} à equipe gestora, à secretaria e ao professor da sala de recursos do aluno.</p>}
             <div className="pei-campos">{campos.map((c) => c.tipo === 'habilidades'
               ? <div key={c.k} className="pei-larga"><EscolheHabilidades turma={t} valor={dados.habilidades || []} bloqueado={bloqueado(c)} muda={(v) => mudar({ habilidades: v })} /></div>
               : <div key={c.k} className={c.meia ? '' : 'pei-larga'}><Campo c={{ ...c, titulo: s.titulo }} v={dados[c.k]} bloqueado={bloqueado(c)} muda={(v) => mudar({ [c.k]: v })} /></div>)}</div>
