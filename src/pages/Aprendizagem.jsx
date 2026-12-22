@@ -165,9 +165,9 @@ function Cobertura({ visiveis, setDetalhe }) {
   if (!visiveis.length) return <Vazio />
   const grupos = visiveis.reduce((g, l) => ((g[l.h.u || 'Outras'] ||= []).push(l), g), {})
   return <>
-    <div className="tabela-rolagem"><table className="apr-cob"><thead><tr><th>Habilidade</th>{DIMENSOES.map(([k, n, dica]) => <th key={k} title={dica}>{n}</th>)}</tr></thead>
-      {Object.entries(grupos).map(([u, ls]) => <tbody key={u}><tr className="apr-un"><th colSpan={5}>{u}</th></tr>{ls.map((l) => (
-        <tr key={l.h.c}><td><b>{l.h.c}</b> <small>{l.h.t}</small></td>{DIMENSOES.map(([k, n]) => { const x = regsDe(l, k); return (
+    <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th>{DIMENSOES.map(([k, n, dica]) => <th key={k} title={dica}>{n}</th>)}</tr></thead>
+      {Object.entries(grupos).map(([u, ls]) => <tbody key={u}><tr className="apr-un"><th colSpan={6}>{u}</th></tr>{ls.map((l) => (
+        <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td>{DIMENSOES.map(([k, n]) => { const x = regsDe(l, k); return (
           <td key={k}>{x.length ? <button className="apr-sim" onClick={() => setDetalhe({ hab: l.h.c })} aria-label={`${n}: sim, ${x.length} registro(s). Ver origem`}>✓ <small>{x.length}</small></button> : <span className="apr-nao" title={k === 'trabalhada' && l.confirmar.length ? 'Há semana aguardando a sua confirmação' : `Ainda não ${n.toLowerCase()}`}>{k === 'trabalhada' && l.confirmar.length ? '? confirmar' : '—'}</span>}</td>) })}</tr>))}</tbody>)}</table></div>
     <details className="cartao apr-legenda"><summary>Planejada, trabalhada, avaliada e evidenciada: qual é a diferença</summary><ul>{DIMENSOES.map(([k, n, dica]) => <li key={k}><b>{n}:</b> {dica}</li>)}</ul>
       <p className="dica">Planejar não é o mesmo que ter trabalhado, e avaliar não é o mesmo que ter aprendido. Toque em ✓ para ver de onde veio cada informação.</p></details>

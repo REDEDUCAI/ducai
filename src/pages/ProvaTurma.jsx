@@ -233,7 +233,7 @@ function Resultados({ d, linhas }) {
       <h3>{varios[0].toUpperCase() + varios.slice(1)}: ranking de acertos da turma</h3>
       {l.length > 1 && (l[0].v === l.at(-1).v ? <p>Todas as {varios === 'descritores' ? 'questões por descritor' : varios} tiveram {l[0].v}% de acerto.</p>
         : <p>✅ Mais acertos: <b>{nomes(l[0].v)}</b> ({l[0].v}%). ⚠️ Menos acertos: <b>{nomes(l.at(-1).v)}</b> ({l.at(-1).v}%).</p>)}
-      <table className="tab-res em-cartoes"><thead><tr><th>Posição</th><th>{um[0].toUpperCase() + um.slice(1)}</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
+      <table className="tab-res ranking em-cartoes"><thead><tr><th>Posição</th><th>{um[0].toUpperCase() + um.slice(1)}</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
         <tbody>{l.map((x) => <tr key={x.c}><td>{l.findIndex((y) => y.v === x.v) + 1}º</td><td>{rotulo(x.c)}</td><td>{x.qs.join(', ')}</td><td><div className="barra"><span className={corPct(x.v)} style={{ width: x.v + '%' }} /></div>{x.v}%</td></tr>)}</tbody></table>
     </>
   }
