@@ -1252,17 +1252,13 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
   button.link { background: #eef3fc; }
 }
 
-/* Cores nos blocos de filtros e de números (pedido do usuário, 22/12), no mesmo padrão das abas. */
+/* Leve tonalidade nos blocos de filtros e de números (pedido do usuário, 22/12). */
 @media screen {
-  .cartao.filtros { background: #eef3fd; border: 1px solid #b9cbf3; border-top: 5px solid #1d4ed8; }
-  .cartao.filtros label { color: #12306b; }
-  .kpis > *, .indicadores > * { --cor: #1d4ed8; --claro: #e8effd; }
-  .kpis > :nth-child(6n+2), .indicadores > :nth-child(6n+2) { --cor: #0f766e; --claro: #e2f4f1; }
-  .kpis > :nth-child(6n+3), .indicadores > :nth-child(6n+3) { --cor: #6d28d9; --claro: #f0e9fd; }
-  .kpis > :nth-child(6n+4), .indicadores > :nth-child(6n+4) { --cor: #a14a06; --claro: #fdf0dc; }
-  .kpis > :nth-child(6n+5), .indicadores > :nth-child(6n+5) { --cor: #166534; --claro: #e6f4e9; }
-  .kpis > :nth-child(6n), .indicadores > :nth-child(6n) { --cor: #0b6580; --claro: #e0f3f8; }
-  .kpis > .cartao, .indicadores > * { background: var(--claro); border: 1px solid var(--cor); border-top-width: 5px; }
-  .kpis b, .kpis small, .indicadores strong, .indicadores span { color: var(--cor); }
-  .kpis .barra { background: #fff; } .kpis .barra .ok { background: var(--cor); }
+  .cartao.filtros { background: #f0f4fb; }
+  .kpis > .cartao, .indicadores > * { background: #f3f7fd; }
+  .kpis > :nth-child(6n+2), .indicadores > :nth-child(6n+2) { background: #f1f9f7; }
+  .kpis > :nth-child(6n+3), .indicadores > :nth-child(6n+3) { background: #f7f4fd; }
+  .kpis > :nth-child(6n+4), .indicadores > :nth-child(6n+4) { background: #fdf8f0; }
+  .kpis > :nth-child(6n+5), .indicadores > :nth-child(6n+5) { background: #f2f9f3; }
+  .kpis > :nth-child(6n), .indicadores > :nth-child(6n) { background: #f0f8fb; }
 }
