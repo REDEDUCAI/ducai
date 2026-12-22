@@ -1,0 +1,3 @@
+// Autorização de compartilhamento de questões (pedido do usuário, 22/12/2026). Mesmo texto na caixa, no termo de ciência e nos Termos.
+export const AUTORIZACAO_QUESTAO = 'Autorizo o compartilhamento desta questão com a rede e com outros professores da DUCAI, que poderão usá-la em provas e atividades. Declaro que ela é de minha autoria ou que tenho permissão para usá-la (com a fonte citada) e que não contém dados pessoais de estudantes.'
+export const REGRAS_AUTORIZACAO = 'A autorização não é exclusiva: a questão continua podendo ser usada por você. Depois de entrar na prova ou atividade de outra pessoa, ela não pode mais ser alterada nem excluída por você. Para pedir a retirada do banco, escreva para contato@ducai.com.br.'

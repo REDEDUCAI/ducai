@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { modoDe } from '../lib/modo'
+import { AUTORIZACAO_QUESTAO, REGRAS_AUTORIZACAO } from '../lib/compartilhar'
 
 // Termo de ciência no primeiro acesso (Lei nº 13.709/2018 - LGPD)
 export default function TermoLgpd() {
@@ -27,9 +28,10 @@ export default function TermoLgpd() {
           <li>Os dados aqui registrados servem só à finalidade pedagógica{autonomo ? '' : ' e de gestão escolar'} (art. 6º, I, da LGPD: princípio da finalidade).</li>
           <li>Você se compromete a não compartilhar sua senha e a não copiar, divulgar ou repassar dados da plataforma para fins diferentes desses.</li>
           <li>Seus dados de cadastro {autonomo ? '(nome, e-mail e componentes que leciona) são usados para identificar você e organizar o seu trabalho' : '(nome, e-mail e informações funcionais) são usados para identificar você e organizar o trabalho da escola'}.</li>
+          <li><b>Questões que você gravar:</b> para gravar, é obrigatório marcar esta autorização: “{AUTORIZACAO_QUESTAO}” {REGRAS_AUTORIZACAO}</li>
         </ul>
         <p className="dica">Leia a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a> completa.</p>
-        <label className="caixa"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Li e estou ciente das responsabilidades no uso dos dados.</label>
+        <label className="caixa"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Li e estou ciente das responsabilidades no uso dos dados e do compartilhamento das questões que eu gravar.</label>
         <div className="linha">
           <button disabled={!ok} onClick={aceitar}>Aceitar e entrar</button>
           <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>

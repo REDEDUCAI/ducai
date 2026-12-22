@@ -220,14 +220,15 @@ select t.aceita('autônomo: edita aluno da própria turma', $$update alunos set 
 select t.recusa('autônomo: não inclui aluno em turma da rede', $$insert into alunos(turma_id, nome, numero) values (t.i('t6'), 'Intruso', 99)$$, 'row-level security');
 select t.recusa('autônomo: não liga o aluno a outro cadastro', $$insert into alunos(turma_id, nome, numero, origem_id) values (t.i('tauto'), 'X', 2, t.i('a1'))$$, 'row-level security');
 select t.recusa('autônomo: não move o aluno para a rede', $$update alunos set turma_id = t.i('t6') where id = t.i('aauto')$$, 'row-level security');
-select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id, componente_id, ano, habilidade, enunciado, alternativas, correta) values (t.i('qauto'), t.i('MA'), 6, 'EF06MA02', 'x', array['1','2','3','4'], 0)$$);
+select t.recusa('questão: sem autorização de compartilhamento não grava', $$insert into questoes(componente_id, ano, habilidade, enunciado, alternativas, correta) values (t.i('MA'), 6, 'EF06MA02', 'x', array['1','2','3','4'], 0)$$, 'autorização de compartilhamento');
+select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id, componente_id, ano, habilidade, enunciado, alternativas, correta, compartilhada) values (t.i('qauto'), t.i('MA'), 6, 'EF06MA02', 'x', array['1','2','3','4'], 0, true)$$);
 select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
 select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
 select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
 -- Verdadeiro ou falso e abertas (0096)
-insert into questoes(id, componente_id, ano, habilidade, enunciado, formato, alternativas, correta) values
-  (t.i('qvf'), t.i('MA'), 6, 'EF06MA02', 'vf', 'vf', array['Verdadeiro','Falso'], 1), (t.i('qab'), t.i('MA'), 6, 'EF06MA02', 'ab', 'aberta', array['Certa','Parcial','Errada'], 0);
-select t.recusa('questão: V ou F com alternativas trocadas não entra', $$insert into questoes(componente_id, ano, habilidade, enunciado, formato, alternativas, correta) values (t.i('MA'), 6, 'EF06MA02', 'x', 'vf', array['A','B'], 0)$$, 'questoes_formato');
+insert into questoes(id, componente_id, ano, habilidade, enunciado, formato, alternativas, correta, compartilhada) values
+  (t.i('qvf'), t.i('MA'), 6, 'EF06MA02', 'vf', 'vf', array['Verdadeiro','Falso'], 1, true), (t.i('qab'), t.i('MA'), 6, 'EF06MA02', 'ab', 'aberta', array['Certa','Parcial','Errada'], 0, true);
+select t.recusa('questão: V ou F com alternativas trocadas não entra', $$insert into questoes(componente_id, ano, habilidade, enunciado, formato, alternativas, correta, compartilhada) values (t.i('MA'), 6, 'EF06MA02', 'x', 'vf', array['A','B'], 0, true)$$, 'questoes_formato');
 insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pmista'), t.i('MA'), 'avaliacao', 'Mista', 6, array[t.i('qauto'), t.i('qvf'), t.i('qab')]);
 select vincular_prova(t.i('pmista'), array[t.i('tauto')]) \g /dev/null
 update provas_alunos set ordem = '{3,1,2}' where prova_id = (select id from provas where modelo_id = t.i('pmista'));
@@ -282,9 +283,9 @@ select t.aceita('evidência: dono corrige', $$update evidencias set texto = 'Tex
 select t.ok('evidência: guarda a versão anterior e o autor', (select historico->0->>'texto' = 'Resolveu com estratégia própria' and autor_id = t.i('auto') from evidencias));
 select t.aceita('autônomo: arquiva a turma', $$update turmas set arquivada = true where id = t.i('tauto')$$);
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
-select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
+select t.ok('autônomo: outro professor não vê alunos, mas vê a questão compartilhada', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 1);
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
-select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
+select t.ok('autônomo: pedagogo da escola não vê alunos, mas vê a questão compartilhada', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 1);
 
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
