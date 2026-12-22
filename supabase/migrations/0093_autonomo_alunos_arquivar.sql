@@ -3,6 +3,7 @@
 create or replace function public.dona_da_turma(p_turma uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from turmas where id = p_turma and dono_id = auth.uid())
 $$;
+revoke execute on function public.dona_da_turma(uuid) from public, anon;
 grant execute on function public.dona_da_turma(uuid) to authenticated;
 drop policy if exists alunos_dono on public.alunos;
 create policy alunos_dono on public.alunos for all to authenticated
