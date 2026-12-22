@@ -7,6 +7,7 @@ import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { ImgQuestao, AltsQuestao, FORMATOS, ALTS_FIXAS } from '../lib/provas'
 import { AUTORIZACAO_QUESTAO, REGRAS_AUTORIZACAO } from '../lib/compartilhar'
+import { reduzirImagem, enviarImagem, minhaQuestao } from '../lib/imagem'
 import RecorteImagem from '../components/RecorteImagem'
 
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
@@ -28,6 +29,8 @@ export default function Questoes() {
   const [q, setQ] = useState(null)
   const [corte, setCorte] = useState(null)
   const [msg, setMsg] = useState('')
+  const [soMinhas, setSoMinhas] = useState(false)
+  const [enviando, setEnviando] = useState(false)
   const [faltaAutorizar, setFaltaAutorizar] = useState(false)
   const c = comps.find((x) => x.id === comp)
 
@@ -43,7 +46,9 @@ export default function Questoes() {
   const habs = useMemo(() => curr.filter((h) => h.a?.includes(ano)), [curr, ano])
   const conta = (cod) => lista.filter((x) => x.habilidade === cod).length
   const h = habs.find((x) => x.c === hab)
-  const visiveis = hab ? lista.filter((x) => x.habilidade === hab) : lista
+  const daHab = hab ? lista.filter((x) => x.habilidade === hab) : lista
+  const minhas = daHab.filter((x) => minhaQuestao(x, perfil))
+  const visiveis = soMinhas ? minhas : daHab
 
   const criar = () => { setMsg(''); setFaltaAutorizar(false); setQ({ ...VAZIA, descritor: h?.d && h.d !== 'Não há.' ? h.d : '' }) }
   // Vindo da montagem da prova (?nova=1), o cadastro já abre
@@ -62,9 +67,22 @@ export default function Questoes() {
     const correta = q.formato === 'aberta' ? 0 : fixas ? q.correta : alts.indexOf(q.alternativas[q.correta].trim())
     const d = { componente_id: comp, ano, habilidade: hab, trimestre: h?.tri?.[0] || null, nivel: q.nivel, enunciado: q.enunciado.trim(), alternativas: alts, correta, formato: q.formato, linhas: Number(q.linhas) || 5, resolucao: q.resolucao?.trim() || null,
       fonte: q.fonte.trim() || null, descritor: q.descritor.trim() || null, ...(minha ? { compartilhada: true } : {}) }
+    // A imagem só é enviada depois que tudo foi conferido
+    setEnviando(true)
+    try {
+      if (q.nova) d.imagem = await enviarImagem(q.nova.blob, perfil.id)
+      else if (q.id && !q.imagem) d.imagem = null
+    } catch (err) { setEnviando(false); return setMsg('Erro ao enviar a imagem: ' + err.message) }
     const r = q.id ? await supabase.from('questoes').update(d).eq('id', q.id) : await supabase.from('questoes').insert({ ...d, escola_id: autonomo ? null : escolaDoContexto(perfil) })
+    setEnviando(false)
     if (r.error) return setMsg('Erro: ' + r.error.message)
     setMsg('Questão salva.'); setQ(null); carregar()
+  }
+  async function escolherImagem(e) {
+    const arq = e.target.files?.[0]
+    e.target.value = ''
+    if (!arq) return
+    try { const blob = await reduzirImagem(arq); setMsg(''); setQ((v) => ({ ...v, nova: { blob, url: URL.createObjectURL(blob) } })) } catch (err) { setMsg('Erro: ' + err.message) }
   }
   const aprovarTodas = async () => { const ids = visiveis.filter((x) => x.situacao !== 'aprovada').map((x) => x.id); if (!ids.length) return; const { error } = await supabase.from('questoes').update({ situacao: 'aprovada', aprovada_por: perfil.id }).in('id', ids); setMsg(error ? 'Erro: ' + error.message : ids.length + ' questões aprovadas.'); carregar() }
   const aprovar = async (x, ok) => { const { error } = await supabase.from('questoes').update({ situacao: ok ? 'aprovada' : 'rascunho', aprovada_por: ok ? perfil.id : null }).eq('id', x.id); setMsg(error ? 'Erro: ' + error.message : ok ? 'Questão aprovada: já pode entrar nas provas.' : 'Questão voltou para rascunho.'); carregar() }
@@ -94,6 +112,10 @@ export default function Questoes() {
         <label className="campo-rotulo">Habilidade<select value={hab} onChange={(e) => setHab(e.target.value)} required><option value="">Escolha a habilidade</option>{habs.map((x) => <option key={x.c} value={x.c}>{x.c} · {x.t.slice(0, 90)}…</option>)}</select></label>
         <div className="abas">{Object.entries(FORMATOS).map(([k, v]) => <button key={k} type="button" className={q.formato === k ? '' : 'link'} onClick={() => setQ({ ...q, formato: k, correta: null })}>{v}</button>)}</div>
         <label className="campo-rotulo">{q.formato === 'vf' ? 'Afirmação' : 'Enunciado'}<textarea rows={4} value={q.enunciado} onChange={(e) => setQ({ ...q, enunciado: e.target.value })} required /></label>
+        <div className="campo-imagem">
+          <label className="botao-imagem">🖼 {q.nova || q.imagem ? 'Trocar imagem' : 'Inserir imagem (opcional)'}<input type="file" accept="image/*" onChange={escolherImagem} hidden /></label>
+          {(q.nova || q.imagem) && <><button type="button" className="link" onClick={() => setQ({ ...q, nova: null, imagem: null })}>Retirar imagem</button><img className="q-img" src={q.nova?.url || q.imagem} alt="Imagem da questão" /></>}
+        </div>
         {q.formato === 'vf' && <div className="linha">{ALTS_FIXAS.vf.map((a, i) => <label key={a} className="caixa"><input type="radio" name="correta" checked={q.correta === i} onChange={() => setQ({ ...q, correta: i })} /> {a}</label>)}</div>}
         {q.formato === 'aberta' && <>
           <label className="campo-rotulo">Resposta esperada (só você vê; sai no gabarito)<textarea rows={3} value={q.resolucao} onChange={(e) => setQ({ ...q, resolucao: e.target.value })} /></label>
@@ -116,10 +138,14 @@ export default function Questoes() {
           <p className="dica">{REGRAS_AUTORIZACAO}</p>
           {faltaAutorizar && !q.compartilhada && <p role="alert"><b>Para gravar a questão, marque a caixa de autorização acima.</b></p>}
         </div>}
-        <div className="linha"><button>Salvar questão</button><button type="button" className="link" onClick={() => setQ(null)}>Cancelar</button></div>
+        <div className="linha"><button disabled={enviando}>{enviando ? 'Enviando...' : 'Salvar questão'}</button><button type="button" className="link" onClick={() => setQ(null)}>Cancelar</button></div>
       </form>}
 
       {gestor && visiveis.some((x) => x.situacao !== 'aprovada') && <div className="linha"><button className="verde" onClick={aprovarTodas}>✓ Aprovar todas desta lista ({visiveis.filter((x) => x.situacao !== 'aprovada').length})</button></div>}
+      <div className="abas fontes">
+        <button type="button" className={soMinhas ? 'link' : ''} onClick={() => setSoMinhas(false)}>📚 Banco ({daHab.length})</button>
+        <button type="button" className={soMinhas ? '' : 'link'} onClick={() => setSoMinhas(true)}>✍️ Minhas questões ({minhas.length})</button>
+      </div>
       <div className="q-lista">
         {visiveis.map((x) => (
           <div key={x.id} className="cartao q-item">
