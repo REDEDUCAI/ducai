@@ -32,7 +32,7 @@ export default function Avaliacoes({ lista, onChange, trimestre, periodo, disabl
   }
   return (
     <div>
-      <table className="aval">
+      <table className="aval em-cartoes">
         <thead><tr><th>#</th><th>Tipo de avaliação</th><th>Nome da avaliação</th><th>Pontos</th><th>Data prevista</th></tr></thead>
         <tbody>
           {linhas.map((a, i) => (

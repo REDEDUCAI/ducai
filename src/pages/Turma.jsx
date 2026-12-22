@@ -120,7 +120,7 @@ export default function Turma() {
       <div className="cartao">
         <h3>Provas da turma</h3>
         <div className="linha"><Link className="botao" to={'/provas/nova?turma=' + id}>{propria ? '+ Nova prova' : '+ Nova prova (Trimestral, Paralela, Diagnóstica, Monitoramento, Recuperação ou NOA)'}</Link><Link className="botao link" to="/provas">Vincular prova já montada</Link></div>
-        {provas.length > 0 ? <table><thead><tr><th>Prova</th><th>Componente</th><th>Tipo</th><th>Data</th><th>Corrigidas</th></tr></thead>
+        {provas.length > 0 ? <table className="em-cartoes"><thead><tr><th>Prova</th><th>Componente</th><th>Tipo</th><th>Data</th><th>Corrigidas</th></tr></thead>
           <tbody>{provas.map((p) => <tr key={p.id}><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link></td><td>{p.componentes?.nome}</td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td><td>{p.provas_alunos.filter((x) => x.acertos != null).length} de {p.provas_alunos.length}</td></tr>)}</tbody></table>
           : <p className="dica">Nenhuma prova nesta turma ainda.</p>}
       </div>

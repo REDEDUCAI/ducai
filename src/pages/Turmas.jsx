@@ -64,7 +64,7 @@ export default function Turmas() {
         <>
           <h2>Pedagogo supervisor e orientador escolar de cada turma</h2>
           <p className="dica">Só o supervisor da turma aprova ou devolve os planos dela. O orientador escolar recebe as ocorrências e o relatório semanal da turma.{!defineEquipe && ' Quem define o supervisor e o orientador é a secretaria escolar.'}</p>
-          <table>
+          <table className="em-cartoes">
             <thead><tr><th>Turma</th><th>Pedagogo supervisor</th><th>Pedagogo orientador escolar</th></tr></thead>
             <tbody>
               {turmas.map((t) => (

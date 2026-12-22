@@ -34,7 +34,7 @@ export default function Pedagogos() {
     <section>
       <h2>Pedagogos da escola</h2>
       <p className="dica">{pode ? 'Escolha o pedagogo, a função e clique nas turmas para vincular ou desvincular. Salva na hora.' : 'Só a secretaria da escola vincula pedagogos às turmas. Aqui você consulta quem acompanha cada turma.'}</p>
-      <table className="tab-grade">
+      <table className="tab-grade em-cartoes">
         <thead><tr><th>Pedagogo(a)</th><th>Supervisor(a) nas turmas</th><th>Orientador(a) nas turmas</th><th /></tr></thead>
         <tbody>{peds.map((x) => (
           <tr key={x.id} className={x.id === sel ? 'sel' : ''}><td><b>{x.nome || x.email}</b>{x.papel === 'admin' && <small> (administrador)</small>}</td>

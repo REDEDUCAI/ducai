@@ -63,7 +63,7 @@ export default function Acompanhamento() {
           <h3 className="centro">{modo === 'previsto' ? 'REGISTRO DOS PLANEJAMENTOS PREVISTOS' : 'RELATÓRIO DE ACOMPANHAMENTO DOS PLANEJAMENTOS'}</h3>
           <p>Semana: {fmt(semana)} a {fmt(soma(semana, 4))} · Emitido em: {new Date().toLocaleDateString('pt-BR')} · Pedagogo(a): {perfil.nome}</p>
         </div>
-        <table className="acomp-tab">
+        <table className="acomp-tab em-cartoes">
           <thead>{modo === 'previsto'
             ? <tr><th>Professor(a)</th><th>Turma</th><th>Componente</th><th>Habilidades / objetos</th><th>Atividades previstas</th><th>Avaliação prevista</th><th>Aulas</th></tr>
             : <tr><th>Professor(a)</th><th>Turma</th><th>Componente</th><th>Previsto (resumo)</th><th>Situação</th><th>Evidências</th><th>Motivo</th><th>Replanejamento</th><th>Devolutiva</th></tr>}</thead>

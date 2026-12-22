@@ -260,7 +260,7 @@ export default function PlanoTrimestral() {
               {plano.habilidades.length > 0 && (
                 <>
                   <h3>Sistematização das aprendizagens: estratégias por habilidade</h3>
-                  <table className="sistem">
+                  <table className="sistem em-cartoes">
                     <thead><tr><th>Unidade temática / Campo</th><th>Objeto de conhecimento</th><th>Habilidade</th><th>Estratégias, metodologias e materiais</th></tr></thead>
                     <tbody>
                       {bncc.filter((h) => plano.habilidades.includes(h.c) && h.a.includes(anoDaTurma(atual.turma))).map((h) => doTrimestre(h, tri)).map((h) => (

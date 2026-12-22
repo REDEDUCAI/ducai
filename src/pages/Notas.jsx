@@ -178,7 +178,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       </table></div>
       {avs.length > 0 && <div className="cartao">
         <b>🎯 Paralelas</b> <small>(uma por avaliação: recupera a pontuação de quem ficou abaixo de 60% do valor; vale a maior nota, nunca diminui)</small>
-        <div className="rolagem"><table className="quadro-semana"><thead><tr><th>Avaliação</th><th>Situação</th><th>Data da paralela</th><th>Novo método de avaliação (sugestão)</th></tr></thead>
+        <div className="rolagem"><table className="quadro-semana em-cartoes"><thead><tr><th>Avaliação</th><th>Situação</th><th>Data da paralela</th><th>Novo método de avaliação (sugestão)</th></tr></thead>
           <tbody>{avs.map((a) => {
             const lancadas = alunos.filter((al) => par[a.id + al.id] !== undefined && par[a.id + al.id] !== '').length
             const acima = todosAcima(a)
@@ -246,7 +246,7 @@ function EditorAvaliacoes({ atual, tri, periodo, atuais, onFim }) {
         <button onClick={migrar}>⇩ Migrar do plano de ensino</button>
         <button className="link" disabled={lista.length >= MAX} onClick={() => setLista([...lista, { nome: '', tipo: '', data: '', valor: '', origem: 'manual' }])}>+ Avaliação</button>
       </div>
-      {lista.length > 0 && <div className="rolagem"><table>
+      {lista.length > 0 && <div className="rolagem"><table className="em-cartoes">
         <thead><tr><th>#</th><th>Nome da avaliação</th><th>Tipo</th><th>Data</th><th>Valor</th><th></th></tr></thead>
         <tbody>{lista.map((a, i) => <tr key={i}><td>{i + 1}</td>
           <td><input value={a.nome} onChange={(e) => muda(i, 'nome', e.target.value)} /></td>

@@ -183,7 +183,7 @@ export default function EducacaoEspecial() {
         {aluno && <div className="abas">{[1, 2].map((n) => <button key={n} className={sem === n ? '' : 'link'} onClick={() => sem !== n && sair(() => setSem(n))}>{n}º semestre<small>{NOME[al?.['sem' + n]]?.split(',')[0] || 'Não iniciado'}</small></button>)}</div>}
       </div>}
 
-      {!aluno && alunos.some((a) => a.sem1 || a.sem2) && <div className="tabela-rolagem"><table className="tab-grade"><thead><tr><th>Aluno com PEI</th><th>1º semestre</th><th>2º semestre</th><th /></tr></thead>
+      {!aluno && alunos.some((a) => a.sem1 || a.sem2) && <div className="tabela-rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Aluno com PEI</th><th>1º semestre</th><th>2º semestre</th><th /></tr></thead>
         <tbody>{alunos.filter((a) => a.sem1 || a.sem2).map((a) => <tr key={a.id}><td>{a.nome}</td><td>{NOME[a.sem1] || '—'}</td><td>{NOME[a.sem2] || '—'}</td><td><button onClick={() => { setSem(a.sem2 ? 2 : 1); setAluno(a.id) }}>Abrir</button></td></tr>)}</tbody></table></div>}
 
       {aluno && r && <>

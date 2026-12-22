@@ -83,7 +83,7 @@ export default function BuscaAtiva() {
       </div>
       {msg && <p className="erro">{msg}</p>}
       {lista === null ? <p>Carregando...</p> : !vis.length ? <p className="dica">Nenhum aluno acima do limite de faltas{turma ? ' nesta turma' : ''}.</p> : (
-        <div className="rolagem"><table className="ba-tabela">
+        <div className="rolagem"><table className="ba-tabela em-cartoes">
           <thead><tr><th>Aluno</th><th>Turma</th><th>Aulas dadas</th><th>Faltas</th><th>% de faltas</th><th>Situação</th><th className="nao-imprimir"></th></tr></thead>
           <tbody>{vis.map((x) => (
             <tr key={x.aluno_id} className={x.nivel ? 'ba-' + NIVEIS[x.nivel].cor : ''}>

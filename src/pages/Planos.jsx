@@ -46,7 +46,7 @@ export default function Planos() {
         </div>
         <button>Salvar plano</button>
       </form>
-      {d.contas.length > 0 && <table><thead><tr><th>Conta</th><th>Plano</th><th>Válido até</th><th /></tr></thead>
+      {d.contas.length > 0 && <table className="em-cartoes"><thead><tr><th>Conta</th><th>Plano</th><th>Válido até</th><th /></tr></thead>
         <tbody>{d.contas.map((x) => <tr key={x.perfil_id}><td>{x.perfis?.nome}<br /><small>{x.perfis?.email}</small></td><td>{NOMES[x.plano]}</td><td>{x.ate ? x.ate.split('-').reverse().join('/') : 'sem prazo'}</td><td><button className="link" onClick={() => definir(x.perfis?.email, 'gratis')}>Voltar ao Grátis</button></td></tr>)}</tbody></table>}
       <PainelPulso />
     </section>

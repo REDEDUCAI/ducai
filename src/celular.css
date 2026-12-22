@@ -13,10 +13,17 @@
   .lp2 .lp2-passo { background: #f3f7fc; border-radius: 16px; box-shadow: 0 0 0 1px #c9d5e6; }
   main > section > .cartao + .dica { margin-top: .8rem; }
   .lp2 .lp2-conta .lp2-ic, .lp2 .lp2-lgpd .lp2-ic, .lp2 .lp2-conta .lp2-selo { background: #fff; }
-  /* Tabela em cartões: cada linha vira um bloco próprio, com os botões inteiros na tela */
-  main table.em-cartoes { background: none; overflow: visible; } table.em-cartoes thead { display: none; } table.em-cartoes tbody { display: grid; gap: 1rem; }
+  /* Tabela em cartões: cada linha vira um bloco próprio, com os botões inteiros na tela (rótulos em src/lib/cartoes.js) */
+  main table.em-cartoes { background: none; border: 0; overflow: visible; font-size: .9rem; margin: .7rem 0 1.2rem; }
+  :is(.rolagem, .tabela-rolagem):has(> table.em-cartoes) { overflow: visible; } main table.em-cartoes td input[type=checkbox] { width: auto; }
+  table.em-cartoes thead { display: none; } table.em-cartoes tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   table.em-cartoes tr { display: block; background: #fff; border-radius: 10px; border-left: 6px solid #12306b; padding: .8rem 1rem; box-shadow: 0 0 0 1px #b7c5da, 0 4px 12px rgba(18, 48, 107, .14); }
-  table.em-cartoes td { display: block; border: 0; padding: .15rem 0; } table.em-cartoes td:first-child { font-size: 1.15rem; } table.em-cartoes td:empty { display: none; }
-  table.em-cartoes td[data-r]::before { content: attr(data-r) ': '; color: #616e7c; }
-  table.em-cartoes td:last-child { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .6rem; } table.em-cartoes td:last-child button { padding: .45rem .8rem; }
+  table.em-cartoes tbody td { display: block; width: auto; border: 0; padding: .15rem 0; text-align: left; white-space: normal; overflow-wrap: anywhere; box-shadow: none !important; }
+  table.em-cartoes tbody td:first-child { width: auto; text-align: left; font-size: 1.1rem; font-weight: 600; } table.em-cartoes tbody td:empty { display: none; }
+  table.em-cartoes td[data-r]::before { content: attr(data-r) ': '; color: #616e7c; font-weight: 400; }
+  table.em-cartoes td:has(textarea, select, input:not([type=checkbox]))::before { display: block; margin-top: .3rem; }
+  main table.em-cartoes td :is(textarea, select, input:not([type=checkbox])) { width: 100%; box-sizing: border-box; border: 1px solid #c3cdd7; border-radius: 6px; padding: .45rem .55rem; }
+  table.em-cartoes td[data-acoes] { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .6rem; } table.em-cartoes td[data-acoes] button { padding: .45rem .8rem; }
+  table.em-cartoes tfoot tr { margin-top: 1rem; } table.em-cartoes tfoot td { display: inline-block; border: 0; padding: 0 .4rem 0 0; } table.em-cartoes tfoot tr:has(datalist) { display: none; }
+  table.em-cartoes tr.ba-amarelo { border-left-color: #e9cf6b; } table.em-cartoes tr.ba-laranja { border-left-color: #dd9a5a; } table.em-cartoes tr.ba-vermelho { border-left-color: #c8645a; }
 }

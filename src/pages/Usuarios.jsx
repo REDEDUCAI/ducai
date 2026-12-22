@@ -65,7 +65,7 @@ export default function Usuarios() {
         ))}
       </div>}
       <h2>Aguardando autorização ({pendentes.length})</h2>
-      <table>
+      <table className="em-cartoes">
         <thead><tr><th>Nome</th><th>E-mail</th><th>Função pedida</th><th>Escola</th><th>Componentes</th><th>Identificação</th><th /></tr></thead>
         <tbody>
           {pendentes.map((u) => (
@@ -84,7 +84,7 @@ export default function Usuarios() {
       </table>
 
       <h2>Profissionais ativos</h2>
-      <table>
+      <table className="em-cartoes">
         <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Escola</th><th>Turno(s)</th><th>Identificação</th></tr></thead>
         <tbody>
           {ativos.map((u) => (

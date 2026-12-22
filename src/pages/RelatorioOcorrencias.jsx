@@ -49,7 +49,7 @@ export default function RelatorioOcorrencias() {
       {porTurma.map(({ t, rs }) => (
         <div key={t.id} className="cartao">
           <h3>Turma {t.nome} <small>· orientador(a): {t.perfis?.nome || 'não definido'}</small></h3>
-          <table><thead><tr><th>Aluno</th><th>Data</th><th>Tipo</th><th>Pontos</th><th>Motivo</th><th>Registrado por</th><th>Encaminhamento</th></tr></thead>
+          <table className="em-cartoes"><thead><tr><th>Aluno</th><th>Data</th><th>Tipo</th><th>Pontos</th><th>Motivo</th><th>Registrado por</th><th>Encaminhamento</th></tr></thead>
             <tbody>{rs.map((r) => <tr key={r.id}><td>{r.alunos?.nome}</td><td>{br(r.data)}</td><td>{tipoDe(r)}</td><td>{r.pontos}</td><td>{r.descricao || '—'}</td><td>{r.perfis?.nome}</td><td>{r.encaminhamento || '—'}</td></tr>)}</tbody></table>
         </div>))}
       {!total && <p className="dica">Nenhuma ocorrência registrada nesta semana{soMinhas ? ' nas turmas que você orienta' : ''}.</p>}
