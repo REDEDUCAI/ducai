@@ -18,9 +18,31 @@
     <meta name="theme-color" content="#12306b" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icone-192.png" />
+    <script>
+      // Nunca deixar a tela em branco: se um arquivo do site falhar (ex.: durante uma atualização), busca de novo sem usar a cópia guardada
+      (function () {
+        function avisar() {
+          var el = document.getElementById('carregando')
+          if (el) el.innerHTML = 'A página não carregou. Confira a internet e toque no botão.<br><br><button onclick="ducaiRecarregar()" style="font-size:1rem;padding:.6rem 1.2rem">Recarregar</button>'
+        }
+        window.ducaiRecarregar = function () {
+          var usados = document.querySelectorAll('script[src^="/assets/"],link[href^="/assets/"]')
+          Promise.all([].map.call(usados, function (e) { return fetch(e.src || e.href, { cache: 'reload' }).catch(function () {}) })).then(function () { location.reload() })
+        }
+        function tentar() {
+          try { if (!sessionStorage.getItem('ducai-reparo')) { sessionStorage.setItem('ducai-reparo', '1'); return window.ducaiRecarregar() } } catch (e) {}
+          avisar()
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && String(t.src || t.href).indexOf('/assets/') > -1 && document.getElementById('carregando')) tentar()
+        }, true)
+        setTimeout(function () { if (document.getElementById('carregando')) avisar() }, 15000)
+      })()
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p id="carregando" style="font-family:sans-serif;text-align:center;margin-top:20vh">Carregando a DUCAI...</p></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
