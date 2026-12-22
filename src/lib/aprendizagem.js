@@ -46,6 +46,12 @@ export function situacaoAluno(registros) {
   return { retomar: 'retomar', consistente: 'consistente', parcial: 'desenvolvimento' }[u.nivel] || 'inicial'
 }
 
+// Habilidades de um plano de intervenção (registros antigos têm só uma)
+export const codigosDe = (i) => (i.habilidades?.length ? i.habilidades : [i.habilidade])
+
+// Rascunho: plano aberto sem nada preenchido. Não conta como tratado e a habilidade continua na Coerência.
+export const rascunho = (i) => i.status === 'planejada' && ![i.objetivo, i.estrategia, i.atividade, i.recursos, i.verificacao, i.revisao].some((x) => x?.trim())
+
 export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais = [], diario = [], provas = [], questoes = [], evidencias = [], intervencoes = [], alunos = [] }) {
   // O mesmo código pode existir em mais de um ano: o da turma vem primeiro
   const doAno = curriculo.filter((h) => h.a?.includes(ano))
@@ -111,7 +117,7 @@ export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais 
     l.evidencias.push(e)
     for (const id of e.alunos || []) regAluno(l, id, { tipo: 'evidencia', data: e.data, nivel: e.nivel, texto: e.texto, id: e.id })
   }
-  for (const i of intervencoes) linha(i.habilidade)?.intervencoes.push(i)
+  for (const i of intervencoes) for (const c of new Set(codigosDe(i).map(linha))) c?.intervencoes.push(i)
 
   const cont = () => ({ sem: 0, inicial: 0, desenvolvimento: 0, consistente: 0, retomar: 0 })
   return [...linhas.values()].map((l) => {
@@ -120,7 +126,7 @@ export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais 
     const ord = (v) => v.sort((a, b) => (a.data || '').localeCompare(b.data || ''))
     ord(l.trabalhada); ord(l.avaliada); ord(l.evidencias)
     const retomar = alunos.filter((a) => l.alunos[a.id].situacao === 'retomar').map((a) => a.id)
-    return { ...l, tris: [...new Set([...(l.h.tri || []), ...l.tris])], contagem, retomar, abertas: l.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status)),
+    return { ...l, tris: [...new Set([...(l.h.tri || []), ...l.tris])], contagem, retomar, abertas: l.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)),
       temRegistro: l.planejada.length + l.trabalhada.length + l.avaliada.length + l.evidencias.length + l.intervencoes.length > 0 }
   }).sort((a, b) => a.h.c.localeCompare(b.h.c))
 }
@@ -211,11 +217,11 @@ export function verificarCoerencia({ linhas, trimestrais = [], semanais = [], pr
     const cobertos = new Set(l.abertas.flatMap((i) => (i.alunos?.length ? i.alunos : alunos.map((a) => a.id))))
     const faltam = l.retomar.filter((id) => !cobertos.has(id))
     if (faltam.length) av.push({ chave: `retomada:${l.h.c}:${faltam.length}:${l.avaliada.at(-1)?.data || l.evidencias.at(-1)?.data || ''}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: ${plural(faltam.length, 'aluno pode', 'alunos podem')} precisar de retomada`,
-      texto: 'Foram registradas dificuldades nesta habilidade. Deseja criar uma intervenção?', porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há intervenção aberta.`, acao: { rotulo: 'Criar intervenção', intervencao: l.h.c } })
+      texto: 'Foram registradas dificuldades nesta habilidade. Deseja criar uma intervenção?', porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há intervenção aberta.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar intervenção', intervencao: l.h.c } })
     // Evidência da turma toda marcada como "precisa retomar" (a mais recente da turma)
     const daTurma = l.evidencias.filter((e) => !e.alunos?.length).at(-1)
     if (!faltam.length && daTurma?.nivel === 'retomar' && !l.abertas.length && !l.intervencoes.some((i) => novasDepois(l, i).length && (i.inicio || '') >= daTurma.data)) av.push({ chave: `retomada-turma:${l.h.c}:${daTurma.data}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: a turma pode precisar de retomada`,
-      texto: 'Deseja criar uma intervenção com a turma toda?', porque: `A evidência de ${dataBr(daTurma.data)}, da turma toda, foi marcada como “precisa retomar”.`, acao: { rotulo: 'Criar intervenção', intervencao: l.h.c } })
+      texto: 'Deseja criar uma intervenção com a turma toda?', porque: `A evidência de ${dataBr(daTurma.data)}, da turma toda, foi marcada como “precisa retomar”.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar intervenção', intervencao: l.h.c } })
     for (const i of l.intervencoes) {
       if (i.status === 'concluida' && !novasDepois(l, i).length) av.push({ chave: `reavaliar:${i.id}`, nivel: 'info', habilidades: [l.h.c], titulo: `“${i.titulo}” foi concluída sem nova evidência`,
         texto: 'Registre como os alunos estão agora para fechar o ciclo.', porque: 'Depois do início da intervenção não há prova corrigida nem evidência desta habilidade.', acao: { rotulo: 'Registrar evidência', evidencia: l.h.c, intervencao_id: i.id } })
@@ -224,7 +230,8 @@ export function verificarCoerencia({ linhas, trimestrais = [], semanais = [], pr
     }
   }
   const ordem = { divergencia: 0, revisar: 1, info: 2 }
-  return av.sort((a, b) => ordem[a.nivel] - ordem[b.nivel])
+  // Um plano com várias habilidades gera o mesmo aviso em cada uma: fica só o primeiro
+  return [...new Map(av.reverse().map((a) => [a.chave, a])).values()].reverse().sort((a, b) => ordem[a.nivel] - ordem[b.nivel])
 }
 
 // Registros da habilidade feitos depois do início da intervenção (não afirma causa, só mostra o que veio depois)
