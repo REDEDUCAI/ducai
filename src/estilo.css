@@ -1164,3 +1164,10 @@ header nav > a, .menu-sub > span { white-space: nowrap; }
 .entrar-google { display: flex; flex-direction: column; gap: .5rem; text-align: center; margin: .3rem 0; }
 .entrar-google .ou { display: flex; align-items: center; gap: .6rem; color: #5f6368; font-size: .85rem; } .entrar-google .ou::before, .entrar-google .ou::after { content: ''; flex: 1; border-top: 1px solid #dadce0; }
 .botao-google { display: flex; align-items: center; justify-content: center; gap: .6rem; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 500; } .botao-google:hover { background: #f5f7fa; color: #1f1f1f; }
+
+/* Janela de pergunta (lib/perguntar.js) */
+dialog.perguntar { border: 0; border-radius: 12px; padding: 1.25rem; width: min(26rem, 92vw); box-sizing: border-box; box-shadow: 0 10px 40px #0004; }
+dialog.perguntar::backdrop { background: #0008; }
+dialog.perguntar label { display: grid; gap: .5rem; color: #12306b; font-weight: 600; }
+dialog.perguntar input { width: 100%; box-sizing: border-box; }
+dialog.perguntar div { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1rem; }

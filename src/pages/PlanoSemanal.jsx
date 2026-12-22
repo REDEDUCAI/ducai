@@ -16,6 +16,7 @@ import Erer from '../components/Erer'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
 import BlocoNivelamento from '../components/BlocoNivelamento'
 import { StatusSalvo } from '../lib/autosalvar'
+import { perguntar } from '../lib/perguntar'
 
 const VAZIO = { erer: [], nivelamento: [], quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 // O que o professor preenche: só isto dispara o salvamento automático
@@ -126,7 +127,7 @@ export default function PlanoSemanal() {
   const descritor = (c) => { const h = bncc.find((x) => x.c === c); return h?.d && h.d !== 'Não há.' ? h.d : '' }
   const mudaAula = (i, k, v) => setPlano({ ...plano, aulas: plano.aulas.map((a, j) => (j === i ? { ...a, [k]: v } : a)) })
   async function avaliarAula(i, situacao) {
-    const motivo = situacao === 'nao_aplicada' ? prompt('Motivo de a aula não ter sido dada:') : null
+    const motivo = situacao === 'nao_aplicada' ? await perguntar('Motivo de a aula não ter sido dada:') : null
     if (situacao === 'nao_aplicada' && !motivo) return
     await gravarPendente()
     const { error } = await supabase.rpc('avaliar_aula_plano', { p_plano: plano.id, p_idx: i, p_situacao: situacao, p_motivo: motivo })
