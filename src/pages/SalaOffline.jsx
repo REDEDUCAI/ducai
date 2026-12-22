@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSessao } from '../lib/sessao'
 import { CORES, JOGOS, podeJogar } from '../lib/sala'
-import { apagarTudo, armazemLocal, lerPacote, pendentes, sincronizar, vencido } from '../lib/salaOffline'
+import { apagarTudo, armazemLocal, guardarTelas, lerPacote, pendentes, sincronizar, vencido } from '../lib/salaOffline'
 import { FERRAMENTAS } from '../components/sala/Ferramentas'
 import { Jogo } from './SalaJogo'
 import { TurmaTela } from './SalaTurma'
@@ -16,6 +16,9 @@ export default function SalaOffline() {
   const [pacote, setPacote] = useState(null)
   const [estado, setEstado] = useState({ online: navigator.onLine, indo: false, faltam: 0, conflitos: [], erro: '' })
   const instalar = useInstalar()
+  const [baixado, setBaixado] = useState(false)
+  // Ao abrir com internet, já deixa o aplicativo guardado no aparelho
+  useEffect(() => { navigator.serviceWorker?.ready.then(guardarTelas).then(() => setBaixado(true)).catch(() => {}) }, [])
 
   useEffect(() => { lerPacote().then((p) => setPacote(p || false)).catch(() => setPacote(false)) }, [])
   async function enviar(turma, escolha) {
@@ -35,6 +38,7 @@ export default function SalaOffline() {
     const n = (await pendentes()).length
     if (!window.confirm(n ? 'Há pontos que ainda não foram enviados e serão perdidos. Apagar mesmo assim?' : 'Apagar as atividades e turmas guardadas neste aparelho?')) return
     await apagarTudo(); setPacote(false); setSp({})
+    guardarTelas().catch(() => {}) // as ferramentas continuam abrindo sem internet
   }
 
   if (pacote === null) return <p className="centro">Carregando...</p>
@@ -58,6 +62,7 @@ export default function SalaOffline() {
         <h2>DUCAI Sala sem internet</h2>
         <p>Prepare sua aula e continue trabalhando mesmo quando a internet cair.</p>
         <p className="sl-situacao" role="status">{situacao}</p>
+        <Baixar instalar={instalar} baixado={baixado} />
         {estado.erro === 'sem-login' && estado.faltam > 0 && estado.online && <p className="aviso">Há pontos guardados neste aparelho. <Link to="/entrar">Entre na sua conta</Link> para enviá-los.</p>}
         {estado.conflitos.map((c) => (
           <div key={c.turma} className="aviso">
@@ -88,16 +93,35 @@ export default function SalaOffline() {
           <div className="linha"><Link className="botao" to={sessao ? '/sala' : '/entrar'}>{sessao ? 'Abrir a DUCAI Sala' : 'Entrar ou criar conta'}</Link>{pacote && <button className="link" onClick={apagar}>Apagar o que está guardado</button>}</div>
         </div>}
 
-        <h3>Instalar no aparelho</h3>
-        {instalar.instalado ? <p className="ok">✓ DUCAI Sala instalada.</p>
-          : instalar.pedir ? <button className="verde sl-grande" onClick={instalar.pedir}>Instalar DUCAI Sala</button>
-          : <p className="dica">No menu do navegador, escolha “Instalar aplicativo” ou “Adicionar à tela inicial”. Se a opção não aparecer, o navegador não permite instalar, mas esta página continua funcionando sem internet depois de preparada a aula.</p>}
         <p><Link to="/">Conhecer a DUCAI</Link></p>
       </section>
     </main>
   )
 }
 const resumo = (eqs) => eqs.map((e) => `${e.nome} ${e.pontos || 0}`).join(' · ') || 'sem equipes'
+
+// Passo a passo de cada aparelho; o do aparelho em uso vem aberto
+const PASSOS = [
+  ['iphone', '📱 iPhone ou iPad', ['Abra esta página no Safari.', 'Toque em Compartilhar (quadrado com seta para cima).', 'Escolha “Adicionar à Tela de Início” e toque em “Adicionar”.', 'Abra o ícone DUCAI Sala, entre na sua conta por ele e prepare a aula.']],
+  ['android', '📱 Celular ou tablet Android', ['Abra esta página no Chrome.', 'Toque no menu ⋮, no alto da tela.', 'Escolha “Instalar app” ou “Adicionar à tela inicial”.']],
+  ['computador', '💻 Computador', ['Abra esta página no Chrome ou no Edge.', 'Clique no ícone de instalar, no fim da barra de endereço, ou no menu do navegador em “Instalar DUCAI Sala”.', 'O ícone fica no menu Iniciar e pode ir para a área de trabalho.']],
+]
+const aparelho = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'computador'
+
+function Baixar({ instalar, baixado }) {
+  const meu = aparelho()
+  return (
+    <div className="cartao sl-baixar">
+      <h3>⬇ Baixar no computador ou no celular</h3>
+      <p>Sem loja de aplicativos e sem custo: a DUCAI Sala é instalada pelo próprio navegador.</p>
+      {instalar.instalado ? <p className="ok">✓ DUCAI Sala instalada neste aparelho.</p>
+        : instalar.pedir && <button className="verde sl-grande" onClick={instalar.pedir}>⬇ Baixar DUCAI Sala</button>}
+      {!instalar.instalado && [...PASSOS].sort((a, b) => (b[0] === meu) - (a[0] === meu)).map(([k, titulo, passos]) => (
+        <details key={k} open={k === meu && !instalar.pedir}><summary>{titulo}</summary><ol>{passos.map((x) => <li key={x}>{x}</li>)}</ol></details>))}
+      {baixado && <p className="dica" role="status">✓ As ferramentas já estão guardadas e abrem sem internet. Para levar atividades e turmas, use “Usar sem internet” na DUCAI Sala.</p>}
+    </div>
+  )
+}
 
 function Ferramenta({ k, voltar }) {
   const [icone, nome, Tela] = FERRAMENTAS[k]

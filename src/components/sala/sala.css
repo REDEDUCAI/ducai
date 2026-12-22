@@ -91,3 +91,5 @@
 .sl-semaforo button { width: clamp(80px, 18vh, 160px); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; opacity: .22; }
 .sl-semaforo button.on { opacity: 1; box-shadow: 0 0 30px 6px rgba(255,255,255,.45); }
 .sl-quadro { width: 100%; font-size: clamp(1.4rem, 3.5vw, 2.6rem); line-height: 1.4; }
+.sl-baixar { margin: 1rem 0; }
+.sl-baixar summary { cursor: pointer; font-weight: 600; padding: .3rem 0; }

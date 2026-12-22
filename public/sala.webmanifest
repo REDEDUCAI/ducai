@@ -3,7 +3,7 @@
   "short_name": "DUCAI Sala",
   "description": "Apoio ao cotidiano da sala de aula, também sem internet.",
   "start_url": "/sala-offline",
-  "scope": "/sala-offline",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#12306b",
