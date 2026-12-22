@@ -311,6 +311,13 @@ reset role; set role anon;
 select t.recusa('superintendências: visitante não lê', 'select 1 from superintendencias limit 1', 'permission denied');
 reset role; set role authenticated;
 
+-- Ideb por escola (0099): dado público, só leitura para quem entrou
+select t.ok('ideb: usuário logado lê', t.conta('ideb_escolas') = 0);
+select t.recusa('ideb: ninguém altera pela plataforma', $$insert into ideb_escolas(inep) values ('1')$$, 'permission denied');
+reset role; set role anon;
+select t.recusa('ideb: visitante não lê', 'select 1 from ideb_escolas limit 1', 'permission denied');
+reset role; set role authenticated;
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;

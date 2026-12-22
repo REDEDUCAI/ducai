@@ -48,6 +48,7 @@ const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
 const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Atividades = carregar(() => import('./pages/Atividades'))
+const Indicadores = carregar(() => import('./pages/Indicadores'))
 const Planos = carregar(() => import('./pages/Planos'))
 const TermosUso = carregar(() => import('./pages/TermosUso'))
 const Boletim = carregar(() => import('./pages/Boletim'))
@@ -196,7 +197,7 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
+          {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
@@ -206,12 +207,14 @@ export default function App() {
             <NavLink to="/conselho">Conselho de classe</NavLink>
             <NavLink to="/panorama">Panorama das turmas</NavLink>
             <NavLink to="/relatorios">Central de relatórios</NavLink>
+            <NavLink to="/indicadores">Indicadores da escola</NavLink>
             {(gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
             {(admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
-          {autonomo ? sub('Turmas', ['/minhas-turmas', '/atividades', '/vinculo'], <>
+          {autonomo ? sub('Turmas', ['/minhas-turmas', '/atividades', '/indicadores', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
             <NavLink to="/atividades">Atividades e conquistas</NavLink>
+            <NavLink to="/indicadores">Indicadores da escola</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
           </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
@@ -286,6 +289,7 @@ export default function App() {
           <Route path="/conteudos" element={<Conteudos />} />
           <Route path="/notas" element={<Notas />} />
           <Route path="/boletim" element={<SoPlano recurso="boletim_pdf"><Boletim /></SoPlano>} />
+          <Route path="/indicadores" element={<Indicadores />} />
           {autonomo && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
           {admin && <Route path="/planos" element={<Planos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
