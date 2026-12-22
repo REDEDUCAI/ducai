@@ -298,7 +298,7 @@ export default function Inicial({ logado }) {
 
       <section id="para-quem" className="lp2-secao">
         <h2>Feita para quem faz a escola acontecer</h2>
-        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p>{t === 'Professor' && <p><Link to="/professor">Conheça a conta individual do professor ›</Link></p>}</div>)}</div>
+        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p>{t === 'Professor' && <Link to="/professor" className="lp2-btn">Conhecer a conta do professor</Link>}</div>)}</div>
       </section>
 
       <section id="como-funciona" className="lp2-secao lp2-cinza">

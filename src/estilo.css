@@ -606,6 +606,7 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .lp2-perfis, .lp2-passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; margin-top: 2rem; }
 .lp2-perfil { border-radius: 16px; padding: 1.5rem; background: linear-gradient(160deg, #f4f8fd, #fff); border: 1px solid #e3e9f2; }
 .lp2-perfil h3 { margin: 0 0 .5rem; }
+.lp2-perfil .lp2-btn { margin-top: 1rem; }
 .lp2-duvidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.2rem; margin-top: 2rem; }
 .lp2-telas figure > a { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 30px -16px rgba(18,48,107,.4); }
 .lp2-telas figure > a img { aspect-ratio: 1200 / 543; object-position: top left; }
