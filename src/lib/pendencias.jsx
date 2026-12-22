@@ -48,7 +48,7 @@ export function PendenciasProvider({ perfil, children }) {
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
     setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas })
   }
-  useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id])
+  useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id, autonomo])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>
 }
 export const marcarAprovadosVistos = (ids) => localStorage.setItem('ducai-aprovados-vistos', JSON.stringify([...new Set([...JSON.parse(localStorage.getItem('ducai-aprovados-vistos') || '[]'), ...ids])].slice(-200)))
