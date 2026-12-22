@@ -1,6 +1,31 @@
 import { useState } from 'react'
 
 // Guia de uma página por função, para a tela e para o papel (A4 em pé, margem de 15 mm)
+const PESSOAL = ['Conta Pessoal', [
+    ['Para começar', [
+      ['Minhas escolas', 'Turmas › Minhas escolas', 'Inclua as escolas onde você atua. Use o botão TROCAR VÍNCULO para mudar de escola.'],
+      ['Minhas turmas', 'Turmas › Minhas turmas', 'Crie cada turma com série, turno e disciplinas, e inclua os alunos. Bastam o primeiro nome e o número da chamada.'],
+    ]],
+    ['No planejamento', [
+      ['Plano trimestral', 'Planejamento › Plano trimestral', 'Escolha as habilidades e defina as avaliações. Na Conta Pessoal não há envio para aprovação.'],
+      ['Plano semanal', 'Planejamento › Plano semanal', 'Monte a semana com habilidade, conteúdo e metodologia.'],
+      ['Planner', 'Planejamento › Planner', 'Anote as prioridades e os compromissos da semana.'],
+    ]],
+    ['Em cada aula', [
+      ['Chamada', 'Diário › Frequência', 'Marque só quem faltou. O registro é salvo sozinho.'],
+      ['Conteúdos', 'Diário › Conteúdos das aulas', 'Confira o conteúdo e anote observações.'],
+      ['DUCAI Sala', 'DUCAI Sala', 'Roleta, equipes, quiz, forca e cruzadinha para usar com a turma.'],
+    ]],
+    ['Nas avaliações', [
+      ['Prova', 'Avaliação › Provas', 'Monte a prova com o banco de questões, imprima e corrija com a câmera do celular.'],
+      ['Notas e boletim', 'Diário › Notas e Diário › Boletim', 'Lance as notas e emita o boletim da sua turma. Ele não substitui os documentos oficiais da escola.'],
+    ]],
+    ['Para se organizar', [
+      ['Documentos', 'Planejamento › Documentos', 'Guarde textos em pastas e compartilhe quando quiser.'],
+      ['Minha Jornada', 'Planejamento › Minha Jornada', 'Acompanhe o seu percurso de trabalho.'],
+    ]],
+  ]]
+
 const GUIAS = {
   professor: ['Professor(a)', [
     ['No começo do trimestre', [
@@ -63,13 +88,13 @@ const GUIAS = {
   ]],
 }
 
-export default function Guia({ gestor, secretaria }) {
+export default function Guia({ gestor, secretaria, pessoal }) {
   const [f, setF] = useState(secretaria ? 'secretaria' : gestor ? 'pedagogo' : 'professor')
-  const [nome, partes] = GUIAS[f]
+  const [nome, partes] = pessoal ? PESSOAL : GUIAS[f]
   return (
     <section className="guia">
       <div className="linha nao-imprimir">
-        <div className="abas">{Object.entries(GUIAS).map(([k, [n]]) => <button key={k} className={f === k ? '' : 'link'} onClick={() => setF(k)}>{n}</button>)}</div>
+        <div className="abas">{!pessoal && Object.entries(GUIAS).map(([k, [n]]) => <button key={k} className={f === k ? '' : 'link'} onClick={() => setF(k)}>{n}</button>)}</div>
         <button onClick={() => window.print()}>🖨️ Imprimir ou salvar em PDF</button>
       </div>
       <h2>Guia rápido da DUCAI · {nome}</h2>

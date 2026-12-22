@@ -262,7 +262,7 @@ export default function App() {
           <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
-            {!autonomo && <NavLink to="/guia">Guia rápido</NavLink>}
+            <NavLink to="/guia">Guia rápido</NavLink>
             <a href="#" onClick={async (e) => { e.preventDefault(); const a = await perguntar(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
             <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
           </div>
@@ -343,7 +343,7 @@ export default function App() {
           <Route path="/documentos" element={<Documentos />} />
           <Route path="/documentos/:id" element={<Documento />} />
           {autonomo && <Route path="/jornada" element={<Jornada />} />}
-          {!autonomo && <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} />} />}
+          <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} pessoal={autonomo} />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />
         </Routes></Suspense>

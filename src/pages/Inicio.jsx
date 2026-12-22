@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { pertoDoLimite, textoDoUso } from '../lib/espaco'
 import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
@@ -72,6 +73,9 @@ export default function Inicio() {
   const autonomo = modoDe(perfil) === 'autonomo'
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   const [n, setN] = useState({})
+  // Aviso ao administrador quando o banco ou os arquivos passam de 70% do plano gratuito
+  const [uso, setUso] = useState(null)
+  useEffect(() => { if (admin) supabase.rpc('uso_banco').then(({ data }) => setUso(data)) }, [])
 
   useEffect(() => {
     const conta = (q) => q.then((r) => r.count ?? 0)
@@ -104,6 +108,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
+      {uso && pertoDoLimite(uso) && <p className="aviso">⚠️ {textoDoUso(uso)}. Passou de 70% do limite: planeje a mudança antes de incluir novas escolas.</p>}
       {autonomo && <div className="cartao">
         <h3>🧭 Primeiros passos na Conta Pessoal</h3>
         <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>

@@ -52,9 +52,10 @@ export default function RecorteImagem({ questao, onFechar, onSalvo }) {
     try {
       const sx = Math.round(img.naturalWidth * c.esq / 100), sy = Math.round(img.naturalHeight * c.cima / 100)
       const w = Math.round(img.naturalWidth * (100 - c.esq - c.dir) / 100), h = Math.round(img.naturalHeight * (100 - c.cima - c.baixo) / 100)
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h
-      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, sx, sy, w, h, 0, 0, w, h)
-      const blob = await new Promise((ok) => cv.toBlob(ok, 'image/webp', 0.9))
+      const e = Math.min(1, 1400 / w) // largura máxima: economiza espaço sem perder a leitura
+      const cv = document.createElement('canvas'); cv.width = Math.round(w * e); cv.height = Math.round(h * e)
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, sx, sy, w, h, 0, 0, cv.width, cv.height)
+      const blob = await new Promise((ok) => cv.toBlob(ok, 'image/webp', 0.82))
       if (!blob) throw new Error('falha ao gerar a imagem')
       const caminho = `${questao.id}/${Date.now()}.webp`
       const up = await supabase.storage.from('questoes').upload(caminho, blob, { contentType: 'image/webp' })
