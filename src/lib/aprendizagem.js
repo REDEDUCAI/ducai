@@ -16,7 +16,7 @@ export const REFERENCIA = 60 // % de acerto: mesma referência usada nos resulta
 
 const maisDias = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 export const dataBr = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
-const RE_COD = /E[FM]\d{2}[A-Z]{2,3}\d{2,3}(\/ES)?/g
+const RE_COD = /\bE[FM][A-Z0-9]+[a-z]?(?:-\d+)?(?:\/[A-Z]+)*/g // inclui Ensino Médio, itinerários e EJA; código desconhecido é ignorado
 
 // Encontra a habilidade pelo código exato ou, se for única, pelo código sem o sufixo /ES
 export function indice(curriculo) {
@@ -47,7 +47,9 @@ export function situacaoAluno(registros) {
 }
 
 export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais = [], diario = [], provas = [], questoes = [], evidencias = [], intervencoes = [], alunos = [] }) {
-  const achar = indice(curriculo)
+  // O mesmo código pode existir em mais de um ano: o da turma vem primeiro
+  const doAno = curriculo.filter((h) => h.a?.includes(ano))
+  const achar = indice([...doAno, ...curriculo.filter((h) => !h.a?.includes(ano))])
   const linhas = new Map()
   const linha = (c) => {
     const h = achar(c) || (c ? { c, t: '', u: 'Outras', tri: [], a: [] } : null)
@@ -55,7 +57,7 @@ export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais 
     if (!linhas.has(h.c)) linhas.set(h.c, { h, planejada: [], trabalhada: [], avaliada: [], evidencias: [], intervencoes: [], confirmar: [], alunos: {}, tris: new Set() })
     return linhas.get(h.c)
   }
-  for (const h of curriculo) if (h.a?.includes(ano)) linha(h.c)
+  for (const h of doAno) linha(h.c)
 
   for (const p of trimestrais) for (const c of p.habilidades || []) {
     const l = linha(c); if (!l) continue

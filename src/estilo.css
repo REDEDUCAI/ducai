@@ -1129,5 +1129,5 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .evid-caixa { max-width: 640px; } .evid-caixa select, .evid-caixa textarea { width: 100%; } .chips-alunos { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 11rem; overflow: auto; padding: .2rem 0; }
 .ch { background: #fff; color: #12306b; border: 1.5px solid #b8c6dc; border-radius: 999px; padding: .45rem .8rem; font-weight: 600; font-size: .85rem; } .ch.on { background: #12306b; border-color: #12306b; color: #fff; }
 @media (max-width: 640px) { .apr-topo button { width: 100%; padding: .8rem; } .apr-kpis { grid-template-columns: 1fr 1fr; } .apr-item { flex-wrap: wrap; } .modal:has(.evid-caixa) { padding: .5rem; } }
-.apr .tabela-rolagem { overflow-x: auto; }
+.apr .tabela-rolagem { overflow-x: auto; position: relative; }
 .apr > .dica, .apr .linha + .dica { margin-bottom: .7rem; } .apr-mapa .sit { min-width: 2.1rem; justify-content: center; }
