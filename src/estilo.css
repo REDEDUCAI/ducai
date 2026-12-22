@@ -1251,3 +1251,14 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
   .abas > button.link:not(.aba-tri):not(:disabled):hover { background: var(--cor); color: #fff !important; }
   button.link { background: #eef3fc; }
 }
+
+/* Leve tonalidade nos blocos de filtros e de números (pedido do usuário, 22/12). */
+@media screen {
+  .cartao.filtros { background: #f0f4fb; }
+  .kpis > .cartao, .indicadores > * { background: #f3f7fd; }
+  .kpis > :nth-child(6n+2), .indicadores > :nth-child(6n+2) { background: #f1f9f7; }
+  .kpis > :nth-child(6n+3), .indicadores > :nth-child(6n+3) { background: #f7f4fd; }
+  .kpis > :nth-child(6n+4), .indicadores > :nth-child(6n+4) { background: #fdf8f0; }
+  .kpis > :nth-child(6n+5), .indicadores > :nth-child(6n+5) { background: #f2f9f3; }
+  .kpis > :nth-child(6n), .indicadores > :nth-child(6n) { background: #f0f8fb; }
+}
