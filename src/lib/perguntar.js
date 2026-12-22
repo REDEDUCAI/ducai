@@ -16,3 +16,19 @@ export function perguntar(rotulo, valor = '') {
     campo.select()
   })
 }
+
+// Confirmação numa janela da DUCAI, no meio da tela (no lugar do confirm do navegador). Devolve true ou false.
+export function confirmar(texto, ok = 'Confirmar', cancelar = 'Cancelar') {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog')
+    d.className = 'perguntar confirmar'
+    d.innerHTML = '<form method="dialog"><p></p><div><button value="nao" class="link" type="submit"></button><button value="ok" type="submit"></button></div></form>'
+    d.querySelector('p').textContent = texto
+    const [nao, sim] = d.querySelectorAll('button')
+    nao.textContent = cancelar
+    sim.textContent = ok
+    d.addEventListener('close', () => { d.remove(); resolve(d.returnValue === 'ok') })
+    document.body.append(d)
+    d.showModal()
+  })
+}
