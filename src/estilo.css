@@ -1171,3 +1171,7 @@ dialog.perguntar::backdrop { background: #0008; }
 dialog.perguntar label { display: grid; gap: .5rem; color: #12306b; font-weight: 600; }
 dialog.perguntar input { width: 100%; box-sizing: border-box; }
 dialog.perguntar div { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1rem; }
+
+/* Tela de login: baixar a DUCAI Sala em destaque (pedido do usuário, 22/12/2026) */
+a.baixar-sala { display: block; margin-bottom: .75rem; padding: .75rem 1rem; border: 2px solid #1a9e9a; border-radius: 10px; background: #e6f6f4; color: #12306b; font-weight: 700; text-align: center; text-decoration: none; }
+a.baixar-sala:hover { background: #d3efec; }
