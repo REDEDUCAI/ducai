@@ -1,0 +1,171 @@
+-- Testes das regras da DUCAI com dados fictícios: chamada, notas, paralela, recuperação, perfis e isolamento entre escolas.
+\set QUIET 1
+\pset tuples_only on
+\pset format unaligned
+create schema t; grant usage on schema t to authenticated, anon;
+create table t.resultado(n serial, nome text, ok boolean, detalhe text);
+grant all on t.resultado to authenticated, anon; grant usage on sequence t.resultado_n_seq to authenticated, anon;
+create table t.id(k text primary key, v uuid default gen_random_uuid()); grant select on t.id to authenticated, anon;
+create function t.i(text) returns uuid language sql stable as 'select v from t.id where k = $1';
+-- Espera que a condição seja verdadeira
+create function t.ok(p_nome text, p_ok boolean, p_det text default null) returns void language sql as 'insert into t.resultado(nome, ok, detalhe) values ($1, coalesce($2, false), $3)';
+-- Espera que o comando seja recusado (erro ou nenhuma linha alterada)
+create function t.recusa(p_nome text, p_sql text, p_msg text default '') returns void language plpgsql as $$
+declare n int; begin
+  execute p_sql; get diagnostics n = row_count;
+  perform t.ok(p_nome, n = 0 and p_msg = '', 'não houve recusa');
+exception when others then perform t.ok(p_nome, sqlerrm ilike '%' || p_msg || '%', sqlerrm); end $$;
+create function t.aceita(p_nome text, p_sql text) returns void language plpgsql as $$
+declare n int; begin
+  execute p_sql; get diagnostics n = row_count; perform t.ok(p_nome, n > 0, 'nenhuma linha');
+exception when others then perform t.ok(p_nome, false, sqlerrm); end $$;
+create function t.conta(p_sql text) returns bigint language plpgsql as $$ declare n bigint; begin execute 'select count(*) from ' || p_sql into n; return n; end $$;
+grant execute on all functions in schema t to authenticated, anon;
+
+-- ===== Cenário =====
+insert into t.id(k) values ('admin'), ('profA'), ('profA2'), ('profB'), ('ped'), ('sec'), ('dir'), ('coordM'), ('coordV'), ('semed'), ('solto'), ('t6'), ('tv'), ('tb'), ('tteste');
+insert into t.id select 'marinalva', id from escolas where inep = '32073364';
+insert into t.id select 'outra', id from escolas where inep = '32000001';
+insert into t.id select 'rede', rede_id from escolas where inep = '32073364';
+insert into t.id select 'MA', id from componentes where codigo = 'MA';
+insert into t.id select 'LP', id from componentes where codigo = 'LP';
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'Convite'), now() from t.id where k in ('admin','profA','profA2','profB','ped','sec','dir','coordM','coordV','semed','solto');
+update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok' where nome <> '';
+update perfis set papel = 'admin' where id = t.i('admin');
+update perfis set papel = 'professor', escola_id = t.i('marinalva') where id in (t.i('profA'), t.i('profA2'), t.i('sec'), t.i('dir'), t.i('coordM'), t.i('coordV'));
+update perfis set papel = 'professor', escola_id = t.i('outra') where id = t.i('profB');
+update perfis set papel = 'pedagogo', escola_id = t.i('marinalva') where id = t.i('ped');
+update escolas set modo = 'institucional' where id = t.i('outra');
+insert into escola_cargos(escola_id, codigo, nome, setor, nivel, ordem) select t.i('marinalva'), c, c, 'x', n, 99 from (values ('t_sec','secretaria'), ('t_dir','gestao'), ('t_coord','coordenacao')) x(c, n);
+insert into lotacoes(perfil_id, escola_id, cargo, turnos) values (t.i('sec'), t.i('marinalva'), 't_sec', '{}'), (t.i('dir'), t.i('marinalva'), 't_dir', '{}'),
+  (t.i('coordM'), t.i('marinalva'), 't_coord', '{Matutino}'), (t.i('coordV'), t.i('marinalva'), 't_coord', '{Vespertino}');
+insert into semed_membros(rede_id, perfil_id, setor, nivel) values (t.i('rede'), t.i('semed'), 'Pedagógico', 'pedagogico');
+
+-- Calendário fictício em um ano já passado: todas as datas são anteriores a hoje
+delete from trimestres where rede_id = t.i('rede') and ano_letivo = 2025;
+insert into trimestres(rede_id, ano_letivo, numero, inicio, fim, trava) values (t.i('rede'), 2025, 1, '2025-02-03', '2025-05-15', 'liberado'), (t.i('rede'), 2025, 2, '2025-05-19', '2025-08-29', 'liberado'), (t.i('rede'), 2025, 3, '2025-09-01', '2025-12-19', 'auto');
+insert into calendario_eventos(rede_id, ano_letivo, inicio, fim, titulo, tipo) values (t.i('rede'), 2025, '2025-03-04', '2025-03-04', 'Carnaval', 'feriado'), (t.i('rede'), 2025, '2025-03-15', '2025-03-15', 'Sábado letivo', 'marco');
+insert into turmas(id, escola_id, ano_letivo, nome, serie, turno) values (t.i('t6'), t.i('marinalva'), 2025, '6º A', '6º ano', 'Matutino'), (t.i('tv'), t.i('marinalva'), 2025, '7º V', '7º ano', 'Vespertino'),
+  (t.i('tb'), t.i('outra'), 2025, '6º B', '6º ano', 'Matutino'), (t.i('tteste'), t.i('marinalva'), 2025, '6º TESTE', '6º ano', 'Matutino');
+insert into alunos(turma_id, numero, nome) select t.i('t6'), n, 'Aluno ' || n from generate_series(1, 8) n;
+insert into alunos(turma_id, numero, nome) values (t.i('tb'), 1, 'Aluno da outra escola'), (t.i('tv'), 1, 'Aluno do vespertino'), (t.i('tteste'), 1, 'Aluno de teste');
+insert into t.id select 'a' || numero, id from alunos where turma_id = t.i('t6');
+insert into t.id select 'ab', id from alunos where turma_id = t.i('tb');
+insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('t6'), t.i('MA')), (t.i('profA2'), t.i('t6'), t.i('LP')), (t.i('profA'), t.i('tteste'), t.i('MA')), (t.i('profB'), t.i('tb'), t.i('MA'));
+insert into alunos_laudos(aluno_id, descricao) values (t.i('a1'), 'laudo fictício'), (t.i('ab'), 'laudo fictício B');
+insert into alunos_pei(aluno_id, ano_letivo, objetivos) values (t.i('a1'), 2025, 'objetivo fictício');
+
+-- ===== Professor da turma: chamada =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.aceita('chamada: professor registra aula em dia letivo', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('t6'), t.i('MA'), '2025-02-10', 2)$$);
+select t.aceita('chamada: professor marca falta', $$insert into diario_faltas(aula_id, aluno_id, faltas) select id, t.i('a1'), 2 from diario_aulas where turma_id = t.i('t6') and data = '2025-02-10'$$);
+select t.recusa('chamada: recusa a mesma data duas vezes', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-02-10')$$, 'duplicate');
+select t.recusa('chamada: recusa feriado', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-03-04')$$, 'Dia sem aula');
+select t.recusa('chamada: recusa sábado comum', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-02-15')$$, 'Sábado ou domingo');
+select t.aceita('chamada: aceita sábado letivo', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-03-15')$$);
+select t.recusa('chamada: recusa data fora dos trimestres', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-01-10')$$, 'fora dos trimestres');
+select t.recusa('chamada: recusa dia futuro', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), current_date + 30)$$, 'no dia ou depois');
+select t.recusa('chamada: recusa disciplina de outro professor', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('LP'), '2025-02-11')$$, 'row-level security');
+select t.recusa('chamada: recusa trimestre encerrado há mais de 7 dias', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-09-02')$$, 'está fechado');
+select t.recusa('data simulada: recusada em turma comum', $$update turmas set data_simulada = '2025-09-05' where id = t.i('t6')$$);
+
+-- ===== Notas, paralela e recuperação =====
+insert into notas_avaliacoes(turma_id, componente_id, ano_letivo, trimestre, ordem, nome, valor) values (t.i('t6'), t.i('MA'), 2025, 1, 1, 'Prova', 10), (t.i('t6'), t.i('MA'), 2025, 1, 2, 'Trabalho', 12), (t.i('t6'), t.i('MA'), 2025, 1, 3, 'Seminário', 8);
+select t.ok('notas: três avaliações somando 30 pontos', t.conta('notas_avaliacoes') = 3);
+select t.recusa('notas: recusa passar de 30 pontos', $q$do $x$ begin insert into notas_avaliacoes(turma_id, componente_id, ano_letivo, trimestre, ordem, nome, valor) values (t.i('t6'), t.i('MA'), 2025, 1, 4, 'Extra', 1); set constraints all immediate; end $x$$q$, 'passa de');
+insert into notas_lancamentos(avaliacao_id, aluno_id, nota) select av.id, a.id, av.valor * case a.numero when 1 then 0.9 else 0.5 end from notas_avaliacoes av, alunos a where a.turma_id = t.i('t6') and av.turma_id = a.turma_id and a.numero <= 4;
+select t.ok('notas: soma do aluno 2 = 15', soma_lancada(t.i('a2'), t.i('t6'), t.i('MA'), 2025, 1) = 15);
+select t.recusa('notas: recusa nota acima do valor', $$update notas_lancamentos set nota = 11 where aluno_id = t.i('a2') and avaliacao_id = (select id from notas_avaliacoes where nome = 'Prova')$$, '');
+select t.aceita('paralela: aluno 2 tira 9 na Prova', $$insert into notas_paralela(avaliacao_id, aluno_id, nota) select id, t.i('a2'), 9 from notas_avaliacoes where nome = 'Prova'$$);
+select t.ok('paralela: vale a maior (15 vira 19)', soma_lancada(t.i('a2'), t.i('t6'), t.i('MA'), 2025, 1) = 19);
+select t.aceita('paralela: aluno 3 tira 1 na Prova', $$insert into notas_paralela(avaliacao_id, aluno_id, nota) select id, t.i('a3'), 1 from notas_avaliacoes where nome = 'Prova'$$);
+select t.ok('paralela: nunca diminui a nota (segue 15)', soma_lancada(t.i('a3'), t.i('t6'), t.i('MA'), 2025, 1) = 15);
+select t.recusa('paralela: recusa nota acima do valor', $$insert into notas_paralela(avaliacao_id, aluno_id, nota) select id, t.i('a4'), 10.5 from notas_avaliacoes where nome = 'Prova'$$, 'passa do valor');
+select t.ok('alerta: alunos 3 e 4 abaixo de 60%', (select nota_baixa from alertas_diario() where turma_id = t.i('t6') and componente_id = t.i('MA')) = 2);
+select t.aceita('recuperação trimestral: aluno 4 tira 18', $$insert into notas_recuperacao(turma_id, componente_id, ano_letivo, trimestre, aluno_id, nota) values (t.i('t6'), t.i('MA'), 2025, 1, t.i('a4'), 18)$$);
+select t.ok('alerta: depois da recuperação só o aluno 3', (select nota_baixa from alertas_diario() where turma_id = t.i('t6') and componente_id = t.i('MA')) = 1);
+select t.recusa('recuperação: aluno acima da média não faz', $$insert into notas_recuperacao(turma_id, componente_id, ano_letivo, trimestre, aluno_id, nota) values (t.i('t6'), t.i('MA'), 2025, 1, t.i('a1'), 18)$$, '');
+select t.recusa('diário: professor não confere o próprio diário', $$select conferir_diario(t.i('t6'), t.i('MA'), 2025, 1)$$, 'pedagogo');
+
+-- ===== Laudo e PEI =====
+select t.ok('laudo: professor recebe o PEI, mas não o laudo', (abrir_educacao_especial(t.i('a1'), 2025))->'pei' <> 'null'::jsonb and (abrir_educacao_especial(t.i('a1'), 2025))->'laudo' = 'null'::jsonb);
+select t.recusa('laudo: ninguém lê direto da tabela', $$select * from alunos_laudos$$, 'permission denied');
+select t.recusa('laudo: professor não registra laudo', $$select salvar_laudo(t.i('a1'), '{"descricao":"x"}')$$, 'equipe gestora');
+select t.recusa('laudo: professor não abre aluno de outra escola', $$select abrir_educacao_especial(t.i('ab'), 2025)$$, 'não tem acesso');
+select t.recusa('perfil: ninguém muda o próprio papel', $$update perfis set papel = 'admin' where id = auth.uid()$$, 'permission denied');
+
+-- ===== Professor de OUTRA escola: isolamento =====
+select set_config('request.jwt.claim.sub', t.i('profB')::text, false) \g /dev/null
+select t.ok('isolamento: vê só o aluno da própria turma', t.conta('alunos') = 1);
+select t.ok('isolamento: não vê ' || x || ' da outra escola', t.conta(x) = 0) from unnest(array['notas_avaliacoes', 'notas_lancamentos', 'notas_paralela', 'notas_recuperacao', 'diario_aulas', 'diario_faltas', 'registros_conduta', 'busca_ativa', 'encaminhamentos', 'atestados', 'acompanhamentos', 'fichas_professores', 'estudantes', 'acessos_sensiveis', 'provas_alunos', 'conselhos_classe']) x;
+select t.ok('isolamento: não vê turmas da outra escola', t.conta($$turmas where escola_id = t.i('marinalva')$$) = 0);
+select t.recusa('isolamento: não lança chamada na outra escola', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-02-12')$$, 'row-level security');
+select t.recusa('isolamento: não altera nota da outra escola', $$update notas_lancamentos set nota = 0$$);
+select t.recusa('isolamento: não apaga aluno da outra escola', $$delete from alunos where turma_id = t.i('t6')$$);
+select t.recusa('isolamento: não abre PEI da outra escola', $$select abrir_educacao_especial(t.i('a1'), 2025)$$, 'não tem acesso');
+select t.recusa('isolamento: não vê indicadores da outra escola', $$select indicadores_piloto(t.i('marinalva'), 2025)$$, 'Sem acesso');
+select t.recusa('isolamento: não se vincula sozinho a uma turma', $$insert into vinculos(professor_id, turma_id, componente_id) values (auth.uid(), t.i('tv'), t.i('MA'))$$, 'row-level security');
+select t.ok('isolamento: painel da rede vazio para professor', (select count(*) from painel_rede(t.i('rede'), 2025)) = 0);
+
+-- ===== Pedagogo =====
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.ok('pedagogo: vê os alunos da escola e nenhum de outra', t.conta('alunos') = 10 and t.conta($$alunos where turma_id = t.i('tb')$$) = 0);
+select t.ok('pedagogo: abre o laudo', (abrir_educacao_especial(t.i('a1'), 2025))->'laudo' <> 'null'::jsonb);
+select t.ok('acesso: registro guarda professor (PEI) e pedagogo (laudo e PEI), sem repetir', t.conta('acessos_sensiveis') = 3);
+select t.recusa('acesso: ninguém apaga o registro', $$delete from acessos_sensiveis$$, 'permission denied');
+select t.aceita('data simulada: aceita na turma de teste', $$update turmas set data_simulada = '2025-09-05' where id = t.i('tteste')$$);
+select t.recusa('data simulada: recusada em turma comum pelo pedagogo', $$update turmas set data_simulada = '2025-09-05' where id = t.i('t6')$$, 'data_simulada_teste');
+select t.aceita('data simulada: chamada aceita no dia simulado', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('tteste'), t.i('MA'), '2025-09-05')$$);
+select t.recusa('data simulada: recusa depois do dia simulado', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('tteste'), t.i('MA'), '2025-09-08')$$, 'no dia ou depois');
+select t.aceita('diário: pedagogo confere', $$select conferir_diario(t.i('t6'), t.i('MA'), 2025, 1)$$);
+select t.ok('painel: 1 aluno com nota baixa (paralela e recuperação contam)', (select nota_baixa from painel_rede(t.i('rede'), 2025) where escola_id = t.i('marinalva')) = 1);
+select t.recusa('pedagogo: não define o próprio supervisor', $$update turmas set pedagogo_id = auth.uid() where id = t.i('t6')$$, '');
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('diário conferido: professor não muda nota', $$update notas_lancamentos set nota = 1 where aluno_id = t.i('a2')$$, 'fechado');
+select t.recusa('diário conferido: professor não muda paralela', $$update notas_paralela set nota = 1 where aluno_id = t.i('a2')$$, 'fechado');
+select t.recusa('diário conferido: professor não lança chamada', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('MA'), '2025-02-13')$$, 'fechado');
+
+-- ===== Direção, secretaria e coordenação =====
+select set_config('request.jwt.claim.sub', t.i('dir')::text, false) \g /dev/null
+select t.ok('direção: vê alunos e notas da escola', t.conta('alunos') = 10 and t.conta('notas_avaliacoes') = 3);
+select t.ok('direção: não vê a outra escola', t.conta($$alunos where turma_id = t.i('tb')$$) = 0);
+select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
+select t.ok('secretaria: lê o diário da escola', t.conta('diario_aulas') > 0 and t.conta('notas_avaliacoes') = 3);
+select t.recusa('secretaria: não muda nota', $$update notas_lancamentos set nota = 0$$);
+select t.recusa('secretaria: não lança chamada', $$insert into diario_aulas(turma_id, componente_id, data) values (t.i('t6'), t.i('LP'), '2025-02-14')$$, 'row-level security');
+select t.ok('secretaria: não recebe o laudo', (abrir_educacao_especial(t.i('a1'), 2025))->'laudo' = 'null'::jsonb);
+select t.aceita('secretaria: cadastra aluno', $$insert into alunos(turma_id, numero, nome) values (t.i('t6'), 9, 'Aluno 9')$$);
+select t.recusa('secretaria: não cadastra aluno em outra escola', $$insert into alunos(turma_id, numero, nome) values (t.i('tb'), 9, 'Intruso')$$, 'row-level security');
+select set_config('request.jwt.claim.sub', t.i('coordM')::text, false) \g /dev/null
+select t.ok('coordenação: vê só os alunos do próprio turno', t.conta($$alunos where turma_id = t.i('t6')$$) = 9 and t.conta($$alunos where turma_id = t.i('tv')$$) = 0);
+select t.recusa('coordenação: não lança nota', $$insert into notas_avaliacoes(turma_id, componente_id, ano_letivo, trimestre, nome, valor) values (t.i('t6'), t.i('MA'), 2025, 2, 'x', 5)$$, 'row-level security');
+select t.aceita('coordenação: registra conduta no seu turno', $$insert into registros_conduta(turma_id, aluno_id, tipo, conduta, pontos) values (t.i('t6'), t.i('a1'), 'positivo', 'participou', 1)$$);
+select t.recusa('coordenação: não registra conduta em outro turno', $$insert into registros_conduta(turma_id, tipo, conduta, pontos) values (t.i('tv'), 'positivo', 'participou', 1)$$, 'row-level security');
+select set_config('request.jwt.claim.sub', t.i('coordV')::text, false) \g /dev/null
+select t.ok('coordenação do vespertino: não vê alunos do matutino', t.conta($$alunos where turma_id = t.i('t6')$$) = 0 and t.conta($$alunos where turma_id = t.i('tv')$$) = 1);
+select set_config('request.jwt.claim.sub', t.i('semed')::text, false) \g /dev/null
+select t.ok('SEMED: painel mostra as escolas da rede', (select count(*) from painel_rede(t.i('rede'), 2025)) >= 2);
+
+-- ===== Estrutura da escola: todos consultam, só a equipe vê e-mail =====
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.ok('estrutura: professor vê a equipe, sem e-mail', count(*) > 0 and count(email) = 0) from pessoas_da_escola(t.i('marinalva'));
+select t.recusa('estrutura: professor de outra escola não vê', $$select * from pessoas_da_escola(t.i('outra'))$$, 'Sem acesso');
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.ok('estrutura: pedagogo vê os dados completos', count(email) > 0) from pessoas_da_escola(t.i('marinalva'));
+-- ===== Conta sem escola e visitante =====
+select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
+select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
+select t.recusa('uso do banco: só o admin vê', $$select uso_banco()$$, 'administração');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
+select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
+reset role; set role anon;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
+reset role;
+
+select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
+select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
+do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

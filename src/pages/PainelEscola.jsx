@@ -8,7 +8,7 @@ import { redeDoContexto } from '../lib/modo'
 
 // Painel da escola (pedido do usuário, 21/12/2026): visão geral para o pedagogo e a secretaria da escola.
 // O Painel da rede fica só para a Secretaria de Educação (SEMED) e o admin.
-const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + '%' : '—')
+const pct = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('pt-BR') + '%' : '—')
 
 export default function PainelEscola() {
   const { perfil } = useSessao()
@@ -23,13 +23,14 @@ export default function PainelEscola() {
       supabase.from('vinculos').select('professor_id,turmas!inner(escola_id)').eq('turmas.escola_id', escolaId),
       supabase.from('planos_trimestrais').select('status,turmas!inner(escola_id)').eq('turmas.escola_id', escolaId),
       supabase.rpc('alertas_diario'),
-    ]).then(([t, pr, v, pl, al]) => {
+      supabase.rpc('indicadores_piloto', { p_escola: escolaId, p_ano: ANO_LETIVO }),
+    ]).then(([t, pr, v, pl, al, ip]) => {
       const turmas = (t.data || []).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
       const ids = new Set(turmas.map((x) => x.id))
       const alertas = {}
       for (const a of al.data || []) if (ids.has(a.turma_id)) { const o = (alertas[a.turma_id] ||= { f: 0, n: 0 }); o.f += a.freq_baixa; o.n += a.nota_baixa }
       const planos = (pl.data || []).reduce((s, x) => ({ ...s, [x.status]: (s[x.status] || 0) + 1 }), {})
-      setD({ turmas, ind: (pr.data || []).find((x) => x.escola_id === escolaId), profs: new Set((v.data || []).map((x) => x.professor_id)).size, planos, alertas })
+      setD({ turmas, ind: (pr.data || []).find((x) => x.escola_id === escolaId), profs: new Set((v.data || []).map((x) => x.professor_id)).size, planos, alertas, piloto: ip.data })
     })
   }, [escolaId])
   if (!escolaId) return <section><h2>Painel da escola</h2><p>Escolha uma escola em Trocar vínculo.</p></section>
@@ -44,7 +45,7 @@ export default function PainelEscola() {
       <div className="pe-grade">
         {card(d.turmas.length, 'turmas', '/turmas')}
         {card(alunos, 'alunos ativos', '/alunos')}
-        {card(d.profs, 'professores com turma', '/professores')}
+        {card(d.profs, d.profs === 1 ? 'professor com turma' : 'professores com turma', '/professores')}
         {card(d.turmas.filter((x) => !x.supervisor).length, 'turmas sem pedagogo supervisor', '/turmas', d.turmas.some((x) => !x.supervisor) ? 'alerta' : 'ok')}
       </div>
       <h3>Aprendizagem e frequência</h3>
@@ -62,6 +63,15 @@ export default function PainelEscola() {
         {card(p.encPendentes || 0, 'encaminhamentos aguardando atendimento', '/encaminhamentos', p.encPendentes ? 'alerta' : 'ok')}
         {card(p.ocorrencias?.length || 0, 'ocorrências aguardando ciência', '/nota10', p.ocorrencias?.length ? 'alerta' : 'ok')}
       </div>
+      {d.piloto && <>
+        <h3>Uso da plataforma</h3>
+        <div className="pe-grade">
+          {card(`${d.piloto.professores_ativos} / ${d.piloto.professores}`, 'professores que usaram a DUCAI nos últimos 14 dias', '/professores')}
+          {card(`${d.piloto.chamadas_no_dia} / ${d.piloto.chamadas}`, 'chamadas registradas no próprio dia da aula', '/frequencia')}
+          {card(`${d.piloto.planos_no_prazo} / ${d.piloto.planos_com_prazo}`, 'planos trimestrais enviados no prazo', '/acompanhamento')}
+        </div>
+        <p className="dica">As turmas de teste não entram nestes três números.</p>
+      </>}
       <h3>Turmas</h3>
       <div className="tabela-rolagem"><table className="tab-grade">
         <thead><tr><th>Turma</th><th>Turno</th><th>Alunos</th><th>Pedagogo supervisor</th><th>Orientador</th><th>Alertas de frequência</th><th>Alertas de nota</th><th></th></tr></thead>

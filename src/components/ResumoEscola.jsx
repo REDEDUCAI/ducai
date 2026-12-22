@@ -21,6 +21,8 @@ export default function ResumoEscola({ escolaId }) {
   const porTurno = {}
   for (const x of d.turmas) { const k = x.turno || 'Sem turno'; porTurno[k] = { t: (porTurno[k]?.t || 0) + 1, a: (porTurno[k]?.a || 0) + x.n } }
   const turnos = Object.entries(porTurno)
+  const comAluno = d.turmas.filter((x) => x.n).length
+  const media = comAluno ? (Math.round((total / comAluno) * 10) / 10).toLocaleString('pt-BR') : 0
   const max = Math.max(1, ...d.turmas.map((x) => x.n))
   return (
     <div className="cartao resumo-escola">
@@ -28,12 +30,12 @@ export default function ResumoEscola({ escolaId }) {
       <div className="pe-grade">
         <div className="pe-card"><b>{d.turmas.length}</b><span>turmas</span></div>
         <div className="pe-card"><b>{total}</b><span>alunos ativos</span></div>
-        <div className="pe-card"><b>{d.turmas.length ? Math.round((total / d.turmas.length) * 10) / 10 : 0}</b><span>alunos por turma (média)</span></div>
-        <div className="pe-card"><b>{d.profs}</b><span>professores com turma</span></div>
-        <div className={'pe-card ' + (d.turmas.some((x) => !x.n) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.n).length}</b><span>turmas sem aluno</span></div>
+        <div className="pe-card"><b>{media}</b><span>alunos por turma (média das turmas com alunos)</span></div>
+        <div className="pe-card"><b>{d.profs}</b><span>{d.profs === 1 ? 'professor' : 'professores'} com turma</span></div>
+        <div className={'pe-card ' + (d.turmas.some((x) => !x.n) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.n).length}</b><span>{d.turmas.filter((x) => !x.n).length === 1 ? 'turma' : 'turmas'} sem aluno</span></div>
         <div className={'pe-card ' + (d.turmas.some((x) => !x.pedagogo_id) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.pedagogo_id).length}</b><span>turmas sem pedagogo supervisor</span></div>
       </div>
-      {turnos.length > 0 && <p className="dica">Por turno: {turnos.map(([k, v]) => `${k}: ${v.t} turma(s), ${v.a} aluno(s)`).join(' · ')}</p>}
+      {turnos.length > 0 && <p className="dica">Por turno: {turnos.map(([k, v]) => `${k}: ${v.t} ${v.t === 1 ? 'turma' : 'turmas'}, ${v.a} ${v.a === 1 ? 'aluno' : 'alunos'}`).join(' · ')}</p>}
       <div className="barras-turmas">{d.turmas.map((t) => (
         <Link key={t.id} to={'/turmas/' + t.id} className="barra-turma" title={`${t.nome}: ${t.n} alunos`}>
           <span className="bt-nome">{t.nome}</span><span className="bt-trilho"><span className="bt-barra" style={{ width: (t.n / max) * 100 + '%' }} /></span><b>{t.n}</b>

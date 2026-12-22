@@ -1036,3 +1036,14 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 /* Ficha do aluno: as 7 abas em uma linha */
 .ficha-aluno .abas { flex-wrap: nowrap; gap: .3rem; overflow-x: auto; }
 .ficha-aluno .abas button { white-space: nowrap; font-size: .85rem; padding: .4rem .65rem; min-height: 2.2rem; }
+/* Chamada no celular: um cartão por aluno, com botão grande */
+@media (max-width: 600px) {
+  main table.chamada, table.chamada tbody { display: block; } table.chamada thead { display: none; }
+  table.chamada tr { display: flex; align-items: center; gap: .5rem; padding: .55rem .6rem; margin-bottom: .4rem; border: 1px solid #d9dee6; border-radius: 10px; background: #fff; }
+  table.chamada tr.falta { background: #fdecea; border-color: #c0392b; }
+  table.chamada td { border: 0; padding: 0; font-size: 1rem; } table.chamada td:nth-child(1) { min-width: 1.6rem; color: #666; } table.chamada td:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  table.chamada td:nth-child(3) button { min-height: 44px; min-width: 6.5rem; } table.chamada select { min-height: 44px; margin: .3rem 0 0; }
+}
+.guia { max-width: 820px; } .guia ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; } .guia li { border-left: 4px solid #0b5fa5; padding: .15rem .7rem; } .guia-onde { color: #555; font-size: .85em; }
+@page guia { size: A4 portrait; margin: 15mm; }
+@media print { body:has(.guia) { page: guia; } body:has(.guia) header { display: none; } .guia { font-size: 10.5pt; } .guia h3 { margin: .5rem 0 .3rem; } .guia-parte { break-inside: avoid; } }

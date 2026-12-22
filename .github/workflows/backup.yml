@@ -12,12 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Instalar pg_dump 17
+      - name: Instalar PostgreSQL 17 (cópia e teste de restauração)
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-17
       - name: Gerar cópia
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
@@ -33,8 +33,33 @@ jobs:
           /usr/lib/postgresql/17/bin/pg_dump "$DB" -n public -n auth --no-owner --no-privileges -Fc -f ducai-$D.dump
           /usr/lib/postgresql/17/bin/pg_restore -l ducai-$D.dump | grep -c "TABLE DATA" 
           ls -lh ducai-$D.dump
-      - uses: actions/upload-artifact@v4
+          # Imagens de questões recortadas (Storage, pasta pública): entram na cópia
+          mkdir -p imagens
+          /usr/lib/postgresql/17/bin/psql "$DB" -Atc "select name from storage.objects where bucket_id = 'questoes'" > lista.txt
+          while IFS= read -r n; do
+            [ -n "$n" ] && [[ "$n" != *..* ]] && curl -fsS --create-dirs -o "imagens/$n" "https://cocbkbgskgvszsykxeds.supabase.co/storage/v1/object/public/questoes/$n" || echo "Não baixou: $n"
+          done < lista.txt
+          echo "Imagens copiadas: $(find imagens -type f | wc -l) de $(grep -c . lista.txt || true)"
+          tar -czf ducai-imagens-$D.tar.gz imagens
+          /usr/lib/postgresql/17/bin/psql "$DB" -Atc "select 'usuarios ' || count(*) from auth.users union all select 'turmas ' || count(*) from turmas union all select 'alunos ' || count(*) from alunos union all select 'questoes ' || count(*) from questoes union all select 'notas ' || count(*) from notas_lancamentos order by 1" > contagem-original.txt
+      - name: Testar a restauração da cópia
+        run: |
+          # Restaura em um banco temporário desta máquina, que é apagada no fim. Mostra só contagens, nunca dados.
+          sudo pg_createcluster 17 restauracao --start > /dev/null
+          PORTA=$(pg_lsclusters -h | awk '$1 == 17 && $2 == "restauracao" {print $3}')
+          PG="sudo -u postgres psql -p $PORTA -v ON_ERROR_STOP=1 -q"
+          $PG -c 'create database restauracao'
+          $PG -d restauracao -c 'create role anon' -c 'create role authenticated' -c 'create role service_role' -c 'create schema extensions' -c 'create extension pgcrypto schema extensions' -c 'drop schema public'
+          sudo -u postgres /usr/lib/postgresql/17/bin/pg_restore -p "$PORTA" -d restauracao --no-owner --no-privileges < ducai-*.dump 2> erros.txt || true
+          echo "Avisos na restauração: $(grep -c 'error:' erros.txt || true)"; grep 'error:' erros.txt | cut -c1-160 | head -5 || true
+          $PG -d restauracao -At -c "select 'usuarios ' || count(*) from auth.users union all select 'turmas ' || count(*) from turmas union all select 'alunos ' || count(*) from alunos union all select 'questoes ' || count(*) from questoes union all select 'notas ' || count(*) from notas_lancamentos order by 1" > contagem-restaurada.txt
+          cat contagem-restaurada.txt
+          diff contagem-original.txt contagem-restaurada.txt && echo "Restauração conferida: as contagens são iguais."
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
         with:
           name: backup-ducai-${{ github.run_number }}
-          path: ducai-*.dump
+          path: |
+            ducai-*.dump
+            ducai-imagens-*.tar.gz
           retention-days: 90
