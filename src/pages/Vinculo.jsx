@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { minhasEscolas, modoDe, podeRede, podeAutonomo, rotuloVinculo, selecionarVinculo } from '../lib/modo'
+import { minhasEscolas, modoDe, podeRede, podeAutonomo, rotuloVinculo, selecionarVinculo, trilhaEstadual } from '../lib/modo'
 import AdicionarEscola from '../components/AdicionarEscola'
 
 // TROCAR VÍNCULO: escolher com qual rede/escola trabalhar agora
@@ -12,10 +12,11 @@ export default function Vinculo() {
   const [lista, setLista] = useState([])
   const [janela, setJanela] = useState(false)
   const [msg, setMsg] = useState('')
+  const [sres, setSres] = useState([])
   const autonomo = modoDe(perfil) === 'autonomo'
 
   const carregar = () => minhasEscolas(perfil).then((l) => setLista(l.filter((e) => !e.vinculada)))
-  useEffect(() => { carregar() }, [])
+  useEffect(() => { carregar(); supabase.from('superintendencias').select('nome,municipios').then(({ data }) => setSres(data || [])) }, [])
 
   async function selecionar(modo, escola) {
     const { error } = await selecionarVinculo(modo, escola)
@@ -48,7 +49,7 @@ export default function Vinculo() {
       {podeAutonomo(perfil) && <>
       <h3>Conta Pessoal</h3>
       {cartao('autonomo', 'Todas as minhas escolas', 'Minhas turmas e escolas próprias, sem acompanhamento do pedagogo', 'autonomo', null)}
-      {lista.map((e) => cartao(e.id, rotuloVinculo(e), [e.inep && `INEP ${e.inep}`].filter(Boolean).join(' · '), 'autonomo', e.id,
+      {lista.map((e) => cartao(e.id, rotuloVinculo(e), [trilhaEstadual(e, sres), e.inep && `INEP ${e.inep}`].filter(Boolean).join(' · '), 'autonomo', e.id,
         <button className="link" onClick={() => remover(e)}>Remover</button>))}
       {!lista.length && <p className="dica">Você ainda não tem escolas na Conta Pessoal.</p>}
       <p><button onClick={() => setJanela(true)}>+ Adicionar escola</button></p>

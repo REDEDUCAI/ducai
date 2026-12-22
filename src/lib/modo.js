@@ -26,6 +26,15 @@ export const escolaDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? per
 export const municipioDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.municipio : perfil?.escolas?.municipio) || null
 export const redeDoContexto = (perfil) => (modoDe(perfil) === 'autonomo' ? perfil?.ativa?.rede_id || null : perfil?.escolas?.rede_id || perfil?.semed?.[0]?.rede_id || null)
 
-// Padrão de exibição (decisão do usuário): Rede Cidade - Escola
-export const rotuloRede = (r) => (r?.tipo === 'municipal' && r.municipio ? `Rede ${r.municipio}` : r?.nome) || 'Rede'
+// Padrão de exibição (decisão do usuário): Rede Municipal Cidade - Escola
+export const rotuloRede = (r) => (r?.tipo === 'municipal' && r.municipio ? `Rede Municipal ${r.municipio}` : r?.nome) || 'Rede'
 export const rotuloVinculo = (escola) => escola ? `${rotuloRede(escola.redes)} - ${escola.nome}` : ''
+
+// Hierarquia da rede estadual do ES (pedido do usuário, 22/12/2026): Estado › SEDU › Superintendência › Escola
+const mesmaCidade = (a, b) => (a || '').localeCompare(b || '', 'pt', { sensitivity: 'base' }) === 0
+export const sreDe = (sres, municipio) => sres.find((s) => s.municipios.some((x) => mesmaCidade(x, municipio)))
+export function trilhaEstadual(escola, sres) {
+  if (escola?.redes?.tipo !== 'estadual' || escola.uf !== 'ES') return ''
+  const sre = sreDe(sres, escola.municipio)
+  return ['Estado do Espírito Santo', 'SEDU', sre?.nome, escola.nome].filter(Boolean).join(' › ')
+}

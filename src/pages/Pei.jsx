@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
+import { ANO_LETIVO, anosDaRede, rotuloAno, colunaComps } from '../lib/ano'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { useSessao } from '../lib/sessao'
 import { escolaAtiva } from '../lib/modo'
@@ -35,8 +35,8 @@ function Campo({ c, v, muda, bloqueado }) {
 function EscolheHabilidades({ turma, valor, muda, bloqueado }) {
   const [comps, setComps] = useState([])
   const [cod, setCod] = useState('')
-  const [ano, setAno] = useState(anoDaTurma(turma) || 6)
-  useEffect(() => { supabase.from('componentes').select('codigo,nome').eq('fundamental', true).order('nome').then(({ data }) => setComps(data || [])) }, [])
+  const [ano, setAno] = useState(anoDaTurma(turma) || (anosDaRede()[0] === 10 ? 10 : 6))
+  useEffect(() => { supabase.from('componentes').select('codigo,nome').eq(colunaComps(), true).order('nome').then(({ data }) => setComps(data || [])) }, [])
   const troca = async (codigos) => {
     const cur = await carregarBncc(cod)
     muda(codigos.map((c) => valor.find((h) => h.c === c) || { c, t: cur.find((h) => h.c === c)?.t || '' }))
@@ -46,7 +46,7 @@ function EscolheHabilidades({ turma, valor, muda, bloqueado }) {
     {!bloqueado && <details><summary>+ Escolher habilidades do currículo (opcional)</summary>
       <div className="linha">
         <label className="campo">Componente<select value={cod} onChange={(e) => setCod(e.target.value)}><option value="">Escolha</option>{comps.map((c) => <option key={c.codigo} value={c.codigo}>{c.nome}</option>)}</select></label>
-        <label className="campo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS_EF.map((n) => <option key={n} value={n}>{n}º ano</option>)}</select></label>
+        <label className="campo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{anosDaRede().map((n) => <option key={n} value={n}>{rotuloAno(n)}</option>)}</select></label>
       </div>
       {cod && <Habilidades key={cod + ano} componente={cod} ano={ano} valor={valor.map((h) => h.c)} onChange={troca} />}
     </details>}

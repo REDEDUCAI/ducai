@@ -1,3 +1,4 @@
+import { colunaComps } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { TURNOS } from '../lib/turnos'
@@ -22,7 +23,7 @@ export default function Usuarios() {
     const [u, e, c, k, fi, ct] = await Promise.all([
       supabase.from('perfis').select('*').order('criado_em', { ascending: false }),
       supabase.from('escolas').select('id,nome').order('nome'),
-      supabase.from('componentes').select('codigo,nome').eq('fundamental', true),
+      supabase.from('componentes').select('codigo,nome').eq(colunaComps(), true),
       supabase.rpc('usuarios_confirmacao'),
       supabase.from('fichas_professores').select('perfil_id,matricula').not('perfil_id', 'is', null),
       supabase.rpc('contestacoes_detalhe'),

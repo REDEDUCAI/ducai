@@ -7,7 +7,7 @@ import { ANO_LETIVO } from '../lib/ano'
 import { redeDoContexto } from '../lib/modo'
 
 // Painel da escola (pedido do usuário, 21/12/2026): visão geral para o pedagogo e a secretaria da escola.
-// O Painel da rede fica só para a Secretaria de Educação (SEMED) e o admin.
+// O Painel da rede fica só para a equipe da rede e o admin.
 const pct = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('pt-BR') + '%' : '—')
 
 export default function PainelEscola() {

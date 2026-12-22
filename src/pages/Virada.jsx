@@ -60,7 +60,7 @@ function Escola({ escola }) {
       <Msg m={msg} />
       <p>📁 O ano letivo <b>{ano}</b> desta escola está encerrado.</p>
       <button onClick={migrar}>Migrar as turmas para {ano + 1}</button>
-      <p className="dica">A Secretaria de Educação da rede precisa ter aberto o ano {ano + 1} da rede, com os trimestres cadastrados.</p>
+      <p className="dica">A rede precisa ter aberto o ano {ano + 1} da rede, com os trimestres cadastrados.</p>
     </div>
   )
   return (

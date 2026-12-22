@@ -20,7 +20,7 @@ export default function Escolas() {
       supabase.from('escolas').select('id,nome,inep,modo,etapas,bairro,localizacao,endereco,cep,telefone,matriculas,docentes,turmas_censo,censo_ano,rede_id,redes(nome)').order('nome'),
       supabase.from('redes').select('id,nome').order('nome'),
     ])
-    setLista(e.data || []); setRedes(r.data || []); if (!redeF && r.data?.length) setRedeF((r.data.find((x) => x.nome === 'Rede Guarapari') || r.data[0]).id)
+    setLista(e.data || []); setRedes(r.data || []); if (!redeF && r.data?.length) setRedeF((r.data.find((x) => x.municipio === 'Guarapari' && x.tipo !== 'estadual') || r.data[0]).id)
   }
   useEffect(() => { carregar() }, [])
 

@@ -18,7 +18,7 @@ export function EscolheRede({ redes, rede, setRede }) {
 }
 const Msg = ({ m }) => m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null
 
-// Administração › Equipe da Secretaria de Educação (estrutura gerencial acima das escolas)
+// Administração › Equipe da rede (estrutura gerencial acima das escolas)
 export function Semed() {
   const { perfil } = useSessao()
   const redes = useRedes(perfil)
@@ -30,17 +30,17 @@ export function Semed() {
   useEffect(() => { ler() }, [rede])
   async function adicionar() {
     const { error } = await supabase.rpc('semed_adicionar', { p_rede: rede, p_email: f.email, p_setor: f.setor, p_nivel: f.nivel })
-    setMsg(error ? 'Erro: ' + error.message : 'Membro cadastrado na Secretaria de Educação.'); if (!error) { setF({ ...f, email: '' }); ler() }
+    setMsg(error ? 'Erro: ' + error.message : 'Membro cadastrado na equipe da rede.'); if (!error) { setF({ ...f, email: '' }); ler() }
   }
   async function remover(id) {
-    if (!confirm('Retirar esta pessoa da equipe da Secretaria de Educação?')) return
+    if (!confirm('Retirar esta pessoa da equipe da rede?')) return
     const { error } = await supabase.from('semed_membros').delete().eq('rede_id', rede).eq('perfil_id', id)
     setMsg(error ? 'Erro: ' + error.message : 'Retirado.'); ler()
   }
   return (
     <section>
-      <h2>Equipe da Secretaria de Educação da rede</h2>
-      <p className="dica">A Secretaria de Educação (estadual ou municipal) fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
+      <h2>Equipe da rede</h2>
+      <p className="dica">A equipe da rede (estadual ou municipal) fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <div className="cartao">
         <div className="linha">
@@ -88,7 +88,7 @@ export function Ativacao() {
       {admin && <div className="cartao">
         <h3>Ativar uma nova rede</h3>
         <div className="linha">
-          <label className="campo">Nome da rede<input value={nova.nome} placeholder="Ex.: Rede Municipal de Anchieta" onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
+          <label className="campo">Nome da rede<input value={nova.nome} placeholder="Ex.: Rede Municipal Anchieta" onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
           <label className="campo">Município<input value={nova.municipio} onChange={(e) => setNova({ ...nova, municipio: e.target.value })} /></label>
           <label className="campo">UF<input value={nova.uf} maxLength={2} style={{ width: '4rem' }} onChange={(e) => setNova({ ...nova, uf: e.target.value })} /></label>
           <label className="campo">Tipo<select value={nova.tipo} onChange={(e) => setNova({ ...nova, tipo: e.target.value })}><option value="municipal">Municipal</option><option value="estadual">Estadual</option><option value="privada">Privada</option><option value="outra">Outra</option></select></label>
@@ -97,7 +97,7 @@ export function Ativacao() {
         </div>
         <div className="linha">{nova.t.map((x, i) => <span key={i} className="campo"><b>{i + 1}º trimestre (calendário oficial)</b><span className="linha" style={{ margin: 0 }}><input type="date" value={x.inicio || ''} onChange={(e) => mudaT(i, 'inicio', e.target.value)} /><input type="date" value={x.fim || ''} onChange={(e) => mudaT(i, 'fim', e.target.value)} /></span></span>)}</div>
         <button disabled={!nova.nome || !nova.municipio || nova.t.some((x) => !x.inicio || !x.fim)} onClick={ativarRede}>Ativar rede</button>
-        <p className="dica">Cria a rede com ano letivo, trimestres e calendário (rascunho). Depois, cadastre a equipe da Secretaria de Educação e ative as escolas.</p>
+        <p className="dica">Cria a rede com ano letivo, trimestres e calendário (rascunho). Depois, cadastre a equipe da rede e ative as escolas.</p>
       </div>}
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <div className="cartao">

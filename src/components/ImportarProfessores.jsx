@@ -1,3 +1,4 @@
+import { colunaComps } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -12,7 +13,7 @@ export default function ImportarProfessores({ onFim }) {
   const [comps, setComps] = useState([])
   const [previa, setPrevia] = useState(null)
   const [msg, setMsg] = useState('')
-  useEffect(() => { supabase.from('componentes').select('codigo,nome').eq('fundamental', true).then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('codigo,nome').eq(colunaComps(), true).then(({ data }) => setComps(data || [])) }, [])
 
   async function ler(e) {
     const arq = e.target.files[0]; e.target.value = ''

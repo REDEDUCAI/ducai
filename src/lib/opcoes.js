@@ -1,4 +1,4 @@
-import { ANO_LETIVO } from './ano'
+import { ANO_LETIVO, colunaComps } from './ano'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { modoDe, escolaAtiva } from './modo'
@@ -13,7 +13,7 @@ export function useOpcoes(perfil) {
     if (listaTudo) {
       Promise.all([
         supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).eq('liberada', true).order('nome'),
-        supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true).order('nome'),
+        supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true).order('nome'),
         supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
       ]).then(([t, c, v]) => {
         const prof = Object.fromEntries((v.data || []).map((x) => [x.turma_id + x.componente_id, x.perfis?.nome]))
