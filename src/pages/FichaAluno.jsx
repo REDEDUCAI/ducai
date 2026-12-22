@@ -88,7 +88,7 @@ export default function FichaAluno() {
       <div className="linha">
         <button onClick={() => window.open(`/relatorios/imprimir?tipo=boletim&turma=${al.turma_id}&aluno=${al.id}`, '_blank')}>🖨 Emitir boletim</button>
         {equipe && <><Link className="botao" to={`/acompanhamento-turma?turma=${al.turma_id}&aluno=${al.id}`}>+ Registrar intervenção</Link>
-        <Link className="botao" to="/educacao-especial">PEI</Link></>}
+        <Link className="botao" to={`/educacao-especial?turma=${al.turma_id}&aluno=${al.id}`}>PEI</Link></>}
       </div>
       {equipe && <div className="abas">{ABAS.map(([k, t]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{t}{k === 'intervencoes' ? ` (${inter.length})` : k === 'encaminhamentos' ? ` (${enc.length})` : k === 'conduta' ? ` (${cond.length})` : ''}</button>)}</div>}
 

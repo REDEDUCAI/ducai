@@ -36,7 +36,7 @@ const GUIAS = {
     ['Durante o trimestre', [
       ['Avaliações', 'Acompanhamento › Avaliações', 'Confira as avaliações aplicadas, as notas lançadas e as paralelas pendentes.'],
       ['Intervenções', 'Acompanhamento › Intervenções pedagógicas', 'Registre o que foi feito para apoiar cada aluno.'],
-      ['Educação especial', 'Escola › Educação especial (PEI)', 'Mantenha o PEI atualizado. Laudos são sigilosos e a DUCAI registra quem os abre.'],
+      ['Educação especial', 'Escola › Educação especial (PEI)', 'Preencha o PEI de cada semestre com os professores e aprove os que foram enviados. Laudos são sigilosos e a DUCAI registra quem os abre.'],
     ]],
     ['No fim do trimestre', [
       ['Conselho de classe', 'Acompanhamento › Conselho de classe', 'Registre as análises e os encaminhamentos.'],

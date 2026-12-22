@@ -1047,3 +1047,15 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .guia { max-width: 820px; } .guia ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; } .guia li { border-left: 4px solid #0b5fa5; padding: .15rem .7rem; } .guia-onde { color: #555; font-size: .85em; }
 @page guia { size: A4 portrait; margin: 15mm; }
 @media print { body:has(.guia) { page: guia; } body:has(.guia) header { display: none; } .guia { font-size: 10.5pt; } .guia h3 { margin: .5rem 0 .3rem; } .guia-parte { break-inside: avoid; } }
+/* PEI no modelo da rede */
+.pei-secao { margin: .6rem 0; } .pei-secao summary { cursor: pointer; padding: .2rem 0; } .pei-secao[open] summary { margin-bottom: .5rem; }
+.pei-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; } .pei-larga { grid-column: 1 / -1; }
+.pei-opcoes { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-weight: 400; } .pei-opcoes label { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; }
+.pei-hab { display: flex; justify-content: space-between; gap: .75rem; align-items: start; border-left: 4px solid #1a9e9a; padding: .3rem .6rem; margin: .35rem 0; background: #f3f9f9; }
+@media (max-width: 600px) { .pei-campos { grid-template-columns: 1fr; } }
+.pei-doc { max-width: 190mm; margin: 0 auto; font-size: 10pt; } .pei-doc table { margin-bottom: 10px; table-layout: fixed; } .pei-doc table.pei-cab td { border: none; vertical-align: middle; }
+.pei-doc .faixa, .pei-doc .faixa-titulo, .pei-doc .pei-rodape { background: #76e3ff; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .pei-doc .faixa { text-align: left; }
+.pei-doc .faixa-titulo, .pei-doc .pei-rodape { text-align: center; font-weight: 700; padding: 5px; } .pei-doc .faixa-titulo { font-size: 13pt; } .pei-doc .pei-rodape { font-size: 9pt; font-style: italic; }
+.pei-doc td { overflow-wrap: anywhere; } .pei-doc .pei-area { height: 60px; } .pei-doc .pei-assina td { height: 32px; }
+@page pei { size: A4 portrait; margin: 15mm; }
+@media print { body:has(.pei-doc) { page: pei; } .pei-doc tr:has(.faixa) { break-after: avoid; } .pei-doc .pei-assina { break-inside: avoid; } .modal-barra.nao-imprimir { display: none; } }

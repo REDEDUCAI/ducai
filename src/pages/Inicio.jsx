@@ -50,7 +50,7 @@ const MODULOS = [
   { g: 'Acompanhamento', id: 'painel', nome: 'Acompanhamento de avaliações', desc: 'Previstas, datas, aplicadas e índice por turma', rota: '/acompanhamento-avaliacoes', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'usuarios', nome: 'Busca Ativa', desc: 'Alunos com faltas elevadas e ações registradas', rota: '/busca-ativa', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'mapa', nome: 'Panorama das turmas', desc: 'Notas, faltas e resultado por aluno', rota: '/panorama', rede: true },
-  { g: 'Acompanhamento', id: 'aee', nome: 'Educação especial (PEI)', desc: 'Plano AEE e acompanhamento', rota: '/educacao-especial', rede: true },
+  { g: 'Acompanhamento', id: 'aee', nome: 'Educação especial (PEI)', desc: 'PEI por semestre, no modelo da rede', rota: '/educacao-especial', rede: true },
   { g: 'Acompanhamento', id: 'sala', nome: 'Conselho de classe', desc: 'Deliberação por aluno e trimestre', rota: '/conselho', rede: true },
   { g: 'Escola', id: 'turmas', nome: 'Turmas e alunos', desc: 'Turmas, alunos e vínculos', rota: '/turmas' },
   { g: 'Escola', id: 'agenda', nome: 'Horários', desc: 'Grade de aulas de cada turma', rota: '/horario', rede: true },

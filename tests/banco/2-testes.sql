@@ -23,22 +23,23 @@ create function t.conta(p_sql text) returns bigint language plpgsql as $$ declar
 grant execute on all functions in schema t to authenticated, anon;
 
 -- ===== Cenário =====
-insert into t.id(k) values ('admin'), ('profA'), ('profA2'), ('profB'), ('ped'), ('sec'), ('dir'), ('coordM'), ('coordV'), ('semed'), ('solto'), ('t6'), ('tv'), ('tb'), ('tteste');
+insert into t.id(k) values ('admin'), ('profA'), ('profA2'), ('profB'), ('ped'), ('sec'), ('dir'), ('coordM'), ('coordV'), ('semed'), ('solto'), ('aee'), ('t6'), ('tv'), ('tb'), ('tteste');
 insert into t.id select 'marinalva', id from escolas where inep = '32073364';
 insert into t.id select 'outra', id from escolas where inep = '32000001';
 insert into t.id select 'rede', rede_id from escolas where inep = '32073364';
 insert into t.id select 'MA', id from componentes where codigo = 'MA';
 insert into t.id select 'LP', id from componentes where codigo = 'LP';
-insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'Convite'), now() from t.id where k in ('admin','profA','profA2','profB','ped','sec','dir','coordM','coordV','semed','solto');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'Convite'), now() from t.id where k in ('admin','profA','profA2','profB','ped','sec','dir','coordM','coordV','semed','solto','aee');
 update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok' where nome <> '';
 update perfis set papel = 'admin' where id = t.i('admin');
-update perfis set papel = 'professor', escola_id = t.i('marinalva') where id in (t.i('profA'), t.i('profA2'), t.i('sec'), t.i('dir'), t.i('coordM'), t.i('coordV'));
+update perfis set papel = 'professor', escola_id = t.i('marinalva') where id in (t.i('profA'), t.i('profA2'), t.i('sec'), t.i('dir'), t.i('coordM'), t.i('coordV'), t.i('aee'));
 update perfis set papel = 'professor', escola_id = t.i('outra') where id = t.i('profB');
 update perfis set papel = 'pedagogo', escola_id = t.i('marinalva') where id = t.i('ped');
 update escolas set modo = 'institucional' where id = t.i('outra');
 insert into escola_cargos(escola_id, codigo, nome, setor, nivel, ordem) select t.i('marinalva'), c, c, 'x', n, 99 from (values ('t_sec','secretaria'), ('t_dir','gestao'), ('t_coord','coordenacao')) x(c, n);
 insert into lotacoes(perfil_id, escola_id, cargo, turnos) values (t.i('sec'), t.i('marinalva'), 't_sec', '{}'), (t.i('dir'), t.i('marinalva'), 't_dir', '{}'),
   (t.i('coordM'), t.i('marinalva'), 't_coord', '{Matutino}'), (t.i('coordV'), t.i('marinalva'), 't_coord', '{Vespertino}');
+insert into lotacoes(perfil_id, escola_id, cargo) values (t.i('aee'), t.i('marinalva'), 'professor_sala_recursos');
 insert into semed_membros(rede_id, perfil_id, setor, nivel) values (t.i('rede'), t.i('semed'), 'Pedagógico', 'pedagogico');
 
 -- Calendário fictício em um ano já passado: todas as datas são anteriores a hoje
@@ -153,6 +154,33 @@ select t.ok('estrutura: professor vê a equipe, sem e-mail', count(*) > 0 and co
 select t.recusa('estrutura: professor de outra escola não vê', $$select * from pessoas_da_escola(t.i('outra'))$$, 'Sem acesso');
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('estrutura: pedagogo vê os dados completos', count(email) > 0) from pessoas_da_escola(t.i('marinalva'));
+-- ===== PEI no modelo da rede (0089) =====
+reset role;
+update alunos_pei set dados = '{"objetivos":"objetivo fictício","mae":"Mãe fictícia"}' where aluno_id = t.i('a1');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.ok('PEI: professor lê os objetivos, sem os dados da família', x->'pei'->'dados'->>'objetivos' <> '' and not (x->'pei'->'dados' ? 'mae')) from abrir_educacao_especial(t.i('a1'), 2025) x;
+select t.recusa('PEI: professor não grava dado de saúde', $$select salvar_pei(t.i('a1'), 2025, 1, '{"medicamentos":"sim"}')$$, 'só a equipe gestora');
+select t.aceita('PEI: professor grava a própria seção', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"b"}')$$);
+select t.ok('PEI: gravar um campo não apaga os outros', x->'pei'->'dados'->>'objetivos' <> '' and x->'pei'->'dados'->>'barreiras' = 'b') from abrir_educacao_especial(t.i('a1'), 2025) x;
+select t.recusa('PEI: professor não aprova', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'aprovado')$$, 'Só o pedagogo');
+select t.aceita('PEI: professor envia', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'enviado')$$);
+select t.recusa('PEI: enviado trava para o professor', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"c"}')$$, 'com o pedagogo');
+select t.recusa('PEI: não grava direto na tabela', $$update alunos_pei set status = 'aprovado'$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('aee')::text, false) \g /dev/null
+select t.ok('PEI: sala de recursos vê as turmas e os alunos da escola, não os de outra', (select count(*) from pei_turmas(2025)) = 3 and (select count(*) from pei_alunos(t.i('t6'), 2025)) >= 8);
+select t.ok('PEI: sala de recursos vê os dados da família, sem o laudo', x->'pei'->'dados'->>'mae' = 'Mãe fictícia' and x->'laudo' = 'null'::jsonb) from abrir_educacao_especial(t.i('a1'), 2025) x;
+select t.aceita('PEI: sala de recursos cria o 2º semestre', $$select salvar_pei(t.i('a1'), 2025, 2, '{"objetivos":"x"}')$$);
+select t.recusa('PEI: sala de recursos não abre aluno de outra escola', $$select abrir_educacao_especial(t.i('ab'), 2025)$$, 'não tem acesso');
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.ok('PEI: pedagogo vê quantos aguardam aprovação', (select aguardando from pei_turmas(2025) where id = t.i('t6')) = 1);
+select t.recusa('PEI: não devolve sem observação', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'devolvido')$$, 'observações');
+select t.aceita('PEI: pedagogo aprova', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'aprovado')$$);
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('PEI: aprovado trava o planejamento', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"c"}')$$, 'aprovado');
+select t.aceita('PEI: aprovado aceita a avaliação do período', $$select salvar_pei(t.i('a1'), 2025, 1, '{"avaliacao_periodo":"avançou"}')$$);
+select t.recusa('PEI: coordenação e professor não leem o histórico direto', $$select 1 from pei_historico$$, 'permission denied');
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
@@ -162,8 +190,8 @@ select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
-select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis']) x;
-select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
