@@ -50,7 +50,7 @@ export default function Login() {
         })
     recomeca()
     if (r.error) setMsg('Não foi possível concluir: ' + (/Database error/i.test(r.error.message) ? 'cadastro recusado. Use um e-mail pessoal válido (e-mails temporários não são aceitos).' : r.error.message))
-    else if (modo === 'criar') setEnviado({ titulo: 'Cadastro recebido', texto: `Enviamos um e-mail para ${f.email} com o link de confirmação. Depois de confirmar, você já pode entrar e conhecer a DUCAI no modo demonstração enquanto o administrador autoriza o seu acesso. Você terá 7 dias para informar CPF, data de nascimento e Estado.` })
+    else if (modo === 'criar') setEnviado({ titulo: 'Cadastro recebido', texto: `Enviamos um e-mail para ${f.email} com o link de confirmação. Depois de confirmar, você já pode entrar e conhecer a DUCAI no modo demonstração. Para liberar a sua conta na hora, aceite o termo de proteção de dados e informe CPF, data de nascimento e Estado (prazo de 7 dias).` })
   }
 
   if (enviado) return (

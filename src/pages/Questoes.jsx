@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { ANOS_EF } from '../lib/ano'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { ImgQuestao } from '../lib/provas'
 import RecorteImagem from '../components/RecorteImagem'
 
-const ANOS = [6, 7, 8, 9]
+const ANOS = ANOS_EF
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
 const LETRAS = 'ABCDE'
 const VAZIA = { enunciado: '', alternativas: ['', '', '', ''], correta: null, nivel: 'medio', fonte: '', descritor: '' }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
 import { ImgQuestao, TIPOS, LETRAS, CartaoResposta } from '../lib/provas'
 
 // Impressão: uma prova por aluno (ordem própria, nome, QR e cartão-resposta), só cartões ou gabarito
@@ -11,7 +12,7 @@ export default function ProvaImpressao() {
   const [d, setD] = useState(null)
   useEffect(() => {
     (async () => {
-      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,turno,dono_id,escolas(nome,redes(municipio,logo,logo_cabecalho))), componentes(nome)').eq('id', id).single()
+      const { data: p, error } = await supabase.from('provas').select('*, turmas(nome,turno,dono_id,timbre_rede,escolas(nome,redes(nome,tipo,municipio,logo,logo_cabecalho))), componentes(nome)').eq('id', id).single()
       if (error) return setD({ erro: error.message })
       const [pa, al, qs, vi] = await Promise.all([
         supabase.from('provas_alunos').select('*').eq('prova_id', id),
@@ -31,14 +32,14 @@ export default function ProvaImpressao() {
   const data = p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : '____/____/______'
   const qDo = (x, i) => q[x.ordem[i] - 1]
 
-  const propria = !!p.turmas?.dono_id // turma própria (uso autônomo): prova sem timbre oficial
-  const logo = !propria && (rede?.logo_cabecalho || rede?.logo)
+  const propria = !!p.turmas?.dono_id
+  const logo = usaTimbre(p.turmas) && (rede?.logo_cabecalho || rede?.logo)
   const src = logo ? (logo.startsWith('data:') ? logo : location.origin + logo) : ''
   // Cabeçalho oficial das avaliações (modelo da rede de Guarapari), com o tipo de avaliação marcado
   const Cab = ({ x }) => (
     <div className="pv-cabo">
       <div className="pv-cabo-topo">
-        {src ? <img src={src} alt="" className={rede?.logo_cabecalho ? 'larga' : ''} /> : !propria && <b>PREFEITURA MUNICIPAL DE {(rede?.municipio || '').toUpperCase()}</b>}
+        {src ? <img src={src} alt="" className={rede?.logo_cabecalho ? 'larga' : ''} /> : !propria && <b>{linhasDaRede(rede)[0]}</b>}
         <div className="pv-cabo-esc">
           <b>{(p.turmas?.escolas?.nome || '').toUpperCase()}</b><br />ENSINO FUNDAMENTAL
           <div className="pv-cabo-tipo"><b>AVALIAÇÃO:</b> <span className="nome">{(p.titulo || TIPOS[p.tipo] || '').toUpperCase()}</span>{p.tipo === 'paralela' && <span className="selo-par">PARALELA</span>}{p.trimestre && p.tipo !== 'final' && p.tipo !== 'noa' && <span>· {p.trimestre}º TRIMESTRE</span>}</div>
@@ -73,7 +74,7 @@ export default function ProvaImpressao() {
               <ol type="A">{qq.alternativas.map((a, j) => <li key={j}>{a}</li>)}</ol>
               {qq.fonte && <small className="pv-fonte">Fonte: {qq.fonte}</small>}
             </li>) })}</ol>}
-          <div className="pv-rodape">DUCAI · www.ducai.com.br · código {x.codigo}</div>
+          <div className="pv-rodape">DUCAI · www.ducai.com.br · código {x.codigo}{propria && ' · ' + NOTA_AUTONOMO}</div>
         </div>
       ))}
     </div>

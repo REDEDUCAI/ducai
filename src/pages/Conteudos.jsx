@@ -4,6 +4,9 @@ import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
 import Seletor from '../components/Seletor'
 import { CampoAuto } from '../lib/autosalvar'
+import { modoDe } from '../lib/modo'
+import { AvisoDiario } from '../components/DiarioAutonomo'
+import SemTurma from '../components/SemTurma'
 import { fmtData, hoje } from '../lib/diario'
 import { trimestresDaRede } from '../lib/turnos'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
@@ -30,10 +33,12 @@ export default function Conteudos() {
   const [sel, setSel] = useState('')
   const atual = opcoes?.find((o) => chave(o) === sel)
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma.</p>
+  const autonomo = modoDe(perfil) === 'autonomo'
+  if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
       <h2>Conteúdos das aulas</h2>
+      {autonomo && <AvisoDiario />}
       <Seletor opcoes={opcoes} onChange={setSel} />
       {atual && <Semanas key={'s' + sel} atual={atual} gestor={gestor} perfil={perfil} />}
       {atual && <><h3>Aulas registradas no diário</h3><Lista key={sel} t={atual.turma.id} c={atual.comp.id} /></>}
@@ -86,11 +91,11 @@ function Lista({ t, c }) {
 
   return (
     <>
-      <p className="dica">O conteúdo vem do plano semanal: quando o pedagogo confirma a aula dada, ou quando você usa "Puxar do plano". Ajuste o texto se precisar e registre observações da aula. Tudo é salvo automaticamente enquanto você digita. A chamada fica em Diário › Frequência.</p>
+      <p className="dica">O conteúdo vem do plano semanal: quando {modoDe(perfil) === 'autonomo' ? 'você confirma o plano cumprido' : 'o pedagogo confirma a aula dada'}, ou quando você usa "Puxar do plano". Ajuste o texto se precisar e registre observações da aula. Tudo é salvo automaticamente enquanto você digita. A chamada fica em Diário › Frequência.</p>
       <div className="cartao linha">
         <label className="campo">Data da aula<input type="date" value={data} max={hoje()} onChange={(e) => e.target.value && setData(e.target.value > hoje() ? hoje() : e.target.value)} /></label>
         <label className="campo">Aulas no dia<select value={qtd} onChange={(e) => setQtd(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></label>
-        <button disabled={registradas.has(data)} onClick={() => registrar(data, qtd, doPlano(planos, data)?.texto)}>+ Registrar aula (já com o conteúdo do plano)</button>
+        <button style={{ height: 'auto' }} disabled={registradas.has(data)} onClick={() => registrar(data, qtd, doPlano(planos, data)?.texto)}>+ Registrar aula (já com o conteúdo do plano)</button>
         {registradas.has(data) && <small className="dica">Aula deste dia já registrada abaixo.</small>}
       </div>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}

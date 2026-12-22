@@ -223,6 +223,14 @@ select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id
 select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
 select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
 select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
+-- Diário na turma própria (0095)
+select t.aceita('autônomo: registra aula em sábado, fora de trimestre e sem abertura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), '2025-01-04', 2)$$);
+select t.recusa('autônomo: não registra aula futura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), current_date + 5, 1)$$, 'no dia ou depois');
+select t.aceita('autônomo: lança falta', $$insert into diario_faltas(aula_id, aluno_id, faltas) select id, t.i('aauto'), 2 from diario_aulas where turma_id = t.i('tauto')$$);
+select t.aceita('autônomo: 1 avaliação basta', $$select salvar_avaliacoes(t.i('tauto'), t.i('MA'), 2025, 1, '[{"nome":"Prova","tipo":"Prova","data":"2025-03-10","valor":10}]')$$);
+select t.recusa('autônomo: avaliação vazia não', $$select salvar_avaliacoes(t.i('tauto'), t.i('MA'), 2025, 1, '[]')$$, 'pelo menos 1');
+select t.aceita('autônomo: lança nota', $$insert into notas_lancamentos(avaliacao_id, aluno_id, nota) select id, t.i('aauto'), 8 from notas_avaliacoes where turma_id = t.i('tauto')$$);
+select t.recusa('autônomo: não lança aula em turma da rede', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('t6'), t.i('MA'), '2025-03-10', 1)$$);
 select t.aceita('autônomo: arquiva a turma', $$update turmas set arquivada = true where id = t.i('tauto')$$);
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
 select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
@@ -231,10 +239,26 @@ select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.cont
 
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
+select t.ok('admin e pedagogo: não veem o diário da turma própria', t.conta($$diario_aulas where turma_id = t.i('tauto')$$) = 0 and t.conta($$notas_avaliacoes where turma_id = t.i('tauto')$$) = 0);
 select t.recusa('admin: não altera aluno de turma própria', $$update alunos set nome = 'X' where id = t.i('aauto')$$);
 select t.recusa('admin: não inclui aluno em turma própria', $$insert into alunos(turma_id, nome) values (t.i('tauto'), 'X')$$, 'row-level security');
 select t.ok('admin: continua vendo os alunos da rede', t.conta($$alunos where turma_id = t.i('t6')$$) > 0);
 select t.aceita('admin: continua editando aluno da rede', $$update alunos set nome = nome where id = t.i('a1')$$);
+
+-- ===== Autorização automática do autônomo (0095) =====
+reset role;
+insert into t.id(k) values ('novo1'), ('novo2'), ('novo3');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', case k when 'novo3' then 'convite' else 'individual' end), case k when 'novo2' then null else now() end from t.id where k in ('novo1', 'novo2', 'novo3');
+update perfis set lgpd_aceite_em = now() where id in (t.i('novo1'), t.i('novo2'), t.i('novo3'));
+select t.ok('autorização: só com o termo, continua aguardando', (select papel from perfis where id = t.i('novo1')) = 'pendente');
+update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok', nascimento = '1990-01-01' where id in (t.i('novo1'), t.i('novo2'), t.i('novo3'));
+select t.ok('autorização: com CPF, nascimento, termo e e-mail, libera sozinha', (select papel = 'professor' and modo_trabalho = 'autonomo' and escola_id is null from perfis where id = t.i('novo1')));
+select t.ok('autorização: sem e-mail confirmado não libera', (select papel from perfis where id = t.i('novo2')) = 'pendente');
+select t.ok('autorização: conta da rede não libera sozinha', (select papel from perfis where id = t.i('novo3')) = 'pendente');
+update perfis set papel = 'pendente' where id = t.i('novo1');
+update perfis set nome = 'outro', cpf_hash = 'ficticio-x' where id = t.i('novo1');
+select t.ok('autorização: bloqueada pelo administrador, não se libera', (select papel from perfis where id = t.i('novo1')) = 'pendente');
+set role authenticated;
 
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null

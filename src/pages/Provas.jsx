@@ -6,7 +6,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
@@ -170,7 +170,7 @@ export default function EditorProva() {
         <label className="campo-rotulo">Nome da avaliação<input value={p.titulo} onChange={(e) => set({ titulo: e.target.value })} placeholder="Como está no planejamento" /></label>
         {trimestral && <label className="campo-rotulo q-paralela"><span>Recuperação</span><span><input type="checkbox" checked={p.tipo === 'paralela'} onChange={(e) => set({ tipo: e.target.checked ? 'paralela' : 'avaliacao' })} /> É a paralela desta avaliação</span></label>}
         <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-        <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{[6, 7, 8, 9].map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+        <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{ANOS_EF.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
         <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
         <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.valor} onChange={(e) => set({ valor: e.target.value })} required /></label>
         <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>

@@ -81,6 +81,10 @@ export default function PlanoTrimestral() {
     estadosTrimestre(e, tu).then(({ data }) => { setEstados(data || []); const p = trimestreDoPainel(data || []); if (p && !estados.length) setTri(p.numero) })
   }, [escolaTurno])
   const propria = !!escolhidas[0]?.turma.dono_id
+  // Logo da rede da escola da turma própria, para a prévia do documento
+  const [redeTurma, setRedeTurma] = useState(null)
+  const redeId = propria ? escolhidas[0].turma.escolas?.rede_id : null
+  useEffect(() => { setRedeTurma(null); if (redeId) supabase.from('redes').select('nome,tipo,municipio,logo').eq('id', redeId).maybeSingle().then(({ data }) => setRedeTurma(data)) }, [redeId])
   const avulsa = perfil.escolas?.modo === 'avulsa' || propria
   const estado = avulsa ? 'aberto' : estados.find((e) => e.numero === tri)?.estado
   // Avaliações da escola e projeto interdisciplinar vêm da abertura do trimestre feita pelo pedagogo
@@ -110,7 +114,7 @@ export default function PlanoTrimestral() {
   }
   const documento = () => ({
     ...plano, ano_letivo: ANO_LETIVO, trimestre: tri,
-    turmas: { ...atual.turma, escolas: propria ? atual.turma.escolas : perfil.escolas }, turmas_nomes: nomesTurmas, componentes: atual.comp,
+    turmas: { ...atual.turma, escolas: propria ? { ...atual.turma.escolas, redes: redeTurma } : perfil.escolas }, turmas_nomes: nomesTurmas, componentes: atual.comp,
     perfis: { nome: plano.novo || plano.professor_id === perfil.id ? perfil.nome : atual.professor },
   })
 

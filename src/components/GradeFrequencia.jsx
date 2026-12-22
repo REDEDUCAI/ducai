@@ -15,11 +15,15 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const iso = (d) => d.toLocaleDateString('sv-SE')
 const dataDe = (s) => new Date(s + 'T12:00:00')
 
-export default function GradeFrequencia({ h, atual, alunos, atestados, trimestres, gestor }) {
+export default function GradeFrequencia({ h, atual, alunos, atestados, trimestres: triRede, gestor }) {
   const { perfil } = useSessao()
+  const propria = !!atual.turma.dono_id
+  // Turma própria em rede sem calendário na DUCAI: o ano inteiro, mês a mês
+  const trimestres = useMemo(() => (propria && !triRede.length ? [{ numero: 0, inicio: `${ANO}-01-01`, fim: `${ANO}-12-31` }] : triRede), [propria, triRede])
   const t = atual.turma.id, c = atual.comp.id
   const triPadrao = trimestres.find((x) => h >= x.inicio && h <= x.fim) || trimestres.find((x) => x.inicio > h) || trimestres[trimestres.length - 1]
-  const [tri, setTri] = useState(triPadrao?.numero || 1)
+  const [tri, setTri] = useState(triPadrao?.numero ?? 1)
+  useEffect(() => { if (trimestres.length && !trimestres.some((x) => x.numero === tri)) setTri(triPadrao.numero) }, [trimestres])
   const per = trimestres.find((x) => x.numero === tri)
   const meses = useMemo(() => {
     if (!per) return []
@@ -37,7 +41,7 @@ export default function GradeFrequencia({ h, atual, alunos, atestados, trimestre
   const [ocupado, setOcupado] = useState(false)
 
   useEffect(() => {
-    const rede = redeDoContexto(perfil)
+    const rede = propria ? atual.turma.escolas?.rede_id : redeDoContexto(perfil)
     if (rede) supabase.from('calendario_eventos').select('inicio,fim,tipo,titulo').eq('rede_id', rede).eq('ano_letivo', ANO).then(({ data }) => setEventos(data || []))
   }, [])
   useEffect(() => { supabase.from('horarios').select('dia,aula').eq('turma_id', t).eq('componente_id', c).then(({ data }) => setHorario(data || [])) }, [t, c])
@@ -97,20 +101,21 @@ export default function GradeFrequencia({ h, atual, alunos, atestados, trimestre
   }
 
   if (!trimestres.length) return <p className="dica">O calendário da rede ainda não tem trimestres cadastrados.</p>
+  if (!per) return null
   const faltasDo = (id) => aulas.filter((a) => a.data >= per.inicio && a.data <= per.fim).reduce((s, a) => s + (a.diario_faltas.find((x) => x.aluno_id === id)?.faltas || 0), 0)
   return (
     <>
       <div className="linha">
-        <div className="abas">{trimestres.map((x) => <button key={x.numero} className={tri === x.numero ? '' : 'link'} onClick={() => setTri(x.numero)}>{x.numero}º tri</button>)}</div>
+        {trimestres.length > 1 && <div className="abas">{trimestres.map((x) => <button key={x.numero} className={tri === x.numero ? '' : 'link'} onClick={() => setTri(x.numero)}>{x.numero}º tri</button>)}</div>}
         <div className="abas">{meses.map((m) => <button key={m} className={mes === m ? '' : 'link'} onClick={() => setMes(m)}>{MESES[Number(m.slice(5)) - 1]}</button>)}</div>
       </div>
-      <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
-      <p className="dica">Todos começam presentes <span className="fq fq-p">•</span>. Um clique no quadrado marca falta <span className="fq fq-f">F</span>; outro clique volta a presente. <span className="fq fq-j">FJ</span> = falta justificada por atestado médico (registre na aba Atestados). Dia com ○ ainda não tem chamada registrada: ao marcar a primeira falta ele é registrado; se todos vieram, clique no número do dia para confirmar (vira ✓). Tudo é salvo na hora.</p>
+      {!propria && <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />}
+      <p className="dica">Todos começam presentes <span className="fq fq-p">•</span>. Um clique no quadrado marca falta <span className="fq fq-f">F</span>; outro clique volta a presente.{!propria && <> <span className="fq fq-j">FJ</span> = falta justificada por atestado médico (registre na aba Atestados).</>} Dia com ○ ainda não tem chamada registrada: ao marcar a primeira falta ele é registrado; se todos vieram, clique no número do dia para confirmar (vira ✓). Tudo é salvo na hora.</p>
       {!dias.length ? <p className="dica">Nenhum dia de aula neste mês.</p> : <div className="rolagem"><table className="grade-freq">
         <thead><tr><th className="fixa">Nº</th><th className="fixa nome">Aluno</th>
           {dias.map((d) => <th key={d} className={d > h ? 'futuro' : !aulaDo(d) ? 'pendente clicavel' : 'registrado'} onClick={() => confirmarDia(d)}
             title={fmtData(d) + (d > h ? ' · dia futuro' : aulaDo(d) ? ` · chamada registrada (${aulaDo(d).aulas} aula(s))` : ' · chamada ainda não registrada: clique aqui para confirmar todos presentes')}>{d.slice(8)}<small>{SEMANA[dataDe(d).getDay()]}</small>{d <= h && <small>{aulaDo(d) ? '✓' : '○'}</small>}</th>)}
-          <th>Faltas no tri</th></tr></thead>
+          <th>Faltas{tri ? ' no tri' : ' no ano'}</th></tr></thead>
         <tbody>{alunos.map((al) => <tr key={al.id}>
           <td className="fixa">{al.numero}</td><td className="fixa nome"><NomeAluno id={al.id} nome={al.nome} /></td>
           {dias.map((d) => {

@@ -3,12 +3,15 @@ import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
-import { trimestresDaRede } from '../lib/turnos'
+import { trimestresDaTurma } from '../lib/turnos'
 import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE } from '../lib/modelo'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../lib/diario'
 import NomeAluno from '../components/NomeAluno'
+import { AvisoDiario, SemAlunos } from '../components/DiarioAutonomo'
+import SemTurma from '../components/SemTurma'
+import { modoDe } from '../lib/modo'
 
 // "Não fez" nas recuperações (trimestral, final e NOA): grava nota 0 com nao_fez = true (pedido do usuário, 21/12/2026)
 const NF = 'NF'
@@ -23,7 +26,9 @@ function Rec({ v, set, disabled, auto }) {
 
 // Regimento Comum (Guarapari, 2010): art. 125, I (mínimo 3 instrumentos), art. 134 §4º (30/30/40),
 // art. 137 (60 pontos e 75%), art. 142 (recuperação trimestral até 60% do valor do trimestre), art. 144 (recuperação final)
-const MIN = 3, MAX = 6
+const MAX = 6
+// Turma própria (conta autônoma): basta 1 avaliação; as regras do Regimento valem para as turmas da rede
+const minAvs = (turma) => (turma.dono_id ? 1 : 3)
 const minimo = (tri) => PONTOS_TRIMESTRE[tri] * 0.6
 const notaTri = (soma, rec) => (rec !== null && rec !== undefined && rec > soma ? rec : soma)
 
@@ -33,22 +38,24 @@ export default function Notas() {
   const [sel, setSel] = useState('')
   const [tri, setTri] = useState(1)
   const [trimestres, setTrimestres] = useState([])
+  const autonomo = modoDe(perfil) === 'autonomo'
   const atual = opcoes?.find((o) => chave(o) === sel)
   const alunos = useAlunos(atual?.turma.id)
-  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { trimestresDaTurma(perfil, atual?.turma).then(({ data }) => setTrimestres(data || [])) }, [atual?.turma.id])
 
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma.</p>
+  if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
       <h2>Notas</h2>
+      {autonomo && <AvisoDiario />}
       <Seletor opcoes={opcoes} onChange={setSel} />
       {atual && <>
         <div className="abas">
           {[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre<small>{PONTOS_TRIMESTRE[n]} pontos</small></button>)}
           <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Resultado anual<small>100 pontos</small></button>
         </div>
-        {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
+        {!alunos.length && <SemAlunos turma={atual.turma} />}
         {tri ? <Trimestre key={sel + tri} atual={atual} tri={tri} alunos={alunos} gestor={gestor} periodo={trimestres.find((t) => t.numero === tri)} />
           : <Anual key={sel} atual={atual} alunos={alunos} />}
       </>}
@@ -59,7 +66,7 @@ export default function Notas() {
 function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const { perfil } = useSessao()
   const [travado, setTravado] = useState(false)
-  const t = atual.turma.id, c = atual.comp.id, lim = PONTOS_TRIMESTRE[tri]
+  const t = atual.turma.id, c = atual.comp.id, lim = PONTOS_TRIMESTRE[tri], propria = !!atual.turma.dono_id
   const [avs, setAvs] = useState(null)
   const [editar, setEditar] = useState(false)
   const [notas, setNotas] = useState({})
@@ -147,7 +154,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const algumaRec = alunos.some((al) => soma(al.id) < minimo(tri))
   return (
     <>
-      <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
+      {!propria && <SituacaoDiario turma={t} comp={c} tri={tri} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />}
       {!avs.length && <p className="aviso">Nenhuma avaliação criada neste trimestre.</p>}
       <div className="linha"><span>Avaliações do {tri}º trimestre: <b>{arred(avs.reduce((s, a) => s + Number(a.valor), 0))}</b> de {lim} pontos distribuídos · mínimo para aprovação no trimestre: {minimo(tri)}</span>
         {!travado && <button className="link" onClick={() => setEditar(true)}>Editar avaliações</button>}</div>
@@ -155,14 +162,14 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
         <thead><tr><th>Nº</th><th>Aluno</th>
           {avs.map((a) => [<th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>,
             <th key={a.id + 'p'} className="th-par" title="Paralela desta avaliação: só para quem ficou abaixo de 60% do valor">🎯 Paralela<small>{a.sem_paralela ? 'sem paralela' : 'até ' + Number(a.valor)}</small></th>])}
-          <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th><th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
+          {!propria && <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th>}<th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? numR(rec[al.id]) : null, final = notaTri(s, r)
           return (
             <tr key={al.id}><td>{al.numero}</td><td><NomeAluno id={al.id} nome={al.nome} /></td>
               {avs.map((a) => [<td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>,
                 <td key={a.id + 'p'} className="td-par">{abaixo(a, al.id) && !a.sem_paralela ? <Rec v={par[a.id + al.id]} set={(x) => setPar((o) => ({ ...o, [a.id + al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>])}
-              <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>
+              {!propria && <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>}
               <td><b>{arred(s)}</b></td>
               <td>{podeRec ? <Rec v={rec[al.id]} set={(x) => setRec((o) => ({ ...o, [al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>
               <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td></tr>
@@ -181,10 +188,10 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
               <td>{!a.sem_paralela && <input type="date" disabled={travado} value={a.paralela_data || ''} onChange={(e) => infoParalela(a, 'paralela_data', e.target.value)} />}</td>
               <td>{!a.sem_paralela && <input disabled={travado} defaultValue={a.paralela_metodo || ''} placeholder="Opcional" onBlur={(e) => e.target.value !== (a.paralela_metodo || '') && infoParalela(a, 'paralela_metodo', e.target.value)} />}</td></tr>
           })}</tbody></table></div>
-        <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>
+        {!propria && <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>}
       </div>}
       {algumaRec && <div className="cartao">
-        <b>Recuperação trimestral</b> <small>(Regimento, arts. 142 e 143: para quem não alcançou {minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)</small>
+        <b>Recuperação trimestral</b> <small>{propria ? `(opcional: para quem não alcançou ${minimo(tri)} pontos; registro de até 60% do valor do trimestre)` : `(Regimento, arts. 142 e 143: para quem não alcançou ${minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)`}</small>
         <div className="linha">
           <label className="campo">Data da recuperação<input type="date" value={recInfo.data} onChange={(e) => { setRecInfo({ ...recInfo, data: e.target.value }); auto.agendar() }} /></label>
           <label className="campo" style={{ flex: 1 }}>Conteúdos trabalhados<input value={recInfo.conteudos} onChange={(e) => { setRecInfo({ ...recInfo, conteudos: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></label>
@@ -197,19 +204,20 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
 }
 
 function EditorAvaliacoes({ atual, tri, periodo, atuais, onFim }) {
+  const MIN = minAvs(atual.turma), propria = !!atual.turma.dono_id
   const lim = PONTOS_TRIMESTRE[tri]
   const [lista, setLista] = useState(atuais.length ? atuais.map((a) => ({ ...a, valor: String(a.valor), data: a.data || '' })) : [])
   const [msg, setMsg] = useState('')
   const soma = lista.reduce((s, a) => s + (num(a.valor) || 0), 0)
   const muda = (i, k, v) => setLista(lista.map((a, j) => (j === i ? { ...a, [k]: v } : a)))
   const problemas = []
-  if (lista.length < MIN) problemas.push(`Crie no mínimo ${MIN} avaliações (Regimento, art. 125, I).`)
+  if (lista.length < MIN) problemas.push(propria ? 'Crie pelo menos 1 avaliação.' : `Crie no mínimo ${MIN} avaliações (Regimento, art. 125, I).`)
   if (soma > lim) problemas.push(`A soma (${arred(soma)}) passa de ${lim} pontos.`)
   lista.forEach((a, i) => {
     if (!a.nome?.trim()) problemas.push(`Avaliação ${i + 1}: informe o nome.`)
     if (!(num(a.valor) > 0)) problemas.push(`Avaliação ${i + 1}: informe o valor.`)
     if (!a.data) problemas.push(`Avaliação ${i + 1}: informe a data.`)
-    else if (periodo && (a.data < periodo.inicio || a.data > periodo.fim)) problemas.push(`Avaliação ${i + 1}: a data está fora do ${tri}º trimestre.`)
+    else if (!propria && periodo && (a.data < periodo.inicio || a.data > periodo.fim)) problemas.push(`Avaliação ${i + 1}: a data está fora do ${tri}º trimestre.`)
   })
 
   async function migrar() {
@@ -218,7 +226,7 @@ function EditorAvaliacoes({ atual, tri, periodo, atuais, onFim }) {
     const av = (data?.avaliacoes || []).filter((a) => a.tipo)
     if (!av.length) return setMsg(`Não há avaliações no plano de ensino do ${tri}º trimestre desta turma e disciplina.`)
     setLista(av.slice(0, MAX).map((a) => ({ nome: a.nome || a.tipo, tipo: a.tipo, data: a.data || '', valor: String(a.pontos || ''), origem: 'plano' })))
-    setMsg(`${Math.min(av.length, MAX)} avaliação(ões) trazida(s) do plano de ensino${data.status !== 'aprovado' ? ' (atenção: o plano ainda não foi aprovado)' : ''}. Confira e salve.`)
+    setMsg(`${Math.min(av.length, MAX)} avaliação(ões) trazida(s) do plano de ensino${!propria && data.status !== 'aprovado' ? ' (atenção: o plano ainda não foi aprovado)' : ''}. Confira e salve.`)
   }
   async function salvar() {
     if (problemas.length) return
@@ -265,7 +273,7 @@ function Anual({ atual, alunos }) {
   const [noa, setNoa] = useState({})
   const [infoN, setInfoN] = useState({ data: '', conteudos: '' })
   const [msg, setMsg] = useState('')
-  const t = atual.turma.id, c = atual.comp.id
+  const t = atual.turma.id, c = atual.comp.id, propria = !!atual.turma.dono_id
   function ler() {
     Promise.all([
       supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,valor,sem_paralela,notas_lancamentos(aluno_id,nota),notas_paralela(aluno_id,nota)').eq('turma_id', t).eq('ano_letivo', ANO),
@@ -326,24 +334,24 @@ function Anual({ atual, alunos }) {
   return (
     <>
       <div className="rolagem"><table className="notas notas-anual">
-        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th><th>NOA (0 a 100)</th><th>Nota final</th><th>Frequência</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th>{!propria && <th>NOA (0 a 100)</th>}<th>Nota final</th><th>Frequência</th>{!propria && <th>Situação</th>}</tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td><b>{arred(l.total)}</b></td>
           <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
-          <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>
-          <td>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
+          {!propria && <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>}
+          <td className={propria && l.completo ? (l.final < 60 ? 'st-devolvido' : 'st-aprovado') : ''}>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
-          <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit.startsWith('Cursando') ? '' : 'st-devolvido'}>{l.sit}</td></tr>)}</tbody>
+          {!propria && <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit.startsWith('Cursando') ? '' : 'st-devolvido'}>{l.sit}</td>}</tr>)}</tbody>
       </table></div>
       {algumaRf && <div className="cartao">
-        <b>Recuperação final</b> <small>(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)</small>
+        <b>Recuperação final</b> <small>{propria ? '(opcional; vale 100 pontos)' : '(Regimento, arts. 144 a 146: após o ano letivo, em dias não letivos; vale 100 pontos; aprovado com 60)'}</small>
         <div className="linha">
           <label className="campo">Data<input type="date" value={info.data} onChange={(e) => { setInfo({ ...info, data: e.target.value }); autoRf.agendar() }} /></label>
           <label className="campo" style={{ flex: 1 }}>Conteúdos<input value={info.conteudos} onChange={(e) => { setInfo({ ...info, conteudos: e.target.value }); autoRf.agendar() }} onBlur={autoRf.agora} /></label>
         </div>
         <StatusSalvo estado={autoRf.estado} erro={autoRf.erro} /> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
       </div>}
-      {linhas.some((l) => l.podeNoa) && <div className="cartao">
+      {!propria && linhas.some((l) => l.podeNoa) && <div className="cartao">
         <b>NOA</b> <small>(depois do conselho de classe final, para quem ficou abaixo de 60 pontos no ano em até 2 disciplinas; vale 100 pontos; a nota maior substitui a anual, nunca diminui; aprovado com 60)</small>
         <div className="linha">
           <label className="campo">Data<input type="date" value={infoN.data} onChange={(e) => { setInfoN({ ...infoN, data: e.target.value }); autoNoa.agendar() }} /></label>
@@ -351,7 +359,8 @@ function Anual({ atual, alunos }) {
         </div>
         <StatusSalvo estado={autoNoa.estado} erro={autoNoa.erro} />
       </div>}
-      <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos faz a recuperação final, que vale 100 pontos e aprova com 60 (arts. 144 e 146). A coluna mostra a frequência neste componente; a situação usa a frequência sobre o total da carga horária (art. 137).</p>
+      {propria && <p className="dica">Em vermelho, nota final abaixo de 60 pontos. O resultado oficial segue as regras da sua escola ou rede.</p>}
+      {!propria && <p className="dica">Aprovação no componente: 60 pontos no ano e 75% de frequência (Regimento, art. 137). Quem não alcança 60 pontos faz a recuperação final, que vale 100 pontos e aprova com 60 (arts. 144 e 146). A coluna mostra a frequência neste componente; a situação usa a frequência sobre o total da carga horária (art. 137).</p>}
     </>
   )
 }

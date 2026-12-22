@@ -54,6 +54,7 @@ const FichaAluno = carregar(() => import('./pages/FichaAluno'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Guia = carregar(() => import('./pages/Guia'))
+const ProfessorAutonomo = carregar(() => import('./pages/ProfessorAutonomo'))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
@@ -105,6 +106,7 @@ export default function App() {
   if (rota === '/') return <Inicial logado={!!sessao} />
   if (rota.startsWith('/responder')) return <Responder />
   if (rota.startsWith('/ranking/')) return <Ranking />
+  if (rota === '/professor') return <ProfessorAutonomo logado={!!sessao} />
   if (rota === '/privacidade') return <Privacidade />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
@@ -155,7 +157,7 @@ export default function App() {
   return (
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
-      {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
+      {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.modo_trabalho === 'autonomo' && !perfil.cpf_mascara ? <>complete seus dados (<NavLink to="/meu-perfil">CPF, nascimento e Estado</NavLink>). A liberação é automática.</> : perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
@@ -163,7 +165,11 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {!autonomo && sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
+          {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas'], <>
+            <NavLink to="/frequencia">Frequência</NavLink>
+            <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
+            <NavLink to="/notas" end>Notas</NavLink>
+          </>) : sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
             <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
@@ -268,9 +274,9 @@ export default function App() {
           <Route path="/provas" element={<ListaProvas />} />
           {/* Programa Nota 10 e registro de conduta existem só na escola (decisão do usuário, 22/12/2026) */}
           {!autonomo && <Route path="/nota10" element={<Nota10 />} />}
-          {!autonomo && <Route path="/frequencia" element={<Frequencia />} />}
-          {!autonomo && <Route path="/conteudos" element={<Conteudos />} />}
-          {!autonomo && <Route path="/notas" element={<Notas />} />}
+          <Route path="/frequencia" element={<Frequencia />} />
+          <Route path="/conteudos" element={<Conteudos />} />
+          <Route path="/notas" element={<Notas />} />
           {!autonomo && <Route path="/boletim" element={<Boletim />} />}
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}

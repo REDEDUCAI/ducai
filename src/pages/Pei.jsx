@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { useSessao } from '../lib/sessao'
 import { escolaAtiva } from '../lib/modo'
@@ -46,7 +46,7 @@ function EscolheHabilidades({ turma, valor, muda, bloqueado }) {
     {!bloqueado && <details><summary>+ Escolher habilidades do currículo (opcional)</summary>
       <div className="linha">
         <label className="campo">Componente<select value={cod} onChange={(e) => setCod(e.target.value)}><option value="">Escolha</option>{comps.map((c) => <option key={c.codigo} value={c.codigo}>{c.nome}</option>)}</select></label>
-        <label className="campo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{[6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}º ano</option>)}</select></label>
+        <label className="campo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS_EF.map((n) => <option key={n} value={n}>{n}º ano</option>)}</select></label>
       </div>
       {cod && <Habilidades key={cod + ano} componente={cod} ano={ano} valor={valor.map((h) => h.c)} onChange={troca} />}
     </details>}
