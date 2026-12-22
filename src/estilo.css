@@ -1116,3 +1116,26 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .at-grade td { text-align: center; } .at-grade td.nome { text-align: left; }
 .at-cel { width: 2.4rem; height: 2.4rem; padding: 0; background: #fff; border: 1px solid #9aa5b1; border-radius: 8px; color: #137333; font-size: 1.1rem; } .at-cel.sim { background: #e6f4ea; border-color: #137333; }
 .at-sug { gap: .4rem; } .at-sug button { padding: .25rem .6rem; }
+
+/* Mapa da aprendizagem (Conta Pessoal) */
+.apr-topo { align-items: center; justify-content: space-between; margin-bottom: .2rem; } .apr-topo h2 { margin: 0; }
+.apr-kpis { margin: 1rem 0; } .apr-kpis b i { font-size: .9rem; font-weight: 400; font-style: normal; color: #5b6b82; } .apr-kpis .barra { width: 100%; }
+.apr .cartao { margin-bottom: .8rem; } .apr-confirma { border-left: 5px solid #e3a400; padding: 1rem; } .apr-confirma .linha { margin: .6rem 0 0; align-items: center; }
+.apr-mapa th button { background: none; color: #12306b; padding: .2rem; font-weight: 600; text-align: left; } .apr-mapa thead button { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .78rem; }
+.apr-mapa td, .apr-mapa tfoot td { text-align: center; } .apr-mapa tr > th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; text-align: left; min-width: 9rem; max-width: 14rem; }
+.sit { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 6px; font-weight: 600; background: #f1f3f6; color: #5b6b82; } .sit i { font-style: normal; font-size: 1.05rem; line-height: 1.2; }
+.sit.inicial { background: #e6edf8; color: #12306b; } .sit.desenvolvimento { background: #fbf1d3; color: #6b4e00; } .sit.consistente { background: #dcf3ee; color: #0f5f5b; } .sit.retomar { background: #fde8e6; color: #b3261e; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.apr-legenda ul { padding-left: 0; list-style: none; display: grid; gap: .5rem; } .apr-legenda { padding: .8rem 1rem; margin-top: 1rem; }
+.apr-cob td:not(:first-child), .apr-cob th:not(:first-child) { text-align: center; white-space: nowrap; } .apr-cob .apr-un th { text-align: left; background: #eef3fa; } .apr-cob td:first-child { min-width: 16rem; }
+.apr-sim { background: #dcf3ee; color: #0f5f5b; padding: .25rem .6rem; font-weight: 700; } .apr-nao { color: #5b6b82; font-size: .85rem; }
+.apr-linha { padding-left: 1.1rem; margin: .3rem 0; } .apr-linha li { margin: .25rem 0; } .apr time { color: #5b6b82; font-size: .85rem; }
+.apr-janela { max-width: 760px; } .apr-janela h4, .apr-interv h4 { margin: .8rem 0 .2rem; color: #12306b; } .apr-janela .hab-bloco, .apr-ev { margin-bottom: .6rem; } .apr-ev .linha { margin: .4rem 0 0; }
+.apr-item { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .4rem 0; } .apr-item button { flex: none; } .apr-larga { flex: 1; min-width: 0; } .apr-larga select { width: 100%; }
+.apr-ciclo { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .5rem 0; } .apr-ciclo li { border: 1px solid #cfd8e6; color: #5b6b82; border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; } .apr-ciclo li.feito { background: #dcf3ee; border-color: #1a9e9a; color: #0f5f5b; font-weight: 600; }
+.apr-aviso { border-left: 5px solid #9fb0c9; padding: 1rem; } .apr-aviso.n-revisar { border-left-color: #e3a400; } .apr-aviso.n-divergencia { border-left-color: #b3261e; } .apr-aviso .linha { margin: .7rem 0 0; } .selo.medio { background: #fbf1d3; color: #6b4e00; }
+.evid-caixa { max-width: 640px; } .evid-caixa select, .evid-caixa textarea { width: 100%; } .chips-alunos { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 11rem; overflow: auto; padding: .2rem 0; }
+.ch { background: #fff; color: #12306b; border: 1.5px solid #b8c6dc; border-radius: 999px; padding: .45rem .8rem; font-weight: 600; font-size: .85rem; } .ch.on { background: #12306b; border-color: #12306b; color: #fff; }
+@media (max-width: 640px) { .apr-topo button { width: 100%; padding: .8rem; } .apr-kpis { grid-template-columns: 1fr 1fr; } .apr-item { flex-wrap: wrap; } .modal:has(.evid-caixa) { padding: .5rem; } }
+.apr .tabela-rolagem { overflow-x: auto; position: relative; }
+.apr > .dica, .apr .linha + .dica { margin-bottom: .7rem; } .apr-mapa .sit { min-width: 2.1rem; justify-content: center; }

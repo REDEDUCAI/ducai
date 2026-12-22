@@ -15,7 +15,7 @@ export default function Privacidade() {
       <h2>2. Dados tratados</h2>
       <ul>
         <li><b>Profissionais:</b> nome, e-mail, função, escola, turno, disciplinas e dados funcionais informados no cadastro. O CPF é usado só para confirmar que cada pessoa tem uma única conta: a plataforma guarda apenas uma versão cifrada e irreversível e uma máscara (***.XXX.XXX-**), nunca o número completo. Também são pedidos a data de nascimento e o estado do primeiro cadastro.</li>
-        <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar.</li>
+        <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar; evidências de aprendizagem e intervenções pedagógicas registradas pelo professor.</li>
         <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>
       </ul>
       <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>

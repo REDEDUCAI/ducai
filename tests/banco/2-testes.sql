@@ -268,6 +268,17 @@ select t.ok('planos: Pago', limite_plano('turmas') = 15 and limite_plano('provas
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select ligar_limites(false) \g /dev/null
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+-- Ferramentas de aprendizagem (0140)
+insert into intervencoes(turma_id, componente_id, habilidade, titulo, alunos, inicio) values (t.i('tauto'), t.i('MA'), 'EF06MA03', 'Retomada', array[t.i('aauto')], '2025-03-01');
+select t.aceita('evidência: dono registra para o aluno, ligada à intervenção', $$insert into evidencias(turma_id, componente_id, habilidade, texto, alunos, nivel, data, intervencao_id) select t.i('tauto'), t.i('MA'), 'EF06MA03', 'Resolveu com estratégia própria', array[t.i('aauto')], 'parcial', '2025-03-10', id from intervencoes$$);
+select t.recusa('evidência: recusa aluno de outra turma', $$insert into evidencias(turma_id, componente_id, habilidade, texto, alunos) values (t.i('tauto'), t.i('MA'), 'EF06MA03', 'texto', array[t.i('a1')])$$, 'desta turma');
+select t.recusa('evidência: recusa data futura', $$insert into evidencias(turma_id, componente_id, habilidade, texto, data) values (t.i('tauto'), t.i('MA'), 'EF06MA03', 'texto', current_date + 5)$$, 'futura');
+select t.recusa('evidência: não registra em turma da rede sem vínculo', $$insert into evidencias(turma_id, componente_id, habilidade, texto) values (t.i('t6'), t.i('MA'), 'EF06MA03', 'texto')$$, 'row-level security');
+select t.recusa('evidência: não apaga de vez', $$delete from evidencias$$, 'permission denied');
+select t.aceita('coerência: guarda a decisão', $$insert into coerencia_decisoes(turma_id, componente_id, chave, decisao) values (t.i('tauto'), t.i('MA'), 'evidencia:1', 'ignorado')$$);
+reset role; alter table evidencias disable trigger regras; update evidencias set atualizado_em = now() - interval '1 day'; alter table evidencias enable trigger regras; set role authenticated;
+select t.aceita('evidência: dono corrige', $$update evidencias set texto = 'Texto corrigido', autor_id = t.i('profA')$$);
+select t.ok('evidência: guarda a versão anterior e o autor', (select historico->0->>'texto' = 'Resolveu com estratégia própria' and autor_id = t.i('auto') from evidencias));
 select t.aceita('autônomo: arquiva a turma', $$update turmas set arquivada = true where id = t.i('tauto')$$);
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
 select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
@@ -278,6 +289,28 @@ select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/nu
 select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
 select t.ok('admin: não vê as conquistas da turma própria', t.conta($$turma_atividades$$) = 0);
 select t.ok('admin e pedagogo: não veem o diário da turma própria', t.conta($$diario_aulas where turma_id = t.i('tauto')$$) = 0 and t.conta($$notas_avaliacoes where turma_id = t.i('tauto')$$) = 0);
+select t.ok('admin: não vê evidências, intervenções nem decisões de turma própria', t.conta('evidencias') + t.conta('intervencoes') + t.conta('coerencia_decisoes') = 0);
+select set_config('request.jwt.claim.sub', x.v::text, false) from t.id x where k = 'ped' \g /dev/null
+select t.ok('pedagogo: não vê evidências de turma própria', t.conta('evidencias') + t.conta('intervencoes') = 0);
+select set_config('request.jwt.claim.sub', x.v::text, false) from t.id x where k = 'auto2' \g /dev/null
+select t.ok('outro professor: não vê evidências de turma própria', t.conta('evidencias') + t.conta('intervencoes') = 0);
+-- Na rede: o professor registra no próprio componente, o pedagogo acompanha, o colega de outro componente não vê
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.aceita('rede: professor registra evidência de grupo', $$insert into evidencias(turma_id, componente_id, habilidade, texto, alunos, data) values (t.i('t6'), t.i('MA'), 'EF06MA03', 'Grupo com dúvida', array[t.i('a8'), t.i('a2')], '2025-03-10')$$);
+select set_config('request.jwt.claim.sub', t.i('profA2')::text, false) \g /dev/null
+select t.ok('rede: professor de outro componente não vê', t.conta('evidencias') = 0);
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.ok('rede: pedagogo da turma vê', t.conta('evidencias') = 1);
+-- Aluno excluído: some o que é só dele, sai do grupo e nunca vira "turma toda"
+reset role; begin;
+delete from alunos where id in (t.i('aauto'), t.i('a8'));
+insert into t.resultado(nome, ok) select 'aluno excluído: apaga evidência e intervenção só dele', not exists (select 1 from evidencias where turma_id = t.i('tauto')) and not exists (select 1 from intervencoes where turma_id = t.i('tauto'));
+insert into t.resultado(nome, ok) select 'aluno excluído: sai do grupo', (select alunos = array[t.i('a2')] from evidencias where turma_id = t.i('t6'));
+select string_agg(ok::text, '') = 'truetrue' as passou from (select ok from t.resultado order by n desc limit 2) x \gset
+rollback;
+select t.ok('aluno excluído: registros só dele somem e ele sai do grupo', :'passou'::boolean);
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.recusa('admin: não altera aluno de turma própria', $$update alunos set nome = 'X' where id = t.i('aauto')$$);
 select t.recusa('admin: não inclui aluno em turma própria', $$insert into alunos(turma_id, nome) values (t.i('tauto'), 'X')$$, 'row-level security');
 select t.ok('admin: continua vendo os alunos da rede', t.conta($$alunos where turma_id = t.i('t6')$$) > 0);
@@ -344,7 +377,7 @@ select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
-select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'sala_atividades', 'sala_placares']) x;
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares']) x;
 select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
 reset role;
 
