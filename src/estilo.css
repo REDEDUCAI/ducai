@@ -1234,3 +1234,5 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .cartao.apr-interv { border: 2px solid #12306b; padding-top: 0; margin-top: 2rem; overflow: hidden; scroll-margin-top: 5rem; }
 .apr-interv .apr-faixa { background: #12306b; color: #fff; font-weight: 700; padding: .6rem 1rem; margin: 0 -2rem .8rem; padding-inline: 2rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .apr-efetivar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; background: #fdf3d8; border: 1px solid #d9a514; border-radius: .5rem; padding: .7rem; margin: .5rem 0; } .apr-efetivar > span { flex: 1; min-width: 14rem; }
+.apr-campos { border: 0; margin: 0; padding: 0; min-width: 0; } .apr-campos:disabled input, .apr-campos:disabled textarea, .apr-campos:disabled select { background: #f3f5f8; color: #2b3440; } .apr-acoes { margin: .5rem 0; flex-wrap: wrap; } .apr-acoes .apr-excluir { color: #b42318; border-color: #b42318; }
+.apr-resultado { border: 1px solid #c3cdd7; border-radius: .5rem; padding: .7rem; margin: .5rem 0; } .apr-resultado h4 { margin-top: 0; }

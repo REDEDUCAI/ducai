@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { modoDe } from '../lib/modo'
+import { confirmar } from '../lib/perguntar'
 import { useOpcoes, chave } from '../lib/opcoes'
 import { ANO_LETIVO } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
@@ -261,6 +262,27 @@ function Recomposicao({ d, linhas, ...ctx }) {
   </>
 }
 
+const PARECER = 'Resultado da recomposição: '
+// Antes x depois de cada aluno em cada habilidade, só com o que está registrado (provas e evidências)
+function antesDepois(ls, i, alunos) {
+  const grupo = i.alunos?.length ? alunos.filter((a) => i.alunos.includes(a.id)) : alunos
+  const nome = (r) => (!r ? '—' : r.tipo === 'prova' ? `${r.pct}% na prova` : NIVEIS[r.nivel] || 'Registro sem nível')
+  return ls.flatMap((l) => {
+    const ligados = new Set(l.evidencias.filter((e) => e.intervencao_id === i.id).map((e) => e.id))
+    return grupo.map((a) => {
+      const regs = l.alunos?.[a.id]?.registros || []
+      const depois = (r) => ligados.has(r.id) || r.data > (i.inicio || (i.criado_em || '').slice(0, 10))
+      return { chave: l.h.c + a.id, hab: l.h.c, aluno: a.nome, antes: nome(regs.filter((r) => !depois(r)).at(-1)), depois: nome(regs.filter(depois).at(-1)) }
+    }).filter((x) => i.alunos?.length || x.antes !== '—' || x.depois !== '—')
+  })
+}
+function Resultado({ linhas, parecer }) {
+  return <>
+    {linhas.length > 0 && <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Aluno</th><th>Código</th><th>Antes</th><th>Depois</th></tr></thead>
+      <tbody>{linhas.map((x) => <tr key={x.chave}><td>{x.aluno}</td><td><b>{x.hab}</b></td><td>{x.antes}</td><td>{x.depois}</td></tr>)}</tbody></table></div>}
+    {parecer && <p><b>Parecer do professor:</b> {parecer}</p>}
+  </>
+}
 const ENVIO = { nao: ['Ainda não enviado ao pedagogo', 'medio'], enviado: ['Enviado ao pedagogo', ''], devolvido: ['Devolvido pelo pedagogo', 'alerta'], aprovado: ['Aprovado pelo pedagogo', 'ok'] }
 function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) {
   const caixa = useRef(null)
@@ -281,12 +303,37 @@ function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) 
     carregar()
   }
   const enviar = () => gravar({ envio: 'enviado' }, 'Não foi possível enviar: ')
+  const [editando, setEditando] = useState(false)
+  const travado = !rascunho(v) && !editando
+  const editar = async () => {
+    if (noPedagogo && !(await confirmar('Este plano já foi enviado ao pedagogo. Se você mudar o texto, será preciso enviar de novo. Editar?', 'Editar'))) return
+    setEditando(true); setAberto(true)
+  }
+  // Concluir exige um resultado: registros posteriores ao início ou o parecer do professor
+  const [concluindo, setConcluindo] = useState(false)
+  const [parecer, setParecer] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const resultado = antesDepois(ls, v, d.alunos)
+  const temDepois = resultado.some((x) => x.depois !== '—')
+  const salvo = ls.flatMap((l) => l.evidencias).filter((e) => e.intervencao_id === i.id && e.texto.startsWith(PARECER)).at(-1)?.texto.slice(PARECER.length)
+  const concluir = async () => {
+    setSalvando(true)
+    const texto = parecer.trim()
+    if (texto) {
+      const { error } = await supabase.from('evidencias').insert(habs.map((h) => ({ turma_id: i.turma_id, componente_id: i.componente_id, habilidade: h, intervencao_id: i.id, tipo: 'outro', texto: PARECER + texto })))
+      if (error) { setSalvando(false); return setErro('Não foi possível registrar o resultado: ' + error.message) }
+    }
+    await gravar({ status: 'concluida', concluida_em: hoje() }, 'Não foi possível concluir: ')
+    setSalvando(false); setConcluindo(false); setParecer('')
+  }
   const efetivar = () => gravar({ status: 'andamento' }, 'Não foi possível efetivar: ')
   const falta = faltaParaEfetivar(v)
   useEffect(() => { if (novo.current === i.id) { novo.current = null; setAberto(true); caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, [])
   const muda = (x) => { setV((o) => ({ ...o, ...x })); auto.agendar() }
   const campo = (k, nome, dica) => <label className="campo">{nome}<textarea rows={2} value={v[k] || ''} placeholder={dica} onChange={(e) => muda({ [k]: e.target.value })} onBlur={auto.agora} /></label>
-  const excluir = async () => { if (confirm('Retirar este plano de recomposição da lista?')) await descartar() }
+  // Na rede, avisa o efeito sobre o que o pedagogo já recebeu; o histórico dele continua guardado
+  const noPedagogo = rede && ['enviado', 'aprovado'].includes(i.envio)
+  const excluir = async () => { if (await confirmar(`Excluir este plano de recomposição?${noPedagogo ? ' Ele já foi enviado ao pedagogo e sairá da lista dele; o registro do envio continua guardado.' : ''}`, 'Excluir')) await descartar() }
   const descartar = async () => { const { error } = await supabase.from('intervencoes').update({ excluida_em: new Date().toISOString() }).eq('id', i.id); if (error) setErro('Não foi possível excluir: ' + error.message); carregar() }
   const habs = ls.map((l) => l.h.c)
   const novas = ls.flatMap((l) => novasDepois(l, v).map((n) => (ls.length > 1 ? { ...n, texto: `${l.h.c}: ${n.texto}` } : n))).sort((a, b) => a.data.localeCompare(b.data))
@@ -304,14 +351,27 @@ function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) 
       {rede && <div className="linha"><span className={'selo ' + ENVIO[i.envio || 'nao'][1]}>{ENVIO[i.envio || 'nao'][0]}</span>
         {['nao', 'devolvido', undefined].includes(i.envio) && <button type="button" disabled={rascunho(v)} onClick={enviar}>📨 Enviar ao pedagogo</button>}
         {i.obs_pedagogo && <span className="dica">Observação do pedagogo: {i.obs_pedagogo}</span>}</div>}
+      {!rascunho(v) && <div className="linha apr-acoes nao-imprimir">
+        {editando ? <button type="button" onClick={() => { auto.agora(); setEditando(false) }}>✓ Terminar edição</button> : <button type="button" onClick={editar}>✎ Editar</button>}
+        {v.status !== 'concluida' ? <button type="button" className="verde" onClick={() => { setConcluindo(true); setAberto(true) }}>✓ Concluir recomposição</button> : <button type="button" className="link" onClick={efetivar}>Reabrir</button>}
+        <button type="button" className="link apr-excluir" onClick={excluir}>🗑 Excluir</button>
+      </div>}
+      {concluindo && v.status !== 'concluida' && <div className="apr-resultado">
+        <h4>Resultado da recomposição</h4>
+        <Resultado linhas={resultado} />
+        {!temDepois && <p className="aviso">Ainda não há prova nem evidência depois do início. Escreva o seu parecer para concluir.</p>}
+        <label className="campo">Parecer do professor {temDepois ? '(opcional)' : '(obrigatório)'}<textarea rows={3} maxLength={1900} value={parecer} placeholder="O que você observou nos alunos" onChange={(e) => setParecer(e.target.value)} /></label>
+        <div className="linha"><button type="button" className="verde" disabled={salvando || (!temDepois && parecer.trim().length < 10)} onClick={concluir}>Confirmar conclusão</button><button type="button" className="link" onClick={() => setConcluindo(false)}>Cancelar</button></div>
+      </div>}
+      {v.status === 'concluida' && <div className="apr-resultado"><h4>Resultado da recomposição</h4><Resultado linhas={resultado} parecer={salvo} />{!temDepois && !salvo && <p className="dica">Sem registro de resultado.</p>}</div>}
       <ol className="apr-ciclo" aria-label="Etapas do ciclo">{ETAPAS.map((e, k) => <li key={e} className={k < passo ? 'feito' : ''}>{k < passo ? '✓ ' : ''}{e}</li>)}</ol>
       {aberto && <>
         <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th><th>Alunos a retomar</th><th>Nova evidência</th></tr></thead>
           <tbody>{ls.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.filter((id) => !v.alunos.length || v.alunos.includes(id)).length || '—'}</td>
             <td><button type="button" className="verde" onClick={() => setEvid({ habilidade: l.h.c, alunos: v.alunos, intervencao_id: i.id })}>＋ Registrar</button></td></tr>)}</tbody></table></div>
-        <div className="duas">
+        <fieldset className="apr-campos" disabled={travado}><div className="duas">
           <label className="campo">Título<input value={v.titulo} maxLength={160} onChange={(e) => muda({ titulo: e.target.value })} /></label>
-          <label className="campo">Situação<select value={v.status} onChange={(e) => muda({ status: e.target.value })}>{Object.entries(STATUS_INTERV).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+          <label className="campo">Situação<select value={v.status} onChange={(e) => muda({ status: e.target.value })}>{Object.entries(STATUS_INTERV).filter(([k]) => k !== 'concluida' || v.status === k).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
           <label className="campo">Início<input type="date" value={v.inicio || ''} onChange={(e) => muda({ inicio: e.target.value })} /></label>
           <label className="campo">Revisar em<input type="date" value={v.revisao || ''} min={v.inicio || undefined} onChange={(e) => muda({ revisao: e.target.value })} /></label>
           {campo('motivo', 'Motivo')}{campo('objetivo', 'Objetivo', 'O que se espera que o grupo consiga fazer')}{campo('estrategia', 'Estratégia', 'Como será a mediação')}{campo('atividade', 'Atividade')}{campo('recursos', 'Recursos')}
@@ -319,10 +379,10 @@ function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) 
         </div>
         <details><summary>Grupo temporário ({v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'})</summary>
           <p className="dica">O grupo vale só para este plano e não aparece como rótulo do aluno.</p>
-          <div className="chips-alunos"><button type="button" className={'ch' + (!v.alunos.length ? ' on' : '')} onClick={() => muda({ alunos: [] })}>Turma toda</button>{d.alunos.map((a) => <button type="button" key={a.id} className={'ch' + (v.alunos.includes(a.id) ? ' on' : '')} aria-pressed={v.alunos.includes(a.id)} onClick={() => alterna(a.id)}>{a.nome}</button>)}</div></details>
+          <div className="chips-alunos"><button type="button" className={'ch' + (!v.alunos.length ? ' on' : '')} onClick={() => muda({ alunos: [] })}>Turma toda</button>{d.alunos.map((a) => <button type="button" key={a.id} className={'ch' + (v.alunos.includes(a.id) ? ' on' : '')} aria-pressed={v.alunos.includes(a.id)} onClick={() => alterna(a.id)}>{a.nome}</button>)}</div></details></fieldset>
         <h4>Novas evidências depois do início</h4>
         {novas.length ? <><p className="dica">Foram observados novos registros após a recomposição. Isso não prova que ela foi a causa.</p><ul className="apr-linha">{novas.map((n, k) => <li key={k}><time>{dataBr(n.data)}</time> {n.texto}{n.nivel && <span className="selo">{NIVEIS[n.nivel]}</span>}</li>)}</ul></> : <p className="dica">Nenhuma ainda.</p>}
-        <div className="linha"><button className="link" onClick={excluir}>Excluir</button><StatusSalvo {...auto} /></div>
+        <div className="linha">{rascunho(v) && <button className="link" onClick={excluir}>Excluir</button>}<StatusSalvo {...auto} /></div>
       </>}
     </div>
   )
