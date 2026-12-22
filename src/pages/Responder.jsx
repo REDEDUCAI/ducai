@@ -35,7 +35,8 @@ export default function Responder() {
 
   return (
     <div className="responder">
-      <div className="resp-topo"><img src="/logo-horizontal.jpg" alt="DUCAI" height="40" /><span>Prova online</span></div>
+      <div className="resp-topo"><img src="/logo-transparente.png" alt="DUCAI" />
+        <h1 aria-label="Responder prova online">{[...'RESPONDER PROVA ONLINE'].map((l, i) => <span key={i} aria-hidden="true">{l === ' ' ? '\u00a0' : l}</span>)}</h1></div>
       {enviada ? (
         <div className="cartao centro"><h2>✅ Prova enviada!</h2><p>Obrigado, {prova.aluno}. Suas respostas foram registradas e o professor já pode ver o resultado.</p></div>
       ) : !prova ? (
