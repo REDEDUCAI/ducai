@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { calcularFrequencia, notaEfetiva, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../src/lib/calculos.js'
+import { idade, faltaParaEnviar, paraCopiar } from '../src/lib/pei.js'
 
 const av = (id, trimestre, valor, nota, extra = {}) => ({ id, trimestre, valor, componente_id: 'MA', notas_lancamentos: [{ aluno_id: 'a', nota }], notas_paralela: [], ...extra })
 
@@ -49,4 +50,12 @@ test('NOA: conta as disciplinas abaixo de 60 no ano', () => {
   const d = { avs: [...ano('MA', 10), ...ano('LP', 25)], rec: [], ini: [], rf: [] }
   assert.equal(reprovadosPorNota(d, 'a'), 1)
   assert.equal(reprovadosPorNota({ ...d, rf: [{ aluno_id: 'a', componente_id: 'MA', nota: 60 }] }, 'a'), 0)
+})
+
+test('PEI: idade, seções que faltam para enviar e cópia para o 2º semestre', () => {
+  assert.equal(idade('2014-06-10', new Date(2027, 5, 9)), 12)
+  assert.equal(idade('2014-06-10', new Date(2027, 5, 10)), 13)
+  const d = { potencialidades: 'x', barreiras: 'x', objetivos: ' ', habilidades: [{ c: 'EF06MA01', t: 't' }], metodologias: 'x', avaliacao_acessivel: '', data_elaboracao: '2027-02-15', avaliacao_periodo: 'y' }
+  assert.deepEqual(faltaParaEnviar(d), ['11. Medidas de acessibilidade avaliativa'])
+  assert.deepEqual(Object.keys(paraCopiar(d)).sort(), ['barreiras', 'habilidades', 'metodologias', 'objetivos', 'potencialidades'])
 })
