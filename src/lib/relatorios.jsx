@@ -151,7 +151,7 @@ export function DocDiario({ d, comp, tri, trimestres }) {
               <td>{am.reduce((s, a) => s + (a.diario_faltas.find((x) => x.aluno_id === al.id)?.faltas || 0), 0)}</td></tr>)}</tbody></table></div>) })}
       <h3>Resumo do trimestre</h3>
       <table className="diario-freq"><thead><tr><th>Nº</th><th>Aluno</th><th>Aulas dadas</th><th>Faltas</th><th>Frequência</th></tr></thead>
-        <tbody>{d.alunos.map((al) => <tr key={al.id}><td>{al.numero}</td><td className="nome">{al.nome}</td><td>{dadas}</td><td>{freq[al.id].faltas}</td><td className={freq[al.id].pct !== null && freq[al.id].pct < 75 ? 'baixa' : ''}>{freq[al.id].pct ?? '--'}{freq[al.id].pct !== null && '%'}</td></tr>)}</tbody></table>
+        <tbody>{d.alunos.map((al) => <tr key={al.id}><td>{al.numero}</td><td className="nome">{al.nome}</td><td>{dadas}</td><td>{freq[al.id].faltas}</td><td className={freq[al.id].pct !== null && freq[al.id].pct < 75 ? 'baixa' : ''}>{freq[al.id].pct === null ? '--' : String(freq[al.id].pct).replace('.', ',')}{freq[al.id].pct !== null && '%'}</td></tr>)}</tbody></table>
       <p className="legenda-pan">• presente · <b>F</b> falta (com número, quando mais de uma aula no dia) · <b>FJ</b> falta com atestado médico · frequência mínima de 75% (LDB, art. 24, VI)</p>
       <h2>Conteúdos registrados</h2>
       <table><thead><tr><th>Data</th><th>Aulas</th><th>Conteúdo</th></tr></thead>
@@ -243,7 +243,7 @@ export function DocBoletim({ d, trimestres, alunoId }) {
             {!propria && <td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td>}</tr>
         ))}</tbody></table>
         <div className="bol-res">
-          <div><small>Frequência geral</small><b className={g.pct !== null && g.pct < 75 ? 'baixa' : ''}>{g.pct === null ? '--' : g.pct + '%'}</b>{g.total ? ` (${g.faltas - g.compensadas} faltas em ${g.total} aulas)` : ''}</div>
+          <div><small>Frequência geral</small><b className={g.pct !== null && g.pct < 75 ? 'baixa' : ''}>{g.pct === null ? '--' : String(g.pct).replace('.', ',') + '%'}</b>{g.total ? ` (${g.faltas - g.compensadas} faltas em ${g.total} aulas)` : ''}</div>
           {!propria && <div><small>Resultado no ano</small><b>{resultado}</b></div>}
           <div><small>{propria ? 'Observações do(a) professor(a)' : 'Observações do conselho de classe'}</small><br /><br /></div>
         </div>

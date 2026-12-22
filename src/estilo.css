@@ -1147,3 +1147,6 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .pl-ev.ev-erer { background: #fff3d6; color: #6b4700; }
 @media (max-width: 600px) { .erer-opcao { flex-direction: column; align-items: stretch; } }
 .erer-selo { display: inline-block; margin-left: .3rem; padding: 0 .35rem; border-radius: 6px; background: #fff3d6; color: #6b4700; font-weight: 700; }
+/* Menu do topo sempre em uma linha: cada título não quebra e o espaço encolhe em telas médias */
+header nav > a, .menu-sub > span { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1320px) { header { gap: .7rem; } header nav { gap: .6rem; font-size: .92rem; } }
