@@ -3,8 +3,9 @@ export default function TermosUso() {
   return (
     <section className="privacidade">
       <h1>Termos de Uso da Conta Pessoal</h1>
-      <p className="aviso">Minuta para aprovação. Ainda não está publicada. Antes de vender os planos, falta preencher o nome ou a razão social, o CPF ou CNPJ e o endereço do responsável (Decreto nº 7.962/2013, art. 2º) e pedir a leitura de um(a) advogado(a).</p>
+      <p className="aviso">Minuta para aprovação. Ainda não está publicada. Antes de vender os planos, falta pedir a leitura de um(a) advogado(a) e avaliar a inclusão da razão social e do endereço do responsável (Decreto nº 7.962/2013, art. 2º).</p>
       <h2>1. O que é a DUCAI</h2>
+      <p>Responsável pela plataforma: IFECAB, CNPJ 59.513.910/0001-10.</p>
       <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento. A Conta Pessoal é de uso individual do(a) professor(a). Ela não substitui o diário, o boletim nem outros documentos oficiais da escola ou da rede.</p>
       <h2>2. Cadastro</h2>
       <ul>
