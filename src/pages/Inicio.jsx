@@ -46,7 +46,7 @@ const MODULOS = [
   { g: 'Planejamento', id: 'agenda', nome: 'Agenda da turma', desc: 'PDF colorido por disciplina para a sala', rota: '/agenda', rede: true },
   { g: 'Avaliação', id: 'provas', nome: 'Provas', desc: 'Montar, imprimir com QR Code e corrigir', rota: '/provas' },
   { g: 'Avaliação', id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', rota: '/questoes' },
-  { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10' },
+  { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10', rede: true },
   { g: 'Acompanhamento', id: 'painel', nome: 'Acompanhamento de avaliações', desc: 'Previstas, datas, aplicadas e índice por turma', rota: '/acompanhamento-avaliacoes', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'usuarios', nome: 'Busca Ativa', desc: 'Alunos com faltas elevadas e ações registradas', rota: '/busca-ativa', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'mapa', nome: 'Panorama das turmas', desc: 'Notas, faltas e resultado por aluno', rota: '/panorama', rede: true },
@@ -80,7 +80,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : autonomo && m.rota === '/nota10' ? { ...m, desc: 'Ranking das suas turmas e conduta' } : m))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   return (
@@ -92,7 +92,7 @@ export default function Inicio() {
         </div>
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
-          <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>
+          {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
         </div>

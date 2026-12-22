@@ -223,28 +223,13 @@ select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id
 select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
 select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
 select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
-reset role;
-update provas_alunos set acertos = 1 where aluno_id = t.i('aauto');
-update provas set data = '2025-03-10' where turma_id = t.i('tauto');
-set role authenticated;
-select t.aceita('autônomo: registra conduta na própria turma', $$insert into registros_conduta(turma_id, aluno_id, tipo, conduta, pontos, data) values (t.i('tauto'), t.i('aauto'), 'positivo', 'ajudou', 3, '2025-03-11')$$);
-select t.aceita('autônomo: registra discriminação na própria turma', $$insert into registros_conduta(turma_id, aluno_id, tipo, categoria, pontos, data) values (t.i('tauto'), t.i('aauto'), 'discriminacao', 'bullying', -15, '2025-08-01')$$);
-select t.ok('autônomo: discriminação não é dada como encaminhada', t.conta($$registros_conduta where turma_id = t.i('tauto') and encaminhado_em is not null$$) = 0);
-select t.ok('Nota 10 autônomo: 1º trimestre com a nota da própria turma', nota10_minhas(2025, 1)->'turmas'->0->>'id' = t.i('tauto')::text and (nota10_minhas(2025, 1)->'alunos'->0->>'nota')::numeric = 93.2);
-select t.ok('Nota 10 autônomo: 2º trimestre não usa a prova do 1º', nota10_minhas(2025, 2)->'alunos'->0->>'nota' is null);
-select t.ok('Nota 10 autônomo: ano todo soma os registros', (nota10_minhas(2025, 0)->'alunos'->0->>'perdas')::int = -15);
-select t.ok('Nota 10 autônomo: só turmas próprias', json_array_length(nota10_minhas(2025, 0)->'turmas') = 1);
-select t.ok('Nota 10 da rede: não mostra a turma própria', position(t.i('tauto')::text in nota10(t.i('marinalva'), 2025, 1)::text) = 0);
-select t.recusa('Nota 10: cálculo interno não é chamado direto', $$select _nota10_calcular(array[t.i('t6')], array['2025-01-01'::date], array['2025-12-31'::date])$$, 'permission denied');
 select t.aceita('autônomo: arquiva a turma', $$update turmas set arquivada = true where id = t.i('tauto')$$);
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
-select t.ok('Nota 10 autônomo: outro professor não vê a turma', json_array_length(nota10_minhas(2025, 0)->'turmas') = 0);
 select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
 
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
-select t.ok('admin: não vê conduta de turma própria', t.conta($$registros_conduta where turma_id = t.i('tauto')$$) = 0);
 select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
 select t.recusa('admin: não altera aluno de turma própria', $$update alunos set nome = 'X' where id = t.i('aauto')$$);
 select t.recusa('admin: não inclui aluno em turma própria', $$insert into alunos(turma_id, nome) values (t.i('tauto'), 'X')$$, 'row-level security');
@@ -261,7 +246,7 @@ select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('mar
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee']) x;
-select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'nota10_minhas(2025, 0)']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
