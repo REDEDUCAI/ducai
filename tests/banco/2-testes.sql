@@ -225,6 +225,7 @@ select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id
 select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
 select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
 select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
+select t.ok('código do aluno: inicial, número, inicial do último sobrenome e 2 sorteados', (select codigo ~ '^A1B[A-HJ-NP-Z2-9]{2}$' from provas_alunos where aluno_id = t.i('aauto')));
 -- Verdadeiro ou falso e abertas (0096)
 insert into questoes(id, componente_id, ano, habilidade, enunciado, formato, alternativas, correta, compartilhada) values
   (t.i('qvf'), t.i('MA'), 6, 'EF06MA02', 'vf', 'vf', array['Verdadeiro','Falso'], 1, true), (t.i('qab'), t.i('MA'), 6, 'EF06MA02', 'ab', 'aberta', array['Certa','Parcial','Errada'], 0, true);

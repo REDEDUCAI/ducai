@@ -38,8 +38,8 @@ export default function Responder() {
       ) : !prova ? (
         <form className="cartao centro resp-codigo" onSubmit={abrir}>
           <h2>Digite o código da sua prova</h2>
-          <p className="dica">O código está com o professor (8 letras e números).</p>
-          <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: 3FA9C21B" autoFocus required />
+          <p className="dica">O professor entrega o seu código (letras e números).</p>
+          <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: M12SK7" autoFocus required />
           <button disabled={ocupado}>Começar</button>
           {msg && <p className="aviso">{msg}</p>}
         </form>
