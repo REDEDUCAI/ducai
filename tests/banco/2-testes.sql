@@ -229,6 +229,13 @@ select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
 
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
+select t.recusa('admin: não altera aluno de turma própria', $$update alunos set nome = 'X' where id = t.i('aauto')$$);
+select t.recusa('admin: não inclui aluno em turma própria', $$insert into alunos(turma_id, nome) values (t.i('tauto'), 'X')$$, 'row-level security');
+select t.ok('admin: continua vendo os alunos da rede', t.conta($$alunos where turma_id = t.i('t6')$$) > 0);
+select t.aceita('admin: continua editando aluno da rede', $$update alunos set nome = nome where id = t.i('a1')$$);
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
