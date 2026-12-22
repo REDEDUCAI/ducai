@@ -495,11 +495,12 @@ select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(arra
 select t.recusa('uso do banco: só o admin vê', $$select uso_banco()$$, 'administração');
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
+select t.ok('avisos: admin recebe todas as partes', (inicio_avisos(true, true, true, t.i('marinalva'), 2025, 'x@x')) ?& array['cadastros','paraAprovar','meusPlanos','ocorrencias','alertas','inconsistencias','buscaAtiva','paralelas','encaminhamentos','docsNovos']);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas']) x;
-select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)', $$inicio_avisos(false, false, false, null, 2025, 'x@x')$$]) x;
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

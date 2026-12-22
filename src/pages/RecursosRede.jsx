@@ -11,6 +11,7 @@ import { SITUACOES, situacaoHabilidades, habilidadesTrabalhadas, triDaData } fro
 import { useRedes, EscolheRede } from './AdminRede'
 import { pendenciasProfessor } from '../lib/pendProf'
 import NomeAluno from '../components/NomeAluno'
+import { pertoDoLimite, textoDoUso } from '../lib/espaco'
 
 // Recursos de rede (pedido do usuário, 18/12/2026)
 const Msg = ({ m }) => (m ? <p className={m.startsWith('Erro') ? 'aviso' : 'ok'}>{m}</p> : null)
@@ -197,7 +198,7 @@ export function PainelRede() {
         <tbody>{dados.map((x) => <tr key={x.escola_id}><td>{x.escola}</td><td>{x.alunos}</td><td>{x.com_nascimento}</td><td>{x.distorcao} ({pct(x.distorcao, x.com_nascimento)})</td><td>{x.nota_baixa} ({pct(x.nota_baixa, x.alunos)})</td><td>{x.faltosos} ({pct(x.faltosos, x.alunos)})</td></tr>)}</tbody>
         {dados.length > 1 && <tfoot><tr><th>Rede</th><th>{tot('alunos')}</th><th>{tot('com_nascimento')}</th><th>{tot('distorcao')} ({pct(tot('distorcao'), tot('com_nascimento'))})</th><th>{tot('nota_baixa')} ({pct(tot('nota_baixa'), tot('alunos'))})</th><th>{tot('faltosos')} ({pct(tot('faltosos'), tot('alunos'))})</th></tr></tfoot>}
       </table></div>}
-      {uso && <p className={uso.bytes > uso.limite * 0.8 ? 'aviso' : 'dica'}>Espaço do banco: {Math.round(uso.bytes / 1048576)} MB de {Math.round(uso.limite / 1048576)} MB do plano gratuito ({pct(uso.bytes, uso.limite)}) · {uso.alunos} aluno(s) ativo(s) na plataforma.{uso.bytes > uso.limite * 0.8 && ' Perto do limite: planeje a mudança antes de incluir novas escolas.'}</p>}
+      {uso && <p className={pertoDoLimite(uso) ? 'aviso' : 'dica'}>{textoDoUso(uso)} · {uso.alunos} aluno(s) ativo(s) na plataforma.{pertoDoLimite(uso) && ' Perto do limite: planeje a mudança antes de incluir novas escolas.'}</p>}
     </section>
   )
 }

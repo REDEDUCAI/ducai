@@ -19,20 +19,15 @@ export function PendenciasProvider({ perfil, children }) {
   const gestor = admin || (!autonomo && perfil.papel === 'pedagogo')
   async function recarregar() {
     const dia = new Date(new Date().setHours(0, 0, 0, 0))
-    const [c, a, d, r, o, al, inc, ba, pp, enc, pl, dn] = await Promise.all([
-      admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada,modo_trabalho').eq('papel', 'pendente').order('criado_em') : { data: [] },
-      gestor ? supabase.from('planos_trimestrais').select('id,trimestre,turmas_ids,enviado_em,observacao_pedagogo,habilidades,avaliacoes,componentes(nome),perfis!professor_id(nome),turmas(nome,pedagogo_id)').eq('status', 'enviado').order('enviado_em') : { data: [] },
-      supabase.from('planos_trimestrais').select('id,status,trimestre,devolvido_em,aprovado_em,observacao_pedagogo,componentes(nome),turmas(nome)').in('status', ['devolvido', 'aprovado']).eq('professor_id', perfil.id),
-      gestor ? supabase.from('turmas').select('id').eq('orientador_id', perfil.id).limit(1) : { data: [] },
-      gestor ? supabase.from('registros_conduta').select('id,turmas(escola_id)').or('tipo.eq.discriminacao,gravidade.in.(grave,gravissima)').is('ciente_em', null) : { data: [] },
-      supabase.rpc('alertas_diario'),
-      (gestor || perfil.secretaria) && perfil.escola_id ? supabase.rpc('inconsistencias', { p_escola: perfil.escola_id, p_ano: ANO_LETIVO }) : { data: [] },
-      gestor || perfil.secretaria ? supabase.rpc('busca_ativa_alertas') : { data: 0 },
-      supabase.rpc('paralelas_pendentes'),
-      supabase.from('encaminhamentos').select('id,professor_id,devolutiva,visto_professor,destino').or(`devolutiva.is.null,and(professor_id.eq.${perfil.id},visto_professor.eq.false)`),
+    // Todos os avisos vêm em uma consulta só (migration 0240); o Planner continua à parte
+    const [av, pl] = await Promise.all([
+      supabase.rpc('inicio_avisos', { p_gestor: gestor, p_admin: admin, p_secretaria: !!perfil.secretaria, p_escola: perfil.escola_id || null, p_ano: ANO_LETIVO, p_email: perfil.email || '' }),
       carregarCompromissos(perfil, escolaDoContexto(perfil), soma(dia, -7), dia),
-      supabase.from('documento_acessos').select('documento_id,documentos!inner(titulo)').eq('email', (perfil.email || '').toLowerCase()).is('visto_em', null).limit(20),
     ])
+    if (av.error) return // falha de rede: mantém os avisos que já estavam na tela
+    const x_ = av.data
+    const [c, a, d, o, al, inc, pp, enc, dn] = ['cadastros', 'paraAprovar', 'meusPlanos', 'ocorrencias', 'alertas', 'inconsistencias', 'paralelas', 'encaminhamentos', 'docsNovos'].map((k) => ({ data: x_[k] }))
+    const ba = { data: x_.buscaAtiva }, r = { data: x_.orienta ? [1] : [] }
     const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: (d.data || []).filter((x) => x.status === 'devolvido'), ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
