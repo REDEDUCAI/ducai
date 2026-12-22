@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
-import { escolaDoContexto } from '../lib/modo'
+import { escolaDoContexto, modoDe } from '../lib/modo'
 import { ImgQuestao } from '../lib/provas'
 import RecorteImagem from '../components/RecorteImagem'
 
@@ -14,7 +14,8 @@ const VAZIA = { enunciado: '', alternativas: ['', '', '', ''], correta: null, ni
 // Banco de questões objetivas por série, componente e habilidade/descritor (Currículo ES/BNCC)
 export default function Questoes() {
   const { perfil } = useSessao()
-  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const gestor = !autonomo && (perfil.papel === 'admin' || perfil.papel === 'pedagogo')
   const [comps, setComps] = useState([])
   const [comp, setComp] = useState('')
   const [ano, setAno] = useState(6)
@@ -49,7 +50,7 @@ export default function Questoes() {
     const correta = alts.indexOf(q.alternativas[q.correta].trim())
     const d = { componente_id: comp, ano, habilidade: hab, trimestre: h?.tri?.[0] || null, nivel: q.nivel, enunciado: q.enunciado.trim(), alternativas: alts, correta,
       fonte: q.fonte.trim() || null, descritor: q.descritor.trim() || null }
-    const r = q.id ? await supabase.from('questoes').update(d).eq('id', q.id) : await supabase.from('questoes').insert({ ...d, escola_id: escolaDoContexto(perfil) })
+    const r = q.id ? await supabase.from('questoes').update(d).eq('id', q.id) : await supabase.from('questoes').insert({ ...d, escola_id: autonomo ? null : escolaDoContexto(perfil) })
     if (r.error) return setMsg('Erro: ' + r.error.message)
     setMsg('Questão salva.'); setQ(null); carregar()
   }
@@ -61,7 +62,7 @@ export default function Questoes() {
   return (
     <section>
       <h2>Banco de questões</h2>
-      <p className="dica">Questões objetivas organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas (ou as suas) entram nas provas. Item copiado de avaliação pública deve ter a fonte citada.</p>
+      <p className="dica">Questões objetivas organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você cadastra ficam só com você e já podem entrar nas suas provas.' : 'O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas entram nas provas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
       <div className="linha">
         <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
         <div className="abas">{ANOS.map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{a}º ano</button>)}</div>
@@ -96,7 +97,7 @@ export default function Questoes() {
       <div className="q-lista">
         {visiveis.map((x) => (
           <div key={x.id} className="cartao q-item">
-            <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span> <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
+            <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span> <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : autonomo ? 'Minha questão' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
             {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div>{ds && <div><b>Descritor:</b> {ds}</div>}</div> })()}
             {!/^\/itens\/encceja-20/.test(x.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{x.enunciado}</p>}
             {x.imagem && <ImgQuestao className="q-img" src={x.imagem} />}

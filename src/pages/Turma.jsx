@@ -9,8 +9,10 @@ import NomeAluno from '../components/NomeAluno'
 export default function Turma() {
   const { id } = useParams()
   const { perfil } = useSessao()
-  const gestor = perfil.papel === 'pedagogo' || perfil.papel === 'admin'
   const [turma, setTurma] = useState(null)
+  // Turma própria (uso autônomo): o dono cuida dos alunos; nada de supervisor, secretaria ou intervenções da rede
+  const propria = !!turma && turma.dono_id === perfil.id
+  const gestor = propria || perfil.papel === 'pedagogo' || perfil.papel === 'admin'
   const [alunos, setAlunos] = useState([])
   const [nome, setNome] = useState('')
   const [lista, setLista] = useState('')
@@ -105,35 +107,36 @@ export default function Turma() {
 
   return (
     <section>
-      <Link className="voltar" to="/turmas">‹ Voltar para turmas</Link>
+      <Link className="voltar" to={propria ? '/minhas-turmas' : '/turmas'}>‹ Voltar para turmas</Link>
       <h2>Turma {turma.nome} · {turma.ano_letivo} · {ativos} alunos ativos</h2>
-      {defineEquipe ? <div className="cartao"><h3>Equipe pedagógica da turma</h3><div className="linha">
+      {propria ? null : defineEquipe ? <div className="cartao"><h3>Equipe pedagógica da turma</h3><div className="linha">
         <label className="campo">Pedagogo(a) supervisor(a) <select value={turma.pedagogo_id || ''} onChange={(e) => definirEquipe('pedagogo_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>
         <label className="campo">Orientador(a) escolar <select value={turma.orientador_id || ''} onChange={(e) => definirEquipe('orientador_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>
       </div>{msg && <p className={msg.startsWith('Erro') ? 'erro' : 'ok'}>{msg}</p>}</div>
         : <p className="dica">Pedagogo(a) supervisor(a): <b>{equipe[turma.pedagogo_id] || 'não definido'}</b> · Orientador(a): <b>{equipe[turma.orientador_id] || 'não definido'}</b> (definidos pela secretaria)</p>}
-      <ProfessoresDaTurma turmaId={id} gestor={gestor} />
+      {!propria && <ProfessoresDaTurma turmaId={id} gestor={gestor} />}
 
       <div className="cartao">
         <h3>Provas da turma</h3>
-        <div className="linha"><Link className="botao" to={'/provas/nova?turma=' + id}>+ Nova prova (Trimestral, Paralela, Diagnóstica, Monitoramento, Recuperação ou NOA)</Link><Link className="botao link" to="/provas">Vincular prova já montada</Link></div>
+        <div className="linha"><Link className="botao" to={'/provas/nova?turma=' + id}>{propria ? '+ Nova prova' : '+ Nova prova (Trimestral, Paralela, Diagnóstica, Monitoramento, Recuperação ou NOA)'}</Link><Link className="botao link" to="/provas">Vincular prova já montada</Link></div>
         {provas.length > 0 ? <table><thead><tr><th>Prova</th><th>Componente</th><th>Tipo</th><th>Data</th><th>Corrigidas</th></tr></thead>
           <tbody>{provas.map((p) => <tr key={p.id}><td><Link to={'/provas/turma/' + p.id}>{p.titulo}</Link></td><td>{p.componentes?.nome}</td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td><td>{p.provas_alunos.filter((x) => x.acertos != null).length} de {p.provas_alunos.length}</td></tr>)}</tbody></table>
           : <p className="dica">Nenhuma prova nesta turma ainda.</p>}
       </div>
 
-      <div className="cartao">
+      {!propria && <div className="cartao">
         <h3>Intervenções pedagógicas com a turma toda ({interv.filter((x) => !x.aluno_id).length})</h3>
         <div className="linha"><Link className="botao" to={'/acompanhamento-turma?turma=' + id}>+ Registrar intervenção</Link></div>
         {interv.filter((x) => !x.aluno_id).map((x) => <Intervencao key={x.id} x={x} />)}
         {!interv.some((x) => !x.aluno_id) && <p className="dica">Nenhuma intervenção com a turma toda. As de cada aluno ficam na ficha dele (botão na lista de alunos).</p>}
-      </div>
+      </div>}
 
+      {propria && <p className="dica">🔒 Cadastre só o necessário: o primeiro nome e o número da chamada bastam. A escola e os outros professores não veem estes alunos.</p>}
       {gestor && (
         <div className="duas">
           <form onSubmit={incluir} className="cartao">
             <h3>Incluir um aluno</h3>
-            <input placeholder="Nome completo do aluno" value={nome} onChange={(e) => setNome(e.target.value)} required />
+            <input placeholder={propria ? 'Primeiro nome do aluno' : 'Nome completo do aluno'} value={nome} onChange={(e) => setNome(e.target.value)} required />
             <button>Incluir</button>
           </form>
           <div className="cartao">
@@ -162,7 +165,7 @@ export default function Turma() {
       )}
 
       <table>
-        <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th><th>Ficha do aluno</th>{gestor && <th />}</tr></thead>
+        <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th>{!propria && <th>Ficha do aluno</th>}{gestor && <th />}</tr></thead>
         <tbody>
           {alunos.map((a) => (
             <tr key={a.id} className={a.ativo ? '' : 'inativo'}>
@@ -171,9 +174,9 @@ export default function Turma() {
                 : a.numero}</td>
               <td>{gestor
                 ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
-                : <NomeAluno id={a.id} nome={a.nome} />}{gestor && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}</td>
+                : <NomeAluno id={a.id} nome={a.nome} />}{gestor && !propria && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}</td>
               <td>{a.ativo ? 'Ativo' : 'Inativo'}</td>
-              <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>
+              {!propria && <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>}
               {gestor && (
                 <td>
                   <button className="link" onClick={() => alterar(a, { ativo: !a.ativo })}>{a.ativo ? 'Inativar' : 'Reativar'}</button>

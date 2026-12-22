@@ -12,7 +12,7 @@ export default function PlanoEnsinoPdf() {
 
   useEffect(() => {
     supabase.from('planos_trimestrais')
-      .select('*, turmas(nome,serie,turno,escolas(nome,redes(municipio,logo))), componentes(codigo,nome), perfis!professor_id(nome), aprovador:perfis!aprovado_por(nome)')
+      .select('*, turmas(nome,serie,turno,dono_id,escolas(nome,redes(municipio,logo))), componentes(codigo,nome), perfis!professor_id(nome), aprovador:perfis!aprovado_por(nome)')
       .eq('id', id).single()
       .then(async ({ data, error }) => {
         if (error) return setD({ erro: error.message })

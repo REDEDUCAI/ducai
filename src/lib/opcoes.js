@@ -20,8 +20,8 @@ export function useOpcoes(perfil) {
         setOpcoes((t.data || []).flatMap((tu) => (c.data || []).map((co) => ({ turma: tu, comp: co, professor: prof[tu.id + co.id] }))))
       })
     } else {
-      supabase.from('vinculos').select('turmas(id,nome,serie,turno,pedagogo_id,escola_id,dono_id,ano_letivo), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
-        .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).filter((o) => o.turma && o.turma.ano_letivo === ANO_LETIVO && !!o.turma.dono_id === autonomo && (!escolaAtiva(perfil) || o.turma.escola_id === escolaAtiva(perfil))).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
+      supabase.from('vinculos').select('turmas(id,nome,serie,turno,pedagogo_id,escola_id,dono_id,ano_letivo,arquivada,escolas(nome)), componentes(id,codigo,nome)').eq('professor_id', perfil.id)
+        .then(({ data }) => setOpcoes((data || []).map((x) => ({ turma: x.turmas, comp: x.componentes })).filter((o) => o.turma && !o.turma.arquivada && o.turma.ano_letivo === ANO_LETIVO && !!o.turma.dono_id === autonomo && (!escolaAtiva(perfil) || o.turma.escola_id === escolaAtiva(perfil))).sort((a, b) => a.turma.nome.localeCompare(b.turma.nome))))
     }
   }, [])
   return { gestor, opcoes }

@@ -203,6 +203,32 @@ select t.recusa('PEI: aprovado trava o planejamento', $$select salvar_pei(t.i('a
 select t.aceita('PEI: aprovado aceita a avaliação do período', $$select salvar_pei(t.i('a1'), 2025, 1, '{"avaliacao_periodo":"avançou"}')$$);
 select t.recusa('PEI: coordenação e professor não leem o histórico direto', $$select 1 from pei_historico$$, 'permission denied');
 
+-- ===== Conta autônoma: turma própria =====
+reset role;
+insert into t.id(k) values ('auto'), ('auto2'), ('tauto'), ('aauto'), ('qauto'), ('pauto');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'individual'), now() from t.id where k in ('auto', 'auto2');
+update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok' where id in (t.i('auto'), t.i('auto2'));
+update perfis set papel = 'professor' where id in (t.i('auto'), t.i('auto2'));
+insert into atuacoes(perfil_id, escola_id) values (t.i('auto'), t.i('marinalva'));
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('autônomo: cria turma própria', $$insert into turmas(id, escola_id, ano_letivo, nome, serie, turno, dono_id) values (t.i('tauto'), t.i('marinalva'), 2025, '6 A', '6º ano', 'Matutino', auth.uid())$$);
+select t.aceita('autônomo: vincula a disciplina', $$insert into vinculos(professor_id, turma_id, componente_id) values (auth.uid(), t.i('tauto'), t.i('MA'))$$);
+select t.aceita('autônomo: inclui aluno na própria turma', $$insert into alunos(id, turma_id, nome, numero) values (t.i('aauto'), t.i('tauto'), 'Aluno', 1)$$);
+select t.aceita('autônomo: edita aluno da própria turma', $$update alunos set nome = 'Aluno B' where id = t.i('aauto')$$);
+select t.recusa('autônomo: não inclui aluno em turma da rede', $$insert into alunos(turma_id, nome, numero) values (t.i('t6'), 'Intruso', 99)$$, 'row-level security');
+select t.recusa('autônomo: não liga o aluno a outro cadastro', $$insert into alunos(turma_id, nome, numero, origem_id) values (t.i('tauto'), 'X', 2, t.i('a1'))$$, 'row-level security');
+select t.recusa('autônomo: não move o aluno para a rede', $$update alunos set turma_id = t.i('t6') where id = t.i('aauto')$$, 'row-level security');
+select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id, componente_id, ano, habilidade, enunciado, alternativas, correta) values (t.i('qauto'), t.i('MA'), 6, 'EF06MA02', 'x', array['1','2','3','4'], 0)$$);
+select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
+select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
+select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
+select t.aceita('autônomo: arquiva a turma', $$update turmas set arquivada = true where id = t.i('tauto')$$);
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('autônomo: outro professor não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$questoes where id = t.i('qauto')$$) = 0);
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
