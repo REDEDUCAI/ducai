@@ -233,6 +233,9 @@ select t.recusa('questão: V ou F com alternativas trocadas não entra', $$inser
 insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pmista'), t.i('MA'), 'avaliacao', 'Mista', 6, array[t.i('qauto'), t.i('qvf'), t.i('qab')]);
 select vincular_prova(t.i('pmista'), array[t.i('tauto')]) \g /dev/null
 update provas_alunos set ordem = '{3,1,2}' where prova_id = (select id from provas where modelo_id = t.i('pmista'));
+-- os testes abaixo marcam pela ordem do banco: tira o sorteio das alternativas (testado adiante)
+select set_config('t.alt', (select alt_ordem::text from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), false) \g /dev/null
+update provas_alunos set alt_ordem = null where prova_id = (select id from provas where modelo_id = t.i('pmista'));
 select t.ok('prova mista: aberta parcial vale meio ponto', corrigir_prova((select id from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), array[1, 0, 1]) = 2.5);
 select t.ok('prova mista: aberta sem marcação não pontua', corrigir_prova((select id from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), array[null, 0, 0]) = 1);
 update provas set online_aberta = true where modelo_id = t.i('pmista');
@@ -243,6 +246,32 @@ select t.ok('prova online: não mostra a marcação da aberta', prova_online_abr
 select prova_online_enviar(current_setting('t.codigo'), array[0, 0, 1], array['meu texto', 'x', 'x']) \g /dev/null
 reset role; set role authenticated;
 select t.ok('prova online: aluno não pontua a própria aberta e o texto fica guardado', (select acertos = 2 and respostas[1] is null and textos[1] = 'meu texto' and textos[2] is null from provas_alunos where codigo = current_setting('t.codigo')));
+-- Alternativas em ordem própria e tempo de resposta (0263)
+select t.ok('alternativas: sorteia só a múltipla escolha', (select a ? t.i('qauto')::text and not (a ? t.i('qvf')::text) and not (a ? t.i('qab')::text) from (select current_setting('t.alt')::jsonb a) x));
+update provas_alunos set corrigido_em = null, online_enviado_em = null, online_aberto_em = null, alt_ordem = jsonb_build_object(t.i('qauto'), '[3,2,0,1]'::jsonb) where codigo = current_setting('t.codigo');
+select t.ok('alternativas: a marcação do papel vale pela ordem do aluno', corrigir_prova((select id from provas_alunos where codigo = current_setting('t.codigo')), array[null, 2, null]) = 1
+  and (select respostas[2] = 0 from provas_alunos where codigo = current_setting('t.codigo')));
+update provas_alunos set corrigido_em = null where codigo = current_setting('t.codigo');
+reset role; set role anon;
+select t.ok('prova online: alternativas na ordem do aluno, com habilidade', prova_online_abrir(current_setting('t.codigo'))->'questoes'->1->>'alternativas' = '["4","3","1","2"]'
+  and prova_online_abrir(current_setting('t.codigo'))->'questoes'->1->>'habilidade' = 'EF06MA02');
+reset role;
+update provas_alunos set online_aberto_em = now() - interval '90 seconds' where codigo = current_setting('t.codigo');
+set role anon;
+select prova_online_enviar(current_setting('t.codigo'), array[null, 2, 1], null, array[null, 20, 50]) \g /dev/null
+reset role; set role authenticated;
+select t.ok('prova online: corrige pela ordem do aluno e guarda os tempos', (select respostas[2] = 0 and acertos = 2 and tempo_total between 89 and 95 and tempo_entre = 30.0 from provas_alunos where codigo = current_setting('t.codigo')));
+reset role;
+update questoes set alternativas = array['1', '2', 'A e B', 'Todas as anteriores'] where id = t.i('qauto');
+select t.ok('alternativas: "todas as anteriores" mantém a ordem', sortear_alternativas(array[t.i('qauto')]) = '{}'::jsonb);
+update questoes set alternativas = array['1', '2', '3', '4'] where id = t.i('qauto');
+set role authenticated;
+-- Valor por questão e nota (0263)
+reset role;
+select t.ok('nota: sem valor por questão é proporcional aos acertos', (select nota = round(p.valor * pa.acertos / 3, 2) from provas_alunos pa join provas p on p.id = pa.prova_id where pa.codigo = current_setting('t.codigo')));
+update provas set valor = 10, pesos = jsonb_build_object(t.i('qauto'), 6, t.i('qvf'), 3, t.i('qab'), 1) where id = t.i('pmista') or modelo_id = t.i('pmista');
+select t.ok('nota: soma o valor das questões certas', (select nota = 9.00 from provas_alunos where codigo = current_setting('t.codigo')));
+set role authenticated;
 -- Diário na turma própria (0095)
 select t.aceita('autônomo: registra aula em sábado, fora de trimestre e sem abertura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), '2025-01-04', 2)$$);
 select t.recusa('autônomo: não registra aula futura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), current_date + 5, 1)$$, 'no dia ou depois');

@@ -130,6 +130,13 @@ export default function EditorProva() {
   const anos = [...new Set([...ANOS_EF, ...(opcoes || []).map((o) => anoDaTurma(o.turma)), p.ano])].filter(Boolean).sort((a, b) => a - b)
   const compsVis = comps.filter((c) => c.fundamental || c.id === p.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
   const set = (c) => setP({ ...p, ...c })
+  const somaPesos = Math.round(p.questoes.reduce((s, x) => s + Number(p.pesos?.[x] ?? 1), 0) * 100) / 100
+  // Ao ligar o valor por questão, divide o valor atual igualmente (a última recebe a sobra)
+  function porQuestao(liga) {
+    if (!liga) return set({ pesos: null, valor: p.pesos ? somaPesos || p.valor : p.valor })
+    const n = p.questoes.length, cada = Math.floor((Number(p.valor) / n) * 100) / 100
+    set({ pesos: Object.fromEntries(p.questoes.map((x, i) => [x, i === n - 1 ? Math.round((Number(p.valor) - cada * (n - 1)) * 100) / 100 : cada])) })
+  }
   const incluir = (q) => { if (p.questoes.length >= MAX_QUESTOES) return setMsg(`O cartão-resposta comporta até ${MAX_QUESTOES} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...p.questoes, q.id] }) }
   const tirar = (qid) => set({ questoes: p.questoes.filter((x) => x !== qid) })
   const mover = (i, d) => { const v = [...p.questoes]; const j = i + d; if (j < 0 || j >= v.length) return; [v[i], v[j]] = [v[j], v[i]]; set({ questoes: v }) }
@@ -147,15 +154,18 @@ export default function EditorProva() {
       if (r.error) return setMsg('Erro: ' + r.error.message)
       nova = r.data
     }
-    setQs({ ...qs, [nova.id]: nova }); set({ questoes: p.questoes.map((x) => (x === o.id ? nova.id : x)) }); setAdaptar(null)
+    setQs({ ...qs, [nova.id]: nova }); set({ questoes: p.questoes.map((x) => (x === o.id ? nova.id : x)), ...(p.pesos ? { pesos: { ...p.pesos, [nova.id]: p.pesos[o.id] ?? 1 } } : {}) }); setAdaptar(null)
     setMsg('Questão adaptada para esta prova. O original do banco não mudou.')
   }
 
   async function salvar() {
     if (!p.titulo.trim() || !p.componente_id) return setMsg('Preencha o título e o componente.'), null
     if (!p.questoes.length) return setMsg('Inclua pelo menos uma questão.'), null
-    if (!(Number(p.valor) > 0)) return setMsg('Toda prova deve ter pontuação: informe o valor em pontos.'), null
-    const d = { principal_id: p.tipo === 'paralela' ? p.principal_id || null : null, novo_metodo: p.tipo === 'paralela' ? p.novo_metodo || null : null, titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor: Number(p.valor), questoes: p.questoes,
+    if (p.pesos && p.questoes.some((x) => !(Number(p.pesos[x] ?? 1) > 0))) return setMsg('Informe um valor maior que zero em cada questão.'), null
+    const pesos = p.pesos ? Object.fromEntries(p.questoes.map((x) => [x, Number(p.pesos[x] ?? 1)])) : null
+    const valor = pesos ? somaPesos : Number(p.valor)
+    if (!(valor > 0)) return setMsg('Toda prova deve ter pontuação: informe o valor em pontos.'), null
+    const d = { principal_id: p.tipo === 'paralela' ? p.principal_id || null : null, novo_metodo: p.tipo === 'paralela' ? p.novo_metodo || null : null, titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor, pesos, questoes: p.questoes,
       habilidades: [...new Set(p.questoes.map((x) => qs[x]?.habilidade).filter(Boolean))] }
     const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil), pessoal: modoDe(perfil) === 'autonomo' }).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message), null
@@ -187,7 +197,7 @@ export default function EditorProva() {
         <label className="campo-rotulo">Componente<select value={p.componente_id} onChange={(e) => set({ componente_id: e.target.value, questoes: [] })} disabled={p.questoes.length > 0}><option value="">Escolha</option>{compsVis.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="campo-rotulo">Ano<select value={p.ano} onChange={(e) => set({ ano: Number(e.target.value), questoes: [] })} disabled={p.questoes.length > 0}>{anos.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select></label>
         <label className="campo-rotulo">Trimestre<select value={p.trimestre || ''} onChange={(e) => set({ trimestre: Number(e.target.value) || null })}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
-        <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.valor} onChange={(e) => set({ valor: e.target.value })} required /></label>
+        <label className="campo-rotulo">Valor (pontos)<input type="number" min="0.5" step="0.5" value={p.pesos ? somaPesos : p.valor} readOnly={!!p.pesos} onChange={(e) => set({ valor: e.target.value })} required /></label>
         <label className="campo-rotulo">Data<input type="date" value={p.data} onChange={(e) => set({ data: e.target.value })} /></label>
       </div>
       {p.tipo === 'paralela' && <div className="linha form-cpf">
@@ -198,6 +208,7 @@ export default function EditorProva() {
       {p.questoes.length > 0 && <p className="dica">Para trocar componente ou ano, retire as questões primeiro.</p>}
 
       <h3>Questões da prova ({p.questoes.length} de até {MAX_QUESTOES})</h3>
+      {p.questoes.length > 0 && <label className="caixa"><input type="checkbox" checked={!!p.pesos} onChange={(e) => porQuestao(e.target.checked)} /> Definir quanto vale cada questão (a soma vira o valor da prova)</label>}
       <ol className="q-lista prova-sel">
         {p.questoes.map((qid, i) => { const q = qs[qid]; if (!q) return null; return (
           <li key={qid} className="cartao q-item">
@@ -214,6 +225,7 @@ export default function EditorProva() {
               {!/^\/itens\/encceja-20/.test(q.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
               <AltsQuestao q={q} />
+              {p.pesos && <label className="campo-rotulo q-vale">Vale (pontos)<input type="number" min="0.01" step="any" value={p.pesos[qid] ?? 1} onChange={(e) => set({ pesos: { ...p.pesos, [qid]: e.target.value } })} /></label>}
               <div className="linha">
                 <button className="link" onClick={() => mover(i, -1)}>↑</button><button className="link" onClick={() => mover(i, 1)}>↓</button>
                 <button className="link" onClick={() => setAdaptar({ origem: qid, enunciado: q.enunciado, alternativas: [...q.alternativas], correta: q.correta })}>Editar (ADAPTADA)</button>
