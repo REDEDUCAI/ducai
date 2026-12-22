@@ -138,7 +138,7 @@ function Banners({ logado, entrar }) {
   const ir = (d) => setN((x) => (x + d + BANNERS.length) % BANNERS.length)
   useEffect(() => {
     if (pausa || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = setTimeout(() => ir(1), 6500)
+    const t = setTimeout(() => ir(1), 3000)
     return () => clearTimeout(t)
   }, [pausa, n])
   const botao = (b) => {
