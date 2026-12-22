@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { minhasEscolas, modoDe, podeRede, rotuloVinculo, selecionarVinculo } from '../lib/modo'
+import { minhasEscolas, modoDe, podeRede, podeAutonomo, rotuloVinculo, selecionarVinculo } from '../lib/modo'
 import AdicionarEscola from '../components/AdicionarEscola'
 
 // TROCAR VÍNCULO: escolher com qual rede/escola trabalhar agora
@@ -44,12 +44,15 @@ export default function Vinculo() {
       <p className="dica">Escolha com qual rede ou escola você vai trabalhar agora. Turmas, planos e materiais ficam salvos na escola selecionada.</p>
       {podeRede(perfil) && <><h3>Minha rede</h3>
         {cartao('rede', rotuloVinculo(perfil.escolas), 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.escola_id)}</>}
+      {!podeAutonomo(perfil) && <p className="dica">Seu acesso é pela rede. O uso autônomo é só para professores.</p>}
+      {podeAutonomo(perfil) && <>
       <h3>Trabalho autônomo</h3>
       {cartao('autonomo', 'Uso autônomo', 'Minhas turmas e escolas próprias, sem acompanhamento do pedagogo', 'autonomo', null)}
       {lista.map((e) => cartao(e.id, rotuloVinculo(e), [e.inep && `INEP ${e.inep}`].filter(Boolean).join(' · '), 'autonomo', e.id,
         <button className="link" onClick={() => remover(e)}>Remover</button>))}
       {!lista.length && <p className="dica">Você ainda não tem escolas de trabalho autônomo.</p>}
       <p><button onClick={() => setJanela(true)}>+ Adicionar escola</button></p>
+      </>}
       {msg && <p className="aviso">{msg}</p>}
       {janela && <AdicionarEscola onFechar={() => setJanela(false)} onAdicionada={(id) => { setJanela(false); carregar(); if (autonomo) return selecionar('autonomo', id); setMsg('Escola adicionada. Clique em Selecionar para trabalhar nela.') }} />}
     </section>

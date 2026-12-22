@@ -2,6 +2,8 @@ import { supabase } from './supabase'
 
 // Rede: trabalha na escola vinculada, com acompanhamento. Autônomo: minhas escolas e turmas, sem vínculo de rede.
 export const modoDe = (perfil) => ((perfil?.escola_id || perfil?.semed?.length) && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa' ? 'rede' : 'autonomo')
+// Uso autônomo é só do professor (inclui quem é professor e também tem função pedagógica): regra do usuário, 21/12/2026
+export const podeAutonomo = (perfil) => (perfil?.papel_real || perfil?.papel) === 'professor'
 export const podeRede = (perfil) => !!perfil?.escola_id && perfil.escolas?.modo !== 'avulsa'
 export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo: m })
 
