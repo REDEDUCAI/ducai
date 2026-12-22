@@ -170,12 +170,13 @@ select t.recusa('PEI: não grava direto na tabela', $$update alunos_pei set stat
 select set_config('request.jwt.claim.sub', t.i('aee')::text, false) \g /dev/null
 select t.ok('PEI: sala de recursos sem aluno indicado não vê turma nem aluno', (select count(*) from pei_turmas(2025)) = 0 and (select count(*) from pei_alunos(t.i('t6'), 2025)) = 0);
 select t.recusa('PEI: sala de recursos não abre aluno que não atende', $$select abrir_educacao_especial(t.i('a1'), 2025)$$, 'não tem acesso');
-select t.recusa('PEI: sala de recursos não se indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só a equipe gestora');
+select t.recusa('PEI: sala de recursos não se indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica');
 select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
-select t.recusa('PEI: professor da turma não indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só a equipe gestora');
-select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
+select t.recusa('PEI: professor da turma não indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica');
+select t.recusa('PEI: secretaria não indica', $$select definir_aee(t.i('a1'), t.i('aee'))$$, 'Só o pedagogo indica') from set_config('request.jwt.claim.sub', t.i('sec')::text, false);
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.recusa('PEI: só indica quem é da sala de recursos', $$select definir_aee(t.i('a1'), t.i('profA'))$$, 'não está na sala de recursos');
-select t.aceita('PEI: secretaria indica o professor da sala de recursos', $$select definir_aee(t.i('a1'), t.i('aee'))$$);
+select t.aceita('PEI: pedagogo indica o professor da sala de recursos', $$select definir_aee(t.i('a1'), t.i('aee'))$$);
 select set_config('request.jwt.claim.sub', t.i('aee')::text, false) \g /dev/null
 select t.ok('PEI: sala de recursos vê só o aluno que atende', (select count(*) from pei_turmas(2025)) = 1 and (select array_agg(id) from pei_alunos(t.i('t6'), 2025)) = array[t.i('a1')]);
 select t.recusa('PEI: sala de recursos não abre colega de turma do aluno', $$select abrir_educacao_especial(t.i('a2'), 2025)$$, 'não tem acesso');
@@ -184,7 +185,16 @@ select t.aceita('PEI: sala de recursos cria o 2º semestre', $$select salvar_pei
 select t.recusa('PEI: sala de recursos não abre aluno de outra escola', $$select abrir_educacao_especial(t.i('ab'), 2025)$$, 'não tem acesso');
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('PEI: pedagogo vê quantos aguardam aprovação', (select aguardando from pei_turmas(2025) where id = t.i('t6')) = 1);
-select t.recusa('PEI: não devolve sem observação', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'devolvido')$$, 'observações');
+select t.recusa('PEI: não devolve sem observação', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'devolvido')$$, 'observação ou uma sugestão');
+select t.aceita('PEI: pedagogo edita o enviado e sugere', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"b2","sug_8":"detalhar"}')$$);
+select t.aceita('PEI: pedagogo devolve com sugestão', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'devolvido')$$);
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.ok('PEI: professor lê a sugestão', x->'pei'->'dados'->>'sug_8' = 'detalhar') from abrir_educacao_especial(t.i('a1'), 2025) x;
+select t.recusa('PEI: professor não escreve sugestão', $$select salvar_pei(t.i('a1'), 2025, 1, '{"sug_8":""}')$$, 'Só o pedagogo registra');
+select t.aceita('PEI: professor reenvia', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'enviado')$$);
+select set_config('request.jwt.claim.sub', t.i('dir')::text, false) \g /dev/null
+select t.recusa('PEI: direção consulta, mas não aprova', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'aprovado')$$, 'Só o pedagogo aprova');
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.aceita('PEI: pedagogo aprova', $$select mudar_status_pei(t.i('a1'), 2025, 1, 'aprovado')$$);
 select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
 select t.recusa('PEI: aprovado trava o planejamento', $$select salvar_pei(t.i('a1'), 2025, 1, '{"barreiras":"c"}')$$, 'aprovado');

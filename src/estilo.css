@@ -1059,3 +1059,4 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 .pei-doc td { overflow-wrap: anywhere; } .pei-doc .pei-area { height: 60px; } .pei-doc .pei-assina td { height: 32px; }
 @page pei { size: A4 portrait; margin: 15mm; }
 @media print { body:has(.pei-doc) { page: pei; } .pei-doc tr:has(.faixa) { break-after: avoid; } .pei-doc .pei-assina { break-inside: avoid; } .modal-barra.nao-imprimir { display: none; } }
+.pei-sugestao { border-left: 4px solid #e0a100; background: #fff8e1; padding: .5rem .7rem; border-radius: 4px; }
