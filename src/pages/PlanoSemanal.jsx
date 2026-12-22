@@ -12,10 +12,11 @@ import Habilidades from '../components/Habilidades'
 import Seletor from '../components/Seletor'
 import Aplicacao from '../components/Aplicacao'
 import { QuadroDestaques, destaquesValidos, destaquesDasAulas } from '../lib/destaques'
+import Erer from '../components/Erer'
 import QuadroSemana, { linhasDoQuadro } from '../components/QuadroSemana'
 import BlocoNivelamento from '../components/BlocoNivelamento'
 
-const VAZIO = { nivelamento: [], quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
+const VAZIO = { erer: [], nivelamento: [], quadro: [], aulas: [], destaques: [], habilidades: [], conteudos: '', atividades: '', recursos: '', avaliacao: '', aulas_previstas: '', observacao_pedagogo: '', status: 'rascunho' }
 const iso = (d) => d.toISOString().slice(0, 10)
 const segunda = (s) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d) }
 const fmt = (s) => s.split('-').reverse().join('/')
@@ -52,7 +53,7 @@ export default function PlanoSemanal() {
     setMsg('')
     const base = supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id)
     base.eq('semana_inicio', semana).maybeSingle().then(({ data }) => setPlano(data || { ...VAZIO, novo: true }))
-    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status,avaliacoes').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri.numero).maybeSingle()
+    if (tri) supabase.from('planos_trimestrais').select('id,habilidades,status,avaliacoes,erer').contains('turmas_ids', [atual.turma.id]).eq('componente_id', atual.comp.id).eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri.numero).maybeSingle()
       .then(({ data }) => setDoTrimestre(data))
     else setDoTrimestre(null)
   }, [sel, semana, tri?.numero])
@@ -137,7 +138,7 @@ export default function PlanoSemanal() {
   async function salvar(status) {
     if (!destaquesValidos(plano.destaques)) return setMsg('Erro: informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.')
     const dados = {
-      nivelamento: plano.nivelamento || [], quadro: linhasDoQuadro([...plano.habilidades, ...(plano.nivelamento || [])], plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
+      erer: plano.erer || [], nivelamento: plano.nivelamento || [], quadro: linhasDoQuadro([...plano.habilidades, ...(plano.nivelamento || [])], plano.quadro), destaques: destaquesDasAulas(plano.destaques, plano.aulas), aulas: (plano.aulas || []).filter((a) => a.data),
       habilidades: plano.habilidades, conteudos: plano.conteudos, atividades: plano.atividades, recursos: plano.recursos, avaliacao: plano.avaliacao,
       aulas_previstas: (plano.aulas || []).some((a) => a.data) ? plano.aulas.reduce((t, a) => t + (Number(a.n) || 0), 0) : plano.aulas_previstas ? Number(plano.aulas_previstas) : null, plano_trimestral_id: doTrimestre?.id || null, status, atualizado_em: new Date().toISOString(),
     }
@@ -244,6 +245,8 @@ export default function PlanoSemanal() {
                   <input type="number" min="0" max="20" value={plano.aulas_previstas ?? ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, aulas_previstas: e.target.value })} />
                 </label>
               </div>
+              <Erer valor={plano.erer} editar={podeEditar} comp={atual.comp.codigo} ano={anoDaTurma(atual.turma)} tri={tri?.numero} bncc={bncc} gestor={gestor} doPlano={(doTrimestre?.erer || []).filter((x) => x.tema)}
+                de={semana} ate={iso(new Date(new Date(semana + 'T12:00:00').getTime() + 6 * 864e5))} uf={atual.turma.escolas?.uf || perfil.escolas?.uf} onChange={(v) => setPlano((p) => ({ ...p, erer: v }))} />
               {podeEditar && !gestor && anos.length > 0 && (
                 <fieldset><legend>Este plano vale também para</legend>
                   <div className="linha">

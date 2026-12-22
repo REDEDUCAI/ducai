@@ -17,7 +17,7 @@ export function SessaoProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, municipio, rede_id, modo, redes(nome,municipio,logo,tipo)), ativa:escolas!escola_ativa_id(id, nome, municipio, uf, rede_id, demo, redes(nome,municipio,tipo))').eq('id', sessao.user.id).single()
+  const carregarPerfil = () => sessao && supabase.from('perfis').select('*, escolas!escola_id(nome, municipio, uf, rede_id, modo, redes(nome,municipio,logo,tipo)), ativa:escolas!escola_ativa_id(id, nome, municipio, uf, rede_id, demo, redes(nome,municipio,tipo))').eq('id', sessao.user.id).single()
       .then(async ({ data, error }) => {
         if (error) return setPerfil({ erro: error.message })
         // Acessos além do papel: Secretaria de Educação da rede e lotações (habilitação na escola)
