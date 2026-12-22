@@ -3,18 +3,24 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
-import { escolaDoContexto, modoDe } from '../lib/modo'
+import { escolaDoContexto, modoDe, escolaAtiva } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, AltsQuestao, FORMATOS, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
 import { ANO_LETIVO, ANOS_EF, rotuloAno } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
+  const { perfil } = useSessao()
   const [modelos, setModelos] = useState(null)
   const [copias, setCopias] = useState([])
   useEffect(() => {
-    supabase.from('provas').select('id,titulo,tipo,ano,trimestre,data,questoes,modelo_id,principal_id,turma_id,turmas(nome),componentes(nome)').order('criado_em', { ascending: false })
-      .then(({ data }) => { setModelos((data || []).filter((p) => !p.turma_id)); setCopias((data || []).filter((p) => p.turma_id)) })
+    // Cada modo lista só o que é seu: Conta Pessoal (turmas próprias da escola selecionada) ou rede
+    const pessoal = modoDe(perfil) === 'autonomo', escola = escolaAtiva(perfil)
+    supabase.from('provas').select('*,turmas(nome,dono_id,escola_id),componentes(nome)').order('criado_em', { ascending: false })
+      .then(({ data }) => {
+        setModelos((data || []).filter((p) => !p.turma_id && (pessoal ? p.pessoal && p.criado_por === perfil.id : !p.pessoal)))
+        setCopias((data || []).filter((p) => p.turma_id && (pessoal ? p.turmas?.dono_id === perfil.id && (!escola || p.turmas.escola_id === escola) : !p.turmas?.dono_id)))
+      })
   }, [])
   if (!modelos) return <p>Carregando...</p>
   return (
@@ -113,7 +119,7 @@ export default function EditorProva() {
   const trimestral = p && (p.tipo === 'avaliacao' || p.tipo === 'paralela')
   useEffect(() => {
     if (p?.tipo !== 'paralela' || !p.componente_id) return setPrincipais([])
-    supabase.from('provas').select('id,titulo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
+    supabase.from('provas').select('id,titulo').eq('pessoal', modoDe(perfil) === 'autonomo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
   }, [p?.tipo, p?.componente_id, p?.ano, p?.trimestre])
   if (!p) return <p>{msg || 'Carregando...'}</p>
   // Médio e EJA só aparecem para quem tem turma dessas séries ou etapas
@@ -147,7 +153,7 @@ export default function EditorProva() {
     if (!(Number(p.valor) > 0)) return setMsg('Toda prova deve ter pontuação: informe o valor em pontos.'), null
     const d = { principal_id: p.tipo === 'paralela' ? p.principal_id || null : null, novo_metodo: p.tipo === 'paralela' ? p.novo_metodo || null : null, titulo: p.titulo.trim(), tipo: p.tipo, componente_id: p.componente_id, ano: p.ano, trimestre: p.trimestre || null, data: p.data || null, valor: Number(p.valor), questoes: p.questoes,
       habilidades: [...new Set(p.questoes.map((x) => qs[x]?.habilidade).filter(Boolean))] }
-    const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil) }).select().single()
+    const r = p.id ? await supabase.from('provas').update(d).eq('id', p.id).select().single() : await supabase.from('provas').insert({ ...d, escola_id: escolaDoContexto(perfil), pessoal: modoDe(perfil) === 'autonomo' }).select().single()
     if (r.error) return setMsg('Erro: ' + r.error.message), null
     setMsg('Prova salva.'); if (!p.id) { setP({ ...p, id: r.data.id }); nav('/provas/' + r.data.id, { replace: true }) }
     return r.data.id
