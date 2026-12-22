@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { modoDe } from '../lib/modo'
 import { useOpcoes, chave } from '../lib/opcoes'
 import { ANO_LETIVO } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
@@ -23,6 +24,8 @@ const regsDe = (l, k) => (k === 'evidenciada' ? l.evidencias : l[k])
 
 export default function Aprendizagem() {
   const { perfil } = useSessao()
+  // Na rede abre só o plano de recomposição; o restante da tela continua na Conta Pessoal
+  const rede = modoDe(perfil) !== 'autonomo'
   const { opcoes } = useOpcoes(perfil)
   const [qs, setQs] = useSearchParams()
   const [inicial] = useState({ turma: qs.get('turma'), comp: qs.get('comp') })
@@ -36,11 +39,11 @@ export default function Aprendizagem() {
   const [bloqueado, setBloqueado] = useState(false)
   const abriu = useRef(false)
   const atual = opcoes?.find((o) => chave(o) === sel)
-  const aba = ABAS.some(([k]) => k === qs.get('aba')) ? qs.get('aba') : 'mapa'
+  const aba = rede ? 'recomposicao' : ABAS.some(([k]) => k === qs.get('aba')) ? qs.get('aba') : 'mapa'
   const irPara = (k) => { const n = new URLSearchParams(qs); n.set('aba', k); n.delete('registrar'); setQs(n, { replace: true }) }
 
   // Plano da conta: enquanto a cobrança estiver desligada, o banco responde "sem limite"
-  useEffect(() => { supabase.rpc('limite_plano', { p_recurso: 'mapa_aprendizagem' }).then(({ data, error }) => setBloqueado(!error && data === 0)) }, [])
+  useEffect(() => { supabase.rpc('limite_plano', { p_recurso: 'mapa_aprendizagem' }).then(({ data, error }) => setBloqueado(!rede && !error && data === 0)) }, [])
 
   async function carregar() {
     if (!atual) return
@@ -94,26 +97,26 @@ export default function Aprendizagem() {
     const { error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: habs[0], habilidades: habs,
       titulo: habs.length > 1 ? `Retomada de ${habs.length} habilidades` : `Retomada ${habs[0]}`, alunos: alunos || dificuldade, inicio: hoje(),
       motivo: dificuldade.length ? `Dificuldade registrada em ${dificuldade.length} aluno(s) ${habs.length > 1 ? 'nestas habilidades' : 'nesta habilidade'}.` : null })
-    if (error) { setErro('Não foi possível criar a intervenção: ' + error.message); return false }
+    if (error) { setErro('Não foi possível criar o plano de recomposição: ' + error.message); return false }
     setDetalhe(null); await carregar(); irPara('recomposicao'); return true
   }
-  const ctx = { d, linhas, visiveis, atual, carregar, setErro, setEvid, setDetalhe, abrirInterv, irPara, avisos, abertos, perfil }
+  const ctx = { d, linhas, visiveis, atual, carregar, setErro, setEvid, setDetalhe, abrirInterv, irPara, avisos, abertos, perfil, rede }
 
   return (
     <section className="apr">
-      <div className="linha apr-topo"><h2>🧭 Mapa da aprendizagem</h2>{d && <button className="verde nao-imprimir" onClick={() => setEvid({})}>＋ Registrar evidência</button>}</div>
-      <p className="dica nao-imprimir">O caminho entre o que foi planejado, o que foi trabalhado e o que os alunos mostraram. O mapa se monta sozinho com os seus planos, o diário e as provas corrigidas.</p>
+      <div className="linha apr-topo"><h2>🧭 {rede ? 'Plano de recomposição' : 'Mapa da aprendizagem'}</h2>{d && <button className="verde nao-imprimir" onClick={() => setEvid({})}>＋ Registrar evidência</button>}</div>
+      {!rede && <p className="dica nao-imprimir">O caminho entre o que foi planejado, o que foi trabalhado e o que os alunos mostraram. O mapa se monta sozinho com os seus planos, o diário e as provas corrigidas.</p>}
       <div className="cartao filtros nao-imprimir">
         <Seletor opcoes={opcoes} onChange={setSel} inicial={inicial} />
-        {d && <label className="campo">Período<select value={tri ?? 0} onChange={(e) => setTri(+e.target.value)}><option value={0}>Ano todo</option>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>}
+        {d && !rede && <label className="campo">Período<select value={tri ?? 0} onChange={(e) => setTri(+e.target.value)}><option value={0}>Ano todo</option>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>}
       </div>
       {erro && <p className="aviso">{erro}</p>}
       {!atual ? <p className="dica">Escolha a disciplina, o ano e a turma.</p> : !d || d.sel !== sel ? !erro && <p>Carregando...</p> : <>
         <p className="so-imprimir"><b>{atual.comp.nome} · Turma {atual.turma.nome} · {tri ? `${tri}º trimestre` : 'Ano todo'}</b></p>
-        <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>
-        <Confirmar {...ctx} />
-        <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
-          return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>
+        {!rede && <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>}
+        {!rede && <Confirmar {...ctx} />}
+        {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
+          return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>}
         {['mapa', 'cobertura'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
         {aba === 'mapa' && <Mapa {...ctx} />}
         {aba === 'cobertura' && <Cobertura {...ctx} />}
@@ -186,7 +189,7 @@ function Detalhe({ d, linhas, hab, aluno, setDetalhe, setEvid, abrirInterv }) {
     return <Janela titulo={nome(aluno)} fechar={fim} acoes={<button className="verde" onClick={() => { fim(); setEvid({ alunos: [aluno] }) }}>＋ Registrar evidência</button>}>
       {!ls.length && <p className="dica">Ainda não há prova corrigida nem evidência deste aluno neste componente.</p>}
       {ls.map((l) => { const x = l.alunos[aluno], iv = l.abertas.find((i) => !i.alunos.length || i.alunos.includes(aluno)); return (
-        <div key={l.h.c} className="hab-bloco"><b>{l.h.c}</b> <Sit s={x.situacao} texto />{iv && <span className="selo ok">Intervenção {STATUS_INTERV[iv.status].toLowerCase()}</span>}<p>{l.h.t}</p>
+        <div key={l.h.c} className="hab-bloco"><b>{l.h.c}</b> <Sit s={x.situacao} texto />{iv && <span className="selo ok">Recomposição {STATUS_INTERV[iv.status].toLowerCase()}</span>}<p>{l.h.t}</p>
           <ul className="apr-linha">{x.registros.map((r, i) => <li key={i}><time>{dataBr(r.data)}</time> {r.tipo === 'prova' ? <>{r.texto}: {r.certo.toLocaleString('pt-BR')} de {r.total} {r.total === 1 ? 'questão' : 'questões'} ({r.pct}%)</> : <>{r.texto}{r.nivel && <span className="selo">{NIVEIS[r.nivel]}</span>}</>}</li>)}</ul></div>) })}
     </Janela>
   }
@@ -194,7 +197,7 @@ function Detalhe({ d, linhas, hab, aluno, setDetalhe, setEvid, abrirInterv }) {
   if (!l) return null
   const blocos = [['Planejada', l.planejada], ['Trabalhada', l.trabalhada], ['Avaliada', l.avaliada.map((a) => ({ texto: `${a.texto}, ${dataBr(a.data)}: ${a.pct}% de acerto (${a.alunos} aluno${a.alunos === 1 ? '' : 's'})` }))],
     ['Evidenciada', l.evidencias.map((e) => ({ texto: `${dataBr(e.data)} · ${quem(e.alunos)}: ${e.texto}` }))], ['Recomposição', l.intervencoes.map((i) => ({ texto: `${i.titulo} · ${STATUS_INTERV[i.status]}` }))]]
-  return <Janela titulo={l.h.c} fechar={fim} acoes={<><button className="verde" onClick={() => { fim(); setEvid({ habilidade: hab }) }}>＋ Registrar evidência</button><button onClick={() => abrirInterv(hab)}>Criar intervenção</button></>}>
+  return <Janela titulo={l.h.c} fechar={fim} acoes={<><button className="verde" onClick={() => { fim(); setEvid({ habilidade: hab }) }}>＋ Registrar evidência</button><button onClick={() => abrirInterv(hab)}>Criar plano de recomposição</button></>}>
     <p>{l.h.t}</p><p className="dica">{l.h.u}{l.h.tri?.length ? ` · ${l.h.tri.map((n) => n + 'º').join(', ')} trimestre no Currículo do ES` : ' · BNCC'}</p>
     {d.alunos.length > 0 && <p className="linha">{Object.keys(SITUACAO).filter((k) => l.contagem[k]).map((k) => <span key={k}><Sit s={k} texto />: <b>{l.contagem[k]}</b></span>)}</p>}
     {l.retomar.length > 0 && <p><b>Precisam de retomada:</b> {quem(l.retomar)}</p>}
@@ -222,7 +225,7 @@ function Evidencias({ d, linhas, setEvid, carregar, setErro }) {
   </>
 }
 
-const ETAPAS = ['Identificação', 'Planejamento', 'Intervenção', 'Nova evidência', 'Revisão']
+const ETAPAS = ['Identificação', 'Planejamento', 'Recomposição', 'Nova evidência', 'Revisão']
 function Recomposicao({ d, linhas, ...ctx }) {
   const cobre = (l, id) => l.abertas.some((i) => !i.alunos.length || i.alunos.includes(id))
   const precisam = linhas.map((l) => ({ l, ids: l.retomar.filter((id) => !cobre(l, id)) })).filter((x) => x.ids.length).sort((a, b) => b.ids.length - a.ids.length)
@@ -240,23 +243,24 @@ function Recomposicao({ d, linhas, ...ctx }) {
   return <>
     <div className="cartao apr-escolha">
       <h3>{precisam.length ? 'Habilidades que podem precisar de retomada' : 'Escolha as habilidades'}</h3>
-      <p className="dica">Marque uma ou várias: todas entram no mesmo plano de intervenção.</p>
+      <p className="dica">Marque uma ou várias: todas entram no mesmo plano de recomposição.</p>
       <label className="apr-marcar"><input type="checkbox" checked={todasMarcadas} onChange={marcarTodas} /> Marcar todas</label>
       <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Marcar</th><th>Código</th><th>Descrição da habilidade</th>{comDescritor && <th>Descritor</th>}<th>Alunos a retomar</th></tr></thead>
         <tbody>{lista.map((l) => <tr key={l.h.c} onClick={() => marcar(l.h.c)}>
           <td><input type="checkbox" aria-label={`Marcar ${l.h.c}`} checked={marcadas.includes(l.h.c)} onClick={(e) => e.stopPropagation()} onChange={() => marcar(l.h.c)} /></td>
           <td><b>{l.h.c}</b>{l.intervencoes.some(rascunho) && <small className="selo medio">rascunho</small>}</td><td>{l.h.t || '—'}</td>{comDescritor && <td className="esq">{l.h.d && l.h.d !== 'Não há.' ? l.h.d : '—'}</td>}<td>{sugeridas.get(l.h.c) || '—'}</td></tr>)}</tbody></table></div>
       <div className="linha">
-        <button disabled={!marcadas.length || criando} onClick={criar}>＋ Criar um plano com {marcadas.length} {marcadas.length === 1 ? 'habilidade' : 'habilidades'}</button>
+        <button disabled={!marcadas.length || criando} onClick={criar}>＋ Criar plano de recomposição com {marcadas.length} {marcadas.length === 1 ? 'habilidade' : 'habilidades'}</button>
         {precisam.length > 0 && <button className="link" onClick={() => setTodas(!todas)}>{todas ? 'Mostrar só as que precisam de retomada' : 'Mostrar todas as habilidades'}</button>}
       </div>
     </div>
-    {!d.intervencoes.length && <p className="dica">Nenhuma intervenção criada. A DUCAI sugere, mas só você cria.</p>}
+    {!d.intervencoes.length && <p className="dica">Nenhum plano de recomposição criado. A DUCAI sugere, mas só você cria.</p>}
     {[...d.intervencoes].sort((a, b) => ordem[a.status] - ordem[b.status]).map((i) => <Intervencao key={i.id} i={i} ls={codigosDe(i).map((c) => linhas.find((x) => x.h.c === c) || { h: { c, t: '' }, retomar: [], evidencias: [], avaliada: [] })} d={d} {...ctx} />)}
   </>
 }
 
-function Intervencao({ i, ls, d, carregar, setEvid, setErro }) {
+const ENVIO = { nao: ['Ainda não enviado ao pedagogo', 'medio'], enviado: ['Enviado ao pedagogo', ''], devolvido: ['Devolvido pelo pedagogo', 'alerta'], aprovado: ['Aprovado pelo pedagogo', 'ok'] }
+function Intervencao({ i, ls, d, carregar, setEvid, setErro, rede }) {
   const [v, setV] = useState(i)
   const [aberto, setAberto] = useState(i.status !== 'concluida' && i.status !== 'cancelada')
   const auto = useAutoSalvar(async () => {
@@ -266,9 +270,15 @@ function Intervencao({ i, ls, d, carregar, setEvid, setErro }) {
     if (error) return error.message
     carregar(); return true
   })
+  const enviar = async () => {
+    const { titulo, alunos, motivo, objetivo, estrategia, atividade, recursos, verificacao, status } = v
+    const { error } = await supabase.from('intervencoes').update({ titulo, alunos, motivo, objetivo, estrategia, atividade, recursos, verificacao, status, inicio: v.inicio || null, revisao: v.revisao || null, envio: 'enviado' }).eq('id', i.id)
+    if (error) setErro('Não foi possível enviar: ' + error.message)
+    carregar()
+  }
   const muda = (x) => { setV((o) => ({ ...o, ...x })); auto.agendar() }
   const campo = (k, nome, dica) => <label className="campo">{nome}<textarea rows={2} value={v[k] || ''} placeholder={dica} onChange={(e) => muda({ [k]: e.target.value })} onBlur={auto.agora} /></label>
-  const excluir = async () => { if (confirm('Retirar esta intervenção da lista?')) await descartar() }
+  const excluir = async () => { if (confirm('Retirar este plano de recomposição da lista?')) await descartar() }
   const descartar = async () => { const { error } = await supabase.from('intervencoes').update({ excluida_em: new Date().toISOString() }).eq('id', i.id); if (error) setErro('Não foi possível excluir: ' + error.message); carregar() }
   const habs = ls.map((l) => l.h.c)
   const novas = ls.flatMap((l) => novasDepois(l, v).map((n) => (ls.length > 1 ? { ...n, texto: `${l.h.c}: ${n.texto}` } : n))).sort((a, b) => a.data.localeCompare(b.data))
@@ -278,6 +288,9 @@ function Intervencao({ i, ls, d, carregar, setEvid, setErro }) {
     <div className="cartao apr-interv">
       <div className="apr-item"><span><b>{v.titulo}</b> <span className={'selo ' + (v.status === 'cancelada' ? '' : rascunho(v) ? 'medio' : 'ok')}>{rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</span> <small className="dica">{habs.length > 1 ? `${habs.length} habilidades` : i.habilidade} · {v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'}{v.revisao ? ` · revisão em ${dataBr(v.revisao)}` : ''}</small></span><button className="link" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Abrir'}</button></div>
       {rascunho(v) && <p className="dica">Rascunho: a habilidade continua na Coerência até o plano ser preenchido. <button type="button" className="link" onClick={descartar}>Descartar rascunho</button></p>}
+      {rede && <div className="linha"><span className={'selo ' + ENVIO[i.envio || 'nao'][1]}>{ENVIO[i.envio || 'nao'][0]}</span>
+        {['nao', 'devolvido', undefined].includes(i.envio) && <button type="button" disabled={rascunho(v)} onClick={enviar}>📨 Enviar ao pedagogo</button>}
+        {i.obs_pedagogo && <span className="dica">Observação do pedagogo: {i.obs_pedagogo}</span>}</div>}
       <ol className="apr-ciclo" aria-label="Etapas do ciclo">{ETAPAS.map((e, k) => <li key={e} className={k < passo ? 'feito' : ''}>{k < passo ? '✓ ' : ''}{e}</li>)}</ol>
       {aberto && <>
         <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th><th>Alunos a retomar</th><th>Nova evidência</th></tr></thead>
@@ -292,10 +305,10 @@ function Intervencao({ i, ls, d, carregar, setEvid, setErro }) {
           {campo('verificacao', 'Como verificar novamente', 'Ex.: observação, produção, questão curta, prova paralela')}
         </div>
         <details><summary>Grupo temporário ({v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'})</summary>
-          <p className="dica">O grupo vale só para esta intervenção e não aparece como rótulo do aluno.</p>
+          <p className="dica">O grupo vale só para este plano e não aparece como rótulo do aluno.</p>
           <div className="chips-alunos"><button type="button" className={'ch' + (!v.alunos.length ? ' on' : '')} onClick={() => muda({ alunos: [] })}>Turma toda</button>{d.alunos.map((a) => <button type="button" key={a.id} className={'ch' + (v.alunos.includes(a.id) ? ' on' : '')} aria-pressed={v.alunos.includes(a.id)} onClick={() => alterna(a.id)}>{a.nome}</button>)}</div></details>
         <h4>Novas evidências depois do início</h4>
-        {novas.length ? <><p className="dica">Foram observados novos registros após a intervenção. Isso não prova que ela foi a causa.</p><ul className="apr-linha">{novas.map((n, k) => <li key={k}><time>{dataBr(n.data)}</time> {n.texto}{n.nivel && <span className="selo">{NIVEIS[n.nivel]}</span>}</li>)}</ul></> : <p className="dica">Nenhuma ainda.</p>}
+        {novas.length ? <><p className="dica">Foram observados novos registros após a recomposição. Isso não prova que ela foi a causa.</p><ul className="apr-linha">{novas.map((n, k) => <li key={k}><time>{dataBr(n.data)}</time> {n.texto}{n.nivel && <span className="selo">{NIVEIS[n.nivel]}</span>}</li>)}</ul></> : <p className="dica">Nenhuma ainda.</p>}
         <div className="linha"><button className="link" onClick={excluir}>Excluir</button><StatusSalvo {...auto} /></div>
       </>}
     </div>

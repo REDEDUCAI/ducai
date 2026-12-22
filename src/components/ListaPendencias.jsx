@@ -2,13 +2,41 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { usePendencias } from '../lib/pendencias'
+import { carregarBncc } from '../lib/bncc'
 
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
 const FUNCAO = { professor: 'Professor(a)', pedagogo: 'Pedagogo(a)' }
 
+const CAMPOS = [['objetivo', 'Objetivo'], ['estrategia', 'Estratégia'], ['atividade', 'Atividade'], ['recursos', 'Recursos'], ['verificacao', 'Como verificar novamente']]
+// Plano de recomposição enviado: o pedagogo lê aqui mesmo, aprova ou devolve
+function Recomposicao({ r, setMsg, recarregar }) {
+  const [obs, setObs] = useState('')
+  const [habs, setHabs] = useState(null)
+  const codigos = r.habilidades?.length ? r.habilidades : [r.habilidade]
+  const abrir = async (e) => { if (!e.target.open || habs) return; const cur = await carregarBncc(r.componentes?.codigo); setHabs(codigos.map((c) => ({ c, t: cur.find((h) => h.c === c)?.t || '' }))) }
+  async function decidir(envio) {
+    if (envio === 'devolvido' && !obs.trim()) return setMsg('Escreva a observação antes de devolver.')
+    const { error } = await supabase.from('intervencoes').update({ envio, obs_pedagogo: obs.trim() || null }).eq('id', r.id)
+    setMsg(error ? 'Erro: ' + error.message : envio === 'aprovado' ? 'Plano de recomposição aprovado.' : 'Plano de recomposição devolvido com a observação.'); recarregar()
+  }
+  return (
+    <div className="pend pend-env">
+      <span>📨 <b>Plano de recomposição</b> · {r.componentes?.nome} · {r.turmas?.nome} · {r.perfis?.nome} · enviado {quando(r.enviado_em)}<br /><small className="dica">{r.titulo} · {r.alunos?.length ? `${r.alunos.length} aluno(s)` : 'turma toda'}</small></span>
+      <details className="pend-plano" onToggle={abrir}><summary>Ler o plano</summary>
+        <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th></tr></thead>
+          <tbody>{(habs || codigos.map((c) => ({ c, t: '' }))).map((h) => <tr key={h.c}><td><b>{h.c}</b></td><td>{h.t || '—'}</td></tr>)}</tbody></table></div>
+        {CAMPOS.map(([k, nome]) => <p key={k}><b>{nome}:</b> {r[k] || '—'}</p>)}
+      </details>
+      <input placeholder="Observação ao professor" title="Obrigatória para devolver o plano" value={obs} onChange={(e) => setObs(e.target.value)} />
+      <button onClick={() => decidir('aprovado')}>✓ Aprovar</button>
+      <button className="devolver" onClick={() => decidir('devolvido')}>↩ Devolver</button>
+    </div>
+  )
+}
+
 // Pendências com ações diretas: autorizar cadastro, aprovar ou devolver plano
 export default function ListaPendencias({ so }) {
-  const { cadastros, paraAprovar, devolvidos, recarregar } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, recomposicoes, recarregar } = usePendencias()
   const [obs, setObs] = useState({})
   const [msg, setMsg] = useState('')
 
@@ -27,7 +55,8 @@ export default function ListaPendencias({ so }) {
     setMsg(error ? 'Erro: ' + error.message : aprovar ? 'Plano aprovado.' : 'Plano devolvido com as observações.'); recarregar()
   }
 
-  const nada = !cadastros.length && !paraAprovar.length && !devolvidos.length
+  const recomp = recomposicoes.filter((r) => (r.envio === 'enviado' ? !so || so === 'planos' : !so))
+  const nada = !cadastros.length && !paraAprovar.length && !devolvidos.length && !recomp.length
   return (
     <div className="pendencias">
       {nada && <p className="dica">Nenhuma pendência. ✓</p>}
@@ -47,6 +76,9 @@ export default function ListaPendencias({ so }) {
           <button className="devolver" onClick={() => decidir(p, false)}>↩ Devolver</button>
         </div>
       ))}
+      {recomp.map((r) => (r.envio === 'enviado'
+        ? <Recomposicao key={r.id} r={r} setMsg={setMsg} recarregar={recarregar} />
+        : <div key={r.id} className="pend pend-dev"><span>↩ Seu plano de recomposição de <b>{r.componentes?.nome}</b> · {r.turmas?.nome} foi devolvido: {r.obs_pedagogo}</span><Link to={`/aprendizagem?turma=${r.turma_id}&comp=${r.componente_id}`}>Ajustar</Link></div>))}
       {!so && devolvidos.map((p) => (
         <div key={p.id} className="pend pend-dev">
           <span>↩ Seu plano de <b>{p.componentes?.nome}</b> · {p.turmas?.nome} · {p.trimestre}º tri foi devolvido em {quando(p.devolvido_em)}: {p.observacao_pedagogo}</span>

@@ -333,6 +333,22 @@ select set_config('request.jwt.claim.sub', t.i('profA2')::text, false) \g /dev/n
 select t.ok('rede: professor de outro componente não vê', t.conta('evidencias') = 0);
 select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
 select t.ok('rede: pedagogo da turma vê', t.conta('evidencias') = 1);
+-- Plano de recomposição na rede: professor envia, pedagogo aprova ou devolve
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+insert into intervencoes(turma_id, componente_id, habilidade, titulo, envio) values (t.i('t6'), t.i('MA'), 'EF06MA03', 'Recomposição da rede', 'aprovado');
+select t.ok('recomposição: nasce sem envio', (select envio = 'nao' from intervencoes where turma_id = t.i('t6')));
+select t.aceita('recomposição: professor envia', $$update intervencoes set envio = 'enviado' where turma_id = t.i('t6')$$);
+select t.recusa('recomposição: professor não aprova o próprio plano', $$update intervencoes set envio = 'aprovado' where turma_id = t.i('t6')$$, 'pedagogo');
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.recusa('recomposição: devolver exige observação', $$update intervencoes set envio = 'devolvido' where turma_id = t.i('t6')$$, 'observação');
+select t.aceita('recomposição: pedagogo devolve com observação', $$update intervencoes set envio = 'devolvido', obs_pedagogo = 'Detalhar a atividade' where turma_id = t.i('t6')$$);
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.aceita('recomposição: professor ajusta e reenvia', $$update intervencoes set atividade = 'Jogo em duplas', envio = 'enviado' where turma_id = t.i('t6')$$);
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.aceita('recomposição: pedagogo aprova', $$update intervencoes set envio = 'aprovado' where turma_id = t.i('t6')$$);
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+update intervencoes set objetivo = 'Novo objetivo' where turma_id = t.i('t6');
+select t.ok('recomposição: mudar o texto pede novo envio', (select envio = 'nao' from intervencoes where turma_id = t.i('t6')));
 -- Aluno excluído: some o que é só dele, sai do grupo e nunca vira "turma toda"
 reset role; begin;
 delete from alunos where id in (t.i('aauto'), t.i('a8'));

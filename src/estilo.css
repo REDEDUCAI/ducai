@@ -1229,3 +1229,5 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .apr .apr-escolha table.apr-cob tbody td:nth-child(3), .apr .apr-escolha table.apr-cob tbody td.esq, .apr-interv table.apr-cob tbody td:nth-child(2) { text-align: left; }
 .apr-escolha table.apr-cob tbody td:first-child { white-space: normal; }
 .apr-escolha .linha button { white-space: normal; height: auto; }
+.pend-plano { flex-basis: 100%; grid-column: 1 / -1; }
+.apr-interv .linha .selo { align-self: center; }
