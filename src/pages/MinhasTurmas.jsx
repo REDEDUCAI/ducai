@@ -1,4 +1,4 @@
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -6,8 +6,7 @@ import { TURNOS } from '../lib/turnos'
 import { minhasEscolas, escolaAtiva } from '../lib/modo'
 import { Link } from 'react-router-dom'
 
-// Habilidades e questões disponíveis hoje: 6º ao 9º ano
-const SERIES = ['6º ano', '7º ano', '8º ano', '9º ano']
+const SERIES = ANOS_EF.map((a) => a + 'º ano')
 
 // Turmas próprias do professor (uso individual): privadas, sem controle de trimestre e sem aprovação
 export default function MinhasTurmas() {
@@ -19,13 +18,16 @@ export default function MinhasTurmas() {
   const [verArq, setVerArq] = useState(false)
   const [escolas, setEscolas] = useState([])
   const [escola, setEscola] = useState('')
+  const [comLogo, setComLogo] = useState([]) // redes que têm logo cadastrada
 
   async function carregar() {
     const [t, c] = await Promise.all([
-      (escolaAtiva(perfil) ? supabase.from('turmas').select('id,nome,serie,turno,arquivada,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id).eq('escola_id', escolaAtiva(perfil)) : supabase.from('turmas').select('id,nome,serie,turno,arquivada,escolas(nome),vinculos(componentes(nome))').eq('dono_id', perfil.id)).order('nome'),
+      (escolaAtiva(perfil) ? supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id),vinculos(componentes(nome))').eq('dono_id', perfil.id).eq('escola_id', escolaAtiva(perfil)) : supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id),vinculos(componentes(nome))').eq('dono_id', perfil.id)).order('nome'),
       supabase.from('componentes').select('id,codigo,nome').order('nome'),
     ])
     setLista(t.data || []); setComps(c.data || [])
+    const redes = [...new Set((t.data || []).map((x) => x.escolas?.rede_id).filter(Boolean))]
+    if (redes.length) supabase.from('redes').select('id').in('id', redes).not('logo', 'is', null).then(({ data }) => setComLogo((data || []).map((x) => x.id)))
   }
   useEffect(() => { carregar(); minhasEscolas(perfil).then((l) => { setEscolas(l); if (l.length) setEscola(escolaAtiva(perfil) || l[0].id) }) }, [])
 
@@ -43,8 +45,12 @@ export default function MinhasTurmas() {
     const { error } = await supabase.from('turmas').update({ arquivada: !t.arquivada }).eq('id', t.id)
     setMsg(error ? 'Erro: ' + error.message : t.arquivada ? `Turma ${t.nome} reativada.` : `Turma ${t.nome} arquivada. Planos, provas e alunos continuam guardados.`); carregar()
   }
+  async function timbre(t) {
+    const { error } = await supabase.from('turmas').update({ timbre_rede: !t.timbre_rede }).eq('id', t.id)
+    setMsg(error ? 'Erro: ' + error.message : ''); carregar()
+  }
   async function excluir(t) {
-    if (!window.confirm(`Excluir a turma ${t.nome}? Os planos, as provas e os alunos dela serão apagados e não poderão ser recuperados. Para guardar tudo, cancele e use "Arquivar".`)) return
+    if (!window.confirm(`Excluir a turma ${t.nome}? Os planos, as provas, o diário e os alunos dela serão apagados e não poderão ser recuperados. Para guardar tudo, cancele e use "Arquivar".`)) return
     const { error } = await supabase.from('turmas').delete().eq('id', t.id)
     setMsg(error ? 'Erro: ' + error.message : `Turma ${t.nome} excluída.`); carregar()
   }
@@ -53,7 +59,7 @@ export default function MinhasTurmas() {
   return (
     <section>
       <h2>Minhas turmas</h2>
-      <p className="dica">Turmas para o seu uso individual. Por enquanto, a DUCAI atende do 6º ao 9º ano. Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
+      <p className="dica">Turmas para o seu uso individual. As habilidades vão do 1º ao 9º ano; o banco de questões, por enquanto, do 6º ao 9º (nos outros anos, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
         {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
@@ -69,9 +75,10 @@ export default function MinhasTurmas() {
         <button>Criar turma</button>
       </form>
       <table>
-        <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th><th></th></tr></thead>
+        <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th>{comLogo.length > 0 && <th title="Plano de ensino e avaliações impressas">Logo da rede nos documentos</th>}<th></th></tr></thead>
         <tbody>{lista.filter((t) => !t.arquivada || verArq).map((t) => (
           <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td>{t.escolas?.nome}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
+            {comLogo.length > 0 && <td>{comLogo.includes(t.escolas?.rede_id) ? <label className="caixa" style={{ whiteSpace: 'nowrap' }}><input type="checkbox" style={{ width: 'auto' }} checked={t.timbre_rede} onChange={() => timbre(t)} /> Usar</label> : <small>rede sem logo</small>}</td>}
             <td>{!t.arquivada && <Link className="botao" to={'/turmas/' + t.id}>Abrir turma</Link>} <button className="link" onClick={() => arquivar(t)}>{t.arquivada ? 'Reativar' : 'Arquivar'}</button> <button className="link" onClick={() => excluir(t)}>Excluir</button></td></tr>
         ))}</tbody>
       </table>

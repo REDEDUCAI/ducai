@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
-import { trimestresDaRede } from '../lib/turnos'
+import { trimestresDaTurma } from '../lib/turnos'
 import AssinaturaDiario from '../components/AssinaturaDiario'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
@@ -10,6 +10,9 @@ import GradeFrequencia from '../components/GradeFrequencia'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { useAlunos, useHojeTurma, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
 import NomeAluno from '../components/NomeAluno'
+import { AvisoDiario, SemAlunos } from '../components/DiarioAutonomo'
+import SemTurma from '../components/SemTurma'
+import { modoDe } from '../lib/modo'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
 export default function Frequencia() {
@@ -22,30 +25,32 @@ export default function Frequencia() {
   const [atestados, setAtestados] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
   const turma = atual?.turma.id
+  const autonomo = modoDe(perfil) === 'autonomo', propria = !!atual?.turma.dono_id
   const alunos = useAlunos(turma)
   const dia = useHojeTurma(turma)
 
-  useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
+  useEffect(() => { trimestresDaTurma(perfil, atual?.turma).then(({ data }) => setTrimestres(data || [])) }, [turma])
   const lerAtestados = () => turma && supabase.from('atestados').select('*').eq('turma_id', turma).order('inicio', { ascending: false }).then(({ data }) => setAtestados(data || []))
   useEffect(() => { lerAtestados() }, [turma])
 
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <p>Você ainda não está vinculado a nenhuma turma.</p>
+  if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
       <h2>Frequência</h2>
+      {autonomo && <AvisoDiario />}
       <Seletor opcoes={opcoes} onChange={setSel} />
       {atual && <>
         <div className="abas">
-          {[...(celular ? [['dia', 'Chamada do dia'], ['chamada', 'Mês em grade']] : [['chamada', 'Chamada'], ['dia', 'Ajustar um dia']]), ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
+          {[...(celular ? [['dia', 'Chamada do dia'], ['chamada', 'Mês em grade']] : [['chamada', 'Chamada'], ['dia', 'Ajustar um dia']]), ...(propria ? [] : [['atestados', 'Atestados']]), ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
         </div>
         {dia.teste && gestor && <DataSimulada turma={turma} dia={dia} />}
         {dia.simulada && !gestor && <p className="dica">Turma de teste com a data simulada em {fmtData(dia.simulada)}.</p>}
-        {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
-        {aba === 'resumo' && (() => { const h = dia.hoje; const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
+        {!alunos.length && <SemAlunos turma={atual.turma} />}
+        {aba === 'resumo' && !propria && (() => { const h = dia.hoje; const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
         {aba === 'chamada' && dia.pronto && <GradeFrequencia key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'dia' && dia.pronto && <Chamada key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
-        {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
+        {aba === 'atestados' && !propria && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
       </>}
     </section>
@@ -74,7 +79,7 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
   const [faltas, setFaltas] = useState({})
   const [lista, setLista] = useState([])
   const [msg, setMsg] = useState('')
-  const t = atual.turma.id, c = atual.comp.id
+  const t = atual.turma.id, c = atual.comp.id, propria = !!atual.turma.dono_id
   const tri = trimestres.find((x) => data >= x.inicio && data <= x.fim)
 
   const lerLista = () => supabase.from('diario_aulas').select('id,data,aulas,conteudo,diario_faltas(faltas)').eq('turma_id', t).eq('componente_id', c).order('data', { ascending: false }).then(({ data: d }) => setLista(d || []))
@@ -117,9 +122,9 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
         <label className="campo">Aulas no dia
           <select value={aula.aulas} disabled={travado} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
         </label>
-        <span className="dica">{tri ? `${tri.numero}º trimestre` : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
+        <span className="dica">{tri ? `${tri.numero}º trimestre` : propria ? '' : '⚠️ Data fora dos trimestres do calendário'}{!aula.novo && ' · chamada já registrada'}</span>
       </div>
-      <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />
+      {!propria && <SituacaoDiario turma={t} comp={c} tri={tri?.numero} gestor={gestor} secretaria={perfil?.secretaria} onTrava={setTravado} />}
       <p className="dica">Toque no aluno para marcar falta. Todos começam presentes. Cada marcação é salva automaticamente. O conteúdo e as observações da aula ficam em Diário › Conteúdos.</p>
       <div className="rolagem"><table className="chamada">
         <thead><tr><th>Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
@@ -204,6 +209,7 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
     supabase.from('notas_iniciais').select('aluno_id,componente_id,trimestre,faltas').eq('turma_id', atual.turma.id).eq('ano_letivo', ANO).then(({ data }) => setIni(data || []))
   }, [atual.turma.id])
   if (!aulas) return <p>Carregando...</p>
+  const propria = !!atual.turma.dono_id
   const per = trimestres.find((x) => x.numero === tri)
   const doPeriodo = aulas.filter((a) => !per || (a.data >= per.inicio && a.data <= per.fim))
   const iniP = ini.filter((x) => !tri || x.trimestre === tri)
@@ -212,20 +218,21 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
   const cor = (p) => (p === null ? '' : p < 75 ? 'st-devolvido' : p < 92.5 ? 'st-enviado' : '')
   return (
     <>
-      <div className="abas">{[[0, 'Ano todo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
+      <div className="abas">{[[0, 'Ano todo'], ...trimestres.map((x) => [x.numero, x.numero + 'º tri'])].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
       <div className="rolagem"><table>
-        <thead><tr><th>Nº</th><th>Aluno</th><th>{atual.comp.nome}: faltas</th><th>{atual.comp.nome}: frequência</th><th>Todas as disciplinas: faltas</th><th>Frequência geral</th><th>Alerta</th></tr></thead>
+        <thead><tr><th>Nº</th><th>Aluno</th><th>{atual.comp.nome}: faltas</th><th>{atual.comp.nome}: frequência</th>{!propria && <><th>Todas as disciplinas: faltas</th><th>Frequência geral</th></>}<th>Alerta</th></tr></thead>
         <tbody>{alunos.map((a) => {
           const c = comp[a.id], g = geral[a.id]
           return (
             <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td>
               <td>{c.faltas}{c.compensadas > 0 && <small> ({c.compensadas} comp.)</small>}</td><td className={cor(c.pct)}>{c.pct === null ? '—' : c.pct + '%'}</td>
-              <td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : g.pct + '%'}</td>
-              <td>{g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
+              {!propria && <><td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : g.pct + '%'}</td></>}
+              <td>{propria ? (c.pct !== null && c.pct < 75 ? 'Abaixo de 75%' : '') : g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
           )
         })}</tbody>
       </table></div>
-      <p className="dica">Aprovação exige no mínimo 75% de frequência (LDB, art. 24, VI; Regimento, art. 137). A escola deve notificar o Conselho Tutelar quando as faltas passam de 30% do percentual permitido, ou seja, mais de 7,5% das aulas (LDB, art. 12, VIII). O cálculo usa as aulas já registradas na DUCAI.</p>
+      {propria && <p className="dica">Em vermelho, frequência abaixo de 75%, o mínimo para aprovação sobre o total de horas letivas (LDB, art. 24, VI). O cálculo usa só as suas aulas registradas aqui; se perceber muitas faltas, avise a equipe da escola.</p>}
+      {!propria && <p className="dica">Aprovação exige no mínimo 75% de frequência (LDB, art. 24, VI; Regimento, art. 137). A escola deve notificar o Conselho Tutelar quando as faltas passam de 30% do percentual permitido, ou seja, mais de 7,5% das aulas (LDB, art. 12, VIII). O cálculo usa as aulas já registradas na DUCAI.</p>}
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { MISSAO } from '../lib/marca'
+import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
 import { RECURSOS_TEC, METODOLOGIAS, AREA, PONTOS_TRIMESTRE, MAX_AVALIACOES } from '../lib/modelo'
 
 // Documento do Plano de Ensino (mesmo conteúdo na prévia, no PDF e no Word)
@@ -22,21 +23,23 @@ export default function DocumentoPlano({ d, bncc }) {
   const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
   const turno = d.turmas.turno || ''
   const rede = d.turmas.escolas?.redes
-  const propria = !!d.turmas.dono_id // turma própria (uso autônomo): documento sem timbre oficial
+  const propria = !!d.turmas.dono_id
+  const timbre = usaTimbre(d.turmas)
+  const [l1, l2] = linhasDaRede(rede)
   const total = PONTOS_TRIMESTRE[d.trimestre]
   const soma = (d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)
   return (
     <div className="pdf" id="documento-plano">
       <table className="pdf-cab"><tbody><tr>
-        {!propria && rede?.logo && <td className="pdf-cab-logo"><img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="Logo da rede" height="70" /></td>}
-        <td className="pdf-cab-txt">{propria ? <><b>{(d.perfis?.nome || '').toUpperCase()}</b><br />{(d.turmas.escolas?.nome || '').toUpperCase()}</> : <><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || 'Guarapari').toUpperCase()}</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO<br />{(d.turmas.escolas?.nome || '').toUpperCase()}</>}</td>
+        {timbre && rede?.logo && <td className="pdf-cab-logo"><img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="Logo da rede" height="70" /></td>}
+        <td className="pdf-cab-txt">{!timbre ? <><b>{(d.perfis?.nome || '').toUpperCase()}</b><br />{(d.turmas.escolas?.nome || '').toUpperCase()}</> : <><b>{l1}</b><br />{l2 && <>{l2}<br /></>}{(d.turmas.escolas?.nome || '').toUpperCase()}</>}</td>
       </tr></tbody></table>
       <h1>PLANO DE ENSINO - {d.ano_letivo}</h1>
       <table>
         <tbody>
           <tr><th colSpan={4} className="faixa">IDENTIFICAÇÃO DO PLANO</th></tr>
           <tr><td colSpan={4}><b>Escola:</b> {d.turmas.escolas?.nome}</td></tr>
-          <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> Ensino Fundamental - Anos Finais</td></tr>
+          <tr><td colSpan={4}><b>Etapa/modalidade de ensino:</b> Ensino Fundamental - {ano && ano <= 5 ? 'Anos Iniciais' : 'Anos Finais'}</td></tr>
           <tr><td colSpan={2}><b>{d.turmas_nomes?.includes(',') ? 'Turmas' : 'Turma'}:</b> {d.turmas_nomes || d.turmas.nome}</td>
             <td colSpan={2}><b>Turno:</b> {C(turno === 'Matutino')} Manhã {C(turno === 'Vespertino')} Tarde {C(turno === 'Noturno')} Noite {C(turno === 'Integral')} Integral</td></tr>
           <tr><td colSpan={4}><b>Trimestre:</b> {C(d.trimestre === 1)} 1º {C(d.trimestre === 2)} 2º {C(d.trimestre === 3)} 3º</td></tr>
@@ -84,7 +87,7 @@ export default function DocumentoPlano({ d, bncc }) {
       </table>
       {!propria && <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>}
       <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
-      <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="80" /><br /><span style={{ fontWeight: 'normal' }}><b>Nossa missão:</b> {MISSAO}</span><br />www.ducai.com.br</div>
+      <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="80" /><br /><span style={{ fontWeight: 'normal' }}><b>Nossa missão:</b> {MISSAO}</span><br />www.ducai.com.br{propria && <><br /><span style={{ fontWeight: 'normal' }}>{NOTA_AUTONOMO}</span></>}</div>
     </div>
   )
 }

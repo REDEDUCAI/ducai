@@ -52,7 +52,7 @@ export default function Privacidade() {
       <ul>
         <li>Conexão sempre cifrada (HTTPS).</li>
         <li>Senhas guardadas pelo serviço de autenticação, sem acesso da equipe da DUCAI.</li>
-        <li>Confirmação de e-mail, autorização manual de contas e bloqueio de e-mails descartáveis.</li>
+        <li>Confirmação de e-mail, conferência dos dados do cadastro antes de liberar a conta e bloqueio de e-mails descartáveis.</li>
         <li>Cada usuário se compromete, no primeiro acesso, a não compartilhar a senha nem repassar dados da plataforma.</li>
       </ul>
 

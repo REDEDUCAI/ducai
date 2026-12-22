@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import FaleConosco from '../components/FaleConosco'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
-const IC = {
+export const IC = {
   plano: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 14h3M8 17h6',
   semana: 'M4 4h16v16H4zM4 9h16M9 9v11M14 9v11',
   horario: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
@@ -17,7 +17,7 @@ const IC = {
   rede: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6',
   check: 'M20 6 9 17l-5-5',
 }
-const Icone = ({ d, t = 26 }) => <svg viewBox="0 0 24 24" width={t} height={t} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+export const Icone = ({ d, t = 26 }) => <svg viewBox="0 0 24 24" width={t} height={t} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
 const PILARES = [
   { cor: 'azul', titulo: 'Planejamento', frase: 'Do currículo à aula, sem retrabalho.', itens: [
@@ -143,7 +143,7 @@ export default function Inicial({ logado }) {
         <a href="/" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></a>
         <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
-          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
+          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to="/professor">Sou professor(a)</Link><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
           <Link to={entrar} className="lp2-btn contorno">{rotulo}</Link>
           {!logado && <Link to="/entrar?cadastro" className="lp2-btn">Comece grátis</Link>}
         </nav>
@@ -213,7 +213,7 @@ export default function Inicial({ logado }) {
 
       <section id="para-quem" className="lp2-secao">
         <h2>Feita para quem faz a escola acontecer</h2>
-        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p></div>)}</div>
+        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p>{t === 'Professor' && <p><Link to="/professor">Conheça a conta individual do professor ›</Link></p>}</div>)}</div>
       </section>
 
       <section id="como-funciona" className="lp2-secao lp2-cinza">
