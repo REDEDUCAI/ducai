@@ -7,6 +7,9 @@ import { confirmar } from '../lib/perguntar'
 // Aceita o código digitado sem o hífen (os antigos têm sempre 8 caracteres e ficam como estão)
 const comHifen = (c) => (c.length <= 7 ? c.replace(/^([A-Z]\d+[A-Z])([A-Z0-9]{2})$/, '$1-$2') : c)
 
+// Código de prova já respondida: destaque vermelho no lugar do aviso comum
+const Aviso = ({ msg }) => (/já foi enviada/.test(msg) ? <div className="resp-respondida" role="alert">A AVALIAÇÃO JÁ FOI RESPONDIDA</div> : <p className="aviso">{msg}</p>)
+
 export default function Responder() {
   const [codigo, setCodigo] = useState(new URLSearchParams(location.search).get('c') || '')
   const [prova, setProva] = useState(null)
@@ -46,7 +49,7 @@ export default function Responder() {
           <p className="dica">O professor entrega o seu código (letras e números).</p>
           <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: M12S-K7" autoFocus required />
           <button disabled={ocupado}>Começar</button>
-          {msg && <p className="aviso">{msg}</p>}
+          {msg && <Aviso msg={msg} />}
         </form>
       ) : (
         <>
@@ -64,7 +67,7 @@ export default function Responder() {
             ))}
           </ol>
           <div className="resp-rodape"><span>{feitas} de {resp.length} respondidas</span><button className="verde" disabled={ocupado} onClick={enviar}>Enviar prova</button></div>
-          {msg && <p className="aviso">{msg}</p>}
+          {msg && <Aviso msg={msg} />}
         </>
       )}
     </div>
