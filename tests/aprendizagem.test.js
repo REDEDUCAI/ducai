@@ -92,12 +92,13 @@ test('ciclo: intervenção concluída pede nova evidência e some quando ela che
   assert.equal(novasDepois(l(r.linhas, 'EF06MA03'), i).length, 1)
 })
 
-test('rascunho vazio não tira a habilidade da coerência; preenchido tira', () => {
+test('rascunho não tira a habilidade da coerência; efetivado tira', () => {
   const i = { id: 'r', habilidade: 'EF06MA03', titulo: 'R', status: 'planejada', alunos: [], inicio: '2027-03-12' }
   const conta = (x) => tem(coerencia({ provas: [prova], questoes, intervencoes: [x] }), 'retomada:EF06MA03')
   assert.equal(conta(i).length, 1)
   assert.equal(conta(i)[0].acao.rotulo, 'Continuar o rascunho')
-  assert.equal(conta({ ...i, estrategia: 'Em duplas' }).length, 0)
+  assert.equal(conta({ ...i, estrategia: 'Em duplas' }).length, 1)
+  assert.equal(conta({ ...i, status: 'andamento' }).length, 0)
 })
 
 test('um plano de intervenção com várias habilidades aparece em cada uma', () => {

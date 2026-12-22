@@ -9,7 +9,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { trimestresDaTurma } from '../lib/turnos'
 import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { calcularMapa, codigosDe, rascunho, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
+import { calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
 import EvidenciaRapida from '../components/EvidenciaRapida'
@@ -273,12 +273,16 @@ function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) 
     if (error) return error.message
     carregar(); return true
   })
-  const enviar = async () => {
+  // Grava o que está na tela junto com a mudança (efetivar ou enviar)
+  const gravar = async (extra, falha) => {
     const { titulo, alunos, motivo, objetivo, estrategia, atividade, recursos, verificacao, status } = v
-    const { error } = await supabase.from('intervencoes').update({ titulo, alunos, motivo, objetivo, estrategia, atividade, recursos, verificacao, status, inicio: v.inicio || null, revisao: v.revisao || null, envio: 'enviado' }).eq('id', i.id)
-    if (error) setErro('Não foi possível enviar: ' + error.message)
+    const { error } = await supabase.from('intervencoes').update({ titulo, alunos, motivo, objetivo, estrategia, atividade, recursos, verificacao, status, inicio: v.inicio || null, revisao: v.revisao || null, ...extra }).eq('id', i.id)
+    if (error) setErro(falha + error.message); else if (extra.status) setV((o) => ({ ...o, status: extra.status }))
     carregar()
   }
+  const enviar = () => gravar({ envio: 'enviado' }, 'Não foi possível enviar: ')
+  const efetivar = () => gravar({ status: 'andamento' }, 'Não foi possível efetivar: ')
+  const falta = faltaParaEfetivar(v)
   useEffect(() => { if (novo.current === i.id) { novo.current = null; setAberto(true); caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, [])
   const muda = (x) => { setV((o) => ({ ...o, ...x })); auto.agendar() }
   const campo = (k, nome, dica) => <label className="campo">{nome}<textarea rows={2} value={v[k] || ''} placeholder={dica} onChange={(e) => muda({ [k]: e.target.value })} onBlur={auto.agora} /></label>
@@ -292,7 +296,11 @@ function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) 
     <div ref={caixa} className="cartao apr-interv">
       <div className="apr-faixa">Plano de recomposição {num} · {habs.length > 1 ? `${habs.length} habilidades` : habs[0]} · {rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</div>
       <div className="apr-item"><span><b>{v.titulo}</b> <span className={'selo ' + (v.status === 'cancelada' ? '' : rascunho(v) ? 'medio' : 'ok')}>{rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</span> <small className="dica">{habs.length > 1 ? `${habs.length} habilidades` : i.habilidade} · {v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'}{v.revisao ? ` · revisão em ${dataBr(v.revisao)}` : ''}</small></span><button className="link" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Abrir'}</button></div>
-      {rascunho(v) && <p className="dica">Rascunho: a habilidade continua na Coerência até o plano ser preenchido. <button type="button" className="link" onClick={descartar}>Descartar rascunho</button></p>}
+      {rascunho(v) && <div className="apr-efetivar">
+        <button type="button" className="verde" disabled={falta.length > 0} onClick={efetivar}>✓ Efetivar plano</button>
+        <span>{falta.length ? <>Para efetivar, preencha abaixo: <b>{falta.join(' e ')}</b>.</> : 'Tudo pronto para efetivar.'} Enquanto for rascunho, a habilidade continua na Coerência.</span>
+        <button type="button" className="link" onClick={descartar}>Descartar rascunho</button>
+      </div>}
       {rede && <div className="linha"><span className={'selo ' + ENVIO[i.envio || 'nao'][1]}>{ENVIO[i.envio || 'nao'][0]}</span>
         {['nao', 'devolvido', undefined].includes(i.envio) && <button type="button" disabled={rascunho(v)} onClick={enviar}>📨 Enviar ao pedagogo</button>}
         {i.obs_pedagogo && <span className="dica">Observação do pedagogo: {i.obs_pedagogo}</span>}</div>}
