@@ -27,3 +27,7 @@ Mapa da aprendizagem (`/aprendizagem`, `src/lib/aprendizagem.js`): planejada (es
 ## Documentos e Minha Jornada (Premium)
 Documentos (`/documentos`, migration 0160): texto em JSON do editor TipTap (código aberto), imagens em `documento_imagens` (o texto leva só o código). O texto só é gravado por `salvar_documento`; uma pessoa edita por vez (vaga de 90 segundos em `editar_documento`). Compartilhar é por e-mail e por documento, e nunca dá acesso a turma, aluno ou rede.
 Minha Jornada (`/jornada`, migration 0161): `minha_jornada` só reúne dados que já existem; não criar tabela para ela. Pulso do Educador: resultado só somado, a partir de 10 respostas.
+
+## Google
+Entrar com o Google (`src/components/EntrarGoogle.jsx`, migration 0220): Supabase Auth. O botão só aparece quando o provedor Google está ligado no painel; Client ID e Secret ficam só lá. Conta nova pelo Google = Conta Pessoal; mesmo e-mail = mesma conta.
+Google Agenda (`/agenda/<código>.ics`, `functions/agenda/`, `src/lib/agendaGoogle.js`, migration 0221): endereço secreto de calendário, só leitura, sem OAuth nem tokens. Só saem título, horário e escola; nunca descrição, notas, prioridade ou situação.

@@ -1161,3 +1161,6 @@ header nav > a, .menu-sub > span { white-space: nowrap; }
 .bn-fones span + span { margin-left: -14px; transform: rotate(4deg) translateY(-10px); }
 .lp2 .bn-fones img { display: block; width: 100%; height: auto; border-radius: 21px; }
 @media (max-width: 900px) { .bn-fones { height: 270px; } .bn-fones span { width: 132px; border-width: 5px; border-radius: 21px; } .lp2 .bn-fones img { border-radius: 16px; } }
+.entrar-google { display: flex; flex-direction: column; gap: .5rem; text-align: center; margin: .3rem 0; }
+.entrar-google .ou { display: flex; align-items: center; gap: .6rem; color: #5f6368; font-size: .85rem; } .entrar-google .ou::before, .entrar-google .ou::after { content: ''; flex: 1; border-top: 1px solid #dadce0; }
+.botao-google { display: flex; align-items: center; justify-content: center; gap: .6rem; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 500; } .botao-google:hover { background: #f5f7fa; color: #1f1f1f; }

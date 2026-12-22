@@ -16,6 +16,7 @@ export default function Privacidade() {
       <ul>
         <li><b>Profissionais:</b> nome, e-mail, função, escola, turno, disciplinas e dados funcionais informados no cadastro. O CPF é usado só para confirmar que cada pessoa tem uma única conta: a plataforma guarda apenas uma versão cifrada e irreversível e uma máscara (***.XXX.XXX-**), nunca o número completo. Também são pedidos a data de nascimento e o estado do primeiro cadastro.</li>
         <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar; evidências de aprendizagem e intervenções pedagógicas registradas pelo professor.</li>
+        <li><b>Entrada com o Google (opcional):</b> se você escolher entrar com o Google, a DUCAI recebe dele só o seu nome, o seu e-mail e o endereço da sua foto de perfil. A sua senha do Google nunca chega à DUCAI.</li>
         <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>
       </ul>
       <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>
@@ -44,6 +45,7 @@ export default function Privacidade() {
         <li>Na prova online, o estudante entra com um código individual e vê só a própria prova, sem o gabarito.</li>
         <li>Turmas criadas na Conta Pessoal são privadas do professor que as criou.</li>
         <li>Documentos escritos na DUCAI são privados do autor. Se ele compartilhar um documento por e-mail, a pessoa escolhida abre só aquele documento, e o autor pode retirar o acesso quando quiser.</li>
+        <li>O Planner é privado. Se você ligar o Planner ao Google Agenda, o Google passa a receber o título, o horário e a escola dos seus compromissos, por um endereço secreto que você pode desligar ou trocar quando quiser. Descrição, notas, prioridade e situação não são enviadas.</li>
         <li>As respostas do Pulso do Educador são voluntárias e aparecem apenas somadas, a partir de 10 respostas.</li>
       </ul>
 
