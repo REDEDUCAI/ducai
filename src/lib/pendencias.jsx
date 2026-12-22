@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { semanaDoRelatorio } from './semana'
 import { ANO_LETIVO } from './ano'
+import { modoDe } from './modo'
 
 // Avisos de montagem da equipe da turma: tarefa da secretaria escolar (e do admin)
 export const soSecretaria = (tipo) => ['Turmas sem pedagogo supervisor', 'Turmas sem pedagogo orientador', 'Disciplinas sem professor'].some((p) => tipo.startsWith(p))
@@ -11,8 +12,10 @@ const Ctx = createContext(null)
 // Pendências do usuário: cadastros (admin), planos para aprovar (supervisor/admin) e planos devolvidos (professor)
 export function PendenciasProvider({ perfil, children }) {
   const [p, setP] = useState({ cadastros: [], paraAprovar: [], devolvidos: [], aprovados: [], ocorrencias: [], relatorio: null, alertas: [], inconsistencias: [], buscaAtiva: 0, total: 0 })
-  const admin = perfil.papel === 'admin'
-  const gestor = admin || perfil.papel === 'pedagogo'
+  // No uso autônomo a conta é só de professor: sem avisos de gestão nem ocorrências do Programa Nota 10
+  const autonomo = modoDe(perfil) === 'autonomo'
+  const admin = !autonomo && perfil.papel === 'admin'
+  const gestor = admin || (!autonomo && perfil.papel === 'pedagogo')
   async function recarregar() {
     const [c, a, d, r, o, al, inc, ba, pp, enc] = await Promise.all([
       admin ? supabase.from('perfis').select('id,nome,email,funcao_solicitada,escola_solicitada,modo_trabalho').eq('papel', 'pendente').order('criado_em') : { data: [] },
