@@ -12,7 +12,10 @@ const data = (d) => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month:
 export default function Encaminhamentos() {
   const { perfil } = useSessao()
   const { recarregar } = usePendencias() || {}
-  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
+  // Destino escolhido pelo professor: pedagogo ou coordenador de turno (pedido do usuário, 21/12/2026)
+  const recebe = (x) => perfil.papel === 'admin' || (perfil.papel === 'pedagogo' && (x.destino || 'pedagogo') === 'pedagogo') || (perfil.coordenacao && x.destino === 'coordenacao')
+  const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo' || !!perfil.coordenacao
+  const [destino, setDestino] = useState('pedagogo')
   const [turmas, setTurmas] = useState([])
   const [turma, setTurma] = useState('')
   const [alunos, setAlunos] = useState([])
@@ -36,9 +39,9 @@ export default function Encaminhamentos() {
   async function encaminhar() {
     if (!turma || !aluno) return setMsg('Escolha a turma e o aluno.')
     if (motivo.trim().length < 5) return setMsg('Descreva o motivo do encaminhamento.')
-    const { error } = await supabase.from('encaminhamentos').insert({ turma_id: turma, aluno_id: aluno, motivo: motivo.trim() })
+    const { error } = await supabase.from('encaminhamentos').insert({ turma_id: turma, aluno_id: aluno, motivo: motivo.trim(), destino })
     if (error) return setMsg('Erro: ' + error.message)
-    setMotivo(''); setAluno(''); setMsg('✓ Aluno encaminhado ao pedagógico. A devolutiva aparecerá aqui e no sino 🔔.'); ler()
+    setMotivo(''); setAluno(''); setMsg((destino === 'coordenacao' ? '✓ Aluno encaminhado à coordenação.' : '✓ Aluno encaminhado ao pedagogo.') + ' A devolutiva aparecerá aqui e no sino 🔔.'); ler()
   }
   async function responder(x) {
     const texto = (resp[x.id] || '').trim()
@@ -49,13 +52,13 @@ export default function Encaminhamentos() {
   }
 
   const meus = lista.filter((x) => x.professor_id === perfil.id)
-  const recebidos = gestor ? lista.filter((x) => x.professor_id !== perfil.id || perfil.papel === 'admin') : []
+  const recebidos = gestor ? lista.filter((x) => recebe(x) && (x.professor_id !== perfil.id || perfil.papel === 'admin')) : []
   const pendentes = recebidos.filter((x) => !x.devolutiva)
   const Item = ({ x, comResposta }) => (
     <div className="cartao enc-item">
-      <div><b><NomeAluno id={x.aluno_id} nome={x.alunos?.nome} /></b> · Turma {x.turmas?.nome} <small className="dica">· {data(x.criado_em)} · por {x.prof?.nome}</small></div>
+      <div><b><NomeAluno id={x.aluno_id} nome={x.alunos?.nome} /></b> · Turma {x.turmas?.nome} · <span className="selo">{x.destino === 'coordenacao' ? 'Coordenação' : 'Pedagogo'}</span> <small className="dica">· {data(x.criado_em)} · por {x.prof?.nome}</small></div>
       <div><b>Motivo:</b> {x.motivo}</div>
-      {x.devolutiva ? <div className="enc-dev"><b>Devolutiva do pedagógico</b> <small className="dica">({x.ped?.nome}, {data(x.atendido_em)})</small>: {x.devolutiva}</div>
+      {x.devolutiva ? <div className="enc-dev"><b>Devolutiva {x.destino === 'coordenacao' ? 'da coordenação' : 'do pedagogo'}</b> <small className="dica">({x.ped?.nome}, {data(x.atendido_em)})</small>: {x.devolutiva}</div>
         : comResposta ? <><label className="campo">Atendimento e devolutiva ao professor<textarea rows={3} value={resp[x.id] || ''} onChange={(e) => setResp({ ...resp, [x.id]: e.target.value })} /></label>
           <button onClick={() => responder(x)}>Registrar atendimento e devolutiva</button></>
           : <span className="selo alerta">Aguardando atendimento do pedagógico</span>}
@@ -64,12 +67,16 @@ export default function Encaminhamentos() {
 
   return (
     <section>
-      <h2>📨 Encaminhar aluno ao pedagógico</h2>
+      <h2>📨 Encaminhar aluno</h2>
       <fieldset><legend>Novo encaminhamento</legend>
         <div className="linha">
           <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
           <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)} disabled={!turma}><option value="">Escolha</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero ? a.numero + '. ' : ''}{a.nome}</option>)}</select></label>
         </div>
+        <div className="campo"><span>Encaminhar para</span><div className="linha">
+          <label className={'caixa escolha' + (destino === 'pedagogo' ? ' marcada' : '')}><input type="radio" name="destino" checked={destino === 'pedagogo'} onChange={() => setDestino('pedagogo')} /> Pedagogo</label>
+          <label className={'caixa escolha' + (destino === 'coordenacao' ? ' marcada' : '')}><input type="radio" name="destino" checked={destino === 'coordenacao'} onChange={() => setDestino('coordenacao')} /> Coordenador de turno</label>
+        </div></div>
         <label className="campo">Motivo do encaminhamento<textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O que aconteceu, desde quando, o que você já tentou..." /></label>
         <button onClick={encaminhar}>Encaminhar</button>
       </fieldset>

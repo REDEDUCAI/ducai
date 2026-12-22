@@ -11,6 +11,7 @@ import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
 import PrimeiroAcesso from '../components/PrimeiroAcesso'
 import ResumoEscola from '../components/ResumoEscola'
+import EncaminhamentosRecebidos from '../components/EncaminhamentosRecebidos'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -92,7 +93,7 @@ export default function Inicio() {
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>
-          {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagógico"><span>📨</span>Encaminhar aluno</Link>}
+          {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
         </div>
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
@@ -103,6 +104,7 @@ export default function Inicio() {
         <h3>📋 Pendências de hoje</h3>
         <ListaPendencias />
       </div>}
+      {!autonomo && (gestor || perfil.coordenacao) && <EncaminhamentosRecebidos perfil={perfil} />}
       <PlannerResumo perfil={perfil} />
       {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
