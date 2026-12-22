@@ -45,8 +45,8 @@ jobs:
       - name: Testar a restauração da cópia
         run: |
           # Restaura em um banco temporário desta máquina, que é apagada no fim. Mostra só contagens, nunca dados.
-          sudo pg_ctlcluster 17 main start || true
-          PORTA=$(pg_lsclusters -h | awk '$1 == 17 {print $3}')
+          sudo pg_createcluster 17 restauracao --start > /dev/null
+          PORTA=$(pg_lsclusters -h | awk '$1 == 17 && $2 == "restauracao" {print $3}')
           PG="sudo -u postgres psql -p $PORTA -v ON_ERROR_STOP=1 -q"
           $PG -c 'create database restauracao'
           $PG -d restauracao -c 'create role anon' -c 'create role authenticated' -c 'create role service_role' -c 'create schema extensions' -c 'create extension pgcrypto schema extensions' -c 'drop schema public'
