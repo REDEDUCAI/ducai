@@ -80,7 +80,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : autonomo && m.rota === '/nota10' ? { ...m, desc: 'Ranking das suas turmas e conduta' } : m))
 
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   return (
@@ -99,6 +99,11 @@ export default function Inicio() {
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
+      {autonomo && <div className="cartao">
+        <h3>🧭 Primeiros passos no uso autônomo</h3>
+        <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
+        <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link></div>
+      </div>}
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
       {!autonomo && <div className="cartao pend-hoje">
         <h3>📋 Pendências de hoje</h3>
@@ -109,17 +114,7 @@ export default function Inicio() {
       {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
 
-      {autonomo ? (
-        <div className="cartao">
-          <h3>🧭 Trabalho autônomo</h3>
-          <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
-          <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link></div>
-        </div>
-      ) : (
-        <>
-          <SituacaoPlanos perfil={perfil} gestor={gestor} />
-        </>
-      )}
+      {!autonomo && <SituacaoPlanos perfil={perfil} gestor={gestor} />}
 
       {/* Com o Resumo da escola, turmas e alunos ficam dentro dele (pedido do usuário, 21/12/2026) */}
       {(!temResumo || admin) && <div className="indicadores">
