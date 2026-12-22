@@ -20,6 +20,7 @@ const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
+const SalaOffline = carregar(() => import('./pages/SalaOffline'))
 const Planner = carregar(() => import('./pages/Planner'))
 const Alunos = carregar(() => import('./pages/Alunos'))
 const MeuPerfil = carregar(() => import('./pages/MeuPerfil'))
@@ -111,6 +112,7 @@ export default function App() {
     return () => document.removeEventListener('pointerover', solta)
   }, [rota])
   const [menu, setMenu] = useState(false)
+  if (rota === '/sala-offline') return <SalaOffline />
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho

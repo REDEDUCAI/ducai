@@ -5,18 +5,23 @@ import { useSessao } from '../lib/sessao'
 import { CORES, nomeCurto, sortearEquipes } from '../lib/sala'
 import Roda from '../components/sala/Roda'
 import { SeletorTurma, StatusPlacar, usePlacar, useTurmaEscolhida, useTurmas } from '../components/sala/placar'
-import { useProjecao } from './SalaJogo'
+import { useProjecao } from '../lib/projecao'
 import '../components/sala/sala.css'
 
 // Roleta da turma e equipes com placar. Nomes digitados ficam só nesta aba e somem quando ela é fechada:
 // o banco recebe apenas a posição na lista (n0, n1...), nunca o nome.
+const alunosOnline = (turma) => supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma).eq('ativo', true).order('numero').then(({ data }) => data || [])
+
 export default function SalaTurma() {
   const { perfil } = useSessao()
   const [sp, setSp] = useSearchParams()
-  const ver = sp.get('ver') === 'equipes' ? 'equipes' : 'roleta'
   const turmas = useTurmas(perfil)
+  return <TurmaTela ver={sp.get('ver') === 'equipes' ? 'equipes' : 'roleta'} irPara={(k) => setSp(k === 'roleta' ? {} : { ver: k }, { replace: true })} turmas={turmas} buscarAlunos={alunosOnline} voltar={<Link className="voltar nao-projetar" to="/sala">‹ Voltar para a DUCAI Sala</Link>} />
+}
+
+export function TurmaTela({ ver, irPara, turmas, buscarAlunos, armazem, voltar }) {
   const [turma, setTurma] = useTurmaEscolhida()
-  const placar = usePlacar(turma)
+  const placar = usePlacar(turma, armazem)
   const proj = useProjecao()
   const [alunos, setAlunos] = useState([])
   const [texto, setTexto] = useState(sessionStorage.getItem('ducai-sala-nomes') || '')
@@ -29,7 +34,7 @@ export default function SalaTurma() {
     setAusentes([]); setFeitos([]); setUltimo(null); setSaiu(null); setAlunos([])
     if (!turma) return
     let vale = true
-    supabase.from('alunos').select('id,nome,numero').eq('turma_id', turma).eq('ativo', true).order('numero').then(({ data }) => vale && setAlunos(data || []))
+    buscarAlunos(turma).then((l) => vale && setAlunos(l))
     return () => { vale = false }
   }, [turma])
   const todos = turma ? alunos : texto.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 60).map((nome, i) => ({ id: 'n' + i, nome }))
@@ -48,10 +53,10 @@ export default function SalaTurma() {
   const sortear = () => { if (eqs.length && !window.confirm('Sortear de novo? As equipes e os pontos atuais serão substituídos.')) return; placar.mudar(sortearEquipes(presentes.map((a) => a.id), n)) }
   return (
     <section ref={proj.ref} className={'sl-tela' + (proj.on ? ' projetando' : '')}>
-      <Link className="voltar nao-projetar" to="/sala">‹ Voltar para a DUCAI Sala</Link>
+      {voltar}
       <div className="linha sl-entre sl-topo"><h2>{ver === 'roleta' ? '🎡 Roleta da turma' : '🏆 Equipes e placar'}</h2><button onClick={proj.alternar}>{proj.on ? '✕ Sair da projeção' : '📺 Projetar'}</button></div>
       <div className="linha sl-entre nao-projetar sl-opcoes">
-        <div className="sl-jogos">{[['roleta', '🎡 Roleta'], ['equipes', '🏆 Equipes']].map(([k, t]) => <button key={k} className={k === ver ? '' : 'link'} aria-pressed={k === ver} onClick={() => setSp(k === 'roleta' ? {} : { ver: k }, { replace: true })}>{t}</button>)}</div>
+        <div className="sl-jogos">{[['roleta', '🎡 Roleta'], ['equipes', '🏆 Equipes']].map(([k, t]) => <button key={k} className={k === ver ? '' : 'link'} aria-pressed={k === ver} onClick={() => irPara(k)}>{t}</button>)}</div>
         <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} />
       </div>
       {!turma && <label className="campo nao-projetar">Nomes ou itens, um por linha (ficam só nesta aba)<textarea rows={4} value={texto} onChange={(e) => { setTexto(e.target.value); sessionStorage.setItem('ducai-sala-nomes', e.target.value) }} placeholder={'Ana\nBruno\nCarla'} /></label>}

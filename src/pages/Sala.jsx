@@ -3,11 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { rotuloAno } from '../lib/ano'
 import { JOGOS, palavrasValidas, podeJogar } from '../lib/sala'
+import { useSessao } from '../lib/sessao'
+import { useTurmas } from '../components/sala/placar'
+import PrepararOffline from '../components/sala/PrepararOffline'
 import '../components/sala/sala.css'
 
 // DUCAI Sala: ferramentas e jogos para usar durante a aula
 export default function Sala() {
   const nav = useNavigate()
+  const turmas = useTurmas(useSessao().perfil)
   const [lista, setLista] = useState(null)
   const [msg, setMsg] = useState('')
   const [comp, setComp] = useState('')
@@ -42,6 +46,7 @@ export default function Sala() {
         <Link to="/sala/atividade/nova"><span>➕</span><b>Nova atividade</b><small>Uma lista serve para os quatro jogos</small></Link>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
+      {lista && <PrepararOffline atividades={lista.filter((a) => !a.modelo)} turmas={turmas} />}
       <h3>Minhas atividades</h3>
       {!lista ? <p>Carregando...</p> : minhas.length ? <ul className="sl-cartoes">{minhas.map(cartao)}</ul> : <p className="dica">Você ainda não criou atividades. Crie uma ou use uma cópia de um modelo pronto.</p>}
       {modelos.length > 0 && <><div className="linha sl-entre"><h3>Modelos prontos</h3><label className="campo-rotulo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas</option>{comps.map((c) => <option key={c}>{c}</option>)}</select></label></div>
