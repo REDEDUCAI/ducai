@@ -17,7 +17,7 @@ export default function EncaminhamentosRecebidos({ perfil }) {
     <div className="cartao">
       <div className="linha entre"><h3>📨 Encaminhamentos recebidos ({lista.length})</h3><Link className="botao" to="/encaminhamentos">Atender</Link></div>
       {!lista.length ? <p className="dica">Nenhum aluno encaminhado aguardando atendimento.</p>
-        : <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Aluno</th><th>Turma</th><th>Para</th><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th></tr></thead>
+        : <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Aluno</th><th>Turma</th><th>Para</th><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th></tr></thead>
           <tbody>{lista.map((x) => <tr key={x.id}><td><NomeAluno id={x.aluno_id} nome={x.alunos?.nome} /></td><td>{x.turmas?.nome}</td><td>{x.destino === 'coordenacao' ? 'Coordenação' : 'Pedagogo'}</td><td>{x.motivo}</td><td>{x.prof?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div>}
     </div>
   )

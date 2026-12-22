@@ -23,13 +23,13 @@ export function ListaProvas() {
       <p className="dica">Monte a prova uma vez com questões do banco e depois vincule uma cópia a uma ou mais turmas. Cada aluno recebe uma prova com a ordem das questões embaralhada, o nome dele e um QR Code para a correção pela câmera.</p>
       <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link></div>
       <h3>Provas montadas</h3>
-      <div className="rolagem"><table className="tab-grade"><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
+      <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
         <tbody>{modelos.map((p) => <tr key={p.id}><td><b>{p.titulo}</b>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {modelos.find((m) => m.id === p.principal_id)?.titulo || 'não indicada'}</div>}{p.tipo === 'avaliacao' && <div className="dica">Paralela: {modelos.filter((m) => m.principal_id === p.id).map((m) => m.titulo).join(', ') || 'nenhuma'}</div>}</td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
           <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}</td>
           <td><div className="prova-acoes"><Link to={'/provas/' + p.id}>✏️ Editar</Link></div></td></tr>)}</tbody></table></div>
       {!modelos.length && <p className="dica">Nenhuma prova montada ainda.</p>}
       <h3>Provas nas turmas</h3>
-      <div className="rolagem"><table className="tab-grade"><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th><th>Ações</th></tr></thead>
+      <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th><th>Ações</th></tr></thead>
         <tbody>{copias.map((p) => <tr key={p.id}><td>{p.turmas?.nome}</td><td><b>{p.titulo}</b>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {(modelos || []).find((m) => m.id === (modelos || []).find((x) => x.id === p.modelo_id)?.principal_id)?.titulo || '—'}</div>}</td><td>{TIPOS[p.tipo]}</td><td>{p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</td>
           <td><div className="prova-acoes"><Link to={'/provas/turma/' + p.id}>📂 Abrir</Link><a href={'/provas/imprimir/' + p.id} target="_blank" rel="noreferrer">🖨 Imprimir</a><Link to={'/provas/' + p.id}>✏️ Editar</Link><a href={'/provas/imprimir/' + p.id + '?gabarito=1'} target="_blank" rel="noreferrer">🔑 Ver gabarito</a></div></td></tr>)}</tbody></table></div>
       {!copias.length && <p className="dica">Nenhuma prova vinculada a turmas.</p>}

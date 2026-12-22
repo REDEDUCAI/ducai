@@ -125,28 +125,28 @@ export default function FichaAluno() {
       </div>}
 
       {aba === 'intervencoes' && equipe && <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
-        {inter.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Objetivo</th><th>Atividade</th><th>Observação</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+        {inter.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Data</th><th>Objetivo</th><th>Atividade</th><th>Observação</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
           <tbody>{inter.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.objetivo || '—'}</td><td>{x.atividade || '—'}</td><td>{x.observacao || '—'}</td><td>{x.perfis?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhuma intervenção registrada.</p>}
       </div>}
       {aba === 'encaminhamentos' && equipe && <div className="cartao"><h3>Encaminhamentos ao pedagógico ({enc.length})</h3>
-        {enc.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th><th>Devolutiva</th><th>Atendido por</th></tr></thead>
+        {enc.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Motivo</th><th>Encaminhado por</th><th>Encaminhado em</th><th>Devolutiva</th><th>Atendido por</th></tr></thead>
           <tbody>{enc.map((x) => <tr key={x.id}><td>{x.motivo}</td><td>{x.prof?.nome || '—'}</td><td>{dh(x.criado_em)}</td><td>{x.devolutiva || 'Aguardando atendimento'}</td><td>{x.atendeu?.nome || '—'}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum encaminhamento visível para você.</p>}
       </div>}
       {aba === 'nota10' && equipe && <div className="cartao"><h3>🏆 Projeto Nota 10 · {ANO}</h3>
         <p className="dica">Nota = 60% aprendizagem + 40% comportamento. O comportamento começa em 80 e muda com cada registro de conduta.</p>
         {!n10 ? <p>Carregando...</p> : <>
-          <div className="tabela-rolagem"><table className="tab-grade"><thead><tr><th>Trimestre</th><th>Nota 10</th><th>Aprendizagem</th><th>Comportamento</th><th>Pontos positivos</th><th>Pontos perdidos</th><th>Recuperados</th><th>Posição na escola</th></tr></thead>
+          <div className="tabela-rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Trimestre</th><th>Nota 10</th><th>Aprendizagem</th><th>Comportamento</th><th>Pontos positivos</th><th>Pontos perdidos</th><th>Recuperados</th><th>Posição na escola</th></tr></thead>
             <tbody>{n10.tris.map(({ t, a, pos, total, fechado }) => <tr key={t}><td>{t}º{fechado ? ' (fechado)' : ''}</td><td><b>{a?.nota ?? '—'}</b></td><td>{a?.aprendizagem ?? '—'}</td><td>{a?.comportamento ?? '—'}</td><td>{a?.positivos ?? '—'}</td><td>{a?.perdas ?? '—'}</td><td>{a?.recuperado ?? '—'}</td><td>{pos ? pos + 'º de ' + total : '—'}</td></tr>)}</tbody></table></div>
           <h4>Registros no projeto ({cond.length})</h4>
-          {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Registro</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Data</th><th>Registro</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
             <tbody>{cond.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.conduta || x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}</td><td className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</td><td>{x.descricao || '—'}</td><td>{x.autor?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum registro no projeto.</p>}
           <h4>Devolutivas ({n10.devs.length})</h4>
-          {n10.devs.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Para</th><th>Devolutiva</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+          {n10.devs.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Para</th><th>Devolutiva</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
             <tbody>{n10.devs.map((x) => <tr key={x.id}><td>{x.aluno_id ? 'Aluno' : 'Turma toda'}</td><td>{x.texto}</td><td>{x.perfis?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhuma devolutiva.</p>}
         </>}
       </div>}
       {aba === 'conduta' && equipe && <div className="cartao"><h3>Conduta e ocorrências (professores e coordenação) ({cond.length})</h3>
-        {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros"><thead><tr><th>Data</th><th>Tipo</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
+        {cond.length ? <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Data</th><th>Tipo</th><th>Pontos</th><th>Descrição</th><th>Registrado por</th><th>Registrado em</th></tr></thead>
           <tbody>{cond.map((x) => <tr key={x.id}><td>{fmtData(x.data)}</td><td>{x.tipo}{x.gravidade ? ' (' + x.gravidade + ')' : ''}</td><td className={x.pontos < 0 ? 'baixa' : 'media'}>{x.pontos > 0 ? '+' : ''}{x.pontos}</td><td>{x.descricao || '—'}</td><td>{x.autor?.nome || '—'}</td><td>{dh(x.criado_em)}</td></tr>)}</tbody></table></div> : <p className="dica">Nenhum registro visível para você.</p>}
       </div>}
     </section>

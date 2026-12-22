@@ -152,7 +152,7 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
       </div>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
       <h3>Aulas registradas</h3>
-      {!lista.length ? <p className="dica">Nenhuma aula registrada ainda.</p> : <div className="rolagem"><table>
+      {!lista.length ? <p className="dica">Nenhuma aula registrada ainda.</p> : <div className="rolagem"><table className="em-cartoes">
         <thead><tr><th>Data</th><th>Aulas</th><th>Faltas</th><th>Conteúdo</th></tr></thead>
         <tbody>{lista.map((l) => <tr key={l.id} className="clicavel" onClick={() => mudarData(l.data)}><td>{fmtData(l.data)}</td><td>{l.aulas}</td><td>{l.diario_faltas.reduce((s, f) => s + f.faltas, 0)}</td><td>{l.conteudo}</td></tr>)}</tbody>
       </table></div>}
@@ -191,7 +191,7 @@ function Atestados({ turma, alunos, lista, recarregar, perfil }) {
         <p className="dica">O atestado médico justifica a falta, mas ela continua contando na frequência. Só o regime de exercícios domiciliares (Decreto-Lei 1.044/1969; Lei 6.202/1975, para estudantes gestantes) compensa as faltas do período. O documento original fica na pasta do estudante (Regimento, art. 80).</p>
         <button onClick={salvar}>Registrar</button> {msg && <span className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</span>}
       </div>
-      {!lista.length ? <p className="dica">Nenhum atestado registrado nesta turma.</p> : <div className="rolagem"><table>
+      {!lista.length ? <p className="dica">Nenhum atestado registrado nesta turma.</p> : <div className="rolagem"><table className="em-cartoes">
         <thead><tr><th>Aluno</th><th>Tipo</th><th>Período</th><th>Observação</th><th></th></tr></thead>
         <tbody>{lista.map((x) => <tr key={x.id}><td>{nome[x.aluno_id] || '—'}</td><td>{TIPOS_ATESTADO[x.tipo]}</td><td>{fmtData(x.inicio)}{x.fim !== x.inicio && ' a ' + fmtData(x.fim)}</td><td>{x.descricao}</td>
           <td>{(x.registrado_por === perfil.id || perfil.papel !== 'professor') && <button className="link" onClick={() => apagar(x.id)}>Apagar</button>}</td></tr>)}</tbody>

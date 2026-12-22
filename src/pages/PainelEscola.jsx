@@ -73,7 +73,7 @@ export default function PainelEscola() {
         <p className="dica">As turmas de teste não entram nestes três números.</p>
       </>}
       <h3>Turmas</h3>
-      <div className="tabela-rolagem"><table className="tab-grade">
+      <div className="tabela-rolagem"><table className="tab-grade em-cartoes">
         <thead><tr><th>Turma</th><th>Turno</th><th>Alunos</th><th>Pedagogo supervisor</th><th>Orientador</th><th>Alertas de frequência</th><th>Alertas de nota</th><th></th></tr></thead>
         <tbody>{d.turmas.map((t) => { const a = d.alertas[t.id] || { f: 0, n: 0 }; return (
           <tr key={t.id}><td><b>{t.nome}</b></td><td>{t.turno || '—'}</td><td>{t.n}</td><td className={t.supervisor ? '' : 'baixa'}>{t.supervisor?.nome || 'sem supervisor'}</td><td>{t.orientador?.nome || '—'}</td>

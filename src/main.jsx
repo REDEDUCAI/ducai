@@ -6,6 +6,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 window.scrollTo(0, 0)
 import { SessaoProvider } from './lib/sessao'
 import App from './App'
+import { ligarCartoes } from './lib/cartoes'
 import './estilo.css'
 import './celular.css'
 
@@ -19,6 +20,7 @@ class Falha extends Component {
   }
 }
 
+ligarCartoes()
 createRoot(document.getElementById('root')).render(
   <Falha><BrowserRouter>
     <SessaoProvider><Suspense fallback={<p className="centro">Carregando...</p>}><App /></Suspense></SessaoProvider>

@@ -51,7 +51,7 @@ export function Semed() {
         <button disabled={!rede || !f.email || f.setor.trim().length < 2} onClick={adicionar}>Adicionar à equipe</button>
       </div>
       <Msg m={msg} />
-      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Setor</th><th>Nível</th><th></th></tr></thead>
+      <table className="em-cartoes"><thead><tr><th>Nome</th><th>E-mail</th><th>Setor</th><th>Nível</th><th></th></tr></thead>
         <tbody>{lista.map((m) => <tr key={m.perfil_id}><td>{m.perfis?.nome}</td><td>{m.perfis?.email}</td><td>{m.setor}</td><td>{m.nivel === 'gestao' ? 'Gestão' : 'Pedagógico'}</td><td><button className="link" onClick={() => remover(m.perfil_id)}>Retirar</button></td></tr>)}</tbody></table>
     </section>
   )
@@ -106,7 +106,7 @@ export function Ativacao() {
         <p className="dica">A escola sai do catálogo do Censo Escolar (INEP) e recebe a estrutura padrão da rede (direção, equipe pedagógica, secretaria, docência e apoio). Os dados de cada escola ficam separados das demais.</p>
       </div>
       <Msg m={msg} />
-      <table><thead><tr><th>Escola</th><th>INEP</th><th>Situação</th><th></th></tr></thead>
+      <table className="em-cartoes"><thead><tr><th>Escola</th><th>INEP</th><th>Situação</th><th></th></tr></thead>
         <tbody>{escolas.map((e) => <tr key={e.id}><td>{e.nome}</td><td>{e.inep}</td><td>{e.modo === 'institucional' ? '✅ Ativa na rede' : 'Avulsa (Conta Pessoal)'}</td>
           <td>{e.modo === 'institucional' ? <button className="link" onClick={() => desativar(e.id)}>Desativar</button> : <button className="link" onClick={() => ativar(e.inep)} disabled={!e.inep}>Ativar</button>}</td></tr>)}</tbody></table>
     </section>
@@ -152,7 +152,7 @@ export function AnoLetivo() {
       <p className="dica">Cada ano letivo é separado. Ao encerrar, o ano vira arquivo (só consulta) e o próximo ano passa a ser o ano em uso. Para encerrar, todos os diários precisam do "Conferido" do pedagogo. Para abrir o próximo ano, cadastre antes os trimestres dele em Administração › Rede. Cada escola encerra o próprio ano e migra as turmas em Escola › Virada do ano letivo (secretaria escolar).</p>
       <EscolheRede redes={redes} rede={rede} setRede={setRede} />
       <Msg m={msg} />
-      <table><thead><tr><th>Ano</th><th>Situação</th><th>Pendências</th><th></th></tr></thead>
+      <table className="em-cartoes"><thead><tr><th>Ano</th><th>Situação</th><th>Pendências</th><th></th></tr></thead>
         <tbody>{anos.map((a) => <tr key={a.ano}><td><b>{a.ano}</b></td>
           <td>{a.situacao === 'aberto' ? '🟢 Em uso' : `📁 Arquivo (encerrado em ${new Date(a.encerrado_em).toLocaleDateString('pt-BR')})`}</td>
           <td>{a.situacao === 'aberto' ? (pend[a.ano]?.length ? <details><summary>{pend[a.ano].length} diário(s) sem "Conferido"</summary><ul>{pend[a.ano].slice(0, 50).map((p, i) => <li key={i}>{p.escola} · {p.turma} · {p.componente} · {p.trimestre}º tri</li>)}</ul></details> : 'Nenhuma') : '—'}</td>

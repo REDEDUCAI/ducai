@@ -65,7 +65,7 @@ export default function Escolas() {
           <button>Cadastrar</button>
         </form>
       )}
-      <table className="escolas">
+      <table className="escolas em-cartoes">
         <thead><tr><th>Escola</th><th>INEP</th><th>Etapas</th><th>Bairro</th><th>Matrículas</th><th>Docentes</th><th>Modo</th></tr></thead>
         <tbody>{vis.map((e) => (
           <Fragment key={e.id}>

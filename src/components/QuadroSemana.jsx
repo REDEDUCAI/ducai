@@ -18,7 +18,7 @@ export default function QuadroSemana({ avaliacoes = [], niv = [], semDiario, com
   const muda = (c, k, v) => onChange(linhas.map((l) => (l.c === c ? { ...l, [k]: v } : l)))
   if (!linhas.length) return <p className="dica">Escolha as habilidades da semana para montar o quadro.</p>
   return (
-    <div className="rolagem"><table className="quadro-semana">
+    <div className="rolagem"><table className="quadro-semana em-cartoes">
       <thead><tr><th>Código</th><th>Eixo temático</th><th>Habilidade</th><th>Objeto de conhecimento</th><th>Conteúdo</th><th>Metodologia</th><th>Observações</th><th>Avaliação</th></tr></thead>
       <tbody>{linhas.map((l) => (
         <tr key={l.c}>

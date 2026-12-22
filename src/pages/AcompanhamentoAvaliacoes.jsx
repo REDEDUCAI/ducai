@@ -97,7 +97,7 @@ export default function AcompanhamentoAvaliacoes() {
         <button className="link" onClick={() => window.print()}>🖨 Imprimir</button>
       </div>
       {!dados ? <p>Carregando...</p> : <>
-        <div className="rolagem"><table className="quadro-semana">
+        <div className="rolagem"><table className="quadro-semana em-cartoes">
           <thead><tr><th>Turma</th><th>Previstas</th><th>Aplicadas</th><th>Atrasadas</th><th>Índice geral</th><th>Alunos ≥ 60%</th><th>Disciplinas sem avaliação no plano</th></tr></thead>
           <tbody>{porTurma.map((r) => <tr key={r.t.id}><td><b>{r.t.nome}</b></td><td>{r.total}</td><td>{r.aplicadas}</td><td style={{ color: r.atrasadas ? '#cf222e' : '' }}>{r.atrasadas}</td>
             <td style={{ color: cor(r.media), fontWeight: 700 }}>{pct(r.media)}</td><td style={{ color: cor(r.acima) }}>{pct(r.acima)}</td><td>{r.semPlano || ''}</td></tr>)}</tbody>
@@ -105,7 +105,7 @@ export default function AcompanhamentoAvaliacoes() {
         {proximas.length > 0 && <><h3>Próximos 7 dias</h3><ul>{proximas.map((l, i) => <li key={i}><b>{fmt(l.data)}</b> · {l.o.turma.nome} · {l.o.comp.nome} · {l.nome}</li>)}</ul></>}
         <h3>Avaliações</h3>
         {!avs.length ? <p className="dica">Nenhuma avaliação prevista ou lançada neste trimestre.</p> :
-          <div className="rolagem"><table className="quadro-semana">
+          <div className="rolagem"><table className="quadro-semana em-cartoes">
             <thead><tr><th>Turma</th><th>Disciplina</th><th>Avaliação</th><th>Pontos</th><th>Data</th><th>Situação</th><th>Notas lançadas</th><th>Índice</th><th>Alunos ≥ 60%</th><th>🎯 Paralela</th></tr></thead>
             <tbody>{avs.sort((a, b) => a.o.turma.nome.localeCompare(b.o.turma.nome) || (a.data || '9').localeCompare(b.data || '9')).map((l, i) => (
               <tr key={i}><td>{l.o.turma.nome}</td><td>{l.o.comp.nome}{l.o.professor ? <small className="dica"><br />{l.o.professor}</small> : null}</td>

@@ -37,7 +37,7 @@ export default function Professores() {
       </div>
       {imp && <ImportarProfessores onFim={() => { setImp(false); carregar() }} />}
       <p className="dica">Clique no nome para abrir a ficha, definir as disciplinas e vincular as turmas.</p>
-      <table>
+      <table className="em-cartoes">
         <thead><tr><th>Professor</th><th>E-mail</th><th>Telefone</th><th>Disciplinas</th><th>Turmas</th><th>Situação</th></tr></thead>
         <tbody>{lista.map((p) => (
           <tr key={p.link}><td><Link to={p.link}><b>{p.nome || '(sem nome)'}</b></Link></td><td>{p.email}</td><td>{p.tel}</td>
