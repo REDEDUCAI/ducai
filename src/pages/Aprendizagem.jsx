@@ -38,6 +38,7 @@ export default function Aprendizagem() {
   const [evid, setEvid] = useState(null)
   const [bloqueado, setBloqueado] = useState(false)
   const abriu = useRef(false)
+  const novo = useRef(null) // plano recém-criado: a tela desce até ele
   const atual = opcoes?.find((o) => chave(o) === sel)
   const aba = rede ? 'recomposicao' : ABAS.some(([k]) => k === qs.get('aba')) ? qs.get('aba') : 'mapa'
   const irPara = (k) => { const n = new URLSearchParams(qs); n.set('aba', k); n.delete('registrar'); setQs(n, { replace: true }) }
@@ -94,13 +95,14 @@ export default function Aprendizagem() {
     const habs = [].concat(hab)
     const ls = habs.map((c) => linhas.find((x) => x.h.c === c))
     const dificuldade = [...new Set(ls.flatMap((l) => l?.retomar || []))]
-    const { error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: habs[0], habilidades: habs,
+    const { data: criado, error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: habs[0], habilidades: habs,
       titulo: habs.length > 1 ? `Retomada de ${habs.length} habilidades` : `Retomada ${habs[0]}`, alunos: alunos || dificuldade, inicio: hoje(),
-      motivo: dificuldade.length ? `Dificuldade registrada em ${dificuldade.length} aluno(s) ${habs.length > 1 ? 'nestas habilidades' : 'nesta habilidade'}.` : null })
+      motivo: dificuldade.length ? `Dificuldade registrada em ${dificuldade.length} aluno(s) ${habs.length > 1 ? 'nestas habilidades' : 'nesta habilidade'}.` : null }).select('id').single()
     if (error) { setErro('Não foi possível criar o plano de recomposição: ' + error.message); return false }
+    novo.current = criado?.id
     setDetalhe(null); await carregar(); irPara('recomposicao'); return true
   }
-  const ctx = { d, linhas, visiveis, atual, carregar, setErro, setEvid, setDetalhe, abrirInterv, irPara, avisos, abertos, perfil, rede }
+  const ctx = { d, linhas, visiveis, atual, carregar, setErro, setEvid, setDetalhe, abrirInterv, irPara, avisos, abertos, perfil, rede, novo }
 
   return (
     <section className="apr">
@@ -255,12 +257,13 @@ function Recomposicao({ d, linhas, ...ctx }) {
       </div>
     </div>
     {!d.intervencoes.length && <p className="dica">Nenhum plano de recomposição criado. A DUCAI sugere, mas só você cria.</p>}
-    {[...d.intervencoes].sort((a, b) => ordem[a.status] - ordem[b.status]).map((i) => <Intervencao key={i.id} i={i} ls={codigosDe(i).map((c) => linhas.find((x) => x.h.c === c) || { h: { c, t: '' }, retomar: [], evidencias: [], avaliada: [] })} d={d} {...ctx} />)}
+    {[...d.intervencoes].sort((a, b) => ordem[a.status] - ordem[b.status]).map((i) => <Intervencao key={i.id} num={d.intervencoes.length - d.intervencoes.indexOf(i)} i={i} ls={codigosDe(i).map((c) => linhas.find((x) => x.h.c === c) || { h: { c, t: '' }, retomar: [], evidencias: [], avaliada: [] })} d={d} {...ctx} />)}
   </>
 }
 
 const ENVIO = { nao: ['Ainda não enviado ao pedagogo', 'medio'], enviado: ['Enviado ao pedagogo', ''], devolvido: ['Devolvido pelo pedagogo', 'alerta'], aprovado: ['Aprovado pelo pedagogo', 'ok'] }
-function Intervencao({ i, ls, d, carregar, setEvid, setErro, rede }) {
+function Intervencao({ i, num, ls, d, carregar, setEvid, setErro, rede, novo }) {
+  const caixa = useRef(null)
   const [v, setV] = useState(i)
   const [aberto, setAberto] = useState(i.status !== 'concluida' && i.status !== 'cancelada')
   const auto = useAutoSalvar(async () => {
@@ -276,6 +279,7 @@ function Intervencao({ i, ls, d, carregar, setEvid, setErro, rede }) {
     if (error) setErro('Não foi possível enviar: ' + error.message)
     carregar()
   }
+  useEffect(() => { if (novo.current === i.id) { novo.current = null; setAberto(true); caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, [])
   const muda = (x) => { setV((o) => ({ ...o, ...x })); auto.agendar() }
   const campo = (k, nome, dica) => <label className="campo">{nome}<textarea rows={2} value={v[k] || ''} placeholder={dica} onChange={(e) => muda({ [k]: e.target.value })} onBlur={auto.agora} /></label>
   const excluir = async () => { if (confirm('Retirar este plano de recomposição da lista?')) await descartar() }
@@ -285,7 +289,8 @@ function Intervencao({ i, ls, d, carregar, setEvid, setErro, rede }) {
   const passo = v.status === 'concluida' && novas.length ? 5 : novas.length ? 4 : v.status !== 'planejada' ? 3 : v.estrategia || v.atividade ? 2 : 1
   const alterna = (id) => muda({ alunos: v.alunos.includes(id) ? v.alunos.filter((x) => x !== id) : [...v.alunos, id] })
   return (
-    <div className="cartao apr-interv">
+    <div ref={caixa} className="cartao apr-interv">
+      <div className="apr-faixa">Plano de recomposição {num} · {habs.length > 1 ? `${habs.length} habilidades` : habs[0]} · {rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</div>
       <div className="apr-item"><span><b>{v.titulo}</b> <span className={'selo ' + (v.status === 'cancelada' ? '' : rascunho(v) ? 'medio' : 'ok')}>{rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</span> <small className="dica">{habs.length > 1 ? `${habs.length} habilidades` : i.habilidade} · {v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'}{v.revisao ? ` · revisão em ${dataBr(v.revisao)}` : ''}</small></span><button className="link" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Abrir'}</button></div>
       {rascunho(v) && <p className="dica">Rascunho: a habilidade continua na Coerência até o plano ser preenchido. <button type="button" className="link" onClick={descartar}>Descartar rascunho</button></p>}
       {rede && <div className="linha"><span className={'selo ' + ENVIO[i.envio || 'nao'][1]}>{ENVIO[i.envio || 'nao'][0]}</span>
