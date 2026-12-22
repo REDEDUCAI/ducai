@@ -8,7 +8,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { trimestresDaTurma } from '../lib/turnos'
 import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { calcularMapa, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
+import { calcularMapa, codigosDe, rascunho, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
 import EvidenciaRapida from '../components/EvidenciaRapida'
@@ -86,13 +86,16 @@ export default function Aprendizagem() {
   const doPeriodo = linhas.filter((l) => !tri || l.tris.includes(tri))
   const visiveis = doPeriodo.filter((l) => todas || l.temRegistro)
   const r = resumo(doPeriodo)
+  // Uma ou várias habilidades no mesmo plano
   const abrirInterv = async (hab, alunos) => {
-    const l = linhas.find((x) => x.h.c === hab)
-    const ids = alunos || l?.retomar || []
-    const { error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: hab, titulo: `Retomada ${hab}`, alunos: ids, inicio: hoje(),
-      motivo: l?.retomar.length ? `Dificuldade registrada em ${l.retomar.length} aluno(s) nesta habilidade.` : null })
-    if (error) return setErro('Não foi possível criar a intervenção: ' + error.message)
-    setDetalhe(null); await carregar(); irPara('recomposicao')
+    const habs = [].concat(hab)
+    const ls = habs.map((c) => linhas.find((x) => x.h.c === c))
+    const dificuldade = [...new Set(ls.flatMap((l) => l?.retomar || []))]
+    const { error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: habs[0], habilidades: habs,
+      titulo: habs.length > 1 ? `Retomada de ${habs.length} habilidades` : `Retomada ${habs[0]}`, alunos: alunos || dificuldade, inicio: hoje(),
+      motivo: dificuldade.length ? `Dificuldade registrada em ${dificuldade.length} aluno(s) ${habs.length > 1 ? 'nestas habilidades' : 'nesta habilidade'}.` : null })
+    if (error) { setErro('Não foi possível criar a intervenção: ' + error.message); return false }
+    setDetalhe(null); await carregar(); irPara('recomposicao'); return true
   }
   const ctx = { d, linhas, visiveis, atual, carregar, setErro, setEvid, setDetalhe, abrirInterv, irPara, avisos, abertos, perfil }
 
@@ -109,7 +112,7 @@ export default function Aprendizagem() {
         <p className="so-imprimir"><b>{atual.comp.nome} · Turma {atual.turma.nome} · {tri ? `${tri}º trimestre` : 'Ano todo'}</b></p>
         <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>
         <Confirmar {...ctx} />
-        <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status)).length : 0
+        <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
           return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>
         {['mapa', 'cobertura'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
         {aba === 'mapa' && <Mapa {...ctx} />}
@@ -220,20 +223,40 @@ function Evidencias({ d, linhas, setEvid, carregar, setErro }) {
 }
 
 const ETAPAS = ['Identificação', 'Planejamento', 'Intervenção', 'Nova evidência', 'Revisão']
-function Recomposicao({ d, linhas, abrirInterv, ...ctx }) {
+function Recomposicao({ d, linhas, ...ctx }) {
   const cobre = (l, id) => l.abertas.some((i) => !i.alunos.length || i.alunos.includes(id))
   const precisam = linhas.map((l) => ({ l, ids: l.retomar.filter((id) => !cobre(l, id)) })).filter((x) => x.ids.length).sort((a, b) => b.ids.length - a.ids.length)
-  const [hab, setHab] = useState('')
+  const [marcadas, setMarcadas] = useState([])
+  const [todas, setTodas] = useState(false)
+  const [criando, setCriando] = useState(false)
   const ordem = { andamento: 0, planejada: 1, concluida: 2, cancelada: 3 }
+  const sugeridas = new Map(precisam.map(({ l, ids }) => [l.h.c, ids.length]))
+  const lista = todas || !precisam.length ? [...precisam.map((x) => x.l), ...linhas.filter((l) => !sugeridas.has(l.h.c))] : precisam.map((x) => x.l)
+  const todasMarcadas = lista.length > 0 && lista.every((l) => marcadas.includes(l.h.c))
+  const marcar = (c) => setMarcadas((m) => (m.includes(c) ? m.filter((x) => x !== c) : [...m, c]))
+  const marcarTodas = () => setMarcadas(todasMarcadas ? [] : lista.map((l) => l.h.c))
+  const criar = async () => { setCriando(true); if (await ctx.abrirInterv(marcadas)) setMarcadas([]); setCriando(false) }
+  const comDescritor = lista.some((l) => l.h.d && l.h.d !== 'Não há.')
   return <>
-    {precisam.length > 0 && <div className="cartao"><h3>Habilidades que podem precisar de retomada</h3>{precisam.map(({ l, ids }) => <div key={l.h.c} className="apr-item"><span><b>{l.h.c}</b> · {ids.length} {ids.length === 1 ? 'aluno' : 'alunos'} <small className="dica">{l.h.t.slice(0, 110)}{l.h.t.length > 110 ? '…' : ''}</small></span><button onClick={() => abrirInterv(l.h.c, ids)}>Criar intervenção</button></div>)}</div>}
-    <div className="linha"><label className="campo apr-larga">Criar para outra habilidade<select value={hab} onChange={(e) => setHab(e.target.value)}><option value="">Escolha</option>{linhas.map((l) => <option key={l.h.c} value={l.h.c}>{l.h.c} · {l.h.t.slice(0, 80)}</option>)}</select></label><button disabled={!hab} onClick={() => { abrirInterv(hab); setHab('') }}>＋ Criar intervenção</button></div>
+    <div className="cartao apr-escolha">
+      <h3>{precisam.length ? 'Habilidades que podem precisar de retomada' : 'Escolha as habilidades'}</h3>
+      <p className="dica">Marque uma ou várias: todas entram no mesmo plano de intervenção.</p>
+      <label className="apr-marcar"><input type="checkbox" checked={todasMarcadas} onChange={marcarTodas} /> Marcar todas</label>
+      <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Marcar</th><th>Código</th><th>Descrição da habilidade</th>{comDescritor && <th>Descritor</th>}<th>Alunos a retomar</th></tr></thead>
+        <tbody>{lista.map((l) => <tr key={l.h.c} onClick={() => marcar(l.h.c)}>
+          <td><input type="checkbox" aria-label={`Marcar ${l.h.c}`} checked={marcadas.includes(l.h.c)} onClick={(e) => e.stopPropagation()} onChange={() => marcar(l.h.c)} /></td>
+          <td><b>{l.h.c}</b>{l.intervencoes.some(rascunho) && <small className="selo medio">rascunho</small>}</td><td>{l.h.t || '—'}</td>{comDescritor && <td className="esq">{l.h.d && l.h.d !== 'Não há.' ? l.h.d : '—'}</td>}<td>{sugeridas.get(l.h.c) || '—'}</td></tr>)}</tbody></table></div>
+      <div className="linha">
+        <button disabled={!marcadas.length || criando} onClick={criar}>＋ Criar um plano com {marcadas.length} {marcadas.length === 1 ? 'habilidade' : 'habilidades'}</button>
+        {precisam.length > 0 && <button className="link" onClick={() => setTodas(!todas)}>{todas ? 'Mostrar só as que precisam de retomada' : 'Mostrar todas as habilidades'}</button>}
+      </div>
+    </div>
     {!d.intervencoes.length && <p className="dica">Nenhuma intervenção criada. A DUCAI sugere, mas só você cria.</p>}
-    {[...d.intervencoes].sort((a, b) => ordem[a.status] - ordem[b.status]).map((i) => <Intervencao key={i.id} i={i} l={linhas.find((x) => x.h.c === i.habilidade)} d={d} {...ctx} />)}
+    {[...d.intervencoes].sort((a, b) => ordem[a.status] - ordem[b.status]).map((i) => <Intervencao key={i.id} i={i} ls={codigosDe(i).map((c) => linhas.find((x) => x.h.c === c) || { h: { c, t: '' }, retomar: [], evidencias: [], avaliada: [] })} d={d} {...ctx} />)}
   </>
 }
 
-function Intervencao({ i, l, d, carregar, setEvid, setErro }) {
+function Intervencao({ i, ls, d, carregar, setEvid, setErro }) {
   const [v, setV] = useState(i)
   const [aberto, setAberto] = useState(i.status !== 'concluida' && i.status !== 'cancelada')
   const auto = useAutoSalvar(async () => {
@@ -245,15 +268,21 @@ function Intervencao({ i, l, d, carregar, setEvid, setErro }) {
   })
   const muda = (x) => { setV((o) => ({ ...o, ...x })); auto.agendar() }
   const campo = (k, nome, dica) => <label className="campo">{nome}<textarea rows={2} value={v[k] || ''} placeholder={dica} onChange={(e) => muda({ [k]: e.target.value })} onBlur={auto.agora} /></label>
-  const excluir = async () => { if (!confirm('Retirar esta intervenção da lista?')) return; const { error } = await supabase.from('intervencoes').update({ excluida_em: new Date().toISOString() }).eq('id', i.id); if (error) setErro('Não foi possível excluir: ' + error.message); carregar() }
-  const novas = novasDepois(l, v)
+  const excluir = async () => { if (confirm('Retirar esta intervenção da lista?')) await descartar() }
+  const descartar = async () => { const { error } = await supabase.from('intervencoes').update({ excluida_em: new Date().toISOString() }).eq('id', i.id); if (error) setErro('Não foi possível excluir: ' + error.message); carregar() }
+  const habs = ls.map((l) => l.h.c)
+  const novas = ls.flatMap((l) => novasDepois(l, v).map((n) => (ls.length > 1 ? { ...n, texto: `${l.h.c}: ${n.texto}` } : n))).sort((a, b) => a.data.localeCompare(b.data))
   const passo = v.status === 'concluida' && novas.length ? 5 : novas.length ? 4 : v.status !== 'planejada' ? 3 : v.estrategia || v.atividade ? 2 : 1
   const alterna = (id) => muda({ alunos: v.alunos.includes(id) ? v.alunos.filter((x) => x !== id) : [...v.alunos, id] })
   return (
     <div className="cartao apr-interv">
-      <div className="apr-item"><span><b>{v.titulo}</b> <span className={'selo ' + (v.status === 'cancelada' ? '' : 'ok')}>{STATUS_INTERV[v.status]}</span> <small className="dica">{i.habilidade} · {v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'}{v.revisao ? ` · revisão em ${dataBr(v.revisao)}` : ''}</small></span><button className="link" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Abrir'}</button></div>
+      <div className="apr-item"><span><b>{v.titulo}</b> <span className={'selo ' + (v.status === 'cancelada' ? '' : rascunho(v) ? 'medio' : 'ok')}>{rascunho(v) ? 'Rascunho' : STATUS_INTERV[v.status]}</span> <small className="dica">{habs.length > 1 ? `${habs.length} habilidades` : i.habilidade} · {v.alunos.length ? `${v.alunos.length} aluno(s)` : 'turma toda'}{v.revisao ? ` · revisão em ${dataBr(v.revisao)}` : ''}</small></span><button className="link" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Abrir'}</button></div>
+      {rascunho(v) && <p className="dica">Rascunho: a habilidade continua na Coerência até o plano ser preenchido. <button type="button" className="link" onClick={descartar}>Descartar rascunho</button></p>}
       <ol className="apr-ciclo" aria-label="Etapas do ciclo">{ETAPAS.map((e, k) => <li key={e} className={k < passo ? 'feito' : ''}>{k < passo ? '✓ ' : ''}{e}</li>)}</ol>
       {aberto && <>
+        <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Código</th><th>Descrição da habilidade</th><th>Alunos a retomar</th><th>Nova evidência</th></tr></thead>
+          <tbody>{ls.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.filter((id) => !v.alunos.length || v.alunos.includes(id)).length || '—'}</td>
+            <td><button type="button" className="verde" onClick={() => setEvid({ habilidade: l.h.c, alunos: v.alunos, intervencao_id: i.id })}>＋ Registrar</button></td></tr>)}</tbody></table></div>
         <div className="duas">
           <label className="campo">Título<input value={v.titulo} maxLength={160} onChange={(e) => muda({ titulo: e.target.value })} /></label>
           <label className="campo">Situação<select value={v.status} onChange={(e) => muda({ status: e.target.value })}>{Object.entries(STATUS_INTERV).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
@@ -267,7 +296,7 @@ function Intervencao({ i, l, d, carregar, setEvid, setErro }) {
           <div className="chips-alunos"><button type="button" className={'ch' + (!v.alunos.length ? ' on' : '')} onClick={() => muda({ alunos: [] })}>Turma toda</button>{d.alunos.map((a) => <button type="button" key={a.id} className={'ch' + (v.alunos.includes(a.id) ? ' on' : '')} aria-pressed={v.alunos.includes(a.id)} onClick={() => alterna(a.id)}>{a.nome}</button>)}</div></details>
         <h4>Novas evidências depois do início</h4>
         {novas.length ? <><p className="dica">Foram observados novos registros após a intervenção. Isso não prova que ela foi a causa.</p><ul className="apr-linha">{novas.map((n, k) => <li key={k}><time>{dataBr(n.data)}</time> {n.texto}{n.nivel && <span className="selo">{NIVEIS[n.nivel]}</span>}</li>)}</ul></> : <p className="dica">Nenhuma ainda.</p>}
-        <div className="linha"><button className="verde" onClick={() => setEvid({ habilidade: i.habilidade, alunos: v.alunos, intervencao_id: i.id })}>＋ Registrar nova evidência</button><button className="link" onClick={excluir}>Excluir</button><StatusSalvo {...auto} /></div>
+        <div className="linha"><button className="link" onClick={excluir}>Excluir</button><StatusSalvo {...auto} /></div>
       </>}
     </div>
   )

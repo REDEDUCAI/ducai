@@ -91,3 +91,18 @@ test('ciclo: intervenção concluída pede nova evidência e some quando ela che
   assert.equal(tem(r, 'reavaliar:').length, 0)
   assert.equal(novasDepois(l(r.linhas, 'EF06MA03'), i).length, 1)
 })
+
+test('rascunho vazio não tira a habilidade da coerência; preenchido tira', () => {
+  const i = { id: 'r', habilidade: 'EF06MA03', titulo: 'R', status: 'planejada', alunos: [], inicio: '2027-03-12' }
+  const conta = (x) => tem(coerencia({ provas: [prova], questoes, intervencoes: [x] }), 'retomada:EF06MA03')
+  assert.equal(conta(i).length, 1)
+  assert.equal(conta(i)[0].acao.rotulo, 'Continuar o rascunho')
+  assert.equal(conta({ ...i, estrategia: 'Em duplas' }).length, 0)
+})
+
+test('um plano de intervenção com várias habilidades aparece em cada uma', () => {
+  const i = { id: 'v', habilidade: 'EF06MA03', habilidades: ['EF06MA03', 'EF06MA05'], titulo: 'R', status: 'concluida', alunos: [], inicio: '2027-03-12' }
+  const l = calcularMapa({ curriculo: [], ano: 6, hoje: '2027-03-20', intervencoes: [i] })
+  assert.deepEqual(l.map((x) => [x.h.c, x.abertas.length, x.intervencoes.length]), [['EF06MA03', 0, 1], ['EF06MA05', 0, 1]])
+  assert.equal(verificarCoerencia({ linhas: l, alunos: [], semanais: [], trimestrais: [], diario: [], decisoes: [], evidencias: [], intervencoes: [i], hoje: '2027-03-20', tris: [] }).filter((a) => a.chave === 'reavaliar:v').length, 1)
+})
