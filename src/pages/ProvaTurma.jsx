@@ -14,7 +14,7 @@ export default function ProvaTurma() {
   const [msg, setMsg] = useState('')
 
   async function carregar() {
-    const { data: p, error } = await supabase.from('provas').select('*, turmas(id,nome), componentes(codigo,nome)').eq('id', id).single()
+    const { data: p, error } = await supabase.from('provas').select('*, turmas(id,nome,dono_id), componentes(codigo,nome)').eq('id', id).single()
     if (error) return setMsg('Prova não encontrada ou sem acesso.')
     const [pa, al, qs, outras] = await Promise.all([
       supabase.from('provas_alunos').select('*').eq('prova_id', id),
@@ -219,6 +219,7 @@ function Resultados({ d, linhas }) {
       <p className="dica">Referência de 60%: média de aprovação do Regimento Comum das Escolas de Guarapari.</p>
 
       <h3>Por habilidade</h3>
+      {p.turmas?.dono_id && <p><Link className="acao-rapida azul" to={`/aprendizagem?turma=${p.turma_id}&comp=${p.componente_id}&aba=recomposicao`}><span>🧭</span>Ver quem precisa de retomada</Link></p>}
       <table><thead><tr><th>Habilidade</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
         <tbody>{Object.entries(stats.porH).sort((a, b) => pct(a[1].certo, a[1].tot) - pct(b[1].certo, b[1].tot)).map(([c, h]) => { const v = pct(h.certo, h.tot); return (
           <tr key={c}><td><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></td><td>{h.qs.join(', ')}</td><td><div className="barra"><span className={corPct(v)} style={{ width: v + '%' }} /></div>{v}%</td></tr>) })}</tbody></table>
