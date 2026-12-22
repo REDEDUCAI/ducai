@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { TURNOS } from '../lib/turnos'
-import { minhasEscolas, escolaAtiva } from '../lib/modo'
+import { minhasEscolas, escolaAtiva, trilhaEstadual } from '../lib/modo'
 import { Link } from 'react-router-dom'
 
 const SERIES = { 'Ensino Fundamental': ANOS_EF.map((a) => a + 'º ano'), 'Ensino Médio (rede estadual)': SERIES_MEDIO, 'EJA (rede estadual)': ETAPAS_EJA }
@@ -20,10 +20,12 @@ export default function MinhasTurmas() {
   const [escolas, setEscolas] = useState([])
   const [escola, setEscola] = useState('')
   const [comLogo, setComLogo] = useState([]) // redes que têm logo cadastrada
+  const [sres, setSres] = useState([])
+  useEffect(() => { supabase.from('superintendencias').select('nome,municipios').then(({ data }) => setSres(data || [])) }, [])
 
   async function carregar() {
     const [t, c] = await Promise.all([
-      (escolaAtiva(perfil) ? supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id),vinculos(componentes(nome))').eq('dono_id', perfil.id).eq('escola_id', escolaAtiva(perfil)) : supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id),vinculos(componentes(nome))').eq('dono_id', perfil.id)).order('nome'),
+      (escolaAtiva(perfil) ? supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id,municipio,uf,redes(tipo)),vinculos(componentes(nome))').eq('dono_id', perfil.id).eq('escola_id', escolaAtiva(perfil)) : supabase.from('turmas').select('id,nome,serie,turno,arquivada,timbre_rede,escolas(nome,rede_id,municipio,uf,redes(tipo)),vinculos(componentes(nome))').eq('dono_id', perfil.id)).order('nome'),
       supabase.from('componentes').select('id,codigo,nome').order('nome'),
     ])
     setLista(t.data || []); setComps(c.data || [])
@@ -83,7 +85,7 @@ export default function MinhasTurmas() {
       <table className="em-cartoes">
         <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th>{comLogo.length > 0 && <th title="Plano de ensino e avaliações impressas">Logo da rede nos documentos</th>}<th></th></tr></thead>
         <tbody>{lista.filter((t) => !t.arquivada || verArq).map((t) => (
-          <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td>{t.escolas?.nome}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
+          <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td>{t.escolas?.nome}{trilhaEstadual(t.escolas || {}, sres) && <><br /><small>{trilhaEstadual(t.escolas, sres)}</small></>}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
             {comLogo.length > 0 && <td>{comLogo.includes(t.escolas?.rede_id) ? <label className="caixa" style={{ whiteSpace: 'nowrap' }}><input type="checkbox" style={{ width: 'auto' }} checked={t.timbre_rede} onChange={() => timbre(t)} /> Usar</label> : <small>rede sem logo</small>}</td>}
             <td>{!t.arquivada && <Link className="botao" to={'/turmas/' + t.id}>Abrir turma</Link>} <button className="link" onClick={() => arquivar(t)}>{t.arquivada ? 'Reativar' : 'Arquivar'}</button> <button className="link" onClick={() => excluir(t)}>Excluir</button></td></tr>
         ))}</tbody>

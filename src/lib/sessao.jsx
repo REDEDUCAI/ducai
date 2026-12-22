@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { PONTOS_TRIMESTRE } from './modelo'
 import { supabase } from './supabase'
-import { definirAno } from './ano'
+import { definirAno, definirRedeEstadual } from './ano'
+import { modoDe } from './modo'
 
 const Ctx = createContext(null)
 
@@ -30,7 +31,7 @@ export function SessaoProvider({ children }) {
         data.nAcessos = new Set([...(a.escolas || []).map((x) => x.escola_id), ...(a.semed || []).map((x) => 'rede:' + x.rede_id)]).size
         data.semedGestao = data.semed.some((x) => x.nivel === 'gestao')
         if (data.papel === 'professor' && (data.semed.length || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
-        if (!data.escolas && data.semed.length) data.escolas = { nome: 'Secretaria de Educação · ' + data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
+        if (!data.escolas && data.semed.length) data.escolas = { nome: data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
         // Ano letivo: ativo da escola (virada feita pela secretaria) ou da rede, ou o ano escolhido no arquivo
         const rede = data.escolas?.rede_id || data.ativa?.rede_id, esc = data.escola_id || data.ativa?.id
         let ativo = 2027
@@ -41,7 +42,8 @@ export function SessaoProvider({ children }) {
         data.ano_ativo = ativo; data.ano = ver; data.arquivo = ver !== ativo
         definirAno(ver)
         // Distribuição de pontos da rede (definida pela Secretaria de Educação da rede; padrão 30/30/40)
-        if (rede) { const r = await supabase.from('redes').select('pontos').eq('id', rede).maybeSingle(); if (r.data?.pontos?.length === 3) Object.assign(PONTOS_TRIMESTRE, { 1: r.data.pontos[0], 2: r.data.pontos[1], 3: r.data.pontos[2] }) }
+        if (rede) { const r = await supabase.from('redes').select('pontos,tipo').eq('id', rede).maybeSingle(); definirRedeEstadual(r.data?.tipo === 'estadual' && modoDe(data) === 'rede'); if (r.data?.pontos?.length === 3) Object.assign(PONTOS_TRIMESTRE, { 1: r.data.pontos[0], 2: r.data.pontos[1], 3: r.data.pontos[2] }) }
+        if (!rede) definirRedeEstadual(false)
         setPerfil(data)
       })
   useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])

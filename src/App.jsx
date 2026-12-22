@@ -151,7 +151,7 @@ export default function App() {
   if (demo && !perfil.ativa?.demo) return <EntrarDemo />
 
   const autonomo = modoDe(perfil) === 'autonomo'
-  // No modo autônomo a conta trabalha só como professor: sem administração, SEMED ou secretaria
+  // No modo autônomo a conta trabalha só como professor: sem administração, equipe da rede ou secretaria
   const admin = !autonomo && perfil.papel === 'admin'
   const semG = !autonomo && perfil.semedGestao
   const secr = !autonomo && perfil.secretaria
@@ -247,7 +247,7 @@ export default function App() {
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
             {admin && <NavLink to="/planos">Planos da Conta Pessoal</NavLink>}
             {admin && <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>}
-            <NavLink to="/semed">Equipe da Secretaria de Educação</NavLink>
+            <NavLink to="/semed">Equipe da rede</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
             <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>

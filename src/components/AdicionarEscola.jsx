@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import CampoCidade from './CampoCidade'
+import { sreDe } from '../lib/modo'
 
 const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO']
 
-// Janela pequena: Estado › Cidade › Rede › Escola (catálogo do Censo Escolar/INEP)
+// Janela pequena: Estado › Cidade › Rede › Escola (catálogo do Censo Escolar/INEP).
+// Rede estadual do ES: Estado › Rede › SEDU › Superintendência › Escola.
 export default function AdicionarEscola({ onFechar, onAdicionada }) {
   const [uf, setUf] = useState('ES')
   const [cidades, setCidades] = useState([])
@@ -14,18 +16,17 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
   const [inep, setInep] = useState('')
   const [filtro, setFiltro] = useState('')
   const [msg, setMsg] = useState('')
-  const [sre, setSre] = useState('') // Superintendência Regional (rede estadual do ES)
+  const [sres, setSres] = useState([]) // Superintendências Regionais (rede estadual do ES)
+  const [sre, setSre] = useState('')
+  const sedu = uf === 'ES' && rede === 'Estadual'
 
   useEffect(() => { setCidade(''); setCidades([]); supabase.rpc('catalogo_municipios', { p_uf: uf }).then(({ data }) => setCidades((data || []).map((x) => x.municipio))) }, [uf])
+  useEffect(() => { supabase.from('superintendencias').select('nome,municipios').order('nome').then(({ data }) => setSres(data || [])) }, [])
   useEffect(() => {
     setInep(''); setEscolas([])
-    if (cidade) supabase.from('catalogo_escolas').select('inep,nome,localizacao').eq('uf', uf).eq('municipio', cidade).eq('dependencia', rede).order('nome').limit(1000).then(({ data }) => setEscolas(data || []))
-  }, [uf, cidade, rede])
-
-  useEffect(() => {
-    setSre('')
-    if (uf === 'ES' && rede === 'Estadual' && cidade) supabase.from('superintendencias').select('nome,municipios').then(({ data }) => setSre((data || []).find((s) => s.municipios.some((m) => m.localeCompare(cidade, 'pt', { sensitivity: 'base' }) === 0))?.nome || ''))
-  }, [uf, cidade, rede])
+    const municipios = sedu ? cidades.filter((c) => sreDe(sres, c)?.nome === sre) : cidade ? [cidade] : []
+    if (municipios.length) supabase.from('catalogo_escolas').select('inep,nome,localizacao,municipio').eq('uf', uf).in('municipio', municipios).eq('dependencia', rede).order('nome').limit(1000).then(({ data }) => setEscolas(data || []))
+  }, [uf, cidade, rede, sre, sedu, cidades, sres])
 
   async function adicionar() {
     setMsg('Adicionando...')
@@ -40,16 +41,18 @@ export default function AdicionarEscola({ onFechar, onAdicionada }) {
       <div className="modal-caixa janela-escola">
         <h3>+ Adicionar escola</h3>
         <label>1. Estado<select value={uf} onChange={(e) => setUf(e.target.value)}>{UFS.map((u) => <option key={u}>{u}</option>)}</select></label>
-        <label>2. Cidade<CampoCidade cidades={cidades} valor={cidade} onChange={setCidade} /></label>
-        <label>3. Rede<select value={rede} onChange={(e) => setRede(e.target.value)}><option>Municipal</option><option>Estadual</option></select></label>
-        {sre && <p className="dica">SEDU · Superintendência Regional: <b>{sre}</b></p>}
-        {cidade && <label>4. Escola
+        <label>2. Rede<select value={rede} onChange={(e) => setRede(e.target.value)}><option>Municipal</option><option>Estadual</option></select></label>
+        {sedu ? <>
+          <p className="dica">Estado do Espírito Santo › <b>SEDU</b> (Secretaria de Estado da Educação)</p>
+          <label>3. Superintendência Regional<select value={sre} onChange={(e) => setSre(e.target.value)}><option value="">Escolha...</option>{sres.map((x) => <option key={x.nome}>{x.nome}</option>)}</select></label>
+        </> : <label>3. Cidade<CampoCidade cidades={cidades} valor={cidade} onChange={setCidade} /></label>}
+        {(sedu ? sre : cidade) && <label>4. Escola
           {escolas.length > 12 && <input placeholder="Filtrar pelo nome" value={filtro} onChange={(e) => setFiltro(e.target.value)} />}
           <div className="lista-escolas" role="listbox">
-            {vis.map((e) => <button type="button" key={e.inep} role="option" aria-selected={inep === e.inep} className={inep === e.inep ? 'escolhida' : ''} onClick={() => setInep(e.inep)}>{inep === e.inep ? '✓ ' : ''}{e.nome}{e.localizacao === 'Rural' ? ' (rural)' : ''}</button>)}
+            {vis.map((e) => <button type="button" key={e.inep} role="option" aria-selected={inep === e.inep} className={inep === e.inep ? 'escolhida' : ''} onClick={() => setInep(e.inep)}>{inep === e.inep ? '✓ ' : ''}{e.nome}{sedu ? ` · ${e.municipio}` : ''}{e.localizacao === 'Rural' ? ' (rural)' : ''}</button>)}
           </div>
           {inep && <p className="escola-escolhida">✓ Escola selecionada: <b>{escolas.find((e) => e.inep === inep)?.nome}</b></p>}
-          {!escolas.length && <small className="dica">Nenhuma escola {rede.toLowerCase()} em atividade nesta cidade.</small>}
+          {!escolas.length && <small className="dica">Nenhuma escola {rede.toLowerCase()} em atividade {sedu ? 'nesta superintendência' : 'nesta cidade'}.</small>}
         </label>}
         <p className="dica">Fonte: Censo Escolar 2024 (INEP), escolas públicas em atividade.</p>
         {msg && <p className="aviso">{msg}</p>}

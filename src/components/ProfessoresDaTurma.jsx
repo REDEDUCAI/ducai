@@ -1,3 +1,4 @@
+import { colunaComps } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -13,7 +14,7 @@ export default function ProfessoresDaTurma({ turmaId, gestor }) {
 
   async function carregar() {
     const [c, p, v] = await Promise.all([
-      supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true).order('nome'),
+      supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true).order('nome'),
       gestor ? supabase.from('perfis').select('id,nome,email,disciplinas').eq('papel', 'professor').order('nome') : { data: [] },
       supabase.from('vinculos').select('id,componente_id,professor_id,perfis(nome)').eq('turma_id', turmaId),
     ])

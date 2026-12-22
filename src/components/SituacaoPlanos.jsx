@@ -1,4 +1,4 @@
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, colunaComps } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { temErer } from '../lib/erer'
@@ -23,7 +23,7 @@ export default function SituacaoPlanos({ perfil, gestor }) {
     if (!tri) return
     Promise.all([
       gestor ? supabase.from('turmas').select('id,nome').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome') : supabase.from('vinculos').select('turmas(id,nome),componentes(id,nome)').eq('professor_id', perfil.id),
-      gestor ? supabase.from('componentes').select('id,nome').eq('fundamental', true).order('nome') : { data: null },
+      gestor ? supabase.from('componentes').select('id,nome').eq(colunaComps(), true).order('nome') : { data: null },
       supabase.from('planos_trimestrais').select('turmas_ids,turma_id,componente_id,status,erer').eq('ano_letivo', ANO_LETIVO).eq('trimestre', tri),
     ]).then(([t, c, p]) => {
       let turmas, comps, pares

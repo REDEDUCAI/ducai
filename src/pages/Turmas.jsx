@@ -1,4 +1,4 @@
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, colunaComps } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -20,7 +20,7 @@ export default function Turmas() {
   async function carregar() {
     const [t, c, p, l] = await Promise.all([
       supabase.from('turmas').select('*').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
-      supabase.from('componentes').select('*').eq('fundamental', true).order('nome'),
+      supabase.from('componentes').select('*').eq(colunaComps(), true).order('nome'),
       gestor ? supabase.from('perfis').select('id,nome,email').eq('papel', 'professor').order('nome') : { data: [] },
       supabase.from('vinculos').select('id, perfis(nome,email), turmas(nome), componentes(nome)'),
     ])
@@ -52,7 +52,7 @@ export default function Turmas() {
       {gestor && (
         <form className="linha" onSubmit={criarTurma}>
           <input placeholder="Nova turma (ex.: 6º C)" value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} required />
-          <input placeholder="Série (ex.: 6º ano)" value={nova.serie} onChange={(e) => setNova({ ...nova, serie: e.target.value })} />
+          <input placeholder={colunaComps() === 'medio' ? 'Série (ex.: 1ª série)' : 'Série (ex.: 6º ano)'} value={nova.serie} onChange={(e) => setNova({ ...nova, serie: e.target.value })} />
           <select value={nova.turno} onChange={(e) => setNova({ ...nova, turno: e.target.value })}>
             <option>Matutino</option><option>Vespertino</option><option>Noturno</option><option>Integral</option>
           </select>

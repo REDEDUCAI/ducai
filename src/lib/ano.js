@@ -35,3 +35,9 @@ export function etapaDaTurma(t) {
   if (n >= 10) return t.turno === 'Integral' ? 'Ensino Médio - Tempo Integral' : 'Ensino Médio Regular'
   return `Ensino Fundamental - ${n && n <= 5 ? 'Anos Iniciais' : 'Anos Finais'}`
 }
+
+// Rede estadual do ES (modo Rede): as telas passam a usar as disciplinas e séries do Ensino Médio; as redes municipais, as do Fundamental.
+export let REDE_ESTADUAL = false
+export const definirRedeEstadual = (v) => { REDE_ESTADUAL = !!v }
+export const colunaComps = () => (REDE_ESTADUAL ? 'medio' : 'fundamental')
+export const anosDaRede = () => (REDE_ESTADUAL ? [10, 11, 12] : ANOS_EF)

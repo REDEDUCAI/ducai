@@ -3,7 +3,7 @@ import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
-import { ANO_LETIVO } from '../lib/ano'
+import { ANO_LETIVO, colunaComps } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { redeDoContexto } from '../lib/modo'
 import { trimestresDaRede } from '../lib/turnos'
@@ -203,7 +203,7 @@ export function PainelRede() {
 }
 
 // ===== 7 e 8) Regras da rede: trava do trimestre e distribuição de pontos =====
-const TRAVAS = { auto: 'Automático (fecha após o fim do trimestre)', bloqueado: 'Bloqueado pela Secretaria de Educação', liberado: 'Liberado pela Secretaria de Educação' }
+const TRAVAS = { auto: 'Automático (fecha após o fim do trimestre)', bloqueado: 'Bloqueado pela rede', liberado: 'Liberado pela rede' }
 export function RegrasRede() {
   const { perfil } = useSessao()
   const redes = useRedes(perfil)
@@ -283,7 +283,7 @@ export function HorarioTurmas() {
   const [grupos, setGrupos] = useState(GRUPOS_PADRAO)
   const [edita, setEdita] = useState(null)
   const [msg, setMsg] = useState('')
-  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true).order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true).order('nome').then(({ data }) => setComps(data || [])) }, [])
   useEffect(() => {
     if (!turma) return
     setMsg(''); setEdita(null)

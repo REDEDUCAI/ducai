@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { ANOS_EF, NIVEIS_MEDIO_EJA, rotuloAno } from '../lib/ano'
+import { anosDaRede, ANOS_EF, NIVEIS_MEDIO_EJA, rotuloAno, colunaComps } from '../lib/ano'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { ImgQuestao, AltsQuestao, FORMATOS, ALTS_FIXAS } from '../lib/provas'
 import RecorteImagem from '../components/RecorteImagem'
 
-const ANOS = ANOS_EF
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
 const LETRAS = 'ABCDE'
 const VAZIA = { enunciado: '', alternativas: ['', '', '', ''], correta: null, nivel: 'medio', fonte: '', descritor: '', formato: 'objetiva', linhas: 5, resolucao: '' }
@@ -28,7 +27,7 @@ export default function Questoes() {
   const [msg, setMsg] = useState('')
   const c = comps.find((x) => x.id === comp)
 
-  useEffect(() => { (autonomo ? supabase.from('componentes').select('id,codigo,nome') : supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true)).order('nome').then(({ data }) => { setComps(data || []); if (data?.length) setComp(data.find((x) => x.codigo === 'MA')?.id || data[0].id) }) }, [])
+  useEffect(() => { (autonomo ? supabase.from('componentes').select('id,codigo,nome') : supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true)).order('nome').then(({ data }) => { setComps(data || []); if (data?.length) setComp(data.find((x) => x.codigo === 'MA')?.id || data[0].id) }) }, [])
   useEffect(() => { if (c) carregarBncc(c.codigo).then(setCurr); setHab('') }, [comp])
   async function carregar() {
     if (!comp) return
@@ -67,7 +66,7 @@ export default function Questoes() {
       <p className="dica">Questões de múltipla escolha, verdadeiro ou falso e abertas, organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você cadastra ficam só com você e já podem entrar nas suas provas.' : 'O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas entram nas provas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
       <div className="linha">
         <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-        <div className="abas">{ANOS.map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{a}º ano</button>)}
+        <div className="abas">{anosDaRede().map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{rotuloAno(a)}</button>)}
           {autonomo && <select value={ano > 9 ? ano : ''} onChange={(e) => { setAno(Number(e.target.value)); setHab('') }}><option value="" disabled>Ensino Médio e EJA</option>{NIVEIS_MEDIO_EJA.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select>}</div>
       </div>
       <label className="campo-rotulo">Habilidade (entre parênteses: questões no banco)
