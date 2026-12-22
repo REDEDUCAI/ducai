@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { LETRAS, ImgQuestao } from '../lib/provas'
+import { letrasDe, ImgQuestao } from '../lib/provas'
 
 // Prova online: o aluno entra com o código da prova dele (sem login), responde e envia. A correção é automática.
 export default function Responder() {
   const [codigo, setCodigo] = useState(new URLSearchParams(location.search).get('c') || '')
   const [prova, setProva] = useState(null)
   const [resp, setResp] = useState([])
+  const [textos, setTextos] = useState([])
   const [msg, setMsg] = useState('')
   const [enviada, setEnviada] = useState(false)
   const [ocupado, setOcupado] = useState(false)
@@ -16,18 +17,18 @@ export default function Responder() {
     const { data, error } = await supabase.rpc('prova_online_abrir', { p_codigo: codigo })
     setOcupado(false)
     if (error) return setMsg(error.message)
-    setProva(data); setResp(Array(data.questoes.length).fill(null)); window.scrollTo(0, 0)
+    setProva(data); setResp(Array(data.questoes.length).fill(null)); setTextos(Array(data.questoes.length).fill('')); window.scrollTo(0, 0)
   }
   async function enviar() {
-    const faltam = resp.filter((r) => r == null).length
+    const faltam = resp.length - feitas
     if (!window.confirm(faltam ? `Ainda há ${faltam} questão(ões) sem resposta. Enviar mesmo assim? Depois de enviar, não dá para mudar.` : 'Enviar a prova? Depois de enviar, não dá para mudar.')) return
     setOcupado(true)
-    const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: codigo, p_respostas: resp })
+    const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: codigo, p_respostas: resp, p_textos: textos })
     setOcupado(false)
     if (error) return setMsg(error.message)
     setEnviada(true); window.scrollTo(0, 0)
   }
-  const feitas = resp.filter((r) => r != null).length
+  const feitas = resp.filter((r, i) => r != null || (prova?.questoes[i].formato === 'aberta' && textos[i]?.trim())).length
 
   return (
     <div className="responder">
@@ -51,8 +52,9 @@ export default function Responder() {
                 {q.adaptada && <span className="selo alerta">ADAPTADA</span>}
                 {!/^\/itens\/encceja-20/.test(q.imagem || '') && <p style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
                 {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
-                <div className="resp-alts">{q.alternativas.map((a, j) => (
-                  <button key={j} type="button" className={resp[i] === j ? 'marcada' : ''} onClick={() => { const v = [...resp]; v[i] = j; setResp(v) }}><b>{LETRAS[j]}</b> {a}</button>))}</div>
+                {q.formato === 'aberta' ? <textarea rows={q.linhas || 5} maxLength={4000} value={textos[i]} placeholder="Escreva a sua resposta" onChange={(e) => { const v = [...textos]; v[i] = e.target.value; setTextos(v) }} />
+                  : <div className="resp-alts">{q.alternativas.map((a, j) => (
+                  <button key={j} type="button" className={resp[i] === j ? 'marcada' : ''} onClick={() => { const v = [...resp]; v[i] = j; setResp(v) }}><b>{letrasDe(q)[j]}</b> {a}</button>))}</div>}
               </li>
             ))}
           </ol>

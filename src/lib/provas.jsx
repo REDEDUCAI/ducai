@@ -5,6 +5,12 @@ import QRCode from 'qrcode'
 export const TIPOS = { diagnostica: 'Diagnóstica', avaliacao: 'Trimestral', paralela: 'Paralela', monitoramento: 'Monitoramento', final: 'Recuperação final', noa: 'NOA' }
 export const LETRAS = 'ABCDE'
 export const MAX_QUESTOES = 30
+// Formatos de questão: na aberta, a "alternativa" é a marcação do professor (Certa, Parcial ou Errada)
+export const FORMATOS = { objetiva: 'Múltipla escolha', vf: 'Verdadeiro ou falso', aberta: 'Aberta' }
+export const ALTS_FIXAS = { vf: ['Verdadeiro', 'Falso'], aberta: ['Certa', 'Parcial', 'Errada'] }
+export const letrasDe = (q) => (q?.formato === 'vf' ? 'VF' : q?.formato === 'aberta' ? 'CPE' : LETRAS.slice(0, q?.alternativas?.length || 4))
+export const gabaritoDe = (q) => (q?.formato === 'aberta' ? 'aberta' : letrasDe(q)[q?.correta])
+export const pontosDe = (q, r) => (r == null ? 0 : r === q.correta ? 1 : q.formato === 'aberta' && r === 1 ? 0.5 : 0)
 export const pct = (a, t) => (t ? Math.round((100 * a) / t) : 0)
 export const corPct = (p) => (p >= 70 ? 'ok' : p >= 60 ? 'medio' : 'alerta')
 
@@ -19,7 +25,8 @@ export function useQr(texto) {
   return url
 }
 
-export function CartaoResposta({ codigo, nalts }) {
+// itens: letras de cada questão, na ordem da prova do aluno (ex.: 'ABCD', 'VF' ou 'CPE')
+export function CartaoResposta({ codigo, itens }) {
   const qr = useQr('DUCAI-' + codigo)
   const { w, h, mk } = CARTAO
   return (
@@ -31,13 +38,15 @@ export function CartaoResposta({ codigo, nalts }) {
       <text x="24" y="52" fontSize="2.6" textAnchor="middle">Pinte toda a bolinha</text>
       <text x="24" y="56" fontSize="2.6" textAnchor="middle">com caneta preta.</text>
       <text x="24" y="60" fontSize="2.6" textAnchor="middle">Não rasure o cartão.</text>
-      {nalts.map((n, i) => {
+      {itens.map((letras, i) => {
+        const n = letras.length
         const [x0, y] = bolinha(i, 0)
         return (
           <g key={i}>
             <text x={x0 - 4.5} y={y + 1.2} fontSize="3.2" textAnchor="end" fontWeight="bold">{i + 1}</text>
             {Array.from({ length: n }, (_, j) => { const [x] = bolinha(i, j); return (
-              <g key={j}><circle cx={x} cy={y} r="2.5" fill="none" stroke="#000" strokeWidth="0.3" /><text x={x} y={y + 1} fontSize="2.6" textAnchor="middle" fill="#888">{LETRAS[j]}</text></g>) })}
+              <g key={j}><circle cx={x} cy={y} r="2.5" fill="none" stroke="#000" strokeWidth="0.3" /><text x={x} y={y + 1} fontSize="2.6" textAnchor="middle" fill="#888">{letras[j]}</text></g>) })}
+            {letras === 'CPE' && <text x={bolinha(i, 3)[0] - 3} y={y + 0.8} fontSize="2.2" fill="#444">professor(a)</text>}
           </g>)
       })}
     </svg>
@@ -122,4 +131,11 @@ export function ImgQuestao({ src, className, alt = '' }) {
   const [erro, setErro] = useState(false)
   if (erro) return <p className="img-indisponivel">Imagem indisponível (o site de origem não respondeu).</p>
   return <img className={className} src={src} alt={alt} referrerPolicy="no-referrer" onError={() => setErro(true)} />
+}
+
+// Alternativas na tela do professor (banco de questões e montagem da prova), com a correta em destaque
+export function AltsQuestao({ q }) {
+  if (q.formato === 'aberta') return <p className="dica">✍️ Questão aberta: o aluno escreve em {q.linhas || 5} linha(s) e você marca Certa, Parcial ou Errada.</p>
+  if (q.formato === 'vf') return <p>Resposta: <b className="q-certa">{q.alternativas[q.correta]}</b></p>
+  return <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
 }

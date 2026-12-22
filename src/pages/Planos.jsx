@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+
+// Administração › Planos da Conta Pessoal: liga ou desliga os limites e define o plano de uma conta. Sem cobrança.
+const NOMES = { gratis: 'Grátis', pago: 'Pago', premium: 'Premium' }
+const lim = (v) => (v === null ? 'Sem limite' : v === 0 ? '—' : v)
+
+export default function Planos() {
+  const [d, setD] = useState(null)
+  const [f, setF] = useState({ email: '', plano: 'pago', ate: '' })
+  const [msg, setMsg] = useState('')
+  async function carregar() {
+    const [c, l, a] = await Promise.all([supabase.from('planos_config').select('ativo').single(), supabase.from('planos_limites').select('*'), supabase.from('assinaturas').select('perfil_id,plano,ate,perfis!perfil_id(nome,email)').order('criada_em')])
+    setD({ ativo: !!c.data?.ativo, limites: (l.data || []).sort((x, y) => (x.gratis === 0) - (y.gratis === 0) || (x.pago === 0) - (y.pago === 0) || x.nome.localeCompare(y.nome)), contas: a.data || [] })
+  }
+  useEffect(() => { carregar() }, [])
+  async function alternar() {
+    if (!window.confirm(d.ativo ? 'Desligar os limites? Todas as contas voltam a usar tudo.' : 'Ligar os limites agora? Eles passam a valer para TODAS as Contas Pessoais, e quem não tem plano definido fica no Grátis. Nada do que já existe é apagado.')) return
+    const { error } = await supabase.rpc('ligar_limites', { p_ativo: !d.ativo }); setMsg(error ? 'Erro: ' + error.message : 'Salvo.'); carregar()
+  }
+  async function definir(email, plano, ate) {
+    const { data, error } = await supabase.rpc('definir_plano', { p_email: email, p_plano: plano, p_ate: ate || null })
+    setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); carregar() }
+  }
+  if (!d) return <p>Carregando...</p>
+  return (
+    <section>
+      <h2>Planos da Conta Pessoal</h2>
+      <div className="cartao">
+        <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
+        <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>
+        <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/termos">Ver a minuta dos Termos de Uso</Link>
+      </div>
+      {msg && <p className="aviso">{msg}</p>}
+      <div className="rolagem"><table><thead><tr><th>Recurso</th><th>Grátis</th><th>Pago</th><th>Premium</th></tr></thead>
+        <tbody>{d.limites.map((x) => <tr key={x.recurso}><td>{x.nome}</td><td>{lim(x.gratis)}</td><td>{lim(x.pago)}</td><td>{lim(x.premium)}</td></tr>)}</tbody></table></div>
+      <p className="dica">— : não incluído no plano.</p>
+      <form className="cartao" onSubmit={(e) => { e.preventDefault(); definir(f.email, f.plano, f.ate) }}>
+        <h3>Definir o plano de uma conta</h3>
+        <div className="linha">
+          <label className="campo">E-mail da conta<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
+          <label className="campo">Plano<select value={f.plano} onChange={(e) => setF({ ...f, plano: e.target.value })}>{Object.entries(NOMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="campo">Válido até (opcional)<input type="date" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} /></label>
+        </div>
+        <button>Salvar plano</button>
+      </form>
+      {d.contas.length > 0 && <table><thead><tr><th>Conta</th><th>Plano</th><th>Válido até</th><th /></tr></thead>
+        <tbody>{d.contas.map((x) => <tr key={x.perfil_id}><td>{x.perfis?.nome}<br /><small>{x.perfis?.email}</small></td><td>{NOMES[x.plano]}</td><td>{x.ate ? x.ate.split('-').reverse().join('/') : 'sem prazo'}</td><td><button className="link" onClick={() => definir(x.perfis?.email, 'gratis')}>Voltar ao Grátis</button></td></tr>)}</tbody></table>}
+    </section>
+  )
+}

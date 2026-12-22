@@ -4,15 +4,15 @@ import { useSessao } from '../lib/sessao'
 import { ANOS_EF, NIVEIS_MEDIO_EJA, rotuloAno } from '../lib/ano'
 import { carregarBncc } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
-import { ImgQuestao } from '../lib/provas'
+import { ImgQuestao, AltsQuestao, FORMATOS, ALTS_FIXAS } from '../lib/provas'
 import RecorteImagem from '../components/RecorteImagem'
 
 const ANOS = ANOS_EF
 const NIVEIS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
 const LETRAS = 'ABCDE'
-const VAZIA = { enunciado: '', alternativas: ['', '', '', ''], correta: null, nivel: 'medio', fonte: '', descritor: '' }
+const VAZIA = { enunciado: '', alternativas: ['', '', '', ''], correta: null, nivel: 'medio', fonte: '', descritor: '', formato: 'objetiva', linhas: 5, resolucao: '' }
 
-// Banco de questões objetivas por série, componente e habilidade/descritor (Currículo ES/BNCC)
+// Banco de questões (múltipla escolha, verdadeiro ou falso e abertas) por série, componente e habilidade/descritor (Currículo ES/BNCC)
 export default function Questoes() {
   const { perfil } = useSessao()
   const autonomo = modoDe(perfil) === 'autonomo'
@@ -44,12 +44,13 @@ export default function Questoes() {
 
   async function salvar(e) {
     e.preventDefault()
-    const alts = q.alternativas.map((a) => a.trim()).filter(Boolean)
+    const fixas = ALTS_FIXAS[q.formato]
+    const alts = fixas || q.alternativas.map((a) => a.trim()).filter(Boolean)
     if (!hab) return setMsg('Escolha a habilidade.')
-    if (alts.length < 4) return setMsg('Preencha pelo menos 4 alternativas.')
-    if (q.correta == null || !q.alternativas[q.correta]?.trim()) return setMsg('Marque a alternativa correta.')
-    const correta = alts.indexOf(q.alternativas[q.correta].trim())
-    const d = { componente_id: comp, ano, habilidade: hab, trimestre: h?.tri?.[0] || null, nivel: q.nivel, enunciado: q.enunciado.trim(), alternativas: alts, correta,
+    if (alts.length < 4 && !fixas) return setMsg('Preencha pelo menos 4 alternativas.')
+    if (q.formato !== 'aberta' && (q.correta == null || (!fixas && !q.alternativas[q.correta]?.trim()))) return setMsg(q.formato === 'vf' ? 'Marque se a afirmação é verdadeira ou falsa.' : 'Marque a alternativa correta.')
+    const correta = q.formato === 'aberta' ? 0 : fixas ? q.correta : alts.indexOf(q.alternativas[q.correta].trim())
+    const d = { componente_id: comp, ano, habilidade: hab, trimestre: h?.tri?.[0] || null, nivel: q.nivel, enunciado: q.enunciado.trim(), alternativas: alts, correta, formato: q.formato, linhas: Number(q.linhas) || 5, resolucao: q.resolucao?.trim() || null,
       fonte: q.fonte.trim() || null, descritor: q.descritor.trim() || null }
     const r = q.id ? await supabase.from('questoes').update(d).eq('id', q.id) : await supabase.from('questoes').insert({ ...d, escola_id: autonomo ? null : escolaDoContexto(perfil) })
     if (r.error) return setMsg('Erro: ' + r.error.message)
@@ -58,12 +59,12 @@ export default function Questoes() {
   const aprovarTodas = async () => { const ids = visiveis.filter((x) => x.situacao !== 'aprovada').map((x) => x.id); if (!ids.length) return; const { error } = await supabase.from('questoes').update({ situacao: 'aprovada', aprovada_por: perfil.id }).in('id', ids); setMsg(error ? 'Erro: ' + error.message : ids.length + ' questões aprovadas.'); carregar() }
   const aprovar = async (x, ok) => { const { error } = await supabase.from('questoes').update({ situacao: ok ? 'aprovada' : 'rascunho', aprovada_por: ok ? perfil.id : null }).eq('id', x.id); setMsg(error ? 'Erro: ' + error.message : ok ? 'Questão aprovada: já pode entrar nas provas.' : 'Questão voltou para rascunho.'); carregar() }
   const excluir = async (x) => { if (!window.confirm('Excluir esta questão?')) return; const { error } = await supabase.from('questoes').delete().eq('id', x.id); setMsg(error ? 'Erro: ' + error.message : 'Questão excluída.'); carregar() }
-  const editar = (x) => { const alts = [...x.alternativas]; while (alts.length < 4) alts.push(''); setQ({ ...x, alternativas: alts, fonte: x.fonte || '', descritor: x.descritor || '' }); setHab(x.habilidade) }
+  const editar = (x) => { const alts = ALTS_FIXAS[x.formato] ? ['', '', '', ''] : [...x.alternativas]; while (alts.length < 4) alts.push(''); setQ({ ...x, alternativas: alts, fonte: x.fonte || '', descritor: x.descritor || '', resolucao: x.resolucao || '' }); setHab(x.habilidade) }
 
   return (
     <section>
       <h2>Banco de questões</h2>
-      <p className="dica">Questões objetivas organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você cadastra ficam só com você e já podem entrar nas suas provas.' : 'O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas entram nas provas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
+      <p className="dica">Questões de múltipla escolha, verdadeiro ou falso e abertas, organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você cadastra ficam só com você e já podem entrar nas suas provas.' : 'O professor cadastra; o pedagogo revisa e aprova. Só questões aprovadas entram nas provas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
       <div className="linha">
         <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
         <div className="abas">{ANOS.map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{a}º ano</button>)}
@@ -80,13 +81,20 @@ export default function Questoes() {
 
       {q && <form className="cartao q-form" onSubmit={salvar}>
         <h3>{q.id ? 'Editar questão' : 'Nova questão'} · {rotuloAno(ano)} · {hab}</h3>
-        <label className="campo-rotulo">Enunciado<textarea rows={4} value={q.enunciado} onChange={(e) => setQ({ ...q, enunciado: e.target.value })} required /></label>
-        {q.alternativas.map((a, i) => (
+        <div className="abas">{Object.entries(FORMATOS).map(([k, v]) => <button key={k} type="button" className={q.formato === k ? '' : 'link'} onClick={() => setQ({ ...q, formato: k, correta: null })}>{v}</button>)}</div>
+        <label className="campo-rotulo">{q.formato === 'vf' ? 'Afirmação' : 'Enunciado'}<textarea rows={4} value={q.enunciado} onChange={(e) => setQ({ ...q, enunciado: e.target.value })} required /></label>
+        {q.formato === 'vf' && <div className="linha">{ALTS_FIXAS.vf.map((a, i) => <label key={a} className="caixa"><input type="radio" name="correta" checked={q.correta === i} onChange={() => setQ({ ...q, correta: i })} /> {a}</label>)}</div>}
+        {q.formato === 'aberta' && <>
+          <label className="campo-rotulo">Resposta esperada (só você vê; sai no gabarito)<textarea rows={3} value={q.resolucao} onChange={(e) => setQ({ ...q, resolucao: e.target.value })} /></label>
+          <label className="campo-rotulo">Linhas para o aluno escrever<input type="number" min="1" max="20" value={q.linhas} onChange={(e) => setQ({ ...q, linhas: e.target.value })} /></label>
+          <p className="dica">Você corrige marcando Certa, Parcial (meio ponto) ou Errada, na tela ou no cartão-resposta.</p>
+        </>}
+        {q.formato === 'objetiva' && q.alternativas.map((a, i) => (
           <label key={i} className="q-alt"><input type="radio" name="correta" checked={q.correta === i} onChange={() => setQ({ ...q, correta: i })} title="Correta" />
             <b>{LETRAS[i]})</b><input value={a} onChange={(e) => { const v = [...q.alternativas]; v[i] = e.target.value; setQ({ ...q, alternativas: v }) }} placeholder={i < 4 ? 'Obrigatória' : 'Opcional'} /></label>
         ))}
-        {q.alternativas.length < 5 && <button type="button" className="link" onClick={() => setQ({ ...q, alternativas: [...q.alternativas, ''] })}>+ alternativa E</button>}
-        <p className="dica">Marque a bolinha da alternativa correta.</p>
+        {q.formato === 'objetiva' && q.alternativas.length < 5 && <button type="button" className="link" onClick={() => setQ({ ...q, alternativas: [...q.alternativas, ''] })}>+ alternativa E</button>}
+        {q.formato === 'objetiva' && <p className="dica">Marque a bolinha da alternativa correta.</p>}
         <div className="linha form-cpf">
           <label className="campo-rotulo">Nível<select value={q.nivel} onChange={(e) => setQ({ ...q, nivel: e.target.value })}>{Object.entries(NIVEIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="campo-rotulo">Descritor (opcional)<input value={q.descritor} onChange={(e) => setQ({ ...q, descritor: e.target.value })} /></label>
@@ -99,12 +107,12 @@ export default function Questoes() {
       <div className="q-lista">
         {visiveis.map((x) => (
           <div key={x.id} className="cartao q-item">
-            <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span> <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : autonomo ? 'Minha questão' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
+            <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span>{x.formato !== 'objetiva' && <> <span className="selo">{FORMATOS[x.formato]}</span></>} <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : autonomo ? 'Minha questão' : 'Rascunho'}</span>{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
             {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div>{ds && <div><b>Descritor:</b> {ds}</div>}</div> })()}
             {!/^\/itens\/encceja-20/.test(x.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{x.enunciado}</p>}
             {x.imagem && <ImgQuestao className="q-img" src={x.imagem} />}
-            <ol type="A" className="q-alts">{x.alternativas.map((a, i) => <li key={i} className={i === x.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
-            {x.resolucao && <details className="q-resol"><summary>Ver resolução</summary>{/^(https?:|\/)/.test(x.resolucao) ? <img className="q-img" src={x.resolucao} alt="Resolução" referrerPolicy="no-referrer" /> : <p style={{ whiteSpace: 'pre-line' }}>{x.resolucao}</p>}</details>}
+            <AltsQuestao q={x} />
+            {x.resolucao && <details className="q-resol"><summary>{x.formato === 'aberta' ? 'Ver resposta esperada' : 'Ver resolução'}</summary>{/^(https?:|\/)/.test(x.resolucao) ? <img className="q-img" src={x.resolucao} alt="Resolução" referrerPolicy="no-referrer" /> : <p style={{ whiteSpace: 'pre-line' }}>{x.resolucao}</p>}</details>}
             <div className="linha">
               {(x.situacao === 'rascunho' && x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => editar(x)}>Editar</button>}
               {x.imagem && (x.situacao === 'rascunho' && x.autor_id === perfil.id || gestor) && <button className="link" onClick={() => setCorte(x)}>✂️ Recortar imagem</button>}

@@ -4,6 +4,7 @@ import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
 import { modoDe, podeAutonomo, temSala } from './lib/modo'
+import { SoPlano } from './lib/planos'
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
@@ -47,6 +48,10 @@ const ProvaTurma = carregar(() => import('./pages/ProvaTurma'))
 const ProvaImpressao = carregar(() => import('./pages/ProvaImpressao'))
 const Nota10 = carregar(() => import('./pages/Nota10'))
 const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
+const Atividades = carregar(() => import('./pages/Atividades'))
+const Indicadores = carregar(() => import('./pages/Indicadores'))
+const Planos = carregar(() => import('./pages/Planos'))
+const TermosUso = carregar(() => import('./pages/TermosUso'))
 const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
 const Pedagogos = carregar(() => import('./pages/Pedagogos'))
@@ -151,7 +156,7 @@ export default function App() {
   // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
   if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
-  if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<ImprimirRelatorio />} /></Routes></Suspense>
+  if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<SoPlano recurso="boletim_pdf"><ImprimirRelatorio /></SoPlano>} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
     <div className={'menu-sub' + (rotas.some((r) => rota.startsWith(r)) ? ' ativo' : '')} tabIndex={0}>
@@ -170,10 +175,12 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
-          {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas'], <>
+          {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas', '/boletim', '/relatorios'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>
+            <NavLink to="/boletim">Boletim</NavLink>
+            <NavLink to="/relatorios">Relatórios em PDF</NavLink>
           </>) : sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
             <NavLink to="/pendencias">Minhas pendências</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
@@ -197,7 +204,7 @@ export default function App() {
           </>)}
           {autonomo && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
-          {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
+          {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
@@ -207,11 +214,14 @@ export default function App() {
             <NavLink to="/conselho">Conselho de classe</NavLink>
             <NavLink to="/panorama">Panorama das turmas</NavLink>
             <NavLink to="/relatorios">Central de relatórios</NavLink>
+            <NavLink to="/indicadores">Indicadores da escola</NavLink>
             {(gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
             {(admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
-          {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
+          {autonomo ? sub('Turmas', ['/minhas-turmas', '/atividades', '/indicadores', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
+            <NavLink to="/atividades">Atividades e conquistas</NavLink>
+            <NavLink to="/indicadores">Indicadores da escola</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
           </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
@@ -226,10 +236,11 @@ export default function App() {
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
-          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens'], <>
+          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/planos', '/termos'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
+            {admin && <NavLink to="/planos">Planos da Conta Pessoal</NavLink>}
             {admin && <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>}
             <NavLink to="/semed">Equipe da Secretaria de Educação</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
@@ -284,7 +295,11 @@ export default function App() {
           <Route path="/frequencia" element={<Frequencia />} />
           <Route path="/conteudos" element={<Conteudos />} />
           <Route path="/notas" element={<Notas />} />
-          {!autonomo && <Route path="/boletim" element={<Boletim />} />}
+          <Route path="/boletim" element={<SoPlano recurso="boletim_pdf"><Boletim /></SoPlano>} />
+          <Route path="/indicadores" element={<Indicadores />} />
+          {autonomo && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
+          {admin && <Route path="/planos" element={<Planos />} />}
+          {admin && <Route path="/termos" element={<TermosUso />} />}
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
@@ -303,7 +318,7 @@ export default function App() {
           {(admin || semG) && <Route path="/semed" element={<Semed />} />}
           {(admin || semG) && <Route path="/ativacao" element={<Ativacao />} />}
           {(admin || semG) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
-          {!autonomo && <Route path="/relatorios" element={<Relatorios />} />}
+          <Route path="/relatorios" element={<SoPlano recurso="boletim_pdf"><Relatorios /></SoPlano>} />
           {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
           {!autonomo && <Route path="/registro" element={<RegistroRapido />} />}
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}

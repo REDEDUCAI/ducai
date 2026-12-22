@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
 import { trimestresDaRede } from '../lib/turnos'
+import { modoDe } from '../lib/modo'
+import SemTurma from '../components/SemTurma'
 import { carregarTurma, TabelaPanorama } from '../lib/relatorios'
 
 import { Link } from 'react-router-dom'
@@ -32,19 +34,22 @@ export default function Relatorios() {
   const pronto = f.turma && (!precisaComp || f.comp)
   const abrir = () => window.open(`/relatorios/imprimir?tipo=${tipo}&turma=${f.turma}&comp=${f.comp}&tri=${tri}`, '_blank')
   const gestor = perfil.papel === 'admin' || perfil.papel === 'pedagogo'
+  // Conta Pessoal: só os relatórios da própria turma, sem os gerenciais e sem resultado final (que é da escola)
+  const pessoal = modoDe(perfil) === 'autonomo'
   if (!opcoes) return <p>Carregando...</p>
+  if (pessoal && !turmas.length) return <SemTurma />
   return (
     <section>
-      <h2>Central de relatórios</h2>
+      <h2>{pessoal ? 'Relatórios em PDF' : 'Central de relatórios'}</h2>
       <p className="dica">Escolha o relatório, a turma e o período. Todos abrem em outra aba, prontos para imprimir ou salvar em PDF.</p>
       <div className="cartao">
         <div className="rel-grupos">
-          {GRUPOS.map(([g, itens]) => <fieldset key={g} className="rel-grupo"><legend>{g}</legend>
-            {itens.map(([k, t]) => <label key={k} className="rel-op"><input type="radio" name="rel" checked={f.tipo === k} onChange={() => setF({ ...f, tipo: k })} /> {t}</label>)}
+          {GRUPOS.filter(([g]) => !pessoal || g !== 'Anuais').map(([g, itens]) => <fieldset key={g} className="rel-grupo"><legend>{g}</legend>
+            {itens.map(([k, t]) => <label key={k} className="rel-op"><input type="radio" name="rel" checked={f.tipo === k} onChange={() => setF({ ...f, tipo: k })} /> {pessoal ? t.replace(', notas e visto', ' e notas') : t}</label>)}
           </fieldset>)}
-          <fieldset className="rel-grupo"><legend>Gerenciais</legend>
+          {!pessoal && <fieldset className="rel-grupo"><legend>Gerenciais</legend>
             {OUTROS.filter(([, , r]) => r === true || (r === 'ba' && (gestor || perfil.secretaria))).map(([to, t]) => <Link key={to} to={to} className="rel-op link">↗ {t}</Link>)}
-          </fieldset>
+          </fieldset>}
         </div>
         <div className="linha">
           <label className="campo">Turma<select value={f.turma} onChange={(e) => setF({ ...f, turma: e.target.value, comp: '' })}><option value="">Escolha</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
@@ -53,7 +58,7 @@ export default function Relatorios() {
             {!precisaTri && <option value="0">Ano letivo</option>}{[1, 2, 3].map((n) => <option key={n} value={n}>{n}º trimestre</option>)}</select></label>}
         </div>
         <button disabled={!pronto} onClick={abrir}>Gerar PDF</button>
-        <p className="dica">No PDF, em "Destino", escolha "Salvar como PDF". Os relatórios gerenciais abrem a própria tela, com botão de imprimir.</p>
+        <p className="dica">No PDF, em "Destino", escolha "Salvar como PDF".{!pessoal && ' Os relatórios gerenciais abrem a própria tela, com botão de imprimir.'}</p>
       </div>
     </section>
   )

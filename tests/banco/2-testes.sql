@@ -205,7 +205,7 @@ select t.recusa('PEI: coordenação e professor não leem o histórico direto', 
 
 -- ===== Conta autônoma: turma própria =====
 reset role;
-insert into t.id(k) values ('auto'), ('auto2'), ('tauto'), ('aauto'), ('qauto'), ('pauto');
+insert into t.id(k) values ('auto'), ('auto2'), ('tauto'), ('aauto'), ('qauto'), ('pauto'), ('qvf'), ('qab'), ('pmista');
 insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'individual'), now() from t.id where k in ('auto', 'auto2');
 update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok' where id in (t.i('auto'), t.i('auto2'));
 update perfis set papel = 'professor' where id in (t.i('auto'), t.i('auto2'));
@@ -223,6 +223,23 @@ select t.aceita('autônomo: cria a própria questão', $$insert into questoes(id
 select t.aceita('autônomo: monta prova com a própria questão', $$insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pauto'), t.i('MA'), 'avaliacao', 'Prova', 6, array[t.i('qauto')])$$);
 select t.ok('autônomo: gera a prova do aluno', vincular_prova(t.i('pauto'), array[t.i('tauto')]) = 1);
 select t.ok('autônomo: prova individual criada', t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 1);
+-- Verdadeiro ou falso e abertas (0096)
+insert into questoes(id, componente_id, ano, habilidade, enunciado, formato, alternativas, correta) values
+  (t.i('qvf'), t.i('MA'), 6, 'EF06MA02', 'vf', 'vf', array['Verdadeiro','Falso'], 1), (t.i('qab'), t.i('MA'), 6, 'EF06MA02', 'ab', 'aberta', array['Certa','Parcial','Errada'], 0);
+select t.recusa('questão: V ou F com alternativas trocadas não entra', $$insert into questoes(componente_id, ano, habilidade, enunciado, formato, alternativas, correta) values (t.i('MA'), 6, 'EF06MA02', 'x', 'vf', array['A','B'], 0)$$, 'questoes_formato');
+insert into provas(id, componente_id, tipo, titulo, ano, questoes) values (t.i('pmista'), t.i('MA'), 'avaliacao', 'Mista', 6, array[t.i('qauto'), t.i('qvf'), t.i('qab')]);
+select vincular_prova(t.i('pmista'), array[t.i('tauto')]) \g /dev/null
+update provas_alunos set ordem = '{3,1,2}' where prova_id = (select id from provas where modelo_id = t.i('pmista'));
+select t.ok('prova mista: aberta parcial vale meio ponto', corrigir_prova((select id from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), array[1, 0, 1]) = 2.5);
+select t.ok('prova mista: aberta sem marcação não pontua', corrigir_prova((select id from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), array[null, 0, 0]) = 1);
+update provas set online_aberta = true where modelo_id = t.i('pmista');
+update provas_alunos set corrigido_em = null, respostas = null, acertos = null where prova_id = (select id from provas where modelo_id = t.i('pmista'));
+select set_config('t.codigo', (select codigo from provas_alunos where prova_id = (select id from provas where modelo_id = t.i('pmista'))), false) \g /dev/null
+reset role; set role anon;
+select t.ok('prova online: não mostra a marcação da aberta', prova_online_abrir(current_setting('t.codigo'))->'questoes'->0->>'alternativas' = '[]');
+select prova_online_enviar(current_setting('t.codigo'), array[0, 0, 1], array['meu texto', 'x', 'x']) \g /dev/null
+reset role; set role authenticated;
+select t.ok('prova online: aluno não pontua a própria aberta e o texto fica guardado', (select acertos = 2 and respostas[1] is null and textos[1] = 'meu texto' and textos[2] is null from provas_alunos where codigo = current_setting('t.codigo')));
 -- Diário na turma própria (0095)
 select t.aceita('autônomo: registra aula em sábado, fora de trimestre e sem abertura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), '2025-01-04', 2)$$);
 select t.recusa('autônomo: não registra aula futura', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('tauto'), t.i('MA'), current_date + 5, 1)$$, 'no dia ou depois');
@@ -231,6 +248,26 @@ select t.aceita('autônomo: 1 avaliação basta', $$select salvar_avaliacoes(t.i
 select t.recusa('autônomo: avaliação vazia não', $$select salvar_avaliacoes(t.i('tauto'), t.i('MA'), 2025, 1, '[]')$$, 'pelo menos 1');
 select t.aceita('autônomo: lança nota', $$insert into notas_lancamentos(avaliacao_id, aluno_id, nota) select id, t.i('aauto'), 8 from notas_avaliacoes where turma_id = t.i('tauto')$$);
 select t.recusa('autônomo: não lança aula em turma da rede', $$insert into diario_aulas(turma_id, componente_id, data, aulas) values (t.i('t6'), t.i('MA'), '2025-03-10', 1)$$);
+-- Atividades e conquistas (0098) e planos (0097)
+select t.aceita('conquistas: dono cria e marca o aluno', $$insert into turma_atividades(turma_id, tipo, nome, alunos) values (t.i('tauto'), 'conquista', 'Evolução', array[t.i('aauto')])$$);
+select t.recusa('conquistas: não cria em turma da rede', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('t6'), 'conquista', 'X')$$, 'row-level security');
+select t.ok('planos: desligados, sem limite', limite_plano('turmas') is null and limite_plano('mapa_aprendizagem') is null and meu_plano() = 'gratis');
+select t.recusa('planos: professor não liga os limites', $$select ligar_limites(true)$$, 'administração');
+select t.recusa('planos: professor não muda o próprio plano', $$insert into assinaturas(perfil_id, plano) values (t.i('auto'), 'premium')$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select ligar_limites(true) \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('planos: ligados, Grátis tem limite', limite_plano('turmas') = 6 and limite_plano('mapa_aprendizagem') = 0);
+select t.recusa('planos: Grátis não cria conquista', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('tauto'), 'conquista', 'X')$$, 'não faz parte');
+select t.ok('planos: o que já existe continua visível', t.conta($$turma_atividades where turma_id = t.i('tauto')$$) = 1);
+select t.recusa('planos: 3ª prova no trimestre barrada no Grátis', $$select vincular_prova(t.i('pauto'), array[t.i('tauto')])$$, 'Limite do seu plano: 2');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select definir_plano('auto@teste.local', 'pago') \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('planos: Pago', limite_plano('turmas') = 15 and limite_plano('provas_turma_trimestre') is null and limite_plano('sala_modelos') = 0);
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select ligar_limites(false) \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
 -- Ferramentas de aprendizagem (0140)
 insert into intervencoes(turma_id, componente_id, habilidade, titulo, alunos, inicio) values (t.i('tauto'), t.i('MA'), 'EF06MA03', 'Retomada', array[t.i('aauto')], '2025-03-01');
 select t.aceita('evidência: dono registra para o aluno, ligada à intervenção', $$insert into evidencias(turma_id, componente_id, habilidade, texto, alunos, nivel, data, intervencao_id) select t.i('tauto'), t.i('MA'), 'EF06MA03', 'Resolveu com estratégia própria', array[t.i('aauto')], 'parcial', '2025-03-10', id from intervencoes$$);
@@ -250,6 +287,7 @@ select t.ok('autônomo: pedagogo da escola não vê alunos nem questão', t.cont
 
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select t.ok('admin: não vê alunos nem provas de turma própria', t.conta($$alunos where turma_id = t.i('tauto')$$) = 0 and t.conta($$provas_alunos where aluno_id = t.i('aauto')$$) = 0);
+select t.ok('admin: não vê as conquistas da turma própria', t.conta($$turma_atividades$$) = 0);
 select t.ok('admin e pedagogo: não veem o diário da turma própria', t.conta($$diario_aulas where turma_id = t.i('tauto')$$) = 0 and t.conta($$notas_avaliacoes where turma_id = t.i('tauto')$$) = 0);
 select t.ok('admin: não vê evidências, intervenções nem decisões de turma própria', t.conta('evidencias') + t.conta('intervencoes') + t.conta('coerencia_decisoes') = 0);
 select set_config('request.jwt.claim.sub', x.v::text, false) from t.id x where k = 'ped' \g /dev/null
@@ -321,6 +359,13 @@ select t.ok('superintendências: usuário logado lê', t.conta('superintendencia
 select t.recusa('superintendências: professor não altera', $$insert into superintendencias(rede_id, nome, municipios) select rede_id, 'X', '{}' from superintendencias limit 1$$, 'row-level security');
 reset role; set role anon;
 select t.recusa('superintendências: visitante não lê', 'select 1 from superintendencias limit 1', 'permission denied');
+reset role; set role authenticated;
+
+-- Ideb por escola (0099): dado público, só leitura para quem entrou
+select t.ok('ideb: usuário logado lê', t.conta('ideb_escolas') = 0);
+select t.recusa('ideb: ninguém altera pela plataforma', $$insert into ideb_escolas(inep) values ('1')$$, 'permission denied');
+reset role; set role anon;
+select t.recusa('ideb: visitante não lê', 'select 1 from ideb_escolas limit 1', 'permission denied');
 reset role; set role authenticated;
 
 -- ===== Conta sem escola e visitante =====

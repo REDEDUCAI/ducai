@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { etapaDaTurma } from '../lib/ano'
 import { usaTimbre, linhasDaRede, NOTA_AUTONOMO } from '../lib/timbre'
-import { ImgQuestao, TIPOS, LETRAS, CartaoResposta } from '../lib/provas'
+import { ImgQuestao, TIPOS, letrasDe, gabaritoDe, CartaoResposta } from '../lib/provas'
 
 // Impressão: uma prova por aluno (ordem própria, nome, QR e cartão-resposta), só cartões ou gabarito
 export default function ProvaImpressao() {
@@ -59,20 +59,25 @@ export default function ProvaImpressao() {
       {gabarito ? (
         <div className="pv-pag">
           <h3>Gabarito por aluno · {p.titulo} · Turma {p.turmas?.nome}</h3>
-          <p>Cada aluno tem as questões em ordem própria. Gabarito da prova montada: {q.map((qq, i) => `${i + 1}${LETRAS[qq?.correta]}`).join(' · ')}</p>
+          <p>Cada aluno tem as questões em ordem própria. Gabarito da prova montada: {q.map((qq, i) => `${i + 1}${qq?.formato === 'aberta' ? ' (aberta)' : gabaritoDe(qq)}`).join(' · ')}</p>
           <table className="pv-gab"><thead><tr><th>Nº</th><th>Aluno</th><th>Código</th><th>Respostas certas na ordem da prova do aluno</th></tr></thead>
-            <tbody>{lin.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}</td><td>{x.codigo}</td><td>{x.ordem.map((_, i) => `${i + 1}${LETRAS[qDo(x, i)?.correta]}`).join(' ')}</td></tr>)}</tbody></table>
+            <tbody>{lin.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}</td><td>{x.codigo}</td><td>{x.ordem.map((_, i) => `${i + 1}${qDo(x, i)?.formato === 'aberta' ? ' (aberta)' : gabaritoDe(qDo(x, i))}`).join(' ')}</td></tr>)}</tbody></table>
+          {q.some((qq) => qq?.formato === 'aberta') && <><h3>Respostas esperadas das questões abertas (numeração da prova montada)</h3>
+            {q.map((qq, i) => qq?.formato === 'aberta' && <p key={i}><b>{i + 1}.</b> {qq.enunciado}<br /><i>{qq.resolucao || 'Sem resposta esperada cadastrada.'}</i></p>)}
+            <p>No cartão, o(a) professor(a) pinta C (certa, vale 1), P (parcial, vale metade) ou E (errada) antes de passar a câmera.</p></>}
         </div>
       ) : lin.map((x) => (
         <div key={x.id} className="pv-pag">
           <Cab x={x} />
-          <CartaoResposta codigo={x.codigo} nalts={x.ordem.map((_, i) => qDo(x, i)?.alternativas.length || 4)} />
+          <CartaoResposta codigo={x.codigo} itens={x.ordem.map((_, i) => letrasDe(qDo(x, i)))} />
           {!soCartoes && <ol className="pv-qs">{x.ordem.map((_, i) => { const qq = qDo(x, i); if (!qq) return null; return (
             <li key={i}>
               {qq.adaptada && <span className="pv-adapt">ADAPTADA</span>}
               {!/^\/itens\/encceja-20/.test(qq.imagem || '') && <p>{qq.enunciado}</p>}
               {qq.imagem && <ImgQuestao src={qq.imagem} />}
-              <ol type="A">{qq.alternativas.map((a, j) => <li key={j}>{a}</li>)}</ol>
+              {qq.formato === 'aberta' ? <div className="pv-linhas">{Array.from({ length: qq.linhas || 5 }, (_, j) => <div key={j} />)}</div>
+                : qq.formato === 'vf' ? <p className="pv-vf">( &nbsp; ) Verdadeiro &nbsp;&nbsp;&nbsp; ( &nbsp; ) Falso</p>
+                  : <ol type="A">{qq.alternativas.map((a, j) => <li key={j}>{a}</li>)}</ol>}
               {qq.fonte && <small className="pv-fonte">Fonte: {qq.fonte}</small>}
             </li>) })}</ol>}
           <div className="pv-rodape">DUCAI · www.ducai.com.br · código {x.codigo}{propria && ' · ' + NOTA_AUTONOMO}</div>

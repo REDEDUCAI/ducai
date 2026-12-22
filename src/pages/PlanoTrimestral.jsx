@@ -1,5 +1,6 @@
 import { ANO_LETIVO } from '../lib/ano'
 import { redeDoContexto } from '../lib/modo'
+import { useLiberado } from '../lib/planos'
 import SemTurma from '../components/SemTurma'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -46,6 +47,7 @@ function Agenda({ c }) {
 export default function PlanoTrimestral() {
   const { perfil } = useSessao()
   const { gestor, opcoes } = useOpcoes(perfil)
+  const podeCopiar = useLiberado('copiar_plano')
   const [sel, setSel] = useState([])
   const [tri, setTri] = useState(1)
   const [trimestres, setTrimestres] = useState([])
@@ -230,7 +232,7 @@ export default function PlanoTrimestral() {
           {gestor && !admin && plano.novo && <p className="aviso">O professor ainda não registrou este plano.</p>}
           {!plano.novo && <Situacao p={plano} />}
           {plano.novo && tri > 1 && podeEditar && <p><button className="link" onClick={copiarAnterior}>⧉ Copiar do {tri - 1}º trimestre</button></p>}
-          {propria && !plano.novo && <p><button className="link" onClick={abrirCompartilhar}>⇆ Compartilhar com outra escola</button></p>}
+          {propria && podeCopiar && !plano.novo && <p><button className="link" onClick={abrirCompartilhar}>⇆ Compartilhar com outra escola</button></p>}
           {destinos && <div className="bloco b-azul"><b>Copiar este plano para:</b>
             {destinos.map((d) => <div key={d.id} className="linha"><span>{d.nome} · {d.escolas?.nome}</span><button className="link" onClick={() => compartilhar(d)}>Copiar</button></div>)}
             {!destinos.length && <p className="dica">Nenhuma turma sua de {escolhidas[0].turma.serie} com esta disciplina em outra escola. Crie a turma em Minhas turmas, na outra escola.</p>}
