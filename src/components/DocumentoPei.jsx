@@ -43,7 +43,7 @@ export default function DocumentoPei({ dados: d, cadastro, familia, ano, semestr
             <tr><td><b>Data de nascimento:</b> {data(d.nascimento || cadastro.nascimento)}</td><td><b>Idade:</b> {n !== null && n + ' anos'}</td></tr>
           </>}
           {s.dica && <tr><td colSpan={2}><i>{s.dica}</i></td></tr>}
-          {s.restrita && !familia ? <tr><td colSpan={2}>Informação restrita à equipe gestora, à secretaria e ao(à) Professor(a) Colaborativo(a).</td></tr>
+          {s.restrita && !familia ? <tr><td colSpan={2}>Informação restrita à equipe gestora, à secretaria e ao(à) Professor(a) Colaborativo(a) do AEE.</td></tr>
             : emLinhas(s.campos).map((l) => <Fragment key={l[0].k}>
               {l[0].k === 'professor_especializado' && <>
                 <tr><td colSpan={2}><b>Escola:</b> {d.escola || cadastro.escola}</td></tr>
