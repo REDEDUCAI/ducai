@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { datasErer } from '../lib/erer'
 import { useSessao } from '../lib/sessao'
+import { useLiberado } from '../lib/planos'
+import { linkCompromisso } from '../lib/agendaGoogle'
+import GoogleAgenda from '../components/GoogleAgenda'
 import { escolaDoContexto, municipioDoContexto, redeDoContexto } from '../lib/modo'
 import {
   iso, deIso, soma, segunda, inicioMes, fimMes, hora, DIAS, MESES, PRIORIDADES, SITUACOES, TIPOS_EVENTO,
@@ -28,6 +31,9 @@ export default function Planner() {
   const [relatorio, setRelatorio] = useState(null)
   const [imprimir, setImprimir] = useState(null)
   const [cumprir, setCumprir] = useState(null)
+  const [agenda, setAgenda] = useState(undefined) // endereço do Google Agenda: indefinido = carregando; nulo = desligado
+  const [verAgenda, setVerAgenda] = useState(false)
+  const comAgenda = useLiberado('google_agenda') && perfil.papel !== 'pendente'
   const [msg, setMsg] = useState('')
   const [de, ate] = periodo(vista, ref)
 
@@ -39,6 +45,8 @@ export default function Planner() {
     setEventos([...e, ...er.map((d) => ({ ...d, id: 'erer' + d.inicio + d.fim, tipo: 'erer' }))])
   }
   useEffect(() => { carregar() }, [vista, iso(ref)])
+  const carregarAgenda = () => supabase.from('agenda_links').select('codigo, lido_em').maybeSingle().then(({ data, error }) => setAgenda(error ? undefined : data))
+  useEffect(() => { if (comAgenda) carregarAgenda() }, [comAgenda])
 
   const mover = (n) => setRef(vista === 'dia' ? soma(ref, n) : vista === 'semana' ? soma(ref, 7 * n) : new Date(ref.getFullYear(), ref.getMonth() + n, 1))
   const titulo = vista === 'dia' ? `${DIAS[(ref.getDay() + 6) % 7]}, ${ref.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}`
@@ -135,6 +143,7 @@ export default function Planner() {
           <button onClick={() => setNota({ data: iso(ref), titulo: '', conteudo: '' })}>INSERIR NOTA</button>
           <button onClick={() => setImprimir({ tipo: 'semana', dia: iso(ref), semana: iso(segunda(ref)), de: iso(de), ate: iso(ate), mes: ref.getMonth(), ano: ref.getFullYear() })}>🖨 Imprimir planner</button>
           <button onClick={() => setRelatorio({ mes: ref.getMonth(), ano: ref.getFullYear(), titulo: 'Relatório do Planner', pris: ['alta', 'media', 'baixa', 'nd'], sits: Object.keys(SITUACOES), detalhes: true, obs: true, notas: true, comentario: '' })}>Gerar relatório</button>
+          {comAgenda && agenda !== undefined && <button onClick={() => setVerAgenda(true)}>📅 Google Agenda{agenda ? ' ✓' : ''}</button>}
         </div>
       </div>
       <h3 className="pl-titulo">{titulo}</h3>
@@ -158,7 +167,8 @@ export default function Planner() {
 
       <Observacao key={tipoObs + inicioObs + escola} perfil={perfil} escola={escola} tipo={tipoObs} inicio={inicioObs} />
       {msg && <p className="aviso">{msg}</p>}
-      {editor && <Editor c={editor} escola={escola} fechar={(ok) => { setEditor(null); if (ok) carregar() }} />}
+      {verAgenda && <GoogleAgenda agenda={agenda} recarregar={carregarAgenda} fechar={() => setVerAgenda(false)} />}
+      {editor && <Editor avulso={comAgenda && agenda === null} c={editor} escola={escola} fechar={(ok) => { setEditor(null); if (ok) carregar() }} />}
       {nota && <Nota n={nota} escola={escola} fechar={(ok) => { setNota(null); if (ok) carregar() }} />}
       {imprimir && <Imprimir cfg={imprimir} setCfg={setImprimir} perfil={perfil} escola={escola} rede={rede} />}
       {cumprir && <div className="modal" onClick={(e) => e.target === e.currentTarget && setCumprir(null)}>
@@ -179,7 +189,7 @@ export default function Planner() {
   )
 }
 
-function Editor({ c, escola, fechar }) {
+function Editor({ c, escola, avulso, fechar }) {
   const [f, setF] = useState(c)
   const [msg, setMsg] = useState('')
   const m = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -216,6 +226,7 @@ function Editor({ c, escola, fechar }) {
           <input placeholder="Observação sobre a situação (opcional)" value={f.situacao_obs || ''} onChange={m('situacao_obs')} />
           {f.situacao_em && <small className="dica">Situação registrada em {new Date(f.situacao_em).toLocaleString('pt-BR')}.</small>}
           {encerradoSemInfo(f) && <small className="dica">Horário encerrado — cumprimento ainda não informado.</small>}
+          {avulso && c.situacao !== 'cancelado' && <a href={linkCompromisso(c)} target="_blank" rel="noreferrer">📅 Adicionar ao Google Agenda</a>}
         </>}
         {msg && <p className="aviso">{msg}</p>}
         <div className="linha"><button>Salvar</button>{f.id && <button type="button" className="link" onClick={excluir}>Excluir</button>}<button type="button" className="link" onClick={() => fechar()}>Cancelar</button></div>

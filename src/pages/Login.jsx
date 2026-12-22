@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import { formatarCpf, cpfValido, soDigitos, UFS, MSG_CADASTRO } from '../lib/cpf'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
+import EntrarGoogle, { erroGoogle } from '../components/EntrarGoogle'
 
 
 export default function Login() {
@@ -13,7 +14,7 @@ export default function Login() {
   const [existe, setExiste] = useState(false)
   const recomeca = () => { setToken(''); setGiro(giro + 1) }
   const [comps, setComps] = useState([])
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState(erroGoogle)
   const [enviado, setEnviado] = useState(null)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   useEffect(() => {
@@ -95,6 +96,7 @@ export default function Login() {
         : <input type="password" placeholder="Senha (mínimo 8 caracteres)" minLength={8} value={f.senha} onChange={muda('senha')} required />}
       {modo !== 'contestar' && <Turnstile onToken={setToken} reinicio={giro} />}
       <button type="submit">{{ entrar: 'Entrar', criar: 'Enviar cadastro', recuperar: 'Enviar link de recuperação', contestar: 'Enviar contestação' }[modo]}</button>
+      {(modo === 'entrar' || modo === 'criar') && <EntrarGoogle criar={modo === 'criar'} onErro={setMsg} />}
       {existe && <button type="button" className="link" onClick={() => { setModo('contestar'); setMsg('') }}>Este CPF é meu e não fui eu: contestar</button>}
       {modo === 'entrar' && <button type="button" className="link" onClick={() => { setModo('recuperar'); setMsg(''); recomeca() }}>Esqueci minha senha</button>}
       <button type="button" className="link" onClick={() => { setModo(modo === 'entrar' ? 'criar' : 'entrar'); setMsg(''); setExiste(false); recomeca() }}>

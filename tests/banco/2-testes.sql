@@ -449,6 +449,46 @@ reset role; set role anon;
 select t.recusa('ideb: visitante não lê', 'select 1 from ideb_escolas limit 1', 'permission denied');
 reset role; set role authenticated;
 
+-- ===== Entrar com o Google (0220) e Google Agenda (0221) =====
+reset role;
+insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-0000000000f1', 'google1@teste.local', '{"full_name": "Prof Google", "email_verified": true}', '{"provider": "google"}', now()),
+  ('00000000-0000-0000-0000-0000000000f2', 'convite1@teste.local', '{"nome": "Convidada", "funcao": "Professor(a)"}', '{"provider": "email"}', now());
+select t.ok('google: conta nova vira Conta Pessoal, com nome, aguardando CPF e termo', (select nome = 'Prof Google' and modo_trabalho = 'autonomo' and papel = 'pendente' and funcao_solicitada = 'professor' and escola_id is null from perfis where email = 'google1@teste.local'));
+select t.ok('google: convite da escola continua no modo rede', (select modo_trabalho = 'rede' and funcao_solicitada is null from perfis where email = 'convite1@teste.local'));
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+insert into compromissos(titulo, descricao, inicio, fim, situacao) values ('Agenda visível', 'descrição secreta', now(), now() + interval '1 hour', 'pendente'), ('Agenda cancelada', null, now(), now() + interval '1 hour', 'cancelado');
+select ligar_agenda() as cod \gset
+select t.ok('agenda: dono lê o próprio endereço', t.conta('agenda_links') = 1);
+select t.recusa('agenda: ninguém grava o endereço direto', $$update agenda_links set codigo = 'x'$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('agenda: outra conta não vê o endereço', t.conta('agenda_links') = 0);
+reset role; set role anon;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+select agenda_publica(:'cod')::text as ag \gset
+select agenda_publica('errado') is null as errado \gset
+select t.recusa('agenda: visitante não lista endereços', 'select 1 from agenda_links limit 1', 'permission denied');
+select t.recusa('agenda: visitante não liga', 'select ligar_agenda()', 'permission denied');
+reset role;
+select t.ok('agenda: traz o compromisso, sem descrição e sem cancelados', :'ag' like '%Agenda visível%' and :'ag' not like '%secreta%' and :'ag' not like '%cancelada%');
+select t.ok('agenda: código errado não traz nada', :'errado'::boolean);
+update planos_config set ativo = true;
+select t.ok('agenda: fora do plano, o endereço para', agenda_publica(:'cod') is null);
+insert into assinaturas(perfil_id, plano) values (t.i('auto'), 'pago') on conflict (perfil_id) do update set plano = 'pago', ate = null;
+select t.ok('agenda: no plano Pago, funciona', agenda_publica(:'cod') is not null);
+delete from assinaturas where perfil_id = t.i('auto');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('agenda: plano grátis não liga', 'select ligar_agenda()', 'não faz parte');
+reset role; update planos_config set ativo = false; set role authenticated;
+select ligar_agenda() as novo \gset
+reset role;
+select t.ok('agenda: trocar o endereço derruba o anterior', agenda_publica(:'cod') is null and agenda_publica(:'novo') is not null);
+set role authenticated; select desligar_agenda(); reset role;
+select t.ok('agenda: desligar derruba o endereço', agenda_publica(:'novo') is null);
+set role authenticated;
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
