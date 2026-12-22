@@ -1,3 +1,5 @@
+import { AUTORIZACAO_QUESTAO, REGRAS_AUTORIZACAO } from '../lib/compartilhar'
+
 // Termos de Uso da Conta Pessoal: MINUTA. Só a administração abre, até o usuário aprovar o texto e os limites serem ligados.
 export default function TermosUso() {
   return (
@@ -25,14 +27,17 @@ export default function TermosUso() {
       </ul>
       <h2>5. Seus materiais e os dados dos alunos</h2>
       <ul>
-        <li>Os planos, os documentos, as questões e as provas que você cria são seus. A DUCAI só os guarda e os mostra a você e a quem você escolher.</li>
+        <li>Os planos, os documentos, as questões e as provas que você cria são seus. A DUCAI os guarda e os mostra a você e a quem você escolher; as questões gravadas seguem também a regra de compartilhamento do item 6.</li>
         <li>Ao copiar questões ou textos de outras fontes, cite a fonte e respeite os direitos autorais (Lei nº 9.610/1998).</li>
         <li>Cadastre só o necessário dos alunos: o primeiro nome e o número da chamada bastam. O tratamento dos dados segue a <a href="/privacidade">Política de Privacidade</a> e a Lei nº 13.709/2018 (LGPD).</li>
         <li>Você pode pedir a exclusão da conta e dos dados pelo e-mail contato@ducai.com.br.</li>
       </ul>
-      <h2>6. Funcionamento</h2>
+      <h2>6. Banco de questões compartilhado</h2>
+      <p>Para gravar uma questão é obrigatório marcar a seguinte autorização: “{AUTORIZACAO_QUESTAO}”</p>
+      <p>{REGRAS_AUTORIZACAO} Quem grava responde pelo conteúdo e pelo respeito aos direitos autorais (Lei nº 9.610/1998). A administração pode retirar questões do banco.</p>
+      <h2>7. Funcionamento</h2>
       <p>Trabalhamos para manter a plataforma no ar e fazemos cópias de segurança, mas podem ocorrer interrupções para manutenção ou por falha de terceiros. A DUCAI não garante resultados de aprendizagem nem aprovação de documentos pela escola ou pela rede.</p>
-      <h2>7. Contato e solução de conflitos</h2>
+      <h2>8. Contato e solução de conflitos</h2>
       <p>Fale com a gente: contato@ducai.com.br. Nada nestes termos retira direitos previstos no Código de Defesa do Consumidor, no Marco Civil da Internet (Lei nº 12.965/2014) ou na LGPD.</p>
     </section>
   )

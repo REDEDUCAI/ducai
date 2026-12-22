@@ -1175,3 +1175,11 @@ dialog.perguntar div { display: flex; gap: .75rem; justify-content: flex-end; ma
 /* Tela de login: baixar a DUCAI Sala em destaque (pedido do usuário, 22/12/2026) */
 a.baixar-sala { display: block; margin-bottom: .75rem; padding: .75rem 1rem; border: 2px solid #1a9e9a; border-radius: 10px; background: #e6f6f4; color: #12306b; font-weight: 700; text-align: center; text-decoration: none; }
 a.baixar-sala:hover { background: #d3efec; }
+
+/* Autorização de compartilhamento ao gravar questão */
+.autoriza { border: 2px solid transparent; border-radius: 8px; padding: .4rem .6rem; margin: .5rem 0; }
+.autoriza .caixa { display: flex; gap: .5rem; align-items: flex-start; }
+.autoriza.falta { border-color: #c62828; background: #fdecea; color: #8e1b1b; }
+.criar-questao { font-size: 1.05rem; }
+.botao-criar-questao { display: inline-block; background: #2e7d32; color: #fff; font-weight: 600; padding: .6rem 1rem; border-radius: 8px; text-decoration: none; }
+.autoriza .caixa input { width: auto; flex: none; margin-top: .25rem; }

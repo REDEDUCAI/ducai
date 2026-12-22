@@ -21,7 +21,7 @@ export function ListaProvas() {
     <section>
       <h2>Provas</h2>
       <p className="dica">Monte a prova uma vez com questões do banco e depois vincule uma cópia a uma ou mais turmas. Cada aluno recebe uma prova com a ordem das questões embaralhada, o nome dele e um QR Code para a correção pela câmera.</p>
-      <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link></div>
+      <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link><Link className="botao-criar-questao" to="/questoes?nova=1">✏️ Criar minha questão</Link></div>
       <h3>Provas montadas</h3>
       <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
         <tbody>{modelos.map((p) => <tr key={p.id}><td><b>{p.titulo}</b>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {modelos.find((m) => m.id === p.principal_id)?.titulo || 'não indicada'}</div>}{p.tipo === 'avaliacao' && <div className="dica">Paralela: {modelos.filter((m) => m.principal_id === p.id).map((m) => m.titulo).join(', ') || 'nenhuma'}</div>}</td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
@@ -82,12 +82,14 @@ export default function EditorProva() {
   }, [id, opcoes])
   useEffect(() => { if (comp) carregarBncc(comp.codigo).then(setCurr) }, [comp?.codigo])
   useEffect(() => { if (p) setTriF(p.tipo === 'monitoramento' && p.trimestre > 1 ? String(p.trimestre - 1) : p.tipo === 'diagnostica' ? '' : String(p.trimestre || '')) }, [p?.tipo, p?.trimestre])
+  const [voltou, setVoltou] = useState(0)
+  useEffect(() => { const f = () => setVoltou((n) => n + 1); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f) }, [])
   useEffect(() => {
     if (!p?.componente_id) return
-    // Uso autônomo: as questões do próprio professor entram sem aprovação (só nas provas dele)
+    // Conta Pessoal: entram sem aprovação as questões próprias e as compartilhadas por outros professores
     const banco = supabase.from('questoes').select('*').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('adaptada', false)
-    ;(modoDe(perfil) === 'autonomo' ? banco.or(`situacao.eq.aprovada,autor_id.eq.${perfil.id}`) : banco.eq('situacao', 'aprovada')).order('habilidade').limit(1000).then(({ data }) => setBanco(data || []))
-  }, [p?.componente_id, p?.ano])
+    ;(modoDe(perfil) === 'autonomo' ? banco.or(`situacao.eq.aprovada,compartilhada.eq.true,autor_id.eq.${perfil.id}`) : banco.eq('situacao', 'aprovada')).order('habilidade').limit(1000).then(({ data }) => setBanco(data || []))
+  }, [p?.componente_id, p?.ano, voltou])
 
   const habs = useMemo(() => curr.filter((h) => h.a?.includes(p?.ano) && (!triF || !h.tri?.length || h.tri.includes(Number(triF)))), [curr, p?.ano, triF])
   const codHabs = new Set(habs.map((h) => h.c))
@@ -226,6 +228,7 @@ export default function EditorProva() {
 
       {p.componente_id && <div className="cartao">
         <h3>Banco de questões · {comp?.nome} · {rotuloAno(p.ano)}</h3>
+        <p><a className="botao-criar-questao" href={`/questoes?nova=1&comp=${p.componente_id}&ano=${p.ano}`} target="_blank" rel="noreferrer">✏️ Criar minha questão</a> <span className="dica">Abre em outra aba, sem perder a prova. Ao voltar, a questão aparece na lista.</span></p>
         <div className="linha">
           <select value={triF} onChange={(e) => { setTriF(e.target.value); setHab('') }}><option value="">Todos os trimestres</option>{[1, 2, 3].map((t) => <option key={t} value={t}>Habilidades do {t}º trimestre</option>)}</select>
           <select value={hab} onChange={(e) => setHab(e.target.value)}><option value="">Todas as habilidades</option>{habs.map((h) => <option key={h.c} value={h.c}>{h.c} ({banco.filter((q) => q.habilidade === h.c).length}) · {h.t.slice(0, 80)}…</option>)}</select>
@@ -234,7 +237,7 @@ export default function EditorProva() {
         <div className="q-lista">
           {lista.slice(0, 60).map((q) => (
             <div key={q.id} className="cartao q-item">
-              <div className="q-cab"><b>{q.habilidade}</b>{q.formato !== 'objetiva' && <span className="selo">{FORMATOS[q.formato]}</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
+              <div className="q-cab"><b>{q.habilidade}</b>{q.formato !== 'objetiva' && <span className="selo">{FORMATOS[q.formato]}</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}{q.situacao !== 'aprovada' && q.autor_id !== perfil.id && <span className="selo alerta">Compartilhada, não revisada</span>}</div>
               {!/^\/itens\/encceja-20/.test(q.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
               <AltsQuestao q={q} />
@@ -242,7 +245,7 @@ export default function EditorProva() {
             </div>
           ))}
           {lista.length > 60 && <p className="dica">Mostrando 60 de {lista.length}. Escolha uma habilidade para filtrar.</p>}
-          {!lista.length && <p className="dica">Nenhuma questão aprovada para este filtro.</p>}
+          {!lista.length && <p className="dica">Nenhuma questão disponível para este filtro.</p>}
         </div>
       </div>}
     </section>
