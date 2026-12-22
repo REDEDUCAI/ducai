@@ -62,7 +62,8 @@ export default function SalaOffline() {
         <h2>DUCAI Sala sem internet</h2>
         <p>Prepare sua aula e continue trabalhando mesmo quando a internet cair.</p>
         <p className="sl-situacao" role="status">{situacao}</p>
-        <Baixar instalar={instalar} baixado={baixado} />
+        {/* Baixar só depois de entrar na conta (pedido do usuário, 22/12/2026); o que já foi guardado continua abrindo */}
+        {sessao ? <Baixar instalar={instalar} baixado={baixado} /> : sessao === null && <p className="dica"><Link to="/entrar">Entre na sua conta</Link> para baixar a DUCAI Sala.</p>}
         {estado.erro === 'sem-login' && estado.faltam > 0 && estado.online && <p className="aviso">Há pontos guardados neste aparelho. <Link to="/entrar">Entre na sua conta</Link> para enviá-los.</p>}
         {estado.conflitos.map((c) => (
           <div key={c.turma} className="aviso">
