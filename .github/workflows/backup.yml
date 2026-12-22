@@ -1,11 +1,11 @@
-# Cópia de segurança do banco (Supabase) duas vezes por semana, gratuita (GitHub Actions).
+# Cópia de segurança do banco (Supabase) diária, gratuita (GitHub Actions).
 # Também mantém o projeto ativo: o plano gratuito do Supabase pausa após 7 dias sem uso.
 # Requer o segredo SUPABASE_DB_URL (Settings > Secrets and variables > Actions), com a
 # "Session pooler connection string" do Supabase (Connect), já com a senha do banco.
 name: Backup do banco
 on:
   schedule:
-    - cron: '0 6 * * 1,4'   # segunda e quinta, 3h da manhã em Brasília
+    - cron: '0 6 * * *'   # todo dia, 3h da manhã em Brasília
   workflow_dispatch: {}
 jobs:
   backup:
@@ -62,4 +62,4 @@ jobs:
           path: |
             ducai-*.dump
             ducai-imagens-*.tar.gz
-          retention-days: 90
+          retention-days: 30

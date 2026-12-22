@@ -10,6 +10,7 @@ import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
+import { perguntar } from './lib/perguntar'
 
 
 // Cada tela é baixada só quando é aberta. Se o site foi atualizado e a parte antiga sumiu, recarrega uma vez.
@@ -262,7 +263,7 @@ export default function App() {
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             {!autonomo && <NavLink to="/guia">Guia rápido</NavLink>}
-            <a href="#" onClick={(e) => { e.preventDefault(); const a = prompt(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
+            <a href="#" onClick={async (e) => { e.preventDefault(); const a = await perguntar(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
             <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
           </div>
         </div>

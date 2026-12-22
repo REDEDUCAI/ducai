@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useEditorState } from '@tiptap/react'
+import { perguntar } from '../../lib/perguntar'
 
 const CORES = [['#1f2933', 'Preto'], ['#c0392b', 'Vermelho'], ['#1d5fbf', 'Azul'], ['#2e7d4f', 'Verde'], ['#b45f06', 'Laranja'], ['#6a1b9a', 'Roxo']]
 const FUNDOS = [['#fff3a3', 'Amarelo'], ['#c9f0d3', 'Verde'], ['#cfe5ff', 'Azul'], ['#ffd6d6', 'Rosa']]
@@ -22,9 +23,9 @@ export default function Barra({ editor, inserirImagem }) {
     larg: e.getAttributes('imagem').largura, tit: [1, 2, 3].find((n) => e.isActive('heading', { level: n })) || 0, al: ['center', 'right', 'justify'].find((a) => e.isActive({ textAlign: a })) || 'left', des: e.can().undo(), ref: e.can().redo() }) })
   const c = () => editor.chain().focus()
   const B = ({ on, faz, nome, children, ...p }) => <button type="button" className={'doc-b' + (on ? ' on' : '')} aria-pressed={on} title={nome} aria-label={nome} onMouseDown={(e) => e.preventDefault()} onClick={faz} {...p}>{children}</button>
-  function link() {
+  async function link() {
     if (s.link) return c().extendMarkRange('link').unsetLink().run()
-    const u = window.prompt('Endereço do link:', 'https://')
+    const u = await perguntar('Endereço do link:', 'https://')
     if (!u || u === 'https://') return
     const href = /^(https?:|mailto:)/i.test(u) ? u : 'https://' + u
     if (editor.state.selection.empty) c().insertContent({ type: 'text', text: u, marks: [{ type: 'link', attrs: { href } }] }).run()

@@ -6,6 +6,7 @@ import { modoDe } from '../lib/modo'
 import { useLiberado } from '../lib/planos'
 import { novoDocumento, PAPEIS, quando } from '../lib/documentos'
 import '../components/documentos/documentos.css'
+import { perguntar } from '../lib/perguntar'
 
 // Conta Pessoal › Documentos: pastas, documentos próprios, compartilhados comigo e lixeira.
 // Na rede, aparece só o que foi compartilhado com a pessoa.
@@ -31,12 +32,12 @@ export default function Documentos() {
   const feito = (error, ok) => { setMsg(error ? 'Não foi possível: ' + error.message : ok || ''); carregar() }
   async function novo() { const { data, error } = await novoDocumento(pasta?.id); if (error) return setMsg('Não foi possível criar: ' + error.message); nav('/documentos/' + data.id) }
   async function novaPasta(nome) {
-    const n = (nome || window.prompt('Nome da pasta:') || '').trim(); if (!n) return
+    const n = (nome || await perguntar('Nome da pasta:') || '').trim(); if (!n) return
     const { data, error } = await supabase.from('documento_pastas').insert({ nome: n.slice(0, 60) }).select('id').single()
     feito(error && (error.code === '23505' ? { message: 'já existe uma pasta com este nome.' } : error)); if (data) setOnde(data.id)
   }
   async function renomear() {
-    const n = (window.prompt('Novo nome da pasta:', pasta.nome) || '').trim(); if (!n || n === pasta.nome) return
+    const n = (await perguntar('Novo nome da pasta:', pasta.nome) || '').trim(); if (!n || n === pasta.nome) return
     const { error } = await supabase.from('documento_pastas').update({ nome: n.slice(0, 60) }).eq('id', pasta.id)
     feito(error && (error.code === '23505' ? { message: 'já existe uma pasta com este nome.' } : error))
   }

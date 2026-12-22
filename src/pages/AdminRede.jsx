@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { perguntar } from '../lib/perguntar'
 
 // Redes que o usuário administra: todas (admin da plataforma) ou as da sua Secretaria de Educação (gestão)
 export function useRedes(perfil) {
@@ -141,7 +142,7 @@ export function AnoLetivo() {
     setMsg(error ? 'Erro: ' + error.message : `Ano ${ano} aberto na rede. Cada escola faz a virada em Escola › Virada do ano letivo (secretaria escolar).`); ler()
   }
   async function reabrir(ano) {
-    const motivo = prompt('Motivo da reabertura:'); if (!motivo) return
+    const motivo = await perguntar('Motivo da reabertura:'); if (!motivo) return
     const { error } = await supabase.rpc('reabrir_ano_letivo', { p_rede: rede, p_ano: ano, p_motivo: motivo })
     setMsg(error ? 'Erro: ' + error.message : `Ano ${ano} reaberto.`); ler()
   }

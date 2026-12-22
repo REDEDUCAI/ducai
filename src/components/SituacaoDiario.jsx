@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { ANO } from '../lib/diario'
+import { perguntar } from '../lib/perguntar'
 
 // Situação do diário do trimestre: aberto, desbloqueado, fechado (conferido) ou travado (trimestre encerrado).
 // O "Conferido" do pedagogo fecha o diário; pedagogo e administração desbloqueiam para ajustes.
@@ -24,7 +25,7 @@ export default function SituacaoDiario({ turma, comp, tri, gestor, secretaria, o
     setMsg(error ? 'Erro: ' + error.message : ''); ler()
   }
   async function desbloquear() {
-    const motivo = prompt('Motivo do desbloqueio (fica registrado):')
+    const motivo = await perguntar('Motivo do desbloqueio (fica registrado):')
     if (!motivo) return
     const { error } = await supabase.rpc('desbloquear_diario', { p_turma: turma, p_comp: comp, p_ano: ANO, p_tri: tri, p_motivo: motivo })
     setMsg(error ? 'Erro: ' + error.message : ''); ler()
