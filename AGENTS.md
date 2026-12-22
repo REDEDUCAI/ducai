@@ -23,3 +23,7 @@ Login e perfis; escola e turmas; plano trimestral; plano semanal; registro de ap
 ## Princípio de Inteligência Pedagógica
 A DUCAI não deve apenas ajudar o professor a produzir. Ela deve ajudá-lo a compreender o que planejou, o que ensinou, o que o estudante demonstrou aprender e o que precisa acontecer depois.
 Mapa da aprendizagem (`/aprendizagem`, `src/lib/aprendizagem.js`): planejada (está no plano), trabalhada (a aula aconteceu), avaliada (prova corrigida) e evidenciada (evidência registrada) são dimensões diferentes e calculadas dos dados que já existem. Avaliação não equivale a aprendizagem, evidência não equivale a domínio completo e melhora depois de uma intervenção não prova causa. Nunca rotular estudantes.
+
+## Documentos e Minha Jornada (Premium)
+Documentos (`/documentos`, migration 0160): texto em JSON do editor TipTap (código aberto), imagens em `documento_imagens` (o texto leva só o código). O texto só é gravado por `salvar_documento`; uma pessoa edita por vez (vaga de 90 segundos em `editar_documento`). Compartilhar é por e-mail e por documento, e nunca dá acesso a turma, aluno ou rede.
+Minha Jornada (`/jornada`, migration 0161): `minha_jornada` só reúne dados que já existem; não criar tabela para ela. Pulso do Educador: resultado só somado, a partir de 10 respostas.

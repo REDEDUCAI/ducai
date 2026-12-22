@@ -6,7 +6,7 @@ export default function Privacidade() {
     <section className="privacidade">
       <Link to="/"><img src="/logo-horizontal.jpg" alt="DUCAI" style={{ height: 44 }} /></Link>
       <h1>Política de Privacidade</h1>
-      <p className="dica">Atualizada em 17/12/2026.</p>
+      <p className="dica">Atualizada em 22/12/2026.</p>
 
       <h2>1. Quem somos e a quem se aplica</h2>
       <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento pedagógico usada por profissionais de redes de ensino e por professores com Conta Pessoal. Esta política explica quais dados pessoais a plataforma trata, para quê e como eles são protegidos, conforme a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018, LGPD).</p>
@@ -43,6 +43,8 @@ export default function Privacidade() {
         <li>A posição individual no ranking do Programa Nota 10 é vista só por professores e pedagogos da escola. O que é divulgado mostra apenas destaques positivos.</li>
         <li>Na prova online, o estudante entra com um código individual e vê só a própria prova, sem o gabarito.</li>
         <li>Turmas criadas na Conta Pessoal são privadas do professor que as criou.</li>
+        <li>Documentos escritos na DUCAI são privados do autor. Se ele compartilhar um documento por e-mail, a pessoa escolhida abre só aquele documento, e o autor pode retirar o acesso quando quiser.</li>
+        <li>As respostas do Pulso do Educador são voluntárias e aparecem apenas somadas, a partir de 10 respostas.</li>
       </ul>
 
       <h2>6. Onde os dados ficam</h2>

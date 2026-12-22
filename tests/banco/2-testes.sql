@@ -20,6 +20,7 @@ declare n int; begin
   execute p_sql; get diagnostics n = row_count; perform t.ok(p_nome, n > 0, 'nenhuma linha');
 exception when others then perform t.ok(p_nome, false, sqlerrm); end $$;
 create function t.conta(p_sql text) returns bigint language plpgsql as $$ declare n bigint; begin execute 'select count(*) from ' || p_sql into n; return n; end $$;
+create function t.email_de(text) returns text language sql stable security definer as 'select email from auth.users where id = t.i($1)';
 grant execute on all functions in schema t to authenticated, anon;
 
 -- ===== Cenário =====
@@ -358,6 +359,76 @@ reset role; update planos_config set ativo = false; set role authenticated;
 select t.aceita('Sala, limites desligados: cria outra', $$insert into sala_atividades(titulo) values ('Segunda')$$);
 select t.ok('Sala, limites desligados: vê os modelos', t.conta('sala_atividades where modelo') = 14);
 
+-- ===== Documentos (0160) e Jornada (0161) =====
+reset role;
+update perfis set papel = 'professor' where id in (t.i('auto'), t.i('auto2')) and papel = 'pendente';
+insert into t.id values ('doc', gen_random_uuid()), ('s1', gen_random_uuid()), ('s2', gen_random_uuid()), ('s3', gen_random_uuid());
+insert into documentos(id, dono_id, titulo) values (t.i('doc'), t.i('auto'), 'Relato');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('documentos: cria pasta', $$insert into documento_pastas(nome) values ('Relatórios')$$);
+select t.recusa('documentos: pasta repetida não', $$insert into documento_pastas(nome) values ('relatórios')$$, 'duplicate');
+select t.aceita('documentos: cria documento na pasta', $$insert into documentos(titulo, pasta_id) select 'Plano', id from documento_pastas$$);
+select t.recusa('documentos: o texto não muda por fora da função', $$update documentos set conteudo = '{}'$$, 'permission denied');
+select t.ok('documentos: dono abre e pode editar', (abrir_documento(t.i('doc'), t.i('s1'))->'edicao'->>'ok')::boolean);
+select t.ok('documentos: salva', salvar_documento(t.i('doc'), t.i('s1'), 1, 'Relato', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"primeira versão do texto"}]}]}') = 2);
+select t.aceita('documentos: guarda imagem', $$insert into documento_imagens(documento_id, dados) values (t.i('doc'), 'data:image/webp;base64,AAAA')$$);
+select t.recusa('documentos: recusa imagem de endereço externo', $$insert into documento_imagens(documento_id, dados) values (t.i('doc'), 'https://exemplo.com/a.png')$$, 'check');
+select t.recusa('documentos: não apaga sem passar pela lixeira', $$delete from documentos where id = t.i('doc')$$);
+select set_config('request.jwt.claim.sub', x::text, false), t.ok('documentos: outra conta e administrador não veem', t.conta('documentos') = 0 and t.conta('documento_imagens') = 0 and t.conta('documento_pastas') = 0 and abrir_documento(t.i('doc'), t.i('s2')) is null) from unnest(array[t.i('auto2'), t.i('admin')]) x \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.recusa('documentos: outra conta não se dá acesso', $$insert into documento_acessos(documento_id, email, papel) values (t.i('doc'), 'terceira@teste.local', 'editar')$$, 'row-level security');
+select t.recusa('documentos: outra conta não copia', $$select copiar_documento(t.i('doc'))$$, 'não encontrado');
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('compartilhar: por e-mail, com maiúsculas e espaço', $$insert into documento_acessos(documento_id, email, papel) select t.i('doc'), ' ' || upper(email) || ' ', 'ler' from (select t.email_de('auto2') as email) x$$);
+select t.aceita('compartilhar: aceita quem ainda não tem conta', $$insert into documento_acessos(documento_id, email) values (t.i('doc'), 'futura@teste.local')$$);
+select t.recusa('compartilhar: e-mail inválido não', $$insert into documento_acessos(documento_id, email) values (t.i('doc'), 'abc')$$, 'Confira');
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('compartilhar: aparece como novo para quem recebeu', (select count(*) = 1 and bool_and(novo and papel = 'ler') from meus_documentos()));
+select t.ok('compartilhar: quem só lê não edita', (abrir_documento(t.i('doc'), t.i('s2'))->'edicao'->>'motivo') = 'papel');
+select t.ok('compartilhar: depois de aberto, deixa de ser novo', (select not bool_or(novo) from meus_documentos()));
+select t.recusa('compartilhar: quem só lê não salva', $$select salvar_documento(t.i('doc'), t.i('s2'), 2, 'x', '{}')$$, 'não pode mais editar');
+select t.recusa('compartilhar: quem só lê não comenta', $$insert into documento_comentarios(documento_id, texto) values (t.i('doc'), 'oi')$$, 'row-level security');
+select t.recusa('compartilhar: quem só lê não aumenta o próprio acesso', $$update documento_acessos set papel = 'editar'$$);
+select t.ok('compartilhar: não vê os outros convidados nem as versões', t.conta('documento_acessos') = 1 and t.conta('documento_versoes') = 0);
+select t.ok('compartilhar: não abre turma nem aluno do dono', t.conta('turmas where dono_id = t.i(''auto'')') = 0 and t.conta('alunos where turma_id = t.i(''tauto'')') = 0);
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+update documento_acessos set papel = 'editar' where email = t.email_de('auto2');
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('edição: uma pessoa por vez', (abrir_documento(t.i('doc'), t.i('s2'))->'edicao'->>'motivo') = 'ocupado');
+select t.recusa('edição: não grava por cima de quem está editando', $$select salvar_documento(t.i('doc'), t.i('s2'), 2, 'x', '{}')$$, 'CONFLITO');
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('edição: a mesma pessoa continua em outra janela', (abrir_documento(t.i('doc'), t.i('s3'))->'edicao'->>'ok')::boolean);
+select t.recusa('edição: a janela antiga não grava por cima', $$select salvar_documento(t.i('doc'), t.i('s1'), 2, 'x', '{}')$$, 'CONFLITO');
+select soltar_documento(t.i('doc'), t.i('s3')) \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('edição: convidado edita quando a vaga é liberada', (editar_documento(t.i('doc'), t.i('s2'))->>'ok')::boolean);
+select t.ok('edição: convidado salva', salvar_documento(t.i('doc'), t.i('s2'), 2, 'Relato', '{"type":"doc","content":[]}') = 3);
+select t.ok('versões: o texto anterior ficou guardado', (select count(*) = 1 and bool_and(conteudo::text like '%primeira versão%') from documento_versoes));
+select t.recusa('compartilhar: convidado não move, não renomeia e não exclui', $$update documentos set excluido_em = now() where id = t.i('doc')$$);
+select t.aceita('comentários: convidado comenta', $$insert into documento_comentarios(documento_id, texto) values (t.i('doc'), 'Ficou ótimo')$$);
+select t.ok('cópia: convidado leva uma cópia sua', copiar_documento(t.i('doc')) is not null and t.conta('documentos where dono_id = auth.uid()') = 1);
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('lixeira: dono exclui', $$update documentos set excluido_em = now() where id = t.i('doc')$$);
+select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
+select t.ok('lixeira: some para o convidado', abrir_documento(t.i('doc'), t.i('s2')) is null and t.conta('documento_comentarios') = 0);
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.aceita('pasta: excluir', 'delete from documento_pastas');
+select t.ok('pasta: excluída, o documento fica', t.conta($$documentos where titulo = 'Plano' and pasta_id is null$$) = 1);
+select t.aceita('lixeira: apaga de vez', $$delete from documentos where id = t.i('doc')$$);
+select t.ok('jornada: reúne só as turmas do dono', (minha_jornada((select ano_letivo from turmas where id = t.i('tauto')))->>'turmas')::int = t.conta($$turmas where dono_id = auth.uid() and not arquivada and ano_letivo = (select ano_letivo from turmas where id = t.i('tauto'))$$));
+select t.aceita('pulso: responde', 'insert into pulso_respostas(pergunta_id, opcao) values (1, 2)');
+select t.recusa('pulso: opção que não existe', 'insert into pulso_respostas(pergunta_id, opcao) values (2, 9)', 'opções');
+select t.ok('pulso: com menos de 10 respostas, não mostra resultado', (select respondi and total is null and votos is null from pulso_resultados() where id = 1));
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('pulso: administrador não lê a resposta de ninguém', t.conta('pulso_respostas') = 0);
+-- Com os limites ligados: a conta grátis não cria, mas abre o que recebeu
+reset role; update planos_config set ativo = true; set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('plano grátis: não cria documento', $$insert into documentos(titulo) values ('x')$$, 'não faz parte');
+select t.ok('plano grátis: continua lendo o que já criou', t.conta('documentos') = 1 and (select abrir_documento(id, t.i('s1'))->'edicao'->>'motivo' = 'plano' from documentos));
+reset role; update planos_config set ativo = false; set role authenticated;
+
 -- ===== Rede estadual do ES (0100) =====
 reset role;
 select t.ok('rede estadual: 11 Superintendências e 78 municípios, sem repetir', (select count(*) = 11 and sum(cardinality(municipios)) = 78 from superintendencias) and (select count(distinct m) = 78 from superintendencias, unnest(municipios) m));
@@ -387,8 +458,8 @@ select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
-select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares']) x;
-select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$]) x;
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)']) x;
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
