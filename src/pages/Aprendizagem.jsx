@@ -17,7 +17,7 @@ import EvidenciaRapida from '../components/EvidenciaRapida'
 
 // Mapa da aprendizagem, cobertura, evidências, recomposição e coerência em uma tela só (pedido do usuário, 22/12/2026).
 // Mapa e cobertura são calculados dos planos, do diário e das provas: o professor não preenche nada de novo.
-const ABAS = [['mapa', 'Mapa da turma'], ['cobertura', 'Cobertura curricular'], ['evidencias', 'Evidências'], ['recomposicao', 'Recomposição'], ['coerencia', 'Coerência']]
+const ABAS = [['mapa', 'Mapa da turma'], ['cobertura', 'Cobertura curricular'], ['evidencias', 'Evidências'], ['recomposicao', 'Recomposição'], ['coerencia', 'Coerência'], ['graficos', '📊 Gráficos']]
 const hoje = () => new Date().toLocaleDateString('sv-SE')
 const DIMENSOES = [['planejada', 'Planejada', 'Aparece no plano trimestral ou semanal.'], ['trabalhada', 'Trabalhada', 'A aula aconteceu: está no diário ou o plano foi confirmado.'],
   ['avaliada', 'Avaliada', 'Caiu em prova já corrigida.'], ['evidenciada', 'Evidenciada', 'Tem evidência registrada por você.']]
@@ -120,8 +120,9 @@ export default function Aprendizagem() {
         {!rede && <Confirmar {...ctx} />}
         {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
           return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>}
-        {['mapa', 'cobertura'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
+        {['mapa', 'cobertura', 'graficos'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
         {aba === 'mapa' && <Mapa {...ctx} />}
+        {aba === 'graficos' && <Graficos {...ctx} />}
         {aba === 'cobertura' && <Cobertura {...ctx} />}
         {aba === 'evidencias' && <Evidencias {...ctx} />}
         {aba === 'recomposicao' && <Recomposicao {...ctx} />}
@@ -168,6 +169,27 @@ function Mapa({ d, visiveis, setDetalhe }) {
     <table className="apr-habs em-cartoes"><thead><tr><th>Código</th><th>Habilidade</th><th>Para retomar</th></tr></thead>
       <tbody>{visiveis.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.length ? <>{dificuldadeTurma(l).texto} <Alerta l={l} /></> : '—'}</td></tr>)}</tbody></table>
     <Legenda />
+  </>
+}
+
+function Graficos({ d, visiveis }) {
+  if (!visiveis.length) return <Vazio />
+  const com = visiveis.map((l) => ({ l, t: dificuldadeTurma(l) })).filter((x) => x.t.com)
+  if (!com.length) return <p className="dica">Os gráficos aparecem quando houver prova corrigida ou evidência registrada nas habilidades deste período.</p>
+  return <>
+    <div className="cartao apr-graf">
+      <h3>Alunos com dificuldade por habilidade</h3>
+      <p className="dica">Percentual entre os alunos com registro. A linha marca os 50%: daí em diante é problema da turma.</p>
+      {[...com].sort((a, b) => b.t.pct - a.t.pct).map(({ l, t }) => <div key={l.h.c} className="graf-linha" title={l.h.t}>
+        <b>{l.h.c}</b><div className="graf-barra meta"><span className={t.turma ? 'alto' : 'baixo'} style={{ width: t.pct + '%' }} /></div><small>{t.texto}</small></div>)}
+    </div>
+    <div className="cartao apr-graf">
+      <h3>Situação dos alunos por habilidade</h3>
+      <ul className="apr-chave" aria-label="Legenda">{Object.entries(SITUACAO).map(([k, v]) => <li key={k}><i className={'graf-cor ' + k} /> {v.nome}</li>)}</ul>
+      {com.map(({ l }) => <div key={l.h.c} className="graf-linha" title={l.h.t}>
+        <b>{l.h.c}</b><div className="graf-barra">{Object.keys(SITUACAO).filter((k) => l.contagem[k]).map((k) => <span key={k} className={k} style={{ width: (l.contagem[k] / d.alunos.length) * 100 + '%' }} title={`${SITUACAO[k].nome}: ${l.contagem[k]}`}>{l.contagem[k]}</span>)}</div></div>)}
+      <p className="dica">O número em cada faixa é a quantidade de alunos.</p>
+    </div>
   </>
 }
 
