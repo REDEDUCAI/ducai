@@ -29,7 +29,7 @@ const PASSOS = [
 ]
 const DUVIDAS = [
   ['Minha escola precisa usar a DUCAI?', 'Não. A conta é sua. Você escolhe a escola em que atua apenas como referência para as turmas, os documentos e o calendário.'],
-  ['A escola vê o que eu faço?', 'Não. As turmas, os alunos, os planos e as notas da conta individual aparecem só para você.'],
+  ['A escola vê o que eu faço?', 'Não. As turmas, os alunos, os planos e as notas da Conta Pessoal aparecem só para você.'],
   ['O diário substitui o da escola?', 'Não. Ele é o seu controle pessoal. O registro oficial continua no sistema da sua escola ou rede.'],
   ['Quanto custa?', 'Hoje você começa sem pagar nada e sem informar cartão. Se houver planos pagos no futuro, você será avisado antes e decide se quer.'],
 ]
@@ -58,7 +58,7 @@ export default function ProfessorAutonomo({ logado }) {
 
       <section className="lp2-hero">
         <div className="lp2-hero-texto">
-          <span className="lp2-selo">Conta individual do professor</span>
+          <span className="lp2-selo">Conta Pessoal do professor</span>
           <h1>Planeje, avalie e acompanhe<br /><em>as suas turmas.</em></h1>
           <p className="lp2-just">A conta é sua, não da escola. Plano de ensino, provas com correção pelo celular, frequência e notas em um só lugar, do 1º ao 9º ano do Ensino Fundamental.</p>
           <div className="lp2-acoes">
@@ -73,7 +73,7 @@ export default function ProfessorAutonomo({ logado }) {
         </div>
         <div className="lp2-hero-tela" style={{ cursor: 'default' }}>
           <span className="lp2-janela"><i /><i /><i /></span>
-          <img src="/telas/prof-inicio.webp" alt="Área de trabalho da conta individual" width="1200" height="543" />
+          <img src="/telas/prof-inicio.webp?v=2" alt="Área de trabalho da Conta Pessoal" width="1200" height="543" />
         </div>
       </section>
 
@@ -97,7 +97,7 @@ export default function ProfessorAutonomo({ logado }) {
 
       <section className="lp2-secao lp2-cinza">
         <h2>Veja por dentro</h2>
-        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><a href={src + '.webp'} target="_blank" rel="noreferrer" title="Abrir em tamanho maior"><img src={src + '.webp'} alt={t} loading="lazy" width="1200" height="543" /></a><figcaption>{t} (dados fictícios)</figcaption></figure>)}</div>
+        <div className="lp2-telas">{TELAS.map(([src, t]) => <figure key={src}><a href={src + '.webp?v=2'} target="_blank" rel="noreferrer" title="Abrir em tamanho maior"><img src={src + '.webp?v=2'} alt={t} loading="lazy" width="1200" height="543" /></a><figcaption>{t} (dados fictícios)</figcaption></figure>)}</div>
       </section>
 
       <section id="como-funciona" className="lp2-secao">

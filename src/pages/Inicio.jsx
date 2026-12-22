@@ -88,7 +88,7 @@ export default function Inicio() {
       <div className="cartao painel-topo">
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
-          <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Uso autônomo</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
+          <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Conta Pessoal</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
@@ -100,7 +100,7 @@ export default function Inicio() {
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
       {autonomo && <div className="cartao">
-        <h3>🧭 Primeiros passos no uso autônomo</h3>
+        <h3>🧭 Primeiros passos na Conta Pessoal</h3>
         <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
         <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link><Link to="/frequencia" className="acao-rapida"><span>✅</span>5. Diário</Link></div>
       </div>}

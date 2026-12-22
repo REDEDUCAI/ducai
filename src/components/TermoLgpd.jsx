@@ -22,7 +22,7 @@ export default function TermoLgpd() {
         <p>A DUCAI trata dados pessoais {autonomo ? 'do professor e dos estudantes que ele cadastra nas próprias turmas' : 'de profissionais e de estudantes da rede de ensino'}. Esse tratamento segue a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).</p>
         <ul>
           <li>Os dados de estudantes são de crianças e adolescentes. Pelo art. 14 da LGPD, eles devem ser tratados no seu melhor interesse.</li>
-          {autonomo && <li>Esta é uma conta de uso individual, sem participação da escola ou da rede de ensino. Cadastre só o necessário: prefira o primeiro nome e o número da chamada, e não registre dados de saúde, da família ou documentos.</li>}
+          {autonomo && <li>Esta é uma Conta Pessoal, sem participação da escola ou da rede de ensino. Cadastre só o necessário: prefira o primeiro nome e o número da chamada, e não registre dados de saúde, da família ou documentos.</li>}
           {autonomo && <li>A escola e os outros professores não veem as suas turmas, planos e provas. Esses materiais não substituem os registros oficiais da escola.</li>}
           <li>Os dados aqui registrados servem só à finalidade pedagógica{autonomo ? '' : ' e de gestão escolar'} (art. 6º, I, da LGPD: princípio da finalidade).</li>
           <li>Você se compromete a não compartilhar sua senha e a não copiar, divulgar ou repassar dados da plataforma para fins diferentes desses.</li>

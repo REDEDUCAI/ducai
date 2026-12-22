@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { Link } from 'react-router-dom'
-import { modoDe, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
+import { modoDe, podeAutonomo, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
 import FormCpf from '../components/FormCpf'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor' }
@@ -25,7 +25,7 @@ export default function MeuPerfil() {
     if (modoDe(perfil) === m) return
     const { error } = await trocarModo(m)
     if (error) return setMsg('Erro: ' + error.message)
-    await recarregarPerfil(); setMsg(m === 'rede' ? 'Você está no modo Rede.' : 'Você está no modo autônomo.')
+    await recarregarPerfil(); setMsg(m === 'rede' ? 'Você está no modo Rede.' : 'Você está na Conta Pessoal.')
   }
   return (
     <section>
@@ -46,12 +46,12 @@ export default function MeuPerfil() {
       {!perfil.cpf_mascara && <FormCpf />}
       <div className="cartao">
         <h3>Modo de trabalho</h3>
-        <p className="dica"><b>Rede:</b> você trabalha na escola vinculada, com o acompanhamento do pedagogo. <b>Autônomo:</b> você trabalha nas escolas onde atua sem vínculo de rede, com as suas turmas e os seus materiais.</p>
+        <p className="dica"><b>Rede:</b> você trabalha na escola vinculada, com o acompanhamento do pedagogo. <b>Conta Pessoal:</b> você trabalha nas escolas onde atua sem vínculo de rede, com as suas turmas e os seus materiais.</p>
         <div className="abas">
           <button className={modoDe(perfil) === 'rede' ? '' : 'link'} disabled={!podeRede(perfil)} onClick={() => mudar('rede')}>{perfil.escolas?.nome && podeRede(perfil) ? rotuloVinculo(perfil.escolas) : 'Rede'}</button>
-          <button className={modoDe(perfil) === 'autonomo' ? '' : 'link'} onClick={() => mudar('autonomo')}>Autônomo</button>
+          <button className={modoDe(perfil) === 'autonomo' ? '' : 'link'} disabled={!podeAutonomo(perfil)} title={podeAutonomo(perfil) ? '' : 'A Conta Pessoal é só para professores'} onClick={() => mudar('autonomo')}>Conta Pessoal</button>
         </div>
-        {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha no modo autônomo.</p>}
+        {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha na Conta Pessoal.</p>}
         {modoDe(perfil) === 'autonomo' && <p><Link to="/vinculo">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
       </div>
       {msg && <p className="aviso">{msg}</p>}

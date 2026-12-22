@@ -70,7 +70,7 @@ export default function Login() {
       {modo === 'criar' && (
         <>
           <input placeholder="Nome completo" value={f.nome} onChange={muda('nome')} required />
-          <p className="dica"><b>Conta de professor(a) para uso pessoal.</b> Você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia. Pedagogos e professores de uma rede ou escola que usa a DUCAI recebem o acesso pelo cadastro da própria escola.</p>
+          <p className="dica"><b>Conta Pessoal do(a) professor(a).</b> Você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia. Pedagogos e professores de uma rede ou escola que usa a DUCAI recebem o acesso pelo cadastro da própria escola.</p>
           <p className="dica">🔒 Depois de entrar, você terá 7 dias para informar CPF, data de nascimento e Estado (uma conta por pessoa).</p>
           {(
             <fieldset className="opcoes">

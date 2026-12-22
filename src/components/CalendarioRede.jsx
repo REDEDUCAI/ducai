@@ -40,7 +40,7 @@ export default function CalendarioRede({ rede, ano }) {
     <div className="bloco b-azul">
       <h3>🗓️ Calendário escolar {ano}: datas oficiais</h3>
       <p className="dica">Situação: <b>{publicado ? `Publicado em ${new Date(cal.publicado_em).toLocaleDateString('pt-BR')}` : 'Rascunho (as escolas ainda não veem)'}</b>{cal?.fonte ? ` · Fonte: ${cal.fonte}` : ''}</p>
-      <p className="dica">Todo ano a administração insere e aprova o novo calendário. As escolas da rede, inclusive no modo autônomo, usam o calendário publicado. Datas locais (ex.: feriado municipal) valem só para as escolas do município indicado.</p>
+      <p className="dica">Todo ano a administração insere e aprova o novo calendário. As escolas da rede, inclusive na Conta Pessoal, usam o calendário publicado. Datas locais (ex.: feriado municipal) valem só para as escolas do município indicado.</p>
       <table>
         <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Vale para</th><th /></tr></thead>
         <tbody>{evs.map((e) => <tr key={e.id}><td>{fmt(e.inicio)}{e.fim !== e.inicio ? ` a ${fmt(e.fim)}` : ''}</td><td>{TIPOS_EVENTO[e.tipo]}</td><td>{e.titulo}</td><td>{e.municipio ? 'Só ' + e.municipio : 'Toda a rede'}</td><td><button className="link" onClick={() => excluir(e)}>Excluir</button></td></tr>)}</tbody>

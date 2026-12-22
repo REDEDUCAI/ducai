@@ -40,7 +40,7 @@ const PILARES = [
   ] },
 ]
 const PERFIS = [
-  ['Professor', 'Pela escola, na rede, ou por conta própria: na conta individual, monta suas turmas, planos e provas usando a escola e a rede só como referência.'],
+  ['Professor', 'Pela escola, na rede, ou por conta própria: na Conta Pessoal, monta suas turmas, planos e provas usando a escola e a rede só como referência.'],
   ['Pedagogo', 'Aprova planos, confirma as aulas dadas, acompanha turmas e conselhos de classe sem papelada.'],
   ['Secretaria e gestão da rede', 'Redes estaduais e municipais: matrícula, horários, ano letivo, regras da rede e painel com os indicadores de todas as escolas.'],
 ]
@@ -52,9 +52,9 @@ const CONTA = [
   [IC.escudo, 'Só sua', 'Não depende da escola: turmas, planos e notas aparecem só para você.'],
 ]
 const PASSOS = [
-  ['Crie sua conta de professor(a)', 'Uso pessoal: só nome, e-mail, senha e os componentes que leciona.'],
+  ['Crie a sua Conta Pessoal', 'Para professores: só nome, e-mail, senha e os componentes que leciona.'],
   ['Explore a demonstração', 'Turmas, alunos e planos fictícios já prontos.'],
-  ['Trabalhe de verdade', 'Use sua conta pessoal. Pedagogos e equipes das escolas recebem o acesso pelo cadastro da própria rede ou escola.'],
+  ['Trabalhe de verdade', 'Use a sua Conta Pessoal. Pedagogos e equipes das escolas recebem o acesso pelo cadastro da própria rede ou escola.'],
 ]
 const TELAS = [
   ['/telas/painel.jpg?v=6', 'Painel inicial com pendências e prioridades'],
@@ -255,20 +255,20 @@ export default function Inicial({ logado }) {
 
       <section id="conta-professor" className="lp2-secao lp2-conta">
         <div>
-          <span className="lp2-selo">Conta pessoal do professor</span>
+          <span className="lp2-selo">Conta Pessoal do professor</span>
           <h2>É professor(a)? Comece hoje, por conta própria.</h2>
           <p className="lp2-sub">Você não precisa esperar a sua escola ou a sua rede. Crie a sua conta, monte as suas turmas e use a DUCAI no dia a dia.</p>
           <div className="lp2-conta-itens">{CONTA.map(([ic, t, d]) => <div key={t} className="lp2-item"><span className="lp2-ic"><Icone d={ic} /></span><div><b>{t}</b><p>{d}</p></div></div>)}</div>
           <div className="lp2-acoes">
             <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar minha conta grátis'}</Link>
-            <Link to="/professor" className="lp2-btn grande contorno">Conhecer a conta</Link>
+            <Link to="/professor" className="lp2-btn grande contorno">Conhecer a Conta Pessoal</Link>
           </div>
           <small>Sem custo para começar e sem cartão.</small>
         </div>
-        <Link to="/professor" className="lp2-conta-tela" title="Conhecer a conta pessoal do professor">
+        <Link to="/professor" className="lp2-conta-tela" title="Conhecer a Conta Pessoal do professor">
           <span className="lp2-janela"><i /><i /><i /></span>
-          <img src="/telas/prof-frequencia.webp" alt="Frequência da turma na conta pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
-          <img src="/telas/prof-plano.webp" alt="Plano de ensino gerado na conta pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
+          <img src="/telas/prof-frequencia.webp?v=2" alt="Frequência da turma na Conta Pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
+          <img src="/telas/prof-plano.webp?v=2" alt="Plano de ensino gerado na Conta Pessoal do professor (dados fictícios)" loading="lazy" width="1200" height="543" />
         </Link>
       </section>
 
@@ -290,7 +290,7 @@ export default function Inicial({ logado }) {
             </div>
           ))}
         </div>
-        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta de professor(a)'}</Link></div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar minha Conta Pessoal'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-cinza">
@@ -300,13 +300,13 @@ export default function Inicial({ logado }) {
 
       <section id="para-quem" className="lp2-secao">
         <h2>Feita para quem faz a escola acontecer</h2>
-        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p>{t === 'Professor' && <Link to="/professor" className="lp2-btn">Conhecer a conta do professor</Link>}</div>)}</div>
+        <div className="lp2-perfis">{PERFIS.map(([t, d]) => <div key={t} className="lp2-perfil"><h3>{t}</h3><p>{d}</p>{t === 'Professor' && <Link to="/professor" className="lp2-btn">Conhecer a Conta Pessoal</Link>}</div>)}</div>
       </section>
 
       <section id="como-funciona" className="lp2-secao lp2-cinza">
         <h2>Comece em 3 passos</h2>
         <div className="lp2-passos">{PASSOS.map(([t, d], i) => <div key={t} className="lp2-passo"><b>{i + 1}</b><h3>{t}</h3><p>{d}</p></div>)}</div>
-        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar conta de professor(a)'}</Link></div>
+        <div className="lp2-centro"><Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Criar minha Conta Pessoal'}</Link></div>
       </section>
 
       <section className="lp2-secao lp2-lgpd">
