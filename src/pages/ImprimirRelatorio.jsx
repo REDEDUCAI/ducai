@@ -1,7 +1,7 @@
 import { MarcaDucai } from '../lib/marca'
 import { useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
-import { trimestresDaRede } from '../lib/turnos'
+import { trimestresDaTurma } from '../lib/turnos'
 import { carregarTurma, Cabecalho, Rodape, TabelaPanorama, DocDiario, DocFrequencia, DocBoletim, DocNotasTabela } from '../lib/relatorios'
 
 // Página só para impressão: /relatorios/imprimir?tipo=&turma=&comp=&tri=
@@ -11,7 +11,7 @@ export default function ImprimirRelatorio() {
   const tipo = q.get('tipo'), tri = Number(q.get('tri') || 0), compId = q.get('comp')
   const [d, setD] = useState(null)
   const [trimestres, setTrimestres] = useState([])
-  useEffect(() => { Promise.all([carregarTurma(q.get('turma')), trimestresDaRede(perfil)]).then(([x, t]) => { setTrimestres(t.data || []); setD(x) }) }, [])
+  useEffect(() => { carregarTurma(q.get('turma')).then(async (x) => { const t = await trimestresDaTurma(perfil, x.turma); setTrimestres(t.data || []); setD(x) }) }, [])
   useEffect(() => { if (d) setTimeout(() => window.print(), 800) }, [d])
   if (!d) return <p className="centro">Preparando o relatório...</p>
   if (!d.turma) return <p className="centro">Turma não encontrada ou sem permissão.</p>

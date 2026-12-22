@@ -5,7 +5,7 @@ import { useSessao } from '../lib/sessao'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto, modoDe } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
-import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
+import { ImgQuestao, AltsQuestao, FORMATOS, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
 import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
@@ -128,7 +128,7 @@ export default function EditorProva() {
     let nova
     if (o.adaptada && o.autor_id === perfil.id) { const r = await supabase.from('questoes').update(d).eq('id', o.id).select().single(); if (r.error) return setMsg('Erro: ' + r.error.message); nova = r.data }
     else {
-      const r = await supabase.from('questoes').insert({ ...d, componente_id: o.componente_id, ano: o.ano, habilidade: o.habilidade, trimestre: o.trimestre, nivel: o.nivel, fonte: o.fonte, fonte_link: o.fonte_link, descritor: o.descritor, imagem: o.imagem, uso: o.uso, escola_id: modoDe(perfil) === 'autonomo' ? null : escolaDoContexto(perfil), origem_id: o.origem_id || o.id, adaptada: true }).select().single()
+      const r = await supabase.from('questoes').insert({ ...d, componente_id: o.componente_id, ano: o.ano, habilidade: o.habilidade, trimestre: o.trimestre, nivel: o.nivel, fonte: o.fonte, fonte_link: o.fonte_link, descritor: o.descritor, imagem: o.imagem, uso: o.uso, formato: o.formato, linhas: o.linhas, resolucao: o.formato === 'aberta' ? o.resolucao : null, escola_id: modoDe(perfil) === 'autonomo' ? null : escolaDoContexto(perfil), origem_id: o.origem_id || o.id, adaptada: true }).select().single()
       if (r.error) return setMsg('Erro: ' + r.error.message)
       nova = r.data
     }
@@ -186,18 +186,19 @@ export default function EditorProva() {
       <ol className="q-lista prova-sel">
         {p.questoes.map((qid, i) => { const q = qs[qid]; if (!q) return null; return (
           <li key={qid} className="cartao q-item">
-            <div className="q-cab"><b>{q.habilidade}</b>{q.adaptada && <span className="selo alerta">ADAPTADA</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
+            <div className="q-cab"><b>{q.habilidade}</b>{q.formato !== 'objetiva' && <span className="selo">{FORMATOS[q.formato]}</span>}{q.adaptada && <span className="selo alerta">ADAPTADA</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
             {adaptar?.origem === qid ? (
               <form onSubmit={salvarAdaptada}>
                 <label className="campo-rotulo">Enunciado (ajuste à realidade da escola)<textarea rows={4} value={adaptar.enunciado} onChange={(e) => setAdaptar({ ...adaptar, enunciado: e.target.value })} /></label>
-                {adaptar.alternativas.map((a, j) => <label key={j} className="q-alt"><input type="radio" checked={adaptar.correta === j} onChange={() => setAdaptar({ ...adaptar, correta: j })} /><b>{LETRAS[j]})</b><input value={a} onChange={(e) => { const v = [...adaptar.alternativas]; v[j] = e.target.value; setAdaptar({ ...adaptar, alternativas: v }) }} /></label>)}
+                {q.formato === 'vf' && <div className="linha">{adaptar.alternativas.map((a, j) => <label key={a} className="caixa"><input type="radio" checked={adaptar.correta === j} onChange={() => setAdaptar({ ...adaptar, correta: j })} /> {a}</label>)}</div>}
+                {q.formato === 'objetiva' && adaptar.alternativas.map((a, j) => <label key={j} className="q-alt"><input type="radio" checked={adaptar.correta === j} onChange={() => setAdaptar({ ...adaptar, correta: j })} /><b>{LETRAS[j]})</b><input value={a} onChange={(e) => { const v = [...adaptar.alternativas]; v[j] = e.target.value; setAdaptar({ ...adaptar, alternativas: v }) }} /></label>)}
                 <p className="dica">A cópia leva o selo ADAPTADA e mantém a fonte original. A questão do banco não muda.</p>
                 <div className="linha"><button>Salvar adaptação</button><button type="button" className="link" onClick={() => setAdaptar(null)}>Cancelar</button></div>
               </form>
             ) : (<>
               {!/^\/itens\/encceja-20/.test(q.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
-              <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
+              <AltsQuestao q={q} />
               <div className="linha">
                 <button className="link" onClick={() => mover(i, -1)}>↑</button><button className="link" onClick={() => mover(i, 1)}>↓</button>
                 <button className="link" onClick={() => setAdaptar({ origem: qid, enunciado: q.enunciado, alternativas: [...q.alternativas], correta: q.correta })}>Editar (ADAPTADA)</button>
@@ -230,10 +231,10 @@ export default function EditorProva() {
         <div className="q-lista">
           {lista.slice(0, 60).map((q) => (
             <div key={q.id} className="cartao q-item">
-              <div className="q-cab"><b>{q.habilidade}</b>{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
+              <div className="q-cab"><b>{q.habilidade}</b>{q.formato !== 'objetiva' && <span className="selo">{FORMATOS[q.formato]}</span>}{q.fonte && <small className="dica">Fonte: {q.fonte}</small>}</div>
               {!/^\/itens\/encceja-20/.test(q.imagem || '') && <p className="q-enun" style={{ whiteSpace: 'pre-line' }}>{q.enunciado}</p>}
               {q.imagem && <ImgQuestao className="q-img" src={q.imagem} />}
-              <ol type="A" className="q-alts">{q.alternativas.map((a, j) => <li key={j} className={j === q.correta ? 'q-certa' : ''}>{a}</li>)}</ol>
+              <AltsQuestao q={q} />
               <button onClick={() => incluir(q)}>+ Incluir na prova</button>
             </div>
           ))}

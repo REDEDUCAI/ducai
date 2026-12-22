@@ -1108,3 +1108,11 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
   .bn-prova { zoom: .74; width: 400px; text-align: left; } .bn-cartao { padding: .8rem 1rem .2rem; text-align: left; } .bn-linha { padding: .45rem 0; font-size: .92rem; } .bn-podio { height: 250px; }
 }
 @media (prefers-reduced-motion: reduce) { .bn-slide { transition: none; } }
+.pv-linhas div { border-bottom: 1px solid #777; height: 8mm; }
+.pv-vf { margin: 2mm 0; }
+.gr-linha { flex-wrap: wrap; } .gr-texto { flex-basis: 100%; margin: .2rem 0 .4rem 1.9rem; padding: .4rem .6rem; background: #f3f5f9; border-radius: 6px; white-space: pre-wrap; }
+/* Atividades e conquistas */
+.at-grade th { text-align: center; vertical-align: bottom; } .at-grade th small { display: block; font-weight: 400; }
+.at-grade td { text-align: center; } .at-grade td.nome { text-align: left; }
+.at-cel { width: 2.4rem; height: 2.4rem; padding: 0; background: #fff; border: 1px solid #9aa5b1; border-radius: 8px; color: #137333; font-size: 1.1rem; } .at-cel.sim { background: #e6f4ea; border-color: #137333; }
+.at-sug { gap: .4rem; } .at-sug button { padding: .25rem .6rem; }

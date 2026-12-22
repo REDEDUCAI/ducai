@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { carregarBncc } from '../lib/bncc'
-import { TIPOS, LETRAS, pct, corPct, lerCartao } from '../lib/provas'
+import { TIPOS, letrasDe, gabaritoDe, pontosDe, pct, corPct, lerCartao } from '../lib/provas'
+import { SoPlano } from '../lib/planos'
 import NomeAluno from '../components/NomeAluno'
 
 // Prova vinculada a uma turma: impressão, correção (manual e câmera) e resultados
@@ -19,7 +20,7 @@ export default function ProvaTurma() {
     const [pa, al, qs, outras] = await Promise.all([
       supabase.from('provas_alunos').select('*').eq('prova_id', id),
       supabase.from('alunos').select('id,nome,numero,ativo').eq('turma_id', p.turma_id).order('numero', { nullsFirst: false }).order('nome'),
-      supabase.from('questoes').select('id,habilidade,correta,alternativas,adaptada').in('id', p.questoes),
+      supabase.from('questoes').select('id,habilidade,correta,alternativas,adaptada,formato').in('id', p.questoes),
       supabase.from('provas').select('id,titulo,tipo,data,trimestre,questoes,criado_em,provas_alunos(aluno_id,acertos)').eq('turma_id', p.turma_id).eq('componente_id', p.componente_id),
     ])
     const qmap = Object.fromEntries((qs.data || []).map((q) => [q.id, q]))
@@ -32,6 +33,7 @@ export default function ProvaTurma() {
   const nome = Object.fromEntries(alunos.map((a) => [a.id, a]))
   const linhas = pa.map((x) => ({ ...x, aluno: nome[x.aluno_id] })).filter((x) => x.aluno).sort((a, b) => (a.aluno.numero ?? 999) - (b.aluno.numero ?? 999) || a.aluno.nome.localeCompare(b.aluno.nome))
   const corrigidos = linhas.filter((x) => x.corrigido_em).length
+  const abertasPend = linhas.filter((x) => x.corrigido_em && x.ordem.some((o, i) => q[o - 1]?.formato === 'aberta' && x.respostas?.[i] == null)).length
   const semProva = alunos.filter((a) => a.ativo && !pa.some((x) => x.aluno_id === a.id)).length
 
   async function incluirNovos() { const { data, error } = await supabase.rpc('atualizar_alunos_prova', { p_prova: id }); setMsg(error ? 'Erro: ' + error.message : `${data} aluno(s) incluído(s).`); carregar() }
@@ -51,6 +53,7 @@ export default function ProvaTurma() {
       <p className="dica">{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º trimestre` : ''} · {p.componentes?.nome} · Turma {p.turmas?.nome} · {q.length} questões · vale {p.valor} pontos · {corrigidos} de {linhas.length} corrigidas{p.data ? ' · ' + new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</p>
       <div className="abas linha">{[['alunos', 'Alunos e impressão'], ['manual', 'Correção manual'], ['camera', '📷 Correção pela câmera'], ['resultados', 'Resultados']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}</div>
       {msg && <p className="aviso">{msg}</p>}
+      {abertasPend > 0 && <p className="aviso">✍️ {abertasPend} aluno(s) com questão aberta ainda sem a sua marcação (Certa, Parcial ou Errada). Marque na aba Correção manual: até lá, ela conta como zero.</p>}
 
       {aba === 'alunos' && <>
         <div className="linha">
@@ -71,7 +74,7 @@ export default function ProvaTurma() {
           </div>
         </div>
         <table><thead><tr><th>Nº</th><th>Aluno</th><th>Código</th><th>Acertos</th></tr></thead>
-          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}{x.online_enviado_em ? ' 💻' : ''}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${x.acertos}/${q.length} · ${(Math.round((x.acertos / q.length) * p.valor * 10) / 10).toLocaleString('pt-BR')} de ${p.valor} pontos` : '—'}</td></tr>)}</tbody></table>
+          <tbody>{linhas.map((x) => <tr key={x.id}><td>{x.aluno.numero}</td><td>{x.aluno.nome}{x.online_enviado_em ? ' 💻' : ''}</td><td><code>{x.codigo}</code></td><td>{x.corrigido_em ? `${Number(x.acertos).toLocaleString('pt-BR')}/${q.length} · ${(Math.round((x.acertos / q.length) * p.valor * 10) / 10).toLocaleString('pt-BR')} de ${p.valor} pontos` : '—'}</td></tr>)}</tbody></table>
         {!linhas.length && <p className="dica">A turma não tinha alunos ativos quando a prova foi vinculada. Cadastre os alunos e use "Incluir aluno(s) novo(s)".</p>}
       </>}
       {aba === 'manual' && <CorrecaoManual linhas={linhas} q={q} p={p} onSalvo={carregar} />}
@@ -88,7 +91,9 @@ function GradeRespostas({ x, q, p, resp, setResp }) {
     <div className="grade-resp">
       {x.ordem.map((_, i) => { const qq = questaoDo(x, q, i); return (
         <div key={i} className="gr-linha"><b>{i + 1}</b>{(qq?.alternativas || []).map((_, j) => (
-          <button key={j} type="button" className={'gr-op' + (resp[i] === j ? ' marcada' : '')} onClick={() => { const v = [...resp]; v[i] = v[i] === j ? null : j; setResp(v) }}>{LETRAS[j]}</button>))}</div>) })}
+          <button key={j} type="button" className={'gr-op' + (resp[i] === j ? ' marcada' : '')} onClick={() => { const v = [...resp]; v[i] = v[i] === j ? null : j; setResp(v) }}>{letrasDe(qq)[j]}</button>))}
+        {qq?.formato === 'aberta' && <small className="dica">aberta: Certa, Parcial ou Errada</small>}
+        {qq?.formato === 'aberta' && x.textos?.[i] && <p className="gr-texto">{x.textos[i]}</p>}</div>) })}
     </div>
   )
 }
@@ -111,7 +116,7 @@ function CorrecaoManual({ linhas, q, p, onSalvo }) {
   }
   return (
     <div className="duas">
-      <div><p className="dica">Escolha o aluno e marque a alternativa que ele assinalou em cada questão (na ordem da prova dele).</p>
+      <div><p className="dica">Escolha o aluno e marque a alternativa que ele assinalou em cada questão (na ordem da prova dele). Nas questões abertas, marque C (certa), P (parcial, meio ponto) ou E (errada).</p>
         <ul className="lista-alunos">{linhas.map((x) => <li key={x.id}><button className={sel?.id === x.id ? '' : 'link'} onClick={() => abrir(x)}>{x.aluno.numero}. {x.aluno.nome} {x.corrigido_em ? `✓ ${x.acertos}` : ''}</button></li>)}</ul></div>
       <div>{sel && <div className="cartao"><h3>{sel.aluno.nome} · {sel.codigo}</h3><GradeRespostas x={sel} q={q} p={p} resp={resp} setResp={setResp} /><div className="linha"><button className="verde" onClick={salvar}>Salvar e ir para o próximo</button></div></div>}
         {msg && <p className="aviso">{msg}</p>}</div>
@@ -192,7 +197,7 @@ function Resultados({ d, linhas }) {
   const n = q.length
   const stats = useMemo(() => {
     const porQ = q.map(() => ({ certo: 0, tot: 0, alt: [0, 0, 0, 0, 0], branco: 0 }))
-    for (const x of feitos) x.ordem.forEach((o, i) => { const s = porQ[o - 1]; if (!s) return; s.tot++; const r = x.respostas?.[i]; if (r == null) s.branco++; else s.alt[r]++; if (r != null && r === q[o - 1].correta) s.certo++ })
+    for (const x of feitos) x.ordem.forEach((o, i) => { const s = porQ[o - 1]; if (!s) return; s.tot++; const r = x.respostas?.[i]; if (r == null) s.branco++; else s.alt[r]++; s.certo += pontosDe(q[o - 1], r) })
     const porH = {}
     q.forEach((qq, k) => { const h = (porH[qq.habilidade] ||= { certo: 0, tot: 0, qs: [] }); h.certo += porQ[k].certo; h.tot += porQ[k].tot; h.qs.push(k + 1) })
     return { porQ, porH }
@@ -218,15 +223,17 @@ function Resultados({ d, linhas }) {
       </div>
       <p className="dica">Referência de 60%: média de aprovação do Regimento Comum das Escolas de Guarapari.</p>
 
+      <SoPlano recurso="resultado_habilidade">
       <h3>Por habilidade</h3>
       <table><thead><tr><th>Habilidade</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
         <tbody>{Object.entries(stats.porH).sort((a, b) => pct(a[1].certo, a[1].tot) - pct(b[1].certo, b[1].tot)).map(([c, h]) => { const v = pct(h.certo, h.tot); return (
           <tr key={c}><td><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></td><td>{h.qs.join(', ')}</td><td><div className="barra"><span className={corPct(v)} style={{ width: v + '%' }} /></div>{v}%</td></tr>) })}</tbody></table>
+      </SoPlano>
 
       <h3>Por questão (numeração da prova montada)</h3>
       <table><thead><tr><th>Questão</th><th>Gabarito</th><th>Acerto</th><th>Marcações A · B · C · D · E · em branco</th></tr></thead>
-        <tbody>{stats.porQ.map((s, k) => <tr key={k}><td>{k + 1}{q[k].adaptada && <span className="selo alerta">ADAPTADA</span>}</td><td>{LETRAS[q[k].correta]}</td><td className={corPct(pct(s.certo, s.tot))}>{pct(s.certo, s.tot)}%</td>
-          <td>{q[k].alternativas.map((_, j) => <span key={j} className={j === q[k].correta ? 'q-certa' : ''}> {LETRAS[j]}: {s.alt[j]} ·</span>)} branco: {s.branco}</td></tr>)}</tbody></table>
+        <tbody>{stats.porQ.map((s, k) => <tr key={k}><td>{k + 1}{q[k].adaptada && <span className="selo alerta">ADAPTADA</span>}</td><td>{gabaritoDe(q[k])}</td><td className={corPct(pct(s.certo, s.tot))}>{pct(s.certo, s.tot)}%</td>
+          <td>{q[k].alternativas.map((_, j) => <span key={j} className={j === q[k].correta ? 'q-certa' : ''}> {letrasDe(q[k])[j]}: {s.alt[j]} ·</span>)} branco: {s.branco}</td></tr>)}</tbody></table>
 
       <h3>Por aluno e evolução {diag ? 'desde a diagnóstica' : ''}</h3>
       {!diag && <p className="dica">Ainda não há diagnóstica corrigida desta turma neste componente. Quando houver, a evolução aparece aqui.</p>}

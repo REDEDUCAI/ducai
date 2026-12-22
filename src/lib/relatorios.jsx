@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, notaEfetiva, situacaoFinal, notaAnualFinal } from './diario'
 import { PONTOS_TRIMESTRE } from './modelo'
 import { TimbradoTopo, TimbradoRodape } from '../components/Timbrado'
+import { NOTA_AUTONOMO } from './timbre'
 import NomeAluno from '../components/NomeAluno'
 
 const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
@@ -9,7 +10,7 @@ const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
 // Tudo o que o diário da turma tem no ano (todas as disciplinas)
 export async function carregarTurma(turmaId) {
   const [t, al, co, av, rec, rf, au, at, fe, vi, ni, no] = await Promise.all([
-    supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escolas(nome,logo,endereco,telefone,email_contato,redes(nome,municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
+    supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,dono_id,timbre_rede,escolas(nome,rede_id,logo,endereco,telefone,email_contato,redes(nome,tipo,municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
     supabase.from('alunos').select('id,numero,nome,ativo').eq('turma_id', turmaId).order('numero').order('nome'),
     supabase.from('componentes').select('id,codigo,nome'),
     supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,ordem,nome,tipo,data,valor,sem_paralela,notas_lancamentos(aluno_id,nota),notas_paralela(aluno_id,nota,nao_fez)').eq('turma_id', turmaId).eq('ano_letivo', ANO).order('ordem'),
@@ -75,16 +76,16 @@ export function panorama(d, tri, trimestres, compId) {
 export function Cabecalho({ d, titulo, sub }) {
   return (
     <>
-      <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} />
+      <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} turma={d.turma} />
       <h1>{titulo}</h1>
       <p className="pdf-sub">Turma: <b>{d.turma?.nome}</b> · Turno: {d.turma?.turno || '—'} · Período letivo: {ANO}{sub ? ' · ' + sub : ''}</p>
     </>
   )
 }
-export const Rodape = ({ d }) => <><TimbradoRodape escola={d?.turma?.escolas} /><div className="pdf-marca">Gerado pela DUCAI em {new Date().toLocaleString('pt-BR')} · Uma rede de inteligência humanizada para a educação. · www.ducai.com.br</div></>
+export const Rodape = ({ d }) => <>{d?.turma?.dono_id ? <p className="pdf-nota">{NOTA_AUTONOMO} Não substitui o documento oficial da escola.</p> : <TimbradoRodape escola={d?.turma?.escolas} />}<div className="pdf-marca">Gerado pela DUCAI em {new Date().toLocaleString('pt-BR')} · Uma rede de inteligência humanizada para a educação. · www.ducai.com.br</div></>
 
 export function TabelaPanorama({ d, tri, trimestres, compId }) {
-  const p = panorama(d, tri, trimestres, compId)
+  const p = panorama(d, tri, trimestres, compId), propria = !!d.turma?.dono_id
   const f = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
   // Cor da nota: verde = na média (60% do valor ou mais); vermelho = abaixo da média
   const cls = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
@@ -92,7 +93,7 @@ export function TabelaPanorama({ d, tri, trimestres, compId }) {
   return (<>
     <table className="panorama">
       <thead>
-        <tr><th rowSpan={3}>Nº</th><th rowSpan={3}>Alunos</th>{p.comps.map((c) => <th key={c.id} colSpan={cols}>{c.nome.toUpperCase()}</th>)}<th rowSpan={3}>Total de faltas</th><th rowSpan={3}>% de faltas</th><th rowSpan={3}>Resultado</th></tr>
+        <tr><th rowSpan={3}>Nº</th><th rowSpan={3}>Alunos</th>{p.comps.map((c) => <th key={c.id} colSpan={cols}>{c.nome.toUpperCase()}</th>)}<th rowSpan={3}>Total de faltas</th><th rowSpan={3}>% de faltas</th>{!propria && <th rowSpan={3}>Resultado</th>}</tr>
         <tr>{p.comps.map((c) => <th key={c.id} colSpan={cols}>Aulas dadas: {p.aulasDadas[c.id]}</th>)}</tr>
         <tr>{p.comps.map((c) => ano
           ? [<th key={c.id + '1'}>1º tri</th>, <th key={c.id + '2'}>2º tri</th>, <th key={c.id + '3'}>3º tri</th>, <th key={c.id + 'n'}>Final</th>, <th key={c.id + 'f'}>Faltas</th>]
@@ -103,10 +104,10 @@ export function TabelaPanorama({ d, tri, trimestres, compId }) {
           {p.comps.map((c) => { const x = l.cel[c.id]; return ano
             ? [...[1, 2, 3].map((t) => <td key={c.id + t} className={cls(x.tris?.[t - 1], PONTOS_TRIMESTRE[t])}>{f(x.tris?.[t - 1])}</td>), <td key={c.id + 'n'} className={'final ' + cls(x.nota, 100)}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>]
             : [<td key={c.id + 'n'} className={cls(x.nota, PONTOS_TRIMESTRE[tri])}>{f(x.nota)}</td>, <td key={c.id + 'f'}>{x.faltas}</td>] })}
-          <td>{l.faltas}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : l.pctFaltas.toLocaleString('pt-BR')}</td><td className={l.resultado === 'Aprovado' || l.resultado === 'Na média' ? 'media' : /abaixo|Reprovado|Recupera/.test(l.resultado) ? 'baixa' : ''}>{l.resultado.toUpperCase()}</td></tr>
+          <td>{l.faltas}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : l.pctFaltas.toLocaleString('pt-BR')}</td>{!propria && <td className={l.resultado === 'Aprovado' || l.resultado === 'Na média' ? 'media' : /abaixo|Reprovado|Recupera/.test(l.resultado) ? 'baixa' : ''}>{l.resultado.toUpperCase()}</td>}</tr>
       ))}</tbody>
     </table>
-    <p className="legenda-pan"><span className="media">■ Na média</span> (60% do valor ou mais: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Abaixo da média</span> · <b>--</b> sem nota · CURSANDO: ainda sem notas suficientes para o resultado</p>
+    <p className="legenda-pan"><span className="media">■ Na média</span> (60% do valor ou mais: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Abaixo da média</span> · <b>--</b> sem nota{!propria && ' · CURSANDO: ainda sem notas suficientes para o resultado'}</p>
   </>)
 }
 
@@ -125,7 +126,7 @@ export function DocDiario({ d, comp, tri, trimestres }) {
   const titulo = `DIÁRIO DE CLASSE · ${comp.nome.toUpperCase()} · ${tri}º TRIMESTRE`
   return (<>
     <div className="pdf folha quebra diario-capa">
-      <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} />
+      <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} turma={d.turma} />
       <div className="capa-titulo">{titulo}</div>
       <table className="capa-dados"><tbody>
         <tr><th>Turma</th><td>{d.turma?.nome}</td></tr>
@@ -134,7 +135,7 @@ export function DocDiario({ d, comp, tri, trimestres }) {
         <tr><th>Componente curricular</th><td>{comp.nome}</td></tr>
         <tr><th>Período</th><td>{tri}º trimestre de {ANO}{per ? ` (${fmtData(per.inicio)} a ${fmtData(per.fim)})` : ''}</td></tr>
         <tr><th>Aulas dadas</th><td>{dadas}</td></tr>
-        <tr><th>Pedagogo(a) supervisor(a)</th><td>{d.turma?.supervisor?.nome || '—'}</td></tr>
+        {!d.turma?.dono_id && <tr><th>Pedagogo(a) supervisor(a)</th><td>{d.turma?.supervisor?.nome || '—'}</td></tr>}
       </tbody></table>
       <Rodape d={d} />
     </div>
@@ -156,8 +157,8 @@ export function DocDiario({ d, comp, tri, trimestres }) {
       <table><thead><tr><th>Data</th><th>Aulas</th><th>Conteúdo</th></tr></thead>
         <tbody>{aulas.map((a) => <tr key={a.id}><td>{fmtData(a.data)}</td><td>{a.aulas}</td><td>{a.conteudo || '—'}</td></tr>)}</tbody></table>
       <DocNotasTabela d={d} comp={comp} tri={tri} avs={avs} />
-      <p className="pdf-visto">Visto do pedagogo: {fe?.estado === 'conferido' ? <b>CONFERIDO por {fe.conferidor?.nome || '—'} em {new Date(fe.conferido_em).toLocaleString('pt-BR')}</b> : 'aguardando conferência'}</p>
-      <p className="assinaturas"><span>Professor(a)</span><span>Pedagogo(a)</span></p>
+      {!d.turma?.dono_id && <p className="pdf-visto">Visto do pedagogo: {fe?.estado === 'conferido' ? <b>CONFERIDO por {fe.conferidor?.nome || '—'} em {new Date(fe.conferido_em).toLocaleString('pt-BR')}</b> : 'aguardando conferência'}</p>}
+      <p className="assinaturas"><span>Professor(a)</span>{!d.turma?.dono_id && <span>Pedagogo(a)</span>}</p>
       <Rodape d={d} />
     </div>
   </>)
@@ -186,7 +187,7 @@ export function DocFrequencia({ d, tri, trimestres }) {
       <table><thead><tr><th>Nº</th><th>Aluno</th>{p.comps.map((c) => <th key={c.id}>{c.nome}<br /><small>{p.aulasDadas[c.id]} aulas</small></th>)}<th>Total de faltas</th><th>% de faltas</th><th>Frequência</th></tr></thead>
         <tbody>{p.linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td className="nome"><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{p.comps.map((c) => <td key={c.id}>{l.cel[c.id].faltas}</td>)}
           <td>{l.faltas}</td><td>{l.pctFaltas ?? '--'}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : arred(100 - l.pctFaltas) + '%'}</td></tr>)}</tbody></table>
-      <p className="pdf-nota">Frequência mínima: 75% do total da carga horária letiva (LDB, art. 24, VI; Regimento, art. 137). Faltas compensadas por exercícios domiciliares não entram no cálculo.</p>
+      <p className="pdf-nota">Frequência mínima: 75% do total da carga horária letiva (LDB, art. 24, VI{!d.turma?.dono_id && '; Regimento, art. 137'}). Faltas compensadas por exercícios domiciliares não entram no cálculo.</p>
       <Rodape d={d} />
     </div>
   )
@@ -200,6 +201,7 @@ export function linhasAluno(d, al, trimestres) {
   const comps = d.comps.filter((c) => d.prof[c.id] || d.avs.some((a) => a.componente_id === c.id) || d.aulas.some((a) => a.componente_id === c.id))
   const faltasDe = (c, tri) => {
     const per = tri ? periodoDe(trimestres, tri) : null
+    if (tri && !per && d.turma?.dono_id) return null // escola sem calendário na DUCAI: só o total do ano
     return calcularFrequencia(noPeriodo(d.aulas, per).filter((a) => a.componente_id === c.id), [al], d.atestados, d.ini.filter((x) => x.componente_id === c.id && (!tri || x.trimestre === tri)))[al.id].faltas
   }
   const linhas = comps.map((c) => {
@@ -217,36 +219,36 @@ export const fmtNota = (v) => (v === null || v === undefined ? '--' : arred(v).t
 export const clsNota = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
 
 export function DocBoletim({ d, trimestres, alunoId }) {
-  const f = fmtNota, cls = clsNota
+  const f = fmtNota, cls = clsNota, propria = !!d.turma?.dono_id
   return d.alunos.filter((al) => !alunoId || al.id === alunoId).map((al) => {
     const { linhas, resultado, g } = linhasAluno(d, al, trimestres)
     return (
       <div key={al.id} className="pdf folha quebra boletim">
-        <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} />
-        <div className="bol-titulo"><h1>BOLETIM ESCOLAR · {ANO}</h1><span>Emitido em {new Date().toLocaleDateString('pt-BR')}</span></div>
+        <TimbradoTopo rede={d.turma?.escolas?.redes} escola={d.turma?.escolas} turma={d.turma} />
+        <div className="bol-titulo"><h1>{propria ? 'BOLETIM DO(A) PROFESSOR(A)' : 'BOLETIM ESCOLAR'} · {ANO}</h1><span>Emitido em {new Date().toLocaleDateString('pt-BR')}</span></div>
         <table className="bol-id"><tbody><tr>
           <td><small>Aluno(a)</small><b>{al.nome}</b></td><td><small>Nº</small>{al.numero || '—'}</td><td><small>Turma</small>{d.turma?.nome}</td>
-          <td><small>Turno</small>{d.turma?.turno || '—'}</td><td><small>Pedagogo(a) supervisor(a)</small>{d.turma?.supervisor?.nome || '—'}</td>
+          <td><small>Turno</small>{d.turma?.turno || '—'}</td>{propria ? <td><small>Professor(a)</small>{Object.values(d.prof)[0] || '—'}</td> : <td><small>Pedagogo(a) supervisor(a)</small>{d.turma?.supervisor?.nome || '—'}</td>}
         </tr></tbody></table>
         <table className="bol-tab"><thead>
-          <tr><th rowSpan={2}>Componente curricular</th><th colSpan={2}>1º trimestre</th><th colSpan={2}>2º trimestre</th><th colSpan={2}>3º trimestre</th><th rowSpan={2}>Total<br />(100)</th><th rowSpan={2}>Recuperação<br />final</th><th rowSpan={2}>NOA</th><th rowSpan={2}>Nota<br />final</th><th rowSpan={2}>Faltas<br />no ano</th><th rowSpan={2}>Situação</th></tr>
+          <tr><th rowSpan={2}>Componente curricular</th><th colSpan={2}>1º trimestre</th><th colSpan={2}>2º trimestre</th><th colSpan={2}>3º trimestre</th><th rowSpan={2}>Total<br />(100)</th><th rowSpan={2}>Recuperação<br />final</th>{!propria && <th rowSpan={2}>NOA</th>}<th rowSpan={2}>Nota<br />final</th><th rowSpan={2}>Faltas<br />no ano</th>{!propria && <th rowSpan={2}>Situação</th>}</tr>
           <tr><th>Nota (30)</th><th>Faltas</th><th>Nota (30)</th><th>Faltas</th><th>Nota (40)</th><th>Faltas</th></tr>
         </thead><tbody>{linhas.map((l) => (
           <tr key={l.c.id}><td className="nome"><b>{l.c.nome}</b></td>
-            {l.n.map((x, i) => [<td key={'n' + i} className={cls(x, PONTOS_TRIMESTRE[i + 1])}>{f(x)}</td>, <td key={'f' + i}>{x === null && !l.ft[i] ? '--' : l.ft[i]}</td>])}
+            {l.n.map((x, i) => [<td key={'n' + i} className={cls(x, PONTOS_TRIMESTRE[i + 1])}>{f(x)}</td>, <td key={'f' + i}>{l.ft[i] === null || (x === null && !l.ft[i]) ? '--' : l.ft[i]}</td>])}
             <td className={cls(l.total, 100)}>{f(l.total)}</td>
             <td className={l.r?.nao_fez ? 'baixa' : cls(l.recf, 100)}>{l.r ? (l.r.nao_fez ? 'Não fez' : f(l.recf)) : '--'}</td>
-            <td className={l.o?.nao_fez ? 'baixa' : cls(l.noa, 100)}>{l.o ? (l.o.nao_fez ? 'Não fez' : f(l.noa)) : '--'}</td>
+            {!propria && <td className={l.o?.nao_fez ? 'baixa' : cls(l.noa, 100)}>{l.o ? (l.o.nao_fez ? 'Não fez' : f(l.noa)) : '--'}</td>}
             <td className={'final ' + cls(l.final, 100)}>{f(l.final)}</td><td>{l.fa}</td>
-            <td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td></tr>
+            {!propria && <td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td>}</tr>
         ))}</tbody></table>
         <div className="bol-res">
           <div><small>Frequência geral</small><b className={g.pct !== null && g.pct < 75 ? 'baixa' : ''}>{g.pct === null ? '--' : g.pct + '%'}</b>{g.total ? ` (${g.faltas - g.compensadas} faltas em ${g.total} aulas)` : ''}</div>
-          <div><small>Resultado no ano</small><b>{resultado}</b></div>
-          <div><small>Observações do conselho de classe</small><br /><br /></div>
+          {!propria && <div><small>Resultado no ano</small><b>{resultado}</b></div>}
+          <div><small>{propria ? 'Observações do(a) professor(a)' : 'Observações do conselho de classe'}</small><br /><br /></div>
         </div>
-        <p className="legenda-pan"><span className="media">■ Verde</span> na média (60% do valor: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Vermelho</span> abaixo da média · -- sem nota lançada · Aprovação: 60 pontos e 75% de frequência (Regimento Comum, art. 137). A nota do trimestre já considera a paralela e a recuperação trimestral (vale a maior).</p>
-        <p className="assinaturas"><span>Pedagogo(a)</span><span>Direção</span><span>Responsável</span></p>
+        <p className="legenda-pan"><span className="media">■ Verde</span> na média (60% do valor: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Vermelho</span> abaixo da média · -- sem nota lançada{!propria && ' · Aprovação: 60 pontos e 75% de frequência (Regimento Comum, art. 137)'}. A nota do trimestre já considera a paralela e a recuperação trimestral (vale a maior).</p>
+        <p className="assinaturas">{propria ? <span>Professor(a)</span> : <><span>Pedagogo(a)</span><span>Direção</span></>}<span>Responsável</span></p>
         <Rodape d={d} />
       </div>
     )

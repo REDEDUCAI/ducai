@@ -1,14 +1,18 @@
 import { Link } from 'react-router-dom'
+import { hora } from '../lib/planner'
 import { usePendencias, marcarAprovadosVistos } from '../lib/pendencias'
 
 // Sino com o total de pendências
 export default function Sino() {
-  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, total } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, plHoje = [], plAtrasados = 0, total } = usePendencias()
   return (
     <div className="menu-sub sino" tabIndex={0} title="Pendências">
       <span>🔔{total > 0 && <b className="contador">{total}</b>}</span>
       <div className="menu-itens direita">
         {!total && <span className="dica item">Nenhuma pendência</span>}
+        {plHoje.slice(0, 5).map((x) => <Link key={x.id} to="/planner">📒 Hoje{x.dia_inteiro ? '' : ', ' + hora(x.inicio)}: {x.titulo}</Link>)}
+        {plHoje.length > 5 && <Link to="/planner">📒 Mais {plHoje.length - 5} compromisso(s) hoje</Link>}
+        {plAtrasados > 0 && <Link to="/planner">📒 {plAtrasados} compromisso(s) dos últimos 7 dias sem confirmação</Link>}
         {cadastros.length > 0 && <Link to="/usuarios">👤 {cadastros.length} cadastro(s) aguardando autorização</Link>}
         {paraAprovar.length > 0 && <Link to="/para-aprovar">📨 {paraAprovar.length} plano(s) enviado(s) para aprovar</Link>}
         {devolvidos.length > 0 && <Link to="/plano-trimestral">↩ {devolvidos.length} plano(s) devolvido(s) para ajuste</Link>}
