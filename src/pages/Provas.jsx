@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
-import { escolaDoContexto } from '../lib/modo'
+import { escolaDoContexto, modoDe } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
 import { ANO_LETIVO } from '../lib/ano'
@@ -84,7 +84,9 @@ export default function EditorProva() {
   useEffect(() => { if (p) setTriF(p.tipo === 'monitoramento' && p.trimestre > 1 ? String(p.trimestre - 1) : p.tipo === 'diagnostica' ? '' : String(p.trimestre || '')) }, [p?.tipo, p?.trimestre])
   useEffect(() => {
     if (!p?.componente_id) return
-    supabase.from('questoes').select('*').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('situacao', 'aprovada').eq('adaptada', false).order('habilidade').limit(1000).then(({ data }) => setBanco(data || []))
+    // Uso autônomo: as questões do próprio professor entram sem aprovação (só nas provas dele)
+    const banco = supabase.from('questoes').select('*').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('adaptada', false)
+    ;(modoDe(perfil) === 'autonomo' ? banco.or(`situacao.eq.aprovada,autor_id.eq.${perfil.id}`) : banco.eq('situacao', 'aprovada')).order('habilidade').limit(1000).then(({ data }) => setBanco(data || []))
   }, [p?.componente_id, p?.ano])
 
   const habs = useMemo(() => curr.filter((h) => h.a?.includes(p?.ano) && (!triF || !h.tri?.length || h.tri.includes(Number(triF)))), [curr, p?.ano, triF])
@@ -126,7 +128,7 @@ export default function EditorProva() {
     let nova
     if (o.adaptada && o.autor_id === perfil.id) { const r = await supabase.from('questoes').update(d).eq('id', o.id).select().single(); if (r.error) return setMsg('Erro: ' + r.error.message); nova = r.data }
     else {
-      const r = await supabase.from('questoes').insert({ ...d, componente_id: o.componente_id, ano: o.ano, habilidade: o.habilidade, trimestre: o.trimestre, nivel: o.nivel, fonte: o.fonte, fonte_link: o.fonte_link, descritor: o.descritor, imagem: o.imagem, uso: o.uso, escola_id: escolaDoContexto(perfil), origem_id: o.origem_id || o.id, adaptada: true }).select().single()
+      const r = await supabase.from('questoes').insert({ ...d, componente_id: o.componente_id, ano: o.ano, habilidade: o.habilidade, trimestre: o.trimestre, nivel: o.nivel, fonte: o.fonte, fonte_link: o.fonte_link, descritor: o.descritor, imagem: o.imagem, uso: o.uso, escola_id: modoDe(perfil) === 'autonomo' ? null : escolaDoContexto(perfil), origem_id: o.origem_id || o.id, adaptada: true }).select().single()
       if (r.error) return setMsg('Erro: ' + r.error.message)
       nova = r.data
     }

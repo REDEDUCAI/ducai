@@ -22,13 +22,14 @@ export default function DocumentoPlano({ d, bncc }) {
   const habs = bncc.filter((h) => d.habilidades.includes(h.c) && (!ano || h.a.includes(ano)))
   const turno = d.turmas.turno || ''
   const rede = d.turmas.escolas?.redes
+  const propria = !!d.turmas.dono_id // turma própria (uso autônomo): documento sem timbre oficial
   const total = PONTOS_TRIMESTRE[d.trimestre]
   const soma = (d.avaliacoes || []).reduce((s, a) => s + (Number(a.pontos) || 0), 0)
   return (
     <div className="pdf" id="documento-plano">
       <table className="pdf-cab"><tbody><tr>
-        {rede?.logo && <td className="pdf-cab-logo"><img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="Logo da rede" height="70" /></td>}
-        <td className="pdf-cab-txt"><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || 'Guarapari').toUpperCase()}</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO<br />{(d.turmas.escolas?.nome || '').toUpperCase()}</td>
+        {!propria && rede?.logo && <td className="pdf-cab-logo"><img src={rede.logo.startsWith('data:') ? rede.logo : location.origin + rede.logo} alt="Logo da rede" height="70" /></td>}
+        <td className="pdf-cab-txt">{propria ? <><b>{(d.perfis?.nome || '').toUpperCase()}</b><br />{(d.turmas.escolas?.nome || '').toUpperCase()}</> : <><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || 'Guarapari').toUpperCase()}</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO<br />{(d.turmas.escolas?.nome || '').toUpperCase()}</>}</td>
       </tr></tbody></table>
       <h1>PLANO DE ENSINO - {d.ano_letivo}</h1>
       <table>
@@ -81,7 +82,7 @@ export default function DocumentoPlano({ d, bncc }) {
           <tr><td colSpan={2}>{linhas(d.referencias_professor)}</td><td colSpan={2}>{linhas(d.referencias_estudante)}</td></tr>
         </tbody>
       </table>
-      <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>
+      {!propria && <p className="pdf-aprov">{d.status === 'aprovado' && d.aprovado_em ? `Aprovado pelo(a) pedagogo(a) ${d.aprovador?.nome || ''} em ${quando(d.aprovado_em)}.` : 'Plano ainda não aprovado pelo pedagogo.'}</p>}
       <p className="pdf-rodape">Habilidades: Orientações Curriculares 2026 (SEDU-ES) e BNCC (MEC, 2018). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')}.</p>
       <div className="pdf-marca"><img src={location.origin + '/logo-assinatura.jpg'} alt="DUCAI: Uma rede de inteligência humanizada para a educação." height="80" /><br /><span style={{ fontWeight: 'normal' }}><b>Nossa missão:</b> {MISSAO}</span><br />www.ducai.com.br</div>
     </div>

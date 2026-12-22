@@ -28,7 +28,7 @@ export async function minhasTurmas(perfil) {
   const escola = escolaDoContexto(perfil)
   // Modo autônomo: só as turmas próprias (não mistura com a rede)
   if (modoDe(perfil) === 'autonomo') {
-    let q = supabase.from('turmas').select('id,nome').eq('dono_id', perfil.id).eq('ano_letivo', ANO).order('nome')
+    let q = supabase.from('turmas').select('id,nome').eq('dono_id', perfil.id).eq('arquivada', false).eq('ano_letivo', ANO).order('nome')
     if (escola) q = q.eq('escola_id', escola)
     const { data } = await q; return data || []
   }
