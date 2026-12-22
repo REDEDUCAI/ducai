@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { redeDoContexto } from '../lib/modo'
-import { ANO, fmtData, hoje } from '../lib/diario'
+import { ANO, fmtData } from '../lib/diario'
 import SituacaoDiario from './SituacaoDiario'
 import NomeAluno from '../components/NomeAluno'
 
@@ -15,10 +15,9 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const iso = (d) => d.toLocaleDateString('sv-SE')
 const dataDe = (s) => new Date(s + 'T12:00:00')
 
-export default function GradeFrequencia({ atual, alunos, atestados, trimestres, gestor }) {
+export default function GradeFrequencia({ h, atual, alunos, atestados, trimestres, gestor }) {
   const { perfil } = useSessao()
   const t = atual.turma.id, c = atual.comp.id
-  const h = hoje()
   const triPadrao = trimestres.find((x) => h >= x.inicio && h <= x.fim) || trimestres.find((x) => x.inicio > h) || trimestres[trimestres.length - 1]
   const [tri, setTri] = useState(triPadrao?.numero || 1)
   const per = trimestres.find((x) => x.numero === tri)

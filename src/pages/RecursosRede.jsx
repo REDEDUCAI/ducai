@@ -136,6 +136,7 @@ export function EducacaoEspecial() {
   const [aluno, setAluno] = useState('')
   const [laudo, setLaudo] = useState(null)
   const [pei, setPei] = useState(null)
+  const [acessos, setAcessos] = useState([])
   const [msg, setMsg] = useState('')
   useEffect(() => { setAluno('') }, [turma])
   // Alunos com PEI no ano aparecem primeiro na lista
@@ -145,15 +146,23 @@ export function EducacaoEspecial() {
   useEffect(() => {
     if (!aluno) return
     setMsg('')
-    if (gestor) supabase.from('alunos_laudos').select('*').eq('aluno_id', aluno).maybeSingle().then(({ data }) => setLaudo(data || { aluno_id: aluno, descricao: '', data_laudo: null, profissional: '', observacao: '' }))
-    supabase.from('alunos_pei').select('*').eq('aluno_id', aluno).eq('ano_letivo', ANO_LETIVO).maybeSingle().then(({ data }) => setPei(data || { aluno_id: aluno, ano_letivo: ANO_LETIVO }))
+    setLaudo(null); setPei(null); setAcessos([])
+    let vale = true
+    supabase.rpc('abrir_educacao_especial', { p_aluno: aluno, p_ano: ANO_LETIVO }).then(({ data, error }) => {
+      if (!vale) return
+      if (error) return setMsg('Erro: ' + error.message)
+      if (gestor) setLaudo(data.laudo || { aluno_id: aluno, descricao: '', data_laudo: null, profissional: '', observacao: '' })
+      setPei(data.pei || { aluno_id: aluno, ano_letivo: ANO_LETIVO })
+      if (gestor) supabase.from('acessos_sensiveis').select('id,tipo,em,perfis(nome)').eq('aluno_id', aluno).order('em', { ascending: false }).limit(30).then(({ data: l }) => vale && setAcessos(l || []))
+    })
+    return () => { vale = false }
   }, [aluno])
   // Salvamento automático (regra do usuário): laudo e PEI salvam logo após a digitação
   const pend = useRef({})
   const auto = useAutoSalvar(async () => {
-    const agora = new Date().toISOString(), { laudo: l, pei: p } = pend.current
-    if (gestor && l?.descricao?.trim()) { const { error } = await supabase.from('alunos_laudos').upsert({ ...l, data_laudo: l.data_laudo || null, atualizado_em: agora }); if (error) return error.message }
-    if (p) { const { id, ...d } = p; const { error } = await supabase.from('alunos_pei').upsert({ ...d, atualizado_em: agora }, { onConflict: 'aluno_id,ano_letivo' }); if (error) return error.message }
+    const { laudo: l, pei: p } = pend.current
+    if (gestor && l?.descricao?.trim()) { const { error } = await supabase.rpc('salvar_laudo', { p_aluno: l.aluno_id, p: l }); if (error) return error.message }
+    if (p) { const { error } = await supabase.rpc('salvar_pei', { p_aluno: p.aluno_id, p_ano: p.ano_letivo, p }); if (error) return error.message }
     return true
   })
   const mudaLaudo = (v) => { setLaudo(v); pend.current = { ...pend.current, laudo: v }; auto.agendar() }
@@ -162,7 +171,7 @@ export function EducacaoEspecial() {
   return (
     <section>
       <h2>Educação especial</h2>
-      <p className="dica">Plano Educacional Individualizado (PEI) e plano do AEE, construídos pela equipe e pelos professores da turma (Lei 13.146/2015, Lei Brasileira de Inclusão). O laudo é dado de saúde (LGPD, art. 11): só a equipe gestora vê e registra.</p>
+      <p className="dica">Plano Educacional Individualizado (PEI) e plano do AEE, construídos pela equipe e pelos professores da turma (Lei 13.146/2015, Lei Brasileira de Inclusão). O laudo é dado de saúde (LGPD, art. 11): só a equipe gestora vê e registra. A DUCAI guarda quem abriu o laudo e o PEI de cada aluno, com data e hora.</p>
       <div className="linha">
         <EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
         <label className="campo">Aluno<select value={aluno} onChange={(e) => setAluno(e.target.value)}><option value="">Escolha</option>{ordenados.map((a) => <option key={a.id} value={a.id}>{comPei.includes(a.id) ? '★ ' : ''}{a.numero}. {a.nome}{comPei.includes(a.id) ? ' (tem PEI)' : ''}</option>)}</select></label>
@@ -180,6 +189,10 @@ export function EducacaoEspecial() {
           {PEI.map(([k, t]) => <label key={k} className="campo">{t}<textarea rows={k === 'publico_alvo' ? 1 : 3} value={pei[k] || ''} onChange={(e) => mudaPei({ ...pei, [k]: e.target.value })} /></label>)}
         </fieldset>
         <StatusSalvo {...auto} />
+        {gestor && <details className="cartao"><summary>🔒 Quem abriu o laudo e o PEI ({acessos.length})</summary>
+          {!acessos.length ? <p className="dica">Nenhum acesso registrado.</p> : <div className="tabela-rolagem"><table className="tab-grade"><thead><tr><th>Pessoa</th><th>Documento</th><th>Data e hora</th></tr></thead>
+            <tbody>{acessos.map((x) => <tr key={x.id}><td>{x.perfis?.nome || 'Conta removida'}</td><td>{x.tipo === 'pei' ? 'PEI' : 'Laudo'}</td><td>{new Date(x.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td></tr>)}</tbody></table></div>}
+        </details>}
       </>}
       <Msg m={msg} />
     </section>
@@ -242,7 +255,9 @@ export function PainelRede() {
   const [dados, setDados] = useState(null)
   useEffect(() => { if (!rede && redes[0]?.id) setRede(redes[0].id) }, [redes.length])
   useEffect(() => { if (rede) { setDados(null); supabase.rpc('painel_rede', { p_rede: rede, p_ano: ANO_LETIVO }).then(({ data }) => setDados(data || [])) } }, [rede])
-  const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + '%' : '—')
+  const [uso, setUso] = useState(null)
+  useEffect(() => { if (perfil.papel === 'admin') supabase.rpc('uso_banco').then(({ data }) => setUso(data)) }, [])
+  const pct = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('pt-BR') + '%' : '—')
   const tot = (k) => (dados || []).reduce((s, x) => s + x[k], 0)
   return (
     <section>
@@ -254,6 +269,7 @@ export function PainelRede() {
         <tbody>{dados.map((x) => <tr key={x.escola_id}><td>{x.escola}</td><td>{x.alunos}</td><td>{x.com_nascimento}</td><td>{x.distorcao} ({pct(x.distorcao, x.com_nascimento)})</td><td>{x.nota_baixa} ({pct(x.nota_baixa, x.alunos)})</td><td>{x.faltosos} ({pct(x.faltosos, x.alunos)})</td></tr>)}</tbody>
         {dados.length > 1 && <tfoot><tr><th>Rede</th><th>{tot('alunos')}</th><th>{tot('com_nascimento')}</th><th>{tot('distorcao')} ({pct(tot('distorcao'), tot('com_nascimento'))})</th><th>{tot('nota_baixa')} ({pct(tot('nota_baixa'), tot('alunos'))})</th><th>{tot('faltosos')} ({pct(tot('faltosos'), tot('alunos'))})</th></tr></tfoot>}
       </table></div>}
+      {uso && <p className={uso.bytes > uso.limite * 0.8 ? 'aviso' : 'dica'}>Espaço do banco: {Math.round(uso.bytes / 1048576)} MB de {Math.round(uso.limite / 1048576)} MB do plano gratuito ({pct(uso.bytes, uso.limite)}) · {uso.alunos} aluno(s) ativo(s) na plataforma.{uso.bytes > uso.limite * 0.8 && ' Perto do limite: planeje a mudança antes de incluir novas escolas.'}</p>}
     </section>
   )
 }

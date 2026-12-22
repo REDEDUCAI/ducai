@@ -53,6 +53,7 @@ const Coordenadores = carregar(() => import('./pages/Coordenadores'))
 const FichaAluno = carregar(() => import('./pages/FichaAluno'))
 const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
+const Guia = carregar(() => import('./pages/Guia'))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
@@ -229,6 +230,7 @@ export default function App() {
           <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
+            {!autonomo && <NavLink to="/guia">Guia rápido</NavLink>}
             <a href="#" onClick={(e) => { e.preventDefault(); const a = prompt(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
             <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
           </div>
@@ -294,6 +296,7 @@ export default function App() {
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           <Route path="/planner" element={<Planner />} />
+          {!autonomo && <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} />} />}
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />
         </Routes></Suspense>

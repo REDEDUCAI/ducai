@@ -8,7 +8,7 @@ import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import GradeFrequencia from '../components/GradeFrequencia'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { useAlunos, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
+import { useAlunos, useHojeTurma, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
 import NomeAluno from '../components/NomeAluno'
 
 // Diário de classe: chamada por aula, atestados e resumo de frequência (Regimento Comum, art. 137; LDB arts. 12, VIII, e 24, VI)
@@ -16,12 +16,14 @@ export default function Frequencia() {
   const { perfil } = useSessao()
   const { opcoes, gestor } = useOpcoes(perfil)
   const [sel, setSel] = useState('')
-  const [aba, setAba] = useState('chamada')
+  const celular = window.matchMedia('(max-width: 600px)').matches
+  const [aba, setAba] = useState(celular ? 'dia' : 'chamada')
   const [trimestres, setTrimestres] = useState([])
   const [atestados, setAtestados] = useState([])
   const atual = opcoes?.find((o) => chave(o) === sel)
   const turma = atual?.turma.id
   const alunos = useAlunos(turma)
+  const dia = useHojeTurma(turma)
 
   useEffect(() => { trimestresDaRede(perfil).then(({ data }) => setTrimestres(data || [])) }, [])
   const lerAtestados = () => turma && supabase.from('atestados').select('*').eq('turma_id', turma).order('inicio', { ascending: false }).then(({ data }) => setAtestados(data || []))
@@ -35,12 +37,14 @@ export default function Frequencia() {
       <Seletor opcoes={opcoes} onChange={setSel} />
       {atual && <>
         <div className="abas">
-          {[['chamada', 'Chamada'], ['dia', 'Ajustar um dia'], ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
+          {[...(celular ? [['dia', 'Chamada do dia'], ['chamada', 'Mês em grade']] : [['chamada', 'Chamada'], ['dia', 'Ajustar um dia']]), ['atestados', 'Atestados'], ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}
         </div>
+        {dia.teste && gestor && <DataSimulada turma={turma} dia={dia} />}
+        {dia.simulada && !gestor && <p className="dica">Turma de teste com a data simulada em {fmtData(dia.simulada)}.</p>}
         {!alunos.length && <p className="aviso">Esta turma ainda não tem alunos cadastrados (Escola › Alunos).</p>}
-        {aba === 'resumo' && (() => { const h = new Date().toLocaleDateString('sv-SE'); const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
-        {aba === 'chamada' && <GradeFrequencia key={sel} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
-        {aba === 'dia' && <Chamada key={sel} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
+        {aba === 'resumo' && (() => { const h = dia.hoje; const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
+        {aba === 'chamada' && dia.pronto && <GradeFrequencia key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
+        {aba === 'dia' && dia.pronto && <Chamada key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'atestados' && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
       </>}
@@ -48,10 +52,24 @@ export default function Frequencia() {
   )
 }
 
-function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
+// Só para turma de TESTE: usa a chamada como se hoje fosse a data escolhida (o banco recusa em turma comum)
+function DataSimulada({ turma, dia }) {
+  const [msg, setMsg] = useState('')
+  const mudar = async (v) => { const { error } = await supabase.from('turmas').update({ data_simulada: v || null }).eq('id', turma); setMsg(error ? 'Erro: ' + error.message : ''); dia.recarregar() }
+  return (
+    <div className="cartao">
+      <label className="campo">🧪 Data simulada (só nesta turma de teste)<input type="date" value={dia.simulada || ''} onChange={(e) => mudar(e.target.value)} /></label>
+      {dia.simulada && <button className="link" onClick={() => mudar(null)}>Voltar à data de hoje</button>}
+      <p className="dica">Permite testar a chamada e o fechamento do diário antes do início das aulas. Não vale para turmas reais.</p>
+      {msg && <p className="aviso">{msg}</p>}
+    </div>
+  )
+}
+
+function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
   const { perfil } = useSessao()
   const [travado, setTravado] = useState(false)
-  const [data, setData] = useState(hoje())
+  const [data, setData] = useState(h)
   const [aula, setAula] = useState(null)
   const [faltas, setFaltas] = useState({})
   const [lista, setLista] = useState([])
@@ -95,7 +113,7 @@ function Chamada({ atual, alunos, atestados, trimestres, gestor }) {
   return (
     <>
       <div className="linha">
-        <label className="campo">Data<input type="date" value={data} max={hoje()} onChange={(e) => e.target.value && mudarData(e.target.value > hoje() ? hoje() : e.target.value)} /></label>
+        <label className="campo">Data<input type="date" value={data} max={h} onChange={(e) => e.target.value && mudarData(e.target.value > h ? h : e.target.value)} /></label>
         <label className="campo">Aulas no dia
           <select value={aula.aulas} disabled={travado} onChange={(e) => mudarAulas(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select>
         </label>
