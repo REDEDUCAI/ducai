@@ -125,7 +125,7 @@ export default function PlanoTrimestral() {
 
   // Salvamento automático do rascunho (4 s depois da última alteração)
   useEffect(() => {
-    if (!plano || !podeEditar || !['rascunho', 'devolvido'].includes(plano.status) || (plano.novo && !plano.habilidades.length)) return
+    if (!plano || !podeEditar || !['rascunho', 'devolvido'].includes(plano.status) || (plano.novo && !plano.habilidades.length && !plano.erer?.length)) return
     if (snap(plano) === salvoRef.current) return
     const t = setTimeout(() => salvar(plano.status, true), 4000)
     return () => clearTimeout(t)
