@@ -449,6 +449,91 @@ reset role; set role anon;
 select t.recusa('ideb: visitante não lê', 'select 1 from ideb_escolas limit 1', 'permission denied');
 reset role; set role authenticated;
 
+-- ===== Rede DUCAI (0200) =====
+reset role;
+insert into t.id(k) values ('c1'), ('c2'), ('c3'), ('c4'), ('cx');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'individual'), now() from t.id where k in ('c1','c2','c3','c4','cx');
+update perfis set papel = 'professor' where id in (t.i('c1'), t.i('c2'), t.i('c3'), t.i('c4')); update perfis set papel = 'pendente' where id = t.i('cx');
+insert into t.id select 'cocri', id from com_comunidades where privada; insert into t.id select 'cmat', id from com_comunidades where nome = 'Matemática';
+grant insert, update on t.id to authenticated;
+create function t.sou(text) returns void language sql as $$select set_config('request.jwt.claim.sub', t.i($1)::text, false)$$;
+grant execute on function t.sou(text) to authenticated;
+set role authenticated;
+select t.sou('cx') \g /dev/null
+select t.recusa('comunidade: conta não liberada não entra', $$select com_salvar_perfil('{"nome":"Fulano"}', true)$$, 'liberada');
+select t.sou('c1') \g /dev/null
+select t.recusa('comunidade: não lê sem entrar', 'select com_feed()', 'Entre na Rede');
+select t.recusa('comunidade: não entra sem aceitar as regras', $$select com_salvar_perfil('{"nome":"Ana Prof"}')$$, 'aceite');
+select t.aceita('comunidade: entra', $$select com_salvar_perfil('{"nome":"Ana Prof","uf":"ES","municipio":"Guarapari","formacao":"Letras","componentes":["Matemática"],"ocultos":["local"]}', true)$$);
+select t.recusa('comunidade: Lattes só do site oficial', $$select com_salvar_perfil('{"nome":"Ana Prof","lattes":"http://golpe.com/1"}')$$, 'Lattes');
+select t.recusa('comunidade: tabela não abre direto: ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['com_perfis','com_posts','com_comentarios','com_denuncias','com_bloqueios','com_membros','com_marcas','com_comunidades']) x;
+select t.recusa('comunidade: função interna fechada', $$select com_cartao(t.i('c1'))$$, 'permission denied');
+select t.aceita('comunidade: publica pergunta', $$insert into t.id select 'p1', com_publicar(null, 'pergunta', t.i('cmat'), 'Como ensinar frações?', 'Turma do 6º ano, 2024 a 2025')$$);
+select t.recusa('comunidade: recusa CPF no texto', $$select com_publicar(null, 'conversa', null, null, 'O CPF é 123.456.789-09')$$, 'Retire o CPF');
+select t.recusa('comunidade: recusa telefone no texto', $$select com_publicar(null, 'conversa', null, null, 'Ligue (27) 99999-8888')$$, 'telefone');
+select t.recusa('comunidade: relato incompleto', $$select com_publicar(null, 'relato', null, 'Tema', '', '{"contexto":"x"}')$$, 'No relato');
+select t.aceita('comunidade: publica relato', $$insert into t.id select 'p2', com_publicar(null, 'relato', null, 'Jogo de frações', '', '{"contexto":"6º ano","estrategia":"jogo","resultado":"mais participação","x":"y"}')$$);
+select t.recusa('comunidade: privada recusa quem não é convidado', $$select com_participar(t.i('cocri'), true)$$, 'convidados');
+select t.recusa('comunidade: não publica na privada sem convite', $$select com_publicar(null, 'conversa', t.i('cocri'), null, 'oi gente')$$, 'Escolha');
+select t.recusa('moderação: professor não abre', 'select com_moderacao()', 'administração');
+select t.recusa('moderação: professor não decide', $$select com_moderar('post', t.i('p1'), 'manter')$$, 'administração');
+select t.sou('c2') \g /dev/null
+select com_salvar_perfil('{"nome":"Bia Prof"}', true) \g /dev/null
+select t.ok('perfil: campo escondido não sai', com_pessoa(t.i('c1'))->>'local' is null and com_pessoa(t.i('c1'))->>'formacao' = 'Letras' and com_feed()->0->'autor'->>'local' is null);
+select t.ok('perfil: a busca não entrega campo escondido', jsonb_array_length(com_pessoas('Guarapari')) = 0 and jsonb_array_length(com_pessoas(null, 'ES')) = 0 and jsonb_array_length(com_pessoas('Ana')) = 1);
+select t.ok('mural: filtros e busca', jsonb_array_length(com_feed()) = 2 and jsonb_array_length(com_feed('todas', 'relato')) = 1 and jsonb_array_length(com_feed('todas', null, null, null, 'participação')) = 1 and jsonb_array_length(com_feed('todas', null, null, null, '%')) = 0);
+select t.aceita('resposta: publica', $$insert into t.id select 'r1', com_comentar(t.i('p1'), 'Use tiras de papel.')$$);
+select t.recusa('publicação: não edita a de outro', $$select com_publicar(t.i('p1'), 'pergunta', null, 'x', 'mudei')$$, 'não pode ser editada');
+select t.recusa('publicação: não apaga a de outro', $$select com_apagar('post', t.i('p1'))$$, 'Não encontrado');
+select t.recusa('ajudou: só quem perguntou marca', $$select com_ajudou(t.i('p1'), t.i('r1'))$$, 'Só quem');
+select com_marcar(t.i('p1'), 'salvo', true) \g /dev/null
+select t.ok('salvos: só os meus', jsonb_array_length(com_feed('salvas')) = 1);
+select t.sou('c1') \g /dev/null
+select t.ok('sino: avisa resposta nova', (com_avisos()->0->>'n')::int = 1);
+select com_ajudou(t.i('p1'), t.i('r1')) \g /dev/null
+select t.ok('ajudou: marcada, e abrir limpa o aviso', com_abrir(t.i('p1'))->>'util_id' = t.i('r1')::text and jsonb_array_length(com_avisos()) = 0);
+select com_bloquear(t.i('c2'), true) \g /dev/null
+select t.ok('bloqueio: some para quem bloqueou', com_pessoa(t.i('c2')) is null and jsonb_array_length(com_abrir(t.i('p1'))->'respostas') = 0);
+select t.sou('c2') \g /dev/null
+select t.ok('bloqueio: some também para o bloqueado', com_abrir(t.i('p1')) is null and jsonb_array_length(com_feed()) = 0);
+select t.recusa('bloqueio: não responde', $$select com_comentar(t.i('p1'), 'oi')$$, 'disponível');
+select t.sou('c1') \g /dev/null
+select com_bloquear(t.i('c2'), false) \g /dev/null
+select t.sou('c2') \g /dev/null
+select com_denunciar('post', t.i('p1'), 'outro') \g /dev/null
+select com_denunciar('post', t.i('p1'), 'outro') \g /dev/null
+select t.ok('denúncia: a mesma pessoa conta uma vez e não derruba', com_abrir(t.i('p1')) is not null);
+select com_denunciar('post', t.i('p2'), 'estudante') \g /dev/null
+select t.ok('denúncia: exposição de estudante sai do ar na hora', com_abrir(t.i('p2')) is null);
+select t.sou('c1') \g /dev/null
+select t.ok('denúncia: o autor vê o motivo', com_abrir(t.i('p2'))->>'oculto_motivo' like 'Em análise%');
+select t.recusa('denúncia: autor não edita o que está em análise', $$select com_publicar(t.i('p2'), 'relato', null, 'Tema', '', '{"contexto":"x","estrategia":"y","resultado":"z"}')$$, 'não pode ser editada');
+select t.sou('admin') \g /dev/null
+select t.ok('moderação: admin vê as denúncias, sem quem denunciou', jsonb_array_length(com_moderacao()->'denuncias') = 2 and com_moderacao()::text not like '%' || t.i('c2') || '%' and com_pendentes() = 2);
+select t.recusa('moderação: ocultar exige motivo', $$select com_moderar('post', t.i('p1'), 'ocultar')$$, 'motivo');
+select com_moderar('post', t.i('p2'), 'manter') \g /dev/null
+select t.recusa('comunidade privada: convite só para quem entrou', $$select com_convidar(t.i('cocri'), 'c3@teste.local')$$, 'ainda não entrou');
+select com_convidar(t.i('cocri'), 'c1@teste.local') \g /dev/null
+select com_salvar_comunidade(t.i('cocri'), 'Cocriadores', '', 'interesse', false, true) \g /dev/null
+select t.sou('c1') \g /dev/null
+select t.aceita('comunidade privada: convidado publica', $$insert into t.id select 'p3', com_publicar(null, 'conversa', t.i('cocri'), null, 'Só para nós')$$);
+select t.sou('c2') \g /dev/null
+select t.ok('comunidade privada: não aparece para os outros', com_abrir(t.i('p3')) is null and com_feed()::text not like '%Só para nós%' and com_lista_comunidades()::text not like '%Cocriadores%' and com_abrir(t.i('p2')) is not null);
+select t.recusa('comunidade privada: não marca nem denuncia', $$select com_marcar(t.i('p3'), 'gostei', true)$$, 'disponível');
+select t.sou('admin') \g /dev/null
+select com_moderar('perfil', t.i('c1'), 'suspender', 'Teste') \g /dev/null
+select t.sou('c1') \g /dev/null
+select t.recusa('suspensão: não publica', $$select com_publicar(null, 'conversa', null, null, 'oi gente')$$, 'Entre na Rede');
+select com_sair() \g /dev/null
+select t.ok('suspensão: sair não apaga a suspensão', com_meu()->'perfil'->>'suspenso_em' is not null);
+select t.recusa('suspensão: não entra de novo', $$select com_salvar_perfil('{"nome":"Ana Prof"}', true)$$, 'Entre na Rede');
+select t.sou('c2') \g /dev/null
+select t.ok('suspensão: some para os outros', jsonb_array_length(com_feed()) = 0);
+select com_sair() \g /dev/null
+reset role;
+select t.ok('sair: apaga perfil e publicações', not exists (select 1 from com_perfis where id = t.i('c2')) and not exists (select 1 from com_comentarios where autor_id = t.i('c2')));
+set role authenticated;
+
 -- ===== Conta sem escola e visitante =====
 select set_config('request.jwt.claim.sub', t.i('solto')::text, false) \g /dev/null
 select t.ok('conta sem escola: não vê ' || x, t.conta(x) = 0) from unnest(array['alunos', 'notas_lancamentos', 'diario_faltas', 'registros_conduta', 'vinculos', 'lotacoes']) x;
@@ -458,8 +543,8 @@ select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
-select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas']) x;
-select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)']) x;
+select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas', 'com_perfis', 'com_posts']) x;
+select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)', 'com_feed()', 'com_pessoas()', 'com_moderacao()']) x;
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
