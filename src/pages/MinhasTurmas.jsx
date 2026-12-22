@@ -1,4 +1,5 @@
-import { ANO_LETIVO, ANOS_EF } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF, SERIES_MEDIO, ETAPAS_EJA, nivelDaTurma, ehEja } from '../lib/ano'
+import { disciplinasDaTurma } from '../lib/matriz'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -6,14 +7,14 @@ import { TURNOS } from '../lib/turnos'
 import { minhasEscolas, escolaAtiva } from '../lib/modo'
 import { Link } from 'react-router-dom'
 
-const SERIES = ANOS_EF.map((a) => a + 'º ano')
+const SERIES = { 'Ensino Fundamental': ANOS_EF.map((a) => a + 'º ano'), 'Ensino Médio (rede estadual)': SERIES_MEDIO, 'EJA (rede estadual)': ETAPAS_EJA }
 
 // Turmas próprias do professor (uso individual): privadas, sem controle de trimestre e sem aprovação
 export default function MinhasTurmas() {
   const { perfil } = useSessao()
   const [lista, setLista] = useState([])
   const [comps, setComps] = useState([])
-  const [n, setN] = useState({ nome: '', serie: '6º ano', turno: perfil.turnos?.[0] || 'Matutino', comps: [] })
+  const [n, setN] = useState({ nome: '', serie: '6º ano', turno: perfil.turnos?.[0] || 'Matutino', semestre: 1, comps: [] })
   const [msg, setMsg] = useState('')
   const [verArq, setVerArq] = useState(false)
   const [escolas, setEscolas] = useState([])
@@ -35,7 +36,7 @@ export default function MinhasTurmas() {
     e.preventDefault()
     if (!escola) return setMsg('Adicione primeiro uma escola em Minhas escolas.')
     if (!n.nome.trim() || !n.comps.length) return setMsg('Informe o nome da turma e marque pelo menos uma disciplina.')
-    const t = await supabase.from('turmas').insert({ nome: n.nome.trim(), serie: n.serie, turno: n.turno, escola_id: escola, ano_letivo: ANO_LETIVO, dono_id: perfil.id }).select().single()
+    const t = await supabase.from('turmas').insert({ nome: n.nome.trim(), serie: n.serie, turno: n.turno, escola_id: escola, ano_letivo: ANO_LETIVO, dono_id: perfil.id, ...(eja ? { semestre: n.semestre } : {}) }).select().single()
     if (t.error) return setMsg('Erro: ' + (t.error.code === '23505' ? 'você já tem uma turma com esse nome.' : t.error.message))
     const v = await supabase.from('vinculos').insert(n.comps.map((c) => ({ professor_id: perfil.id, turma_id: t.data.id, componente_id: c })))
     setMsg(v.error ? 'Erro: ' + v.error.message : `Turma ${n.nome} criada. Clique em Abrir turma para incluir os alunos.`)
@@ -54,24 +55,29 @@ export default function MinhasTurmas() {
     const { error } = await supabase.from('turmas').delete().eq('id', t.id)
     setMsg(error ? 'Erro: ' + error.message : `Turma ${t.nome} excluída.`); carregar()
   }
+  // A série e o turno decidem as disciplinas mostradas (matriz da SEDU); trocar de série limpa as que não cabem mais
+  const eja = ehEja(nivelDaTurma(n))
+  const compsDe = (t) => { const cod = disciplinasDaTurma(t); return comps.filter((c) => cod.includes(c.codigo)).sort((a, b) => cod.indexOf(a.codigo) - cod.indexOf(b.codigo)) }
+  const mudaSerie = (campo) => { const t = { ...n, ...campo }; const ok = compsDe(t).map((c) => c.id); setN({ ...t, comps: t.comps.filter((x) => ok.includes(x)) }) }
   const marca = (id) => setN({ ...n, comps: n.comps.includes(id) ? n.comps.filter((x) => x !== id) : [...n.comps, id] })
 
   return (
     <section>
       <h2>Minhas turmas</h2>
-      <p className="dica">Turmas da sua Conta Pessoal. As habilidades vão do 1º ao 9º ano; o banco de questões, por enquanto, do 6º ao 9º (nos outros anos, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
+      <p className="dica">Turmas da sua Conta Pessoal. As habilidades vão do 1º ao 9º ano, da 1ª à 3ª série do Ensino Médio e na EJA, da 5ª à 8ª etapa e no Médio; o banco de questões, por enquanto, do 6º ao 9º ano (nos outros, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
         {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
         {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/vinculo">Adicione em Minhas escolas</Link>.</p>}
         <div className="linha">
           {escolas.length > 0 && <select value={escola} onChange={(e) => setEscola(e.target.value)} title="Escola">{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
-          <input placeholder="Nome (ex.: 6º A)" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} />
-          <select value={n.serie} onChange={(e) => setN({ ...n, serie: e.target.value })}>{SERIES.map((s) => <option key={s}>{s}</option>)}</select>
-          <select value={n.turno} onChange={(e) => setN({ ...n, turno: e.target.value })}>{TURNOS.map((s) => <option key={s}>{s}</option>)}</select>
+          <input placeholder="Nome (ex.: 6º A ou 1ª M01)" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} />
+          <select value={n.serie} onChange={(e) => mudaSerie({ serie: e.target.value })} title="Ano, série ou etapa">{Object.entries(SERIES).map(([g, l]) => <optgroup key={g} label={g}>{l.map((s) => <option key={s}>{s}</option>)}</optgroup>)}</select>
+          <select value={n.turno} onChange={(e) => mudaSerie({ turno: e.target.value })} title="Turno">{[...TURNOS, ...(nivelDaTurma(n) >= 10 ? ['Intermediário'] : [])].map((s) => <option key={s} value={s}>{s === 'Integral' ? 'Integral (tempo integral)' : s === 'Intermediário' ? 'Intermediário (integral parcial)' : s}</option>)}</select>
+          {eja && <select value={n.semestre} onChange={(e) => setN({ ...n, semestre: Number(e.target.value) })} title="Semestre"><option value={1}>1º semestre</option><option value={2}>2º semestre</option></select>}
         </div>
         <p className="dica">Disciplinas que você leciona nesta turma:</p>
-        <div className="linha">{comps.map((c) => <label key={c.id} className="caixa"><input type="checkbox" checked={n.comps.includes(c.id)} onChange={() => marca(c.id)} /> {c.nome}</label>)}</div>
+        <div className="linha">{compsDe(n).map((c) => <label key={c.id} className="caixa"><input type="checkbox" checked={n.comps.includes(c.id)} onChange={() => marca(c.id)} /> {c.nome}</label>)}</div>
         <button>Criar turma</button>
       </form>
       <table>

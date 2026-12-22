@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { rotuloAno } from '../lib/ano'
 import { JOGOS, palavrasValidas, podeJogar } from '../lib/sala'
 import '../components/sala/sala.css'
 
@@ -25,7 +26,7 @@ export default function Sala() {
   }
   const cartao = (a) => (
     <li key={a.id} className="cartao">
-      <div><b>{a.titulo}</b><p className="dica">{[a.componentes?.nome, a.ano && a.ano + 'º ano', contar(palavrasValidas(a.palavras).length, 'palavra'), a.questoes.length > 0 && contar(a.questoes.length, 'questão', 'questões')].filter(Boolean).join(' · ')}</p></div>
+      <div><b>{a.titulo}</b><p className="dica">{[a.componentes?.nome, a.ano && rotuloAno(a.ano), contar(palavrasValidas(a.palavras).length, 'palavra'), a.questoes.length > 0 && contar(a.questoes.length, 'questão', 'questões')].filter(Boolean).join(' · ')}</p></div>
       <div className="sl-jogos">{Object.entries(JOGOS).map(([k, j]) => podeJogar(a, k) && <Link key={k} to={`/sala/jogar/${a.id}/${k}`}>{j.icone} {j.nome}</Link>)}</div>
       <div className="linha sl-acoes">{!a.modelo && <button className="link" onClick={() => nav('/sala/atividade/' + a.id)}>✏️ Editar</button>}<button className="link" onClick={() => copiar(a)}>{a.modelo ? 'Usar uma cópia' : 'Duplicar'}</button>{!a.modelo && <button className="link" onClick={() => excluir(a)}>Excluir</button>}</div>
     </li>)

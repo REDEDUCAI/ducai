@@ -1,4 +1,7 @@
 // Regras de cálculo do diário, com alunos fictícios. Rodar: npm test
+import { nivelDaTurma, rotuloAno, SERIES_MEDIO, ETAPAS_EJA } from '../src/lib/ano.js'
+import { disciplinasDaTurma } from '../src/lib/matriz.js'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { calcularFrequencia, notaEfetiva, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../src/lib/calculos.js'
@@ -58,4 +61,29 @@ test('PEI: idade, seções que faltam para enviar e cópia para o 2º semestre',
   const d = { potencialidades: 'x', barreiras: 'x', objetivos: ' ', habilidades: [{ c: 'EF06MA01', t: 't' }], metodologias: 'x', avaliacao_acessivel: '', data_elaboracao: '2027-02-15', avaliacao_periodo: 'y' }
   assert.deepEqual(faltaParaEnviar(d), ['11. Medidas de acessibilidade avaliativa'])
   assert.deepEqual(Object.keys(paraCopiar(d)).sort(), ['barreiras', 'habilidades', 'metodologias', 'objetivos', 'potencialidades'])
+})
+
+test('rede estadual: série e etapa viram o nível certo das habilidades', () => {
+  assert.equal(nivelDaTurma({ serie: '6º ano', turno: 'Noturno' }), 6)
+  assert.equal(nivelDaTurma({ serie: '1ª série', turno: 'Matutino' }), 10)
+  assert.equal(nivelDaTurma({ serie: '3ª série', turno: 'Integral' }), 12)
+  assert.equal(nivelDaTurma({ serie: '2ª série', turno: 'Noturno' }), 14)
+  assert.equal(nivelDaTurma({ serie: '1ª etapa (EJA Profissional)', turno: 'Noturno' }), 21)
+  assert.equal(nivelDaTurma({ serie: '8ª etapa (EJA Fundamental)' }), 38)
+  assert.equal(rotuloAno(14), '2ª série (noturno)')
+})
+test('rede estadual: toda disciplina da matriz com lista oficial tem habilidades na série', () => {
+  const semLista = ['PV', 'EO', 'EL', 'CD'] // a SEDU não publica lista de habilidades
+  const falta = []
+  for (const serie of [...SERIES_MEDIO, ...ETAPAS_EJA]) for (const turno of ['Matutino', 'Noturno', 'Integral']) {
+    const n = nivelDaTurma({ serie, turno })
+    for (const c of disciplinasDaTurma({ serie, turno })) {
+      if (semLista.includes(c)) continue
+      const l = JSON.parse(readFileSync(new URL(`../public/curriculo/${c}.json`, import.meta.url))).filter((h) => h.a.includes(n))
+      assert.equal(new Set(l.map((h) => h.c)).size, l.length, `${c} ${serie}: habilidade repetida`)
+      if (!l.length) falta.push(`${c}-${n}`)
+    }
+  }
+  // Aprofundamentos que a SEDU ainda não publicou nessas séries
+  assert.ok(falta.every((x) => /^X/.test(x)), falta.join(' '))
 })

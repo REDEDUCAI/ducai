@@ -6,7 +6,7 @@ create table if not exists public.sala_atividades (
   autor_id uuid default auth.uid() references public.perfis(id) on delete cascade,
   modelo boolean not null default false,
   titulo text not null check (length(trim(titulo)) between 1 and 120),
-  componente_id uuid references public.componentes(id), ano int check (ano between 1 and 12),
+  componente_id uuid references public.componentes(id), ano int check (ano between 1 and 38),
   palavras jsonb not null default '[]' check (jsonb_typeof(palavras) = 'array' and jsonb_array_length(palavras) <= 40 and length(palavras::text) <= 40000),
   questoes uuid[] not null default '{}' check (cardinality(questoes) <= 40),
   criado_em timestamptz not null default now(), atualizado_em timestamptz not null default now(),

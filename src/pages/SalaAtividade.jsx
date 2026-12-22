@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { ANOS_EF } from '../lib/ano'
+import { ANOS_EF, rotuloAno } from '../lib/ano'
+import { anoDaTurma } from '../lib/bncc'
+import { useOpcoes } from '../lib/opcoes'
 import { modoDe } from '../lib/modo'
 import { ImgQuestao } from '../lib/provas'
 import { JOGOS, palavraDaQuestao, palavrasValidas, podeJogar, semAcento } from '../lib/sala'
@@ -20,13 +22,14 @@ export default function SalaAtividade() {
   const idRef = useRef(null)
   const [a, setA] = useState(null)
   const [comps, setComps] = useState([])
+  const { opcoes } = useOpcoes(perfil)
   const [qs, setQs] = useState({})
   const [banco, setBanco] = useState(null)
   const [busca, setBusca] = useState('')
   const [hab, setHab] = useState('')
   const [msg, setMsg] = useState('')
 
-  useEffect(() => { supabase.from('componentes').select('id,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('id,nome,fundamental').order('nome').then(({ data }) => setComps(data || [])) }, [])
   useEffect(() => {
     if (id === 'nova') { idRef.current = null; setA({ titulo: '', componente_id: localStorage.getItem('ducai-ultima-disciplina') || '', ano: 6, palavras: [LINHA(), LINHA(), LINHA()], questoes: [] }); return }
     if (idRef.current === id) return
@@ -68,6 +71,9 @@ export default function SalaAtividade() {
   const habs = useMemo(() => [...new Set((banco || []).map((q) => q.habilidade))].sort(), [banco])
   if (!a) return <p>{msg || 'Carregando...'}</p>
   const achadas = (banco || []).filter((q) => !a.questoes.includes(q.id) && (!hab || q.habilidade === hab) && (!busca.trim() || semAcento(q.enunciado).includes(semAcento(busca.trim()))))
+  // Médio e EJA só aparecem para quem tem turma dessas séries ou etapas
+  const anos = [...new Set([...ANOS_EF, ...(opcoes || []).map((o) => anoDaTurma(o.turma)), a.ano])].filter(Boolean).sort((x, y) => x - y)
+  const compsVis = comps.filter((c) => c.fundamental || c.id === a.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
   const linha = (i, c) => set({ palavras: a.palavras.map((p, j) => (j === i ? { ...p, ...c } : p)) })
   const incluir = (q) => { if (a.questoes.length >= MAX) return setMsg(`Cada atividade tem até ${MAX} questões.`); setQs({ ...qs, [q.id]: q }); set({ questoes: [...a.questoes, q.id] }) }
   function virarPalavra(q) {
@@ -88,8 +94,8 @@ export default function SalaAtividade() {
       <h2>{idRef.current ? 'Editar atividade' : 'Nova atividade'}</h2>
       <div className="linha form-cpf">
         <label className="campo-rotulo" style={{ flex: 2 }}>Título<input value={a.titulo} maxLength={120} onChange={(e) => set({ titulo: e.target.value })} onBlur={s.agora} placeholder="Ex.: Sistema Solar" /></label>
-        <label className="campo-rotulo">Disciplina<select value={a.componente_id} onChange={(e) => set({ componente_id: e.target.value })}><option value="">Escolha</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-        <label className="campo-rotulo">Ano<select value={a.ano} onChange={(e) => set({ ano: Number(e.target.value) })}>{ANOS_EF.map((x) => <option key={x} value={x}>{x}º ano</option>)}</select></label>
+        <label className="campo-rotulo">Disciplina<select value={a.componente_id} onChange={(e) => set({ componente_id: e.target.value })}><option value="">Escolha</option>{compsVis.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+        <label className="campo-rotulo">Ano<select value={a.ano} onChange={(e) => set({ ano: Number(e.target.value) })}>{anos.map((x) => <option key={x} value={x}>{rotuloAno(x)}</option>)}</select></label>
       </div>
       <div className="sl-barra"><span>Jogar:</span>{Object.entries(JOGOS).map(([k, j]) => <button key={k} className="verde" disabled={!podeJogar(a, k) || !!indo} title={podeJogar(a, k) ? j.desc : MINIMO[k]} onClick={() => jogar(k)}>{j.icone} {j.nome}</button>)}<StatusSalvo estado={s.estado} erro={s.erro} /></div>
       {msg && <p className="aviso" role="status">{msg}</p>}

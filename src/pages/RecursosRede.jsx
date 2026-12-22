@@ -283,7 +283,7 @@ export function HorarioTurmas() {
   const [grupos, setGrupos] = useState(GRUPOS_PADRAO)
   const [edita, setEdita] = useState(null)
   const [msg, setMsg] = useState('')
-  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').order('nome').then(({ data }) => setComps(data || [])) }, [])
+  useEffect(() => { supabase.from('componentes').select('id,codigo,nome').eq('fundamental', true).order('nome').then(({ data }) => setComps(data || [])) }, [])
   useEffect(() => {
     if (!turma) return
     setMsg(''); setEdita(null)
