@@ -10,7 +10,7 @@ const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
 // Tudo o que o diário da turma tem no ano (todas as disciplinas)
 export async function carregarTurma(turmaId) {
   const [t, al, co, av, rec, rf, au, at, fe, vi, ni, no] = await Promise.all([
-    supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,dono_id,timbre_rede,escolas(nome,rede_id,logo,endereco,telefone,email_contato,redes(nome,tipo,municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
+    supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,dono_id,timbre_rede,escolas(nome,rede_id,logo,endereco,telefone,email_contato,redes(nome,tipo,uf,municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
     supabase.from('alunos').select('id,numero,nome,ativo').eq('turma_id', turmaId).order('numero').order('nome'),
     supabase.from('componentes').select('id,codigo,nome'),
     supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,ordem,nome,tipo,data,valor,sem_paralela,notas_lancamentos(aluno_id,nota),notas_paralela(aluno_id,nota,nao_fez)').eq('turma_id', turmaId).eq('ano_letivo', ANO).order('ordem'),
