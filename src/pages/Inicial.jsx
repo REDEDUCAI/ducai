@@ -130,14 +130,15 @@ function Arte({ tipo }) {
   )
 }
 
-// Carrossel de divulgação do topo: setas, pontos, gesto no celular e troca automática
+// Carrossel de divulgação do topo: setas, pontos, gesto no celular e troca a cada 3 segundos (pedido do usuário).
+// Pausa só com o mouse sobre um botão ou com foco do teclado. Com as animações do sistema desligadas, troca sem transição.
 function Banners({ logado, entrar }) {
   const [n, setN] = useState(0)
   const [pausa, setPausa] = useState(false)
   const toque = useRef(null)
   const ir = (d) => setN((x) => (x + d + BANNERS.length) % BANNERS.length)
   useEffect(() => {
-    if (pausa || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (pausa) return
     const t = setTimeout(() => ir(1), 3000)
     return () => clearTimeout(t)
   }, [pausa, n])
@@ -148,7 +149,8 @@ function Banners({ logado, entrar }) {
   }
   return (
     <section className="bn" aria-roledescription="carrossel" aria-label="Conheça a DUCAI"
-      onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}
+      onPointerOver={(e) => { if (e.pointerType === 'mouse') setPausa(!!e.target.closest('a, button')) }} onPointerLeave={() => setPausa(false)}
+      onFocus={(e) => setPausa(e.target.matches(':focus-visible'))} onBlur={() => setPausa(false)}
       onTouchStart={(e) => { toque.current = [e.touches[0].clientX, e.touches[0].clientY] }}
       onTouchEnd={(e) => {
         if (!toque.current) return
