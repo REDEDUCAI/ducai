@@ -46,6 +46,15 @@ export function situacaoAluno(registros) {
   return { retomar: 'retomar', consistente: 'consistente', parcial: 'desenvolvimento' }[u.nivel] || 'inicial'
 }
 
+// Dificuldade da turma: alunos a retomar entre os que têm registro na habilidade (50% ou mais = problema da turma)
+export const CORTE_TURMA = 50
+export function dificuldadeTurma(l) {
+  const com = Object.entries(l?.contagem || {}).reduce((s, [k, n]) => s + (k === 'sem' ? 0 : n), 0)
+  const n = l?.retomar?.length || 0
+  const pct = com ? Math.round((n / com) * 100) : 0
+  return { n, com, pct, turma: com > 0 && n * 100 >= com * CORTE_TURMA, texto: `${n} de ${com} ${com === 1 ? 'aluno' : 'alunos'} com registro (${pct}%)` }
+}
+
 // Habilidades de um plano de intervenção (registros antigos têm só uma)
 export const codigosDe = (i) => (i.habilidades?.length ? i.habilidades : [i.habilidade])
 
@@ -218,8 +227,9 @@ export function verificarCoerencia({ linhas, trimestrais = [], semanais = [], pr
   for (const l of linhas) {
     const cobertos = new Set(l.abertas.flatMap((i) => (i.alunos?.length ? i.alunos : alunos.map((a) => a.id))))
     const faltam = l.retomar.filter((id) => !cobertos.has(id))
-    if (faltam.length) av.push({ chave: `retomada:${l.h.c}:${faltam.length}:${l.avaliada.at(-1)?.data || l.evidencias.at(-1)?.data || ''}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: ${plural(faltam.length, 'aluno pode', 'alunos podem')} precisar de retomada`,
-      texto: 'Foram registradas dificuldades nesta habilidade. Deseja criar um plano de recomposição?', porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há plano de recomposição aberto.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar plano de recomposição', intervencao: l.h.c } })
+    const t = dificuldadeTurma(l)
+    if (faltam.length) av.push({ chave: `retomada:${l.h.c}:${faltam.length}:${l.avaliada.at(-1)?.data || l.evidencias.at(-1)?.data || ''}`, nivel: 'revisar', habilidades: [l.h.c], titulo: t.turma ? `${l.h.c}: problema da turma, ${t.pct}% com dificuldade` : `${l.h.c}: ${plural(faltam.length, 'aluno pode', 'alunos podem')} precisar de retomada`,
+      texto: t.turma ? `Dificuldade em ${t.texto} na habilidade. Sugestão: retomar com a turma toda. Deseja criar um plano de recomposição?` : `Foram registradas dificuldades nesta habilidade (${t.texto}). Deseja criar um plano de recomposição?`, porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há plano de recomposição aberto.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar plano de recomposição', intervencao: l.h.c } })
     // Evidência da turma toda marcada como "precisa retomar" (a mais recente da turma)
     const daTurma = l.evidencias.filter((e) => !e.alunos?.length).at(-1)
     if (!faltam.length && daTurma?.nivel === 'retomar' && !l.abertas.length && !l.intervencoes.some((i) => novasDepois(l, i).length && (i.inicio || '') >= daTurma.data)) av.push({ chave: `retomada-turma:${l.h.c}:${daTurma.data}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: a turma pode precisar de retomada`,

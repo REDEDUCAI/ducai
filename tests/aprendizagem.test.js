@@ -1,7 +1,7 @@
 // Regras do mapa da aprendizagem, da cobertura e do assistente de coerência, com dados fictícios.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calcularMapa, verificarCoerencia, situacaoAluno, pontoQuestao, resumo, verbos, novasDepois, indice } from '../src/lib/aprendizagem.js'
+import { calcularMapa, verificarCoerencia, situacaoAluno, pontoQuestao, resumo, verbos, novasDepois, indice, dificuldadeTurma } from '../src/lib/aprendizagem.js'
 
 const curriculo = [
   { c: 'EF06MA02/ES', a: [6], tri: [1], t: 'Reconhecer o sistema de numeração decimal', u: 'Números' },
@@ -106,4 +106,10 @@ test('um plano de intervenção com várias habilidades aparece em cada uma', ()
   const l = calcularMapa({ curriculo: [], ano: 6, hoje: '2027-03-20', intervencoes: [i] })
   assert.deepEqual(l.map((x) => [x.h.c, x.abertas.length, x.intervencoes.length]), [['EF06MA03', 0, 1], ['EF06MA05', 0, 1]])
   assert.equal(verificarCoerencia({ linhas: l, alunos: [], semanais: [], trimestrais: [], diario: [], decisoes: [], evidencias: [], intervencoes: [i], hoje: '2027-03-20', tris: [] }).filter((a) => a.chave === 'reavaliar:v').length, 1)
+})
+
+test('problema da turma: 50% ou mais dos alunos com registro', () => {
+  assert.equal(dificuldadeTurma({ retomar: [1], contagem: { sem: 5, retomar: 1, consistente: 1 } }).turma, true)
+  assert.equal(dificuldadeTurma({ retomar: [1], contagem: { retomar: 1, consistente: 2 } }).turma, false)
+  assert.equal(dificuldadeTurma({ retomar: [], contagem: { sem: 3 } }).turma, false)
 })

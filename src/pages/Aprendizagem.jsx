@@ -10,7 +10,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { trimestresDaTurma } from '../lib/turnos'
 import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
+import { dificuldadeTurma, calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
 import EvidenciaRapida from '../components/EvidenciaRapida'
@@ -97,7 +97,7 @@ export default function Aprendizagem() {
     const ls = habs.map((c) => linhas.find((x) => x.h.c === c))
     const dificuldade = [...new Set(ls.flatMap((l) => l?.retomar || []))]
     const { data: criado, error } = await supabase.from('intervencoes').insert({ turma_id: atual.turma.id, componente_id: atual.comp.id, habilidade: habs[0], habilidades: habs,
-      titulo: habs.length > 1 ? `Retomada de ${habs.length} habilidades` : `Retomada ${habs[0]}`, alunos: alunos || dificuldade, inicio: hoje(),
+      titulo: habs.length > 1 ? `Retomada de ${habs.length} habilidades` : `Retomada ${habs[0]}`, alunos: alunos || (ls.every((l) => dificuldadeTurma(l).turma) ? [] : dificuldade), inicio: hoje(),
       motivo: dificuldade.length ? `Dificuldade registrada em ${dificuldade.length} aluno(s) ${habs.length > 1 ? 'nestas habilidades' : 'nesta habilidade'}.` : null }).select('id').single()
     if (error) { setErro('Não foi possível criar o plano de recomposição: ' + error.message); return false }
     novo.current = criado?.id
@@ -153,6 +153,7 @@ function Legenda() {
     <p className="dica">A situação descreve os registros feitos até agora. Ela não é nota nem afirma que o aluno aprendeu ou não aprendeu: quem conclui é o professor. A referência de 60% é a mesma dos resultados das provas.</p></details>
 }
 
+const Alerta = ({ l }) => (dificuldadeTurma(l).turma ? <small className="selo alerta">Problema da turma</small> : null)
 const resumir = (t, n = 55) => (t && t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + '…' : t || '')
 
 function Mapa({ d, visiveis, setDetalhe }) {
@@ -162,10 +163,10 @@ function Mapa({ d, visiveis, setDetalhe }) {
     <ul className="apr-chave" aria-label="Legenda">{Object.entries(SITUACAO).map(([k, v]) => <li key={k}><span className={'sit ' + k}>{v.curto}</span> {v.nome}</li>)}</ul>
     <p className="dica nao-imprimir">Toque no nome do aluno para ver o percurso dele, ou no código para ver a habilidade.</p>
     <div className="tabela-rolagem"><table className="apr-mapa em-cartoes"><thead><tr><th>Aluno</th>{visiveis.map((l) => <th key={l.h.c} data-curto={l.h.c}>
-      <button title={l.h.t} onClick={() => setDetalhe({ hab: l.h.c })}>{l.h.c}</button><small>{resumir(l.h.t)}</small><em>{l.retomar.length ? `${l.retomar.length} de ${d.alunos.length} para retomar` : 'ninguém para retomar'}</em></th>)}</tr></thead>
+      <button title={l.h.t} onClick={() => setDetalhe({ hab: l.h.c })}>{l.h.c}</button><small>{resumir(l.h.t)}</small><em>{l.retomar.length ? `${dificuldadeTurma(l).texto} para retomar` : 'ninguém para retomar'}</em><Alerta l={l} /></th>)}</tr></thead>
       <tbody>{d.alunos.map((a) => <tr key={a.id}><th><button onClick={() => setDetalhe({ aluno: a.id })}>{a.numero ? a.numero + '. ' : ''}{a.nome}</button></th>{visiveis.map((l) => { const s = l.alunos[a.id].situacao; return <td key={l.h.c}><span className={'sit ' + s} title={SITUACAO[s].nome + ': ' + SITUACAO[s].dica}>{SITUACAO[s].curto}</span></td> })}</tr>)}</tbody></table></div>
     <table className="apr-habs em-cartoes"><thead><tr><th>Código</th><th>Habilidade</th><th>Para retomar</th></tr></thead>
-      <tbody>{visiveis.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.length || '—'}</td></tr>)}</tbody></table>
+      <tbody>{visiveis.map((l) => <tr key={l.h.c}><td><b>{l.h.c}</b></td><td>{l.h.t || '—'}</td><td>{l.retomar.length ? <>{dificuldadeTurma(l).texto} <Alerta l={l} /></> : '—'}</td></tr>)}</tbody></table>
     <Legenda />
   </>
 }
@@ -204,6 +205,7 @@ function Detalhe({ d, linhas, hab, aluno, setDetalhe, setEvid, abrirInterv }) {
     <p>{l.h.t}</p><p className="dica">{l.h.u}{l.h.tri?.length ? ` · ${l.h.tri.map((n) => n + 'º').join(', ')} trimestre no Currículo do ES` : ' · BNCC'}</p>
     {d.alunos.length > 0 && <p className="linha">{Object.keys(SITUACAO).filter((k) => l.contagem[k]).map((k) => <span key={k}><Sit s={k} texto />: <b>{l.contagem[k]}</b></span>)}</p>}
     {l.retomar.length > 0 && <p><b>Precisam de retomada:</b> {quem(l.retomar)}</p>}
+    {dificuldadeTurma(l).turma && <p className="aviso"><b>Problema da turma:</b> {dificuldadeTurma(l).texto} têm dificuldade. Sugestão: retomar com a turma toda.</p>}
     {blocos.map(([t, x]) => <div key={t}><h4>{t}</h4>{x.length ? <ul className="apr-linha">{x.map((o, i) => <li key={i}>{o.texto}</li>)}</ul> : <p className="dica">Nenhum registro.</p>}</div>)}
   </Janela>
 }
@@ -246,12 +248,12 @@ function Recomposicao({ d, linhas, ...ctx }) {
   return <>
     <div className="cartao apr-escolha">
       <h3>{precisam.length ? 'Habilidades que podem precisar de retomada' : 'Escolha as habilidades'}</h3>
-      <p className="dica">Marque uma ou várias: todas entram no mesmo plano de recomposição.</p>
+      <p className="dica">Marque uma ou várias: todas entram no mesmo plano de recomposição. Quando 50% ou mais dos alunos com registro têm dificuldade, a habilidade é marcada como problema da turma e a sugestão é retomar com a turma toda.</p>
       <label className="apr-marcar"><input type="checkbox" checked={todasMarcadas} onChange={marcarTodas} /> Marcar todas</label>
       <div className="tabela-rolagem"><table className="apr-cob em-cartoes"><thead><tr><th>Marcar</th><th>Código</th><th>Descrição da habilidade</th>{comDescritor && <th>Descritor</th>}<th>Alunos a retomar</th></tr></thead>
         <tbody>{lista.map((l) => <tr key={l.h.c} onClick={() => marcar(l.h.c)}>
           <td><input type="checkbox" aria-label={`Marcar ${l.h.c}`} checked={marcadas.includes(l.h.c)} onClick={(e) => e.stopPropagation()} onChange={() => marcar(l.h.c)} /></td>
-          <td><b>{l.h.c}</b>{l.intervencoes.some(rascunho) && <small className="selo medio">rascunho</small>}</td><td>{l.h.t || '—'}</td>{comDescritor && <td className="esq">{l.h.d && l.h.d !== 'Não há.' ? l.h.d : '—'}</td>}<td>{sugeridas.get(l.h.c) || '—'}</td></tr>)}</tbody></table></div>
+          <td><b>{l.h.c}</b>{l.intervencoes.some(rascunho) && <small className="selo medio">rascunho</small>}</td><td>{l.h.t || '—'}</td>{comDescritor && <td className="esq">{l.h.d && l.h.d !== 'Não há.' ? l.h.d : '—'}</td>}<td>{sugeridas.get(l.h.c) ? <>{sugeridas.get(l.h.c)} <small>· turma: {dificuldadeTurma(l).pct}% de {dificuldadeTurma(l).com}</small> <Alerta l={l} /></> : '—'}</td></tr>)}</tbody></table></div>
       <div className="linha">
         <button disabled={!marcadas.length || criando} onClick={criar}>＋ Criar plano de recomposição com {marcadas.length} {marcadas.length === 1 ? 'habilidade' : 'habilidades'}</button>
         {precisam.length > 0 && <button className="link" onClick={() => setTodas(!todas)}>{todas ? 'Mostrar só as que precisam de retomada' : 'Mostrar todas as habilidades'}</button>}
