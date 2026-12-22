@@ -225,6 +225,17 @@ function Resultados({ d, linhas }) {
   const media1 = (v) => (v.length ? v.reduce((s, y) => s + Number(y), 0) / v.length : null)
   const notaMedia = media1(porAluno.map((x) => notaDe(p, x)))
   const comTempo = porAluno.filter((x) => x.tempo_total != null)
+  const ranking = (um, varios, grupos, rotulo) => {
+    const l = Object.entries(grupos).map(([c, g]) => ({ c, qs: g.qs, v: pct(g.certo, g.tot) })).sort((a, b) => b.v - a.v || a.c.localeCompare(b.c))
+    const nomes = (v) => l.filter((x) => x.v === v).map((x) => x.c).join(', ')
+    return <>
+      <h3>Ranking de acertos por {um}</h3>
+      {l.length > 1 && (l[0].v === l.at(-1).v ? <p>Todas as {varios === 'descritores' ? 'questões por descritor' : varios} tiveram {l[0].v}% de acerto.</p>
+        : <p>✅ Mais acertos: <b>{nomes(l[0].v)}</b> ({l[0].v}%). ⚠️ Menos acertos: <b>{nomes(l.at(-1).v)}</b> ({l.at(-1).v}%).</p>)}
+      <table><thead><tr><th>Posição</th><th>{um[0].toUpperCase() + um.slice(1)}</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
+        <tbody>{l.map((x) => <tr key={x.c}><td>{l.findIndex((y) => y.v === x.v) + 1}º</td><td>{rotulo(x.c)}</td><td>{x.qs.join(', ')}</td><td><div className="barra"><span className={corPct(x.v)} style={{ width: x.v + '%' }} /></div>{x.v}%</td></tr>)}</tbody></table>
+    </>
+  }
   const imprimir = () => { document.body.classList.add('imprimindo-relatorio'); addEventListener('afterprint', () => document.body.classList.remove('imprimindo-relatorio'), { once: true }); window.print() }
   const seq = [...outras].filter((o) => o.provas_alunos.some((x) => x.acertos != null)).sort((a, b) => (a.data || a.criado_em).localeCompare(b.data || b.criado_em))
   const diag = seq.find((o) => o.tipo === 'diagnostica')
@@ -246,19 +257,12 @@ function Resultados({ d, linhas }) {
       <p className="dica">Referência de 60%: média de aprovação do Regimento Comum das Escolas de Guarapari.</p>
 
       <SoPlano recurso="resultado_habilidade">
-      <h3>Por habilidade</h3>
       {p.turmas?.dono_id && <p className="nao-imprimir"><Link className="acao-rapida azul" to={`/aprendizagem?turma=${p.turma_id}&comp=${p.componente_id}&aba=recomposicao`}><span>🧭</span>Ver quem precisa de retomada</Link></p>}
-      <table><thead><tr><th>Habilidade</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
-        <tbody>{Object.entries(stats.porH).sort((a, b) => pct(a[1].certo, a[1].tot) - pct(b[1].certo, b[1].tot)).map(([c, h]) => { const v = pct(h.certo, h.tot); return (
-          <tr key={c}><td><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></td><td>{h.qs.join(', ')}</td><td><div className="barra"><span className={corPct(v)} style={{ width: v + '%' }} /></div>{v}%</td></tr>) })}</tbody></table>
-      </SoPlano>
-
-      <SoPlano recurso="resultado_habilidade">
-      <h3>Por descritor</h3>
-      <table><thead><tr><th>Descritor</th><th>Questões</th><th>Acerto da turma</th></tr></thead>
-        <tbody>{Object.entries(porD).map(([c, g]) => { const v = pct(g.certo, g.tot); return <tr key={c}><td>{c}</td><td>{g.qs.join(', ')}</td><td><div className="barra"><span className={corPct(v)} style={{ width: v + '%' }} /></div>{v}%</td></tr> })}</tbody></table>
+      {ranking('habilidade', 'habilidades', stats.porH, (c) => <><b>{c}</b> <small className="dica">{hab(c).slice(0, 120)}</small></>)}
+      {ranking('descritor', 'descritores', porD, (c) => c)}
       {cruzar('habilidade', stats.porH)}
       {cruzar('descritor', porD)}
+      <CompararTurmas p={p} q={q} descDe={descDe} />
       </SoPlano>
 
       <h3>Notas</h3>
@@ -280,4 +284,39 @@ function Resultados({ d, linhas }) {
         </tbody></table>
     </div>
   )
+}
+
+// Turmas que fizeram a mesma prova (cópias do mesmo modelo): só aparecem as que a pessoa já pode ver
+function CompararTurmas({ p, q, descDe }) {
+  const [d, setD] = useState(null)
+  useEffect(() => {
+    if (!p.modelo_id) return
+    ;(async () => {
+      const { data: provas } = await supabase.from('provas').select('id,valor,questoes,turmas(nome),provas_alunos(acertos,nota,respostas,ordem,corrigido_em)').eq('modelo_id', p.modelo_id)
+      const qm = Object.fromEntries(q.map((x) => [x.id, x]))
+      const faltam = [...new Set((provas || []).flatMap((x) => x.questoes))].filter((id) => !qm[id])
+      if (faltam.length) for (const x of (await supabase.from('questoes').select('id,habilidade,descritor,correta,formato').in('id', faltam)).data || []) qm[x.id] = x
+      setD({ provas: provas || [], qm })
+    })()
+  }, [p.id])
+  if (!d) return null
+  const turmas = d.provas.map((pr) => {
+    const feitos = pr.provas_alunos.filter((x) => x.corrigido_em); const h = {}; const ds = {}
+    for (const x of feitos) x.ordem.forEach((o, i) => {
+      const qq = d.qm[pr.questoes[o - 1]]; if (!qq) return
+      for (const [mapa, k] of [[h, qq.habilidade || 'sem código'], [ds, descDe(qq)]]) { const g = (mapa[k] ||= { certo: 0, tot: 0 }); g.certo += pontosDe(qq, x.respostas?.[i]); g.tot++ }
+    })
+    const media = (f) => feitos.reduce((t, x) => t + f(x), 0) / feitos.length
+    return { id: pr.id, nome: pr.turmas?.nome, n: feitos.length, nota: feitos.length ? media((x) => notaDe(pr, x)) : null, ac: feitos.length ? Math.round(media((x) => pct(x.acertos, pr.questoes.length))) : null, h, ds }
+  }).filter((t) => t.n).sort((a, b) => b.ac - a.ac || (a.nome || '').localeCompare(b.nome || ''))
+  if (turmas.length < 2) return <><h3>Comparação entre turmas</h3><p className="dica">Quando outra turma fizer esta mesma prova e for corrigida, a comparação aparece aqui.</p></>
+  const tabela = (titulo, campo) => <div className="rolagem"><table className="cruzada"><thead><tr><th>{titulo}</th>{turmas.map((t) => <th key={t.id}>{t.nome}</th>)}</tr></thead>
+    <tbody>{[...new Set(turmas.flatMap((t) => Object.keys(t[campo])))].sort().map((k) => <tr key={k}><td>{k}</td>{turmas.map((t) => { const g = t[campo][k]; const v = g ? pct(g.certo, g.tot) : null; return <td key={t.id} className={v == null ? '' : corPct(v)}>{v == null ? '—' : v + '%'}</td> })}</tr>)}</tbody></table></div>
+  return <>
+    <h3>Comparação entre turmas</h3>
+    <table><thead><tr><th>Posição</th><th>Turma</th><th>Corrigidas</th><th>% de acertos</th><th>Nota média</th></tr></thead>
+      <tbody>{turmas.map((t, i) => <tr key={t.id} className={t.id === p.id ? 'atual' : ''}><td>{i + 1}º</td><td>{t.nome}</td><td>{t.n}</td><td className={corPct(t.ac)}>{t.ac}%</td><td>{num(Math.round(t.nota * 10) / 10)}</td></tr>)}</tbody></table>
+    {tabela('Habilidade', 'h')}
+    {tabela('Descritor', 'ds')}
+  </>
 }
