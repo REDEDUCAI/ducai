@@ -1142,3 +1142,9 @@ section.inicio .cartao h3:first-child, section.inicio .cartao > .linha:first-chi
 /* Menu do topo sempre em uma linha: cada título não quebra e o espaço encolhe em telas médias */
 header nav > a, .menu-sub > span { white-space: nowrap; }
 @media (min-width: 761px) and (max-width: 1320px) { header { gap: .7rem; } header nav { gap: .6rem; font-size: .92rem; } }
+/* Banner do celular: dois aparelhos com telas reais */
+.bn-fones { display: flex; justify-content: center; align-items: center; height: 380px; }
+.bn-fones span { flex: none; width: 186px; border: 7px solid #0d1b38; border-radius: 28px; overflow: hidden; background: #0d1b38; box-shadow: 0 28px 54px -16px rgba(0,0,0,.65); transform: rotate(-4deg) translateY(10px); }
+.bn-fones span + span { margin-left: -14px; transform: rotate(4deg) translateY(-10px); }
+.lp2 .bn-fones img { display: block; width: 100%; height: auto; border-radius: 21px; }
+@media (max-width: 900px) { .bn-fones { height: 270px; } .bn-fones span { width: 132px; border-width: 5px; border-radius: 21px; } .lp2 .bn-fones img { border-radius: 16px; } }
