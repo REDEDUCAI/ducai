@@ -90,6 +90,9 @@ const Sala = carregar(() => import('./pages/Sala'))
 const SalaAtividade = carregar(() => import('./pages/SalaAtividade'))
 const SalaJogo = carregar(() => import('./pages/SalaJogo'))
 const SalaTurma = carregar(() => import('./pages/SalaTurma'))
+const Documentos = carregar(() => import('./pages/Documentos'))
+const Documento = carregar(() => import('./pages/Documento'))
+const Jornada = carregar(() => import('./pages/Jornada'))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -175,6 +178,7 @@ export default function App() {
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
+          {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
           {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas', '/boletim', '/relatorios'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
@@ -204,6 +208,7 @@ export default function App() {
           </>)}
           {autonomo && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
+          {autonomo && <NavLink to="/documentos">Documentos</NavLink>}
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
@@ -331,6 +336,10 @@ export default function App() {
           {/* Por enquanto só na Conta Pessoal; o banco já está pronto para a rede (professor do componente e pedagogo) */}
           {autonomo && <Route path="/aprendizagem" element={<Aprendizagem />} />}
           <Route path="/planner" element={<Planner />} />
+          {/* Na rede, Documentos mostra só o que foi compartilhado com a pessoa (chega pelo sino ou pelo link) */}
+          <Route path="/documentos" element={<Documentos />} />
+          <Route path="/documentos/:id" element={<Documento />} />
+          {autonomo && <Route path="/jornada" element={<Jornada />} />}
           {!autonomo && <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} />} />}
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />

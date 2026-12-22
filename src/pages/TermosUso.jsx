@@ -24,7 +24,7 @@ export default function TermosUso() {
       </ul>
       <h2>5. Seus materiais e os dados dos alunos</h2>
       <ul>
-        <li>Os planos, as questões e as provas que você cria são seus. A DUCAI só os guarda e os mostra a você.</li>
+        <li>Os planos, os documentos, as questões e as provas que você cria são seus. A DUCAI só os guarda e os mostra a você e a quem você escolher.</li>
         <li>Ao copiar questões ou textos de outras fontes, cite a fonte e respeite os direitos autorais (Lei nº 9.610/1998).</li>
         <li>Cadastre só o necessário dos alunos: o primeiro nome e o número da chamada bastam. O tratamento dos dados segue a <a href="/privacidade">Política de Privacidade</a> e a Lei nº 13.709/2018 (LGPD).</li>
         <li>Você pode pedir a exclusão da conta e dos dados pelo e-mail contato@ducai.com.br.</li>

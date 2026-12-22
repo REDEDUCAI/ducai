@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PainelPulso } from '../components/Pulso'
 import { supabase } from '../lib/supabase'
 
 // Administração › Planos da Conta Pessoal: liga ou desliga os limites e define o plano de uma conta. Sem cobrança.
@@ -47,6 +48,7 @@ export default function Planos() {
       </form>
       {d.contas.length > 0 && <table><thead><tr><th>Conta</th><th>Plano</th><th>Válido até</th><th /></tr></thead>
         <tbody>{d.contas.map((x) => <tr key={x.perfil_id}><td>{x.perfis?.nome}<br /><small>{x.perfis?.email}</small></td><td>{NOMES[x.plano]}</td><td>{x.ate ? x.ate.split('-').reverse().join('/') : 'sem prazo'}</td><td><button className="link" onClick={() => definir(x.perfis?.email, 'gratis')}>Voltar ao Grátis</button></td></tr>)}</tbody></table>}
+      <PainelPulso />
     </section>
   )
 }

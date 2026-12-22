@@ -4,12 +4,13 @@ import { usePendencias, marcarAprovadosVistos } from '../lib/pendencias'
 
 // Sino com o total de pendências
 export default function Sino() {
-  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, plHoje = [], plAtrasados = 0, total } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, plHoje = [], plAtrasados = 0, docsNovos = [], total } = usePendencias()
   return (
     <div className="menu-sub sino" tabIndex={0} title="Pendências">
       <span>🔔{total > 0 && <b className="contador">{total}</b>}</span>
       <div className="menu-itens direita">
         {!total && <span className="dica item">Nenhuma pendência</span>}
+        {docsNovos.map((x) => <Link key={x.documento_id} to={'/documentos/' + x.documento_id}>📄 Documento compartilhado com você: {x.documentos.titulo}</Link>)}
         {plHoje.slice(0, 5).map((x) => <Link key={x.id} to="/planner">📒 Hoje{x.dia_inteiro ? '' : ', ' + hora(x.inicio)}: {x.titulo}</Link>)}
         {plHoje.length > 5 && <Link to="/planner">📒 Mais {plHoje.length - 5} compromisso(s) hoje</Link>}
         {plAtrasados > 0 && <Link to="/planner">📒 {plAtrasados} compromisso(s) dos últimos 7 dias sem confirmação</Link>}
