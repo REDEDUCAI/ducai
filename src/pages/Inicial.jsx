@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FaleConosco from '../components/FaleConosco'
 
@@ -61,13 +61,17 @@ const TELAS = [
   ['/telas/plano.jpg?v=6', 'Plano de ensino trimestral'],
   ['/telas/planner.jpg?v=4', 'Planner semanal do professor'],
 ]
-const SLIDES = [
-  ['/telas/painel.jpg?v=6', 'Área de trabalho', 'Pendências, prioridades e a semana de cada profissional em uma só tela.'],
-  ['/telas/plano.jpg?v=6', 'Plano de ensino', 'Planejamento trimestral alinhado ao Currículo das Redes e à BNCC.'],
-  ['/telas/planner.jpg?v=4', 'Planner semanal', 'Aulas previstas por dia, acompanhadas e confirmadas pelo pedagogo.'],
-  ['/telas/frequencia.jpg?v=4', 'Frequência em um clique', 'Todos começam presentes: um clique marca a falta, e o atestado vira falta justificada.'],
-  ['/telas/questoes.jpg?v=4', 'Banco de questões', 'Questões por ano, componente e habilidade, prontas para montar avaliações.'],
-  ['/telas/provas.jpg?v=4', 'Provas com QR Code', 'Monte uma vez, vincule às turmas e corrija pela câmera do celular.'],
+// Banners do topo: divulgam a plataforma (pedido do usuário, 22/12/2026). Só o que já está no ar,
+// sem logomarca institucional e com dados fictícios. destino: conta | recursos | professor | contato
+const BANNERS = [
+  { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
+  { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
+  { cor: 'azul', selo: 'Planejamento', titulo: 'O plano de ensino pronto para entregar.', texto: 'Escolha as habilidades do Currículo do Espírito Santo e da BNCC, do 1º ao 9º ano, e baixe o plano em PDF ou Word.', botao: 'Começar meu plano', destino: 'conta', tela: ['/telas/banner-plano.webp', 'Plano de ensino gerado na DUCAI'], nota: 'Do 1º ao 9º ano' },
+  { cor: 'verde', selo: 'Avaliação', titulo: 'Monte a prova, imprima e corrija pelo celular.', texto: 'São cerca de 1.000 questões no banco e uma prova para cada aluno. A câmera lê o cartão-resposta e a nota sai na hora.', botao: 'Ver como funciona', destino: 'recursos', arte: 'prova' },
+  { cor: 'azul', selo: 'Diário de classe', titulo: 'Chamada em um clique.\nMédias calculadas para você.', texto: 'Frequência, conteúdos e notas da turma em um só lugar, com salvamento automático da chamada.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-frequencia.webp', 'Frequência da turma em grade'], nota: 'Um clique marca a falta' },
+  { cor: 'verde', selo: 'Acompanhamento', titulo: 'Veja quem precisa de ajuda antes do fim do trimestre.', texto: 'A DUCAI avisa quando a frequência ou a nota do estudante pede atenção, para a escola agir a tempo.', botao: 'Ver como funciona', destino: 'recursos', arte: 'alerta' },
+  { cor: 'dourado', selo: 'Programa Nota 10 · para escolas', titulo: 'Boas atitudes também contam pontos.', texto: 'Participação, colaboração e respeito entram no ranking das turmas, com registro rápido feito pela equipe da escola.', botao: 'Levar para a minha escola', destino: 'contato', arte: 'nota10' },
+  { cor: 'azul', selo: 'Para escolas e redes', titulo: 'Da sala de aula à secretaria, todos na mesma rede.', texto: 'Professor, pedagogo, secretaria e gestão trabalham conectados, e cada um vê só o que precisa para o seu trabalho.', botao: 'Levar para a minha escola', destino: 'contato', arte: 'rede' },
 ]
 const GALERIA = [
   ...TELAS,
@@ -81,8 +85,94 @@ const GALERIA = [
   ['/telas/acompanhamento.jpg?v=4', 'Acompanhamento da aplicação dos planos'],
 ]
 
-// Todas as telas (sem repetir) para navegar na ampliação com setas
-const TODAS = [...SLIDES.map(([src, t]) => [src, t]), ...GALERIA].filter(([src], i, a) => a.findIndex((x) => x[0] === src) === i)
+// Telas para navegar na ampliação com setas
+const TODAS = GALERIA
+
+// Ilustrações dos banners, feitas em HTML/CSS (dados fictícios)
+const RESPOSTAS = [1, 3, 0, 2, 1]
+function Arte({ tipo }) {
+  if (tipo === 'marca') return (
+    <div className="bn-marca">
+      <span className="bn-simbolo"><img src="/icone-512.png" alt="" width="512" height="512" /></span>
+      <span className="bn-chip c1"><Icone d={IC.plano} t={20} /> Planejar com intenção</span>
+      <span className="bn-chip c2"><Icone d={IC.prova} t={20} /> Avaliar para compreender</span>
+      <span className="bn-chip c3"><Icone d={IC.painel} t={20} /> Acompanhar cada estudante</span>
+    </div>
+  )
+  if (tipo === 'prova') return (
+    <div className="bn-prova">
+      <div className="bn-folha"><b>Matemática</b><i /><i /><i className="m" /><i /><i className="m" /><span><Icone d={IC.qr} t={44} /></span></div>
+      <div className="bn-celular">
+        <small>Cartão-resposta</small>
+        {RESPOSTAS.map((r, i) => <p key={i}><b>{i + 1}</b>{['A', 'B', 'C', 'D'].map((l, n) => <em key={l} className={n === r ? 'x' : ''}>{l}</em>)}</p>)}
+        <strong><Icone d={IC.check} t={18} /> Nota 8,0</strong>
+      </div>
+    </div>
+  )
+  if (tipo === 'alerta') return (
+    <div className="bn-cartao">
+      <b className="bn-tit">Turma 6º A</b>
+      {[['Aluno Exemplo 1', 96, 'ok'], ['Aluno Exemplo 2', 71, 'at', 'Frequência abaixo de 75%'], ['Aluno Exemplo 3', 88, 'ok'], ['Aluno Exemplo 4', 52, 'at', 'Nota abaixo de 60%']].map(([n, v, c, aviso]) => (
+        <div key={n} className={'bn-linha ' + c}><span>{n}{aviso && <small>{aviso}</small>}</span><i><u style={{ width: v + '%' }} /></i><b>{v}%</b></div>
+      ))}
+    </div>
+  )
+  if (tipo === 'nota10') return (
+    <div className="bn-podio">
+      {[['2º', '7º B', 118, 62], ['1º', '6º A', 134, 88], ['3º', '8º A', 97, 46]].map(([p, t, pts, h]) => <div key={p}><span>{t}<small>{pts} pontos</small></span><b style={{ height: h + '%' }}>{p === '1º' && <Icone d={IC.trofeu} t={40} />}{p}</b></div>)}
+    </div>
+  )
+  return (
+    <div className="bn-rede">
+      <span className="bn-simbolo"><img src="/icone-512.png" alt="" width="512" height="512" /></span>
+      {[['Professor', IC.plano], ['Pedagogo', IC.check], ['Secretaria', IC.diario], ['Gestão da rede', IC.rede]].map(([t, ic], i) => <span key={t} className={'bn-chip r' + (i + 1)}><Icone d={ic} t={20} /> {t}</span>)}
+    </div>
+  )
+}
+
+// Carrossel de divulgação do topo: setas, pontos, gesto no celular e troca automática
+function Banners({ logado, entrar }) {
+  const [n, setN] = useState(0)
+  const [pausa, setPausa] = useState(false)
+  const toque = useRef(null)
+  const ir = (d) => setN((x) => (x + d + BANNERS.length) % BANNERS.length)
+  useEffect(() => {
+    if (pausa || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setTimeout(() => ir(1), 6500)
+    return () => clearTimeout(t)
+  }, [pausa, n])
+  const botao = (b) => {
+    const cls = 'lp2-btn grande claro'
+    if (b.destino === 'conta') return <Link to={logado ? entrar : '/entrar?cadastro'} className={cls}>{logado ? 'Acessar plataforma' : b.botao}</Link>
+    return <a href={'#' + b.destino} className={cls}>{b.botao}</a>
+  }
+  return (
+    <section className="bn" aria-roledescription="carrossel" aria-label="Conheça a DUCAI"
+      onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}
+      onTouchStart={(e) => { toque.current = [e.touches[0].clientX, e.touches[0].clientY] }}
+      onTouchEnd={(e) => {
+        if (!toque.current) return
+        const dx = e.changedTouches[0].clientX - toque.current[0], dy = e.changedTouches[0].clientY - toque.current[1]
+        toque.current = null
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) ir(dx < 0 ? 1 : -1)
+      }}>
+      {BANNERS.map((b, i) => {
+        const T = i === 0 ? 'h1' : 'h2'
+        return (
+          <div key={b.titulo} className={'bn-slide ' + b.cor + (i === n ? ' ativo' : '')} inert={i !== n}>
+            <div className="bn-texto"><span className="bn-selo">{b.selo}</span><T>{b.titulo}</T><p>{b.texto}</p>{botao(b)}</div>
+            <div className="bn-arte">
+              {b.tela ? <figure className="bn-tela"><span className="lp2-janela"><i /><i /><i /></span><img src={b.tela[0]} alt={b.tela[1]} loading={i > 1 ? 'lazy' : undefined} /><figcaption><Icone d={IC.check} t={18} /> {b.nota}</figcaption></figure> : <Arte tipo={b.arte} />}
+            </div>
+          </div>
+        )
+      })}
+      <button type="button" className="bn-seta esq" onClick={() => ir(-1)} aria-label="Anterior">‹</button>
+      <button type="button" className="bn-seta dir" onClick={() => ir(1)} aria-label="Próximo">›</button>
+      <span className="lp2-pontos bn-pontos">{BANNERS.map((b, i) => <button type="button" key={i} className={i === n ? 'ativo' : ''} onClick={() => setN(i)} aria-label={(i + 1) + ': ' + b.titulo} />)}</span>
+    </section>
+  )
+}
 
 // Carrossel do bloco "Veja por dentro": 3 telas por vez (1 no celular), setas e troca automática
 function Galeria({ ampliar }) {
@@ -122,13 +212,6 @@ export default function Inicial({ logado }) {
   const rotulo = logado ? 'Acessar plataforma' : 'Entrar'
   const [amplia, setAmplia] = useState(null)
   const [menu, setMenu] = useState(false)
-  const [slide, setSlide] = useState(0)
-  const [pausa, setPausa] = useState(false)
-  useEffect(() => {
-    if (pausa || amplia) return
-    const t = setInterval(() => setSlide((n) => (n + 1) % SLIDES.length), 3000)
-    return () => clearInterval(t)
-  }, [pausa, amplia])
   const passar = (d) => setAmplia((a) => {
     if (!a) return a
     const i = TODAS.findIndex((x) => x[0] === a[0])
@@ -156,36 +239,12 @@ export default function Inicial({ logado }) {
         </nav>
       </header>
 
-      <section className="lp2-hero">
-        <div className="lp2-hero-texto">
-          <span className="lp2-selo">Planejamento · Avaliação · Monitoramento</span>
-          <h1>Menos papelada.<br /><em>Mais aprendizagem.</em></h1>
-          <p className="lp2-just">A DUCAI reúne planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma, alinhada ao Currículo das Redes e à BNCC.</p>
-          <div className="lp2-acoes">
-            <Link to={logado ? entrar : '/entrar?cadastro'} className="lp2-btn grande">{logado ? 'Acessar plataforma' : 'Comece grátis agora'}</Link>
-            <a href="#recursos" className="lp2-btn grande contorno">Ver recursos</a>
-          </div>
-          <ul className="lp2-garantias">
-            <li><Icone d={IC.check} t={18} /> Sem custo para começar</li>
-            <li><Icone d={IC.check} t={18} /> Funciona no computador e no celular</li>
-            <li><Icone d={IC.check} t={18} /> Dados protegidos pela LGPD</li>
-          </ul>
-        </div>
-        <div className="lp2-hero-tela lp2-carrossel" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
-          <span className="lp2-janela"><i /><i /><i /></span>
-          <div className="lp2-slides">
-            {SLIDES.map(([src, t, frase], i) => (
-              <button type="button" key={src} className={'lp2-slide' + (i === slide ? ' ativo' : '')} onClick={() => setAmplia([src, t])} title="Clique para ampliar" aria-hidden={i !== slide} tabIndex={i === slide ? 0 : -1}>
-                <img src={src.replace(/\.jpg(\?v=\d+)/, '-p.webp$1')} alt={t} width="1200" height="543" {...(i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })} />
-              </button>
-            ))}
-          </div>
-          <div className="lp2-legenda">
-            <p><b>{SLIDES[slide][1]}</b>{SLIDES[slide][2]}</p>
-            <span className="lp2-pontos">{SLIDES.map((x, i) => <button type="button" key={i} className={i === slide ? 'ativo' : ''} onClick={() => setSlide(i)} aria-label={'Mostrar tela ' + (i + 1) + ': ' + x[1]} />)}</span>
-          </div>
-        </div>
-      </section>
+      <Banners logado={logado} entrar={entrar} />
+      <ul className="lp2-garantias bn-garantias">
+        <li><Icone d={IC.check} t={18} /> Sem custo para começar</li>
+        <li><Icone d={IC.check} t={18} /> Funciona no computador e no celular</li>
+        <li><Icone d={IC.check} t={18} /> Segue a LGPD</li>
+      </ul>
 
       <section className="lp2-missao">
         <small>Nossa missão</small>
@@ -271,7 +330,7 @@ export default function Inicial({ logado }) {
       {amplia && <div className="lp-lightbox" role="dialog" aria-label={amplia[1]} onClick={() => setAmplia(null)}>
         <button type="button" className="lp-fechar" onClick={() => setAmplia(null)} aria-label="Fechar">✕</button>
         <button type="button" className="lp-nav esq" onClick={(e) => { e.stopPropagation(); passar(-1) }} aria-label="Tela anterior">‹</button>
-        <figure onClick={(e) => e.stopPropagation()}><img src={amplia[0]} alt={amplia[1]} /><figcaption>{amplia[1]} · {TODAS.findIndex((x) => x[0] === amplia[0]) + 1} de {TODAS.length} · use as setas ‹ › ou do teclado para trocar; Esc fecha</figcaption></figure>
+        <figure onClick={(e) => e.stopPropagation()}><img src={amplia[0]} alt={amplia[1]} /><figcaption>{amplia[1]} · {TODAS.findIndex((x) => x[0] === amplia[0]) + 1} de {TODAS.length}</figcaption></figure>
         <button type="button" className="lp-nav dir" onClick={(e) => { e.stopPropagation(); passar(1) }} aria-label="Próxima tela">›</button>
       </div>}
     </div>
