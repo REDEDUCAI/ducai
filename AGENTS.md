@@ -19,3 +19,7 @@ admin (plataforma), pedagogo (escola), professor. Novo usuário entra como `pend
 
 ## MVP até 25/01/2027
 Login e perfis; escola e turmas; plano trimestral; plano semanal; registro de aplicação; painel do pedagogo; relatórios; banco de questões e provas em PDF; agenda e planner.
+
+## Princípio de Inteligência Pedagógica
+A DUCAI não deve apenas ajudar o professor a produzir. Ela deve ajudá-lo a compreender o que planejou, o que ensinou, o que o estudante demonstrou aprender e o que precisa acontecer depois.
+Mapa da aprendizagem (`/aprendizagem`, `src/lib/aprendizagem.js`): planejada (está no plano), trabalhada (a aula aconteceu), avaliada (prova corrigida) e evidenciada (evidência registrada) são dimensões diferentes e calculadas dos dados que já existem. Avaliação não equivale a aprendizagem, evidência não equivale a domínio completo e melhora depois de uma intervenção não prova causa. Nunca rotular estudantes.

@@ -8,7 +8,7 @@ const rot = (t) => (partes(t.nome)[1] || t.nome) + (t.dono_id ? ' (minha turma)'
 
 // Escolha em três campos: Disciplina, Ano e Turma.
 // Com "multiplo", as turmas do ano viram caixas de marcar e onChange recebe uma lista de chaves.
-export default function Seletor({ opcoes, onChange, multiplo }) {
+export default function Seletor({ opcoes, onChange, multiplo, inicial }) {
   const [comp, setComp] = useState('')
   const [ano, setAno] = useState('')
   const [letras, setLetras] = useState([])
@@ -23,6 +23,9 @@ export default function Seletor({ opcoes, onChange, multiplo }) {
   // Poupa cliques: lembra a última disciplina e escolhe sozinho quando só há um ano ou uma turma
   useEffect(() => {
     if (comp) return
+    // Link que já traz a turma (inicial = { turma, comp })
+    const veio = inicial?.turma && opcoes.find((o) => o.turma.id === inicial.turma && (!inicial.comp || o.comp.id === inicial.comp))
+    if (veio) { setComp(veio.comp.id); setAno(anoDe(veio.turma)); return setLetras([veio.turma.id]) }
     const ultima = localStorage.getItem('ducai-ultima-disciplina')
     if (comps.length === 1) setComp(comps[0].id)
     else if (ultima && comps.some((c) => c.id === ultima)) setComp(ultima)

@@ -18,6 +18,7 @@ const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
+const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
 const Planner = carregar(() => import('./pages/Planner'))
 const Alunos = carregar(() => import('./pages/Alunos'))
 const MeuPerfil = carregar(() => import('./pages/MeuPerfil'))
@@ -190,6 +191,7 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
+          {autonomo && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
@@ -302,6 +304,8 @@ export default function App() {
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
+          {/* Por enquanto só na Conta Pessoal; o banco já está pronto para a rede (professor do componente e pedagogo) */}
+          {autonomo && <Route path="/aprendizagem" element={<Aprendizagem />} />}
           <Route path="/planner" element={<Planner />} />
           {!autonomo && <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} />} />}
           <Route path="/meu-perfil" element={<MeuPerfil />} />
