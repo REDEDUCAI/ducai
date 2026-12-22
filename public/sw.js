@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(e.request).then((r) => { caches.open(CACHE).then((c) => c.put('/', r.clone())); return r }).catch(() => caches.match('/')))
     return
   }
-  if (/\.(js|css|png|jpg|svg)$/.test(u.pathname)) {
+  if (/\.(js|css|png|jpg|webp|svg)$/.test(u.pathname)) {
     e.respondWith(caches.match(e.request).then((hit) => hit || arquivo(e.request)))
   }
 })
