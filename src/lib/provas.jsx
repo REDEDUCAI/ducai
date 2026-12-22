@@ -10,6 +10,15 @@ export const FORMATOS = { objetiva: 'Múltipla escolha', vf: 'Verdadeiro ou fals
 export const ALTS_FIXAS = { vf: ['Verdadeiro', 'Falso'], aberta: ['Certa', 'Parcial', 'Errada'] }
 export const letrasDe = (q) => (q?.formato === 'vf' ? 'VF' : q?.formato === 'aberta' ? 'CPE' : LETRAS.slice(0, q?.alternativas?.length || 4))
 export const gabaritoDe = (q) => (q?.formato === 'aberta' ? 'aberta' : letrasDe(q)[q?.correta])
+// Ordem das alternativas na prova do aluno: posição na tela ou no papel -> índice no banco (mesma regra da função mapa_alternativas)
+export const mapaDe = (x, q) => { const m = x.alt_ordem?.[q?.id]; return m?.length === q?.alternativas?.length ? m : (q?.alternativas || []).map((_, j) => j) }
+export const altsDe = (x, q) => mapaDe(x, q).map((j) => q.alternativas[j])
+export const gabaritoAluno = (x, q) => (q?.formato === 'aberta' ? 'aberta' : letrasDe(q)[mapaDe(x, q).indexOf(q?.correta)])
+export const tempoDe = (s) => (s == null ? '—' : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Number(s).toLocaleString('pt-BR')} s`)
+// Quanto vale cada questão e a nota do aluno (a nota gravada no banco; sem ela, proporcional aos acertos)
+export const valeDe = (p, qid) => Math.round(Number(p.pesos?.[qid] ?? p.valor / p.questoes.length) * 100) / 100
+export const notaDe = (p, x) => Number(x.nota ?? (p.valor * x.acertos) / p.questoes.length)
+export const num = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
 export const pontosDe = (q, r) => (r == null ? 0 : r === q.correta ? 1 : q.formato === 'aberta' && r === 1 ? 0.5 : 0)
 export const pct = (a, t) => (t ? Math.round((100 * a) / t) : 0)
 export const corPct = (p) => (p >= 70 ? 'ok' : p >= 60 ? 'medio' : 'alerta')

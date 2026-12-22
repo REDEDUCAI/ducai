@@ -1199,3 +1199,8 @@ dialog.confirmar::backdrop { background: rgba(10, 20, 50, .55); }
 dialog.confirmar p { margin: 0 0 20px; font-size: 1.15rem; }
 dialog.confirmar div { display: flex; gap: 10px; justify-content: center; }
 dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700; }
+.resp-hab { margin: 0 0 .5rem; font-size: .8rem; color: #616e7c; }
+.q-vale { max-width: 9rem; }
+.pv-vale { float: right; font-size: .85em; font-weight: 600; }
+.cruzada th, .cruzada td { text-align: center; } .cruzada td:first-child, .cruzada th:first-child { text-align: left; }
+@media print { body.imprimindo-relatorio header, body.imprimindo-relatorio nav, body.imprimindo-relatorio .faixa-cpf, body.imprimindo-relatorio .faixa-demo, body.imprimindo-relatorio section > :not(.resultados), body.imprimindo-relatorio .nao-imprimir { display: none !important; } body.imprimindo-relatorio main { margin: 0; max-width: none; } body.imprimindo-relatorio .barra span, body.imprimindo-relatorio .barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
