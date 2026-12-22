@@ -59,7 +59,7 @@ export default function MinhasTurmas() {
   return (
     <section>
       <h2>Minhas turmas</h2>
-      <p className="dica">Turmas para o seu uso individual. As habilidades vão do 1º ao 9º ano; o banco de questões, por enquanto, do 6º ao 9º (nos outros anos, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
+      <p className="dica">Turmas da sua Conta Pessoal. As habilidades vão do 1º ao 9º ano; o banco de questões, por enquanto, do 6º ao 9º (nos outros anos, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
         {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>

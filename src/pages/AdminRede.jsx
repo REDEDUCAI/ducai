@@ -78,7 +78,7 @@ export function Ativacao() {
     setMsg(error ? 'Erro: ' + error.message : 'Escola ativada: estrutura da escola criada a partir do modelo da rede.'); setInep(''); ler()
   }
   async function desativar(id) {
-    if (!confirm('Desativar a escola na rede? Ela volta a ser avulsa (uso individual). Nada é apagado.')) return
+    if (!confirm('Desativar a escola na rede? Ela volta a ser avulsa (Conta Pessoal). Nada é apagado.')) return
     const { error } = await supabase.rpc('desativar_escola', { p_escola: id }); setMsg(error ? 'Erro: ' + error.message : 'Escola desativada.'); ler()
   }
   const mudaT = (i, k, v) => setNova({ ...nova, t: nova.t.map((x, j) => (j === i ? { ...x, [k]: v } : x)) })
@@ -107,7 +107,7 @@ export function Ativacao() {
       </div>
       <Msg m={msg} />
       <table><thead><tr><th>Escola</th><th>INEP</th><th>Situação</th><th></th></tr></thead>
-        <tbody>{escolas.map((e) => <tr key={e.id}><td>{e.nome}</td><td>{e.inep}</td><td>{e.modo === 'institucional' ? '✅ Ativa na rede' : 'Avulsa (uso individual)'}</td>
+        <tbody>{escolas.map((e) => <tr key={e.id}><td>{e.nome}</td><td>{e.inep}</td><td>{e.modo === 'institucional' ? '✅ Ativa na rede' : 'Avulsa (Conta Pessoal)'}</td>
           <td>{e.modo === 'institucional' ? <button className="link" onClick={() => desativar(e.id)}>Desativar</button> : <button className="link" onClick={() => ativar(e.inep)} disabled={!e.inep}>Ativar</button>}</td></tr>)}</tbody></table>
     </section>
   )

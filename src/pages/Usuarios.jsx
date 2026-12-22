@@ -71,7 +71,7 @@ export default function Usuarios() {
           {pendentes.map((u) => (
             <tr key={u.id}>
               <td>{u.nome}</td><td>{u.email}</td><td>{PAPEIS[u.funcao_solicitada] || '—'}</td>
-              <td>{u.modo_trabalho === 'autonomo' && !u.escola_solicitada ? 'Uso individual (sem rede)' : nomeEscola(u.escola_solicitada)}</td>
+              <td>{u.modo_trabalho === 'autonomo' && !u.escola_solicitada ? 'Conta Pessoal (sem rede)' : nomeEscola(u.escola_solicitada)}</td>
               <td>{(u.componentes_solicitados || []).map((c) => comps[c] || c).join(', ')}</td>
               <td>{ident(u)}</td>
               <td>

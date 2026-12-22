@@ -7,4 +7,4 @@ export const linhasDaRede = (rede) => (!rede?.tipo || rede.tipo === 'municipal'
   ? [`PREFEITURA MUNICIPAL DE ${(rede?.municipio || 'Guarapari').toUpperCase()}`, 'SECRETARIA MUNICIPAL DE EDUCAÇÃO']
   : [(rede.nome || '').toUpperCase()])
 
-export const NOTA_AUTONOMO = 'Documento elaborado pelo(a) professor(a) em conta individual da DUCAI.'
+export const NOTA_AUTONOMO = 'Documento elaborado pelo(a) professor(a) em Conta Pessoal da DUCAI.'

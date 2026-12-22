@@ -23,7 +23,7 @@ export default function Vinculo() {
     sessionStorage.setItem('ducai-vinculo', '1')
     await recarregarPerfil()
     // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
-    if (modo === 'autonomo' && !escola) { setMsg('Uso autônomo ativado. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
+    if (modo === 'autonomo' && !escola) { setMsg('Conta Pessoal ativada. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
     ir('/areadetrabalho')
   }
   async function remover(e) {
@@ -44,13 +44,13 @@ export default function Vinculo() {
       <p className="dica">Escolha com qual rede ou escola você vai trabalhar agora. Turmas, planos e materiais ficam salvos na escola selecionada.</p>
       {podeRede(perfil) && <><h3>Minha rede</h3>
         {cartao('rede', rotuloVinculo(perfil.escolas), 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.escola_id)}</>}
-      {!podeAutonomo(perfil) && <p className="dica">Seu acesso é pela rede. O uso autônomo é só para professores.</p>}
+      {!podeAutonomo(perfil) && <p className="dica">Seu acesso é pela rede. A Conta Pessoal é só para professores.</p>}
       {podeAutonomo(perfil) && <>
-      <h3>Trabalho autônomo</h3>
-      {cartao('autonomo', 'Uso autônomo', 'Minhas turmas e escolas próprias, sem acompanhamento do pedagogo', 'autonomo', null)}
+      <h3>Conta Pessoal</h3>
+      {cartao('autonomo', 'Todas as minhas escolas', 'Minhas turmas e escolas próprias, sem acompanhamento do pedagogo', 'autonomo', null)}
       {lista.map((e) => cartao(e.id, rotuloVinculo(e), [e.inep && `INEP ${e.inep}`].filter(Boolean).join(' · '), 'autonomo', e.id,
         <button className="link" onClick={() => remover(e)}>Remover</button>))}
-      {!lista.length && <p className="dica">Você ainda não tem escolas de trabalho autônomo.</p>}
+      {!lista.length && <p className="dica">Você ainda não tem escolas na Conta Pessoal.</p>}
       <p><button onClick={() => setJanela(true)}>+ Adicionar escola</button></p>
       </>}
       {msg && <p className="aviso">{msg}</p>}

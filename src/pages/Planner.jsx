@@ -119,7 +119,7 @@ export default function Planner() {
     <section className="planner">
       <div className="pl-topo">
         <h2>📒 Planner DUCAI</h2>
-        <span className="dica">{perfil.ativa?.nome || perfil.escolas?.nome || 'Uso pessoal'}</span>
+        <span className="dica">{perfil.ativa?.nome || perfil.escolas?.nome || 'Conta Pessoal'}</span>
         <div className="pl-nav">
           <button onClick={() => mover(-1)}>‹ Anterior</button>
           <button onClick={() => setRef(new Date(new Date().setHours(0, 0, 0, 0)))}>Hoje</button>
@@ -309,7 +309,7 @@ function Relatorio({ cfg, setCfg, perfil, escola }) {
           <button onClick={gerar}>Gerar</button>
         </div> : <div className="pl-rel">
           <h2>DUCAI · {cfg.titulo}</h2>
-          <p><b>{perfil.nome}</b> · {MESES[cfg.mes]} de {cfg.ano} · {perfil.ativa?.nome || perfil.escolas?.nome || 'Uso pessoal'}</p>
+          <p><b>{perfil.nome}</b> · {MESES[cfg.mes]} de {cfg.ano} · {perfil.ativa?.nome || perfil.escolas?.nome || 'Conta Pessoal'}</p>
           <p className="dica">Emitido em {dados.em.toLocaleString('pt-BR')} (horário de Brasília). {parcial ? `Relatório parcial — posição em ${dados.em.toLocaleString('pt-BR')}.` : 'Período completo; nem todos os compromissos têm cumprimento confirmado.'}</p>
           <table><tbody>
             <tr><td>Total de compromissos</td><td>{dados.lista.length}</td></tr>
@@ -382,7 +382,7 @@ function Imprimir({ cfg, setCfg, perfil, escola, rede }) {
           <button onClick={gerar}>Gerar</button>
         </div> : <div className="pl-imp">
           <h2>DUCAI · Planner</h2>
-          <p><b>{perfil.nome}</b> · {nomePeriodo(dados.de, dados.ate)} · {perfil.ativa?.nome || perfil.escolas?.nome || 'Uso pessoal'}</p>
+          <p><b>{perfil.nome}</b> · {nomePeriodo(dados.de, dados.ate)} · {perfil.ativa?.nome || perfil.escolas?.nome || 'Conta Pessoal'}</p>
           <table><thead><tr><th>Dia</th><th>Horário</th><th>Compromisso</th><th>Descrição</th><th>Prioridade</th><th>Situação</th><th>Observação</th></tr></thead>
             <tbody>{dados.dias.map((d) => {
               const k = iso(d), cs = dados.comps.filter((c) => iso(new Date(c.inicio)) === k), evs = noDia(dados.ev, k), ns = dados.notas.filter((n) => n.data === k)

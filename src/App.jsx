@@ -233,7 +233,7 @@ export default function App() {
         <Sino />
         {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
-          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Autônomo' : NOMES[perfil.papel]} ▾</span>
+          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             {!autonomo && <NavLink to="/guia">Guia rápido</NavLink>}
