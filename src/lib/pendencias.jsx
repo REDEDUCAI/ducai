@@ -12,7 +12,7 @@ const Ctx = createContext(null)
 
 // Pendências do usuário: cadastros (admin), planos para aprovar (supervisor/admin) e planos devolvidos (professor)
 export function PendenciasProvider({ perfil, children }) {
-  const [p, setP] = useState({ cadastros: [], paraAprovar: [], devolvidos: [], aprovados: [], ocorrencias: [], relatorio: null, alertas: [], inconsistencias: [], buscaAtiva: 0, plHoje: [], plAtrasados: 0, docsNovos: [], total: 0 })
+  const [p, setP] = useState({ cadastros: [], paraAprovar: [], devolvidos: [], aprovados: [], recomposicoes: [], ocorrencias: [], relatorio: null, alertas: [], inconsistencias: [], buscaAtiva: 0, plHoje: [], plAtrasados: 0, docsNovos: [], total: 0 })
   // No uso autônomo a conta é só de professor: sem avisos de gestão nem ocorrências do Programa Nota 10
   const autonomo = modoDe(perfil) === 'autonomo'
   const admin = !autonomo && perfil.papel === 'admin'
@@ -25,6 +25,9 @@ export function PendenciasProvider({ perfil, children }) {
       carregarCompromissos(perfil, escolaDoContexto(perfil), soma(dia, -7), dia),
     ])
     if (av.error) return // falha de rede: mantém os avisos que já estavam na tela
+    // Planos de recomposição: enviados (pedagogo da turma) e devolvidos (professor)
+    const rc = autonomo ? {} : await supabase.from('intervencoes').select('id,titulo,habilidade,habilidades,alunos,objetivo,estrategia,atividade,recursos,verificacao,envio,obs_pedagogo,enviado_em,autor_id,turma_id,componente_id,turmas(nome,pedagogo_id),componentes(nome,codigo),perfis!autor_id(nome)').in('envio', ['enviado', 'devolvido']).is('excluida_em', null)
+    const recomposicoes = (rc.data || []).filter((x) => (x.envio === 'enviado' ? x.autor_id !== perfil.id && (admin || x.turmas?.pedagogo_id === perfil.id) : x.autor_id === perfil.id))
     const x_ = av.data
     const [c, a, d, o, al, inc, pp, enc, dn] = ['cadastros', 'paraAprovar', 'meusPlanos', 'ocorrencias', 'alertas', 'inconsistencias', 'paralelas', 'encaminhamentos', 'docsNovos'].map((k) => ({ data: x_[k] }))
     const ba = { data: x_.buscaAtiva }, r = { data: x_.orienta ? [1] : [] }
@@ -51,7 +54,8 @@ export function PendenciasProvider({ perfil, children }) {
     n.aprovados = (d.data || []).filter((x) => x.status === 'aprovado' && x.aprovado_em && Date.now() - new Date(x.aprovado_em) < 7 * 864e5 && !vistos.includes(x.id))
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
-    setP({ ...n, total: n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
+    n.recomposicoes = recomposicoes
+    setP({ ...n, total: n.recomposicoes.length + n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
   }
   useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id, autonomo, perfil.escola_ativa_id])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>

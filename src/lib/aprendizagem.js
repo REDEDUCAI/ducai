@@ -217,16 +217,16 @@ export function verificarCoerencia({ linhas, trimestrais = [], semanais = [], pr
     const cobertos = new Set(l.abertas.flatMap((i) => (i.alunos?.length ? i.alunos : alunos.map((a) => a.id))))
     const faltam = l.retomar.filter((id) => !cobertos.has(id))
     if (faltam.length) av.push({ chave: `retomada:${l.h.c}:${faltam.length}:${l.avaliada.at(-1)?.data || l.evidencias.at(-1)?.data || ''}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: ${plural(faltam.length, 'aluno pode', 'alunos podem')} precisar de retomada`,
-      texto: 'Foram registradas dificuldades nesta habilidade. Deseja criar uma intervenção?', porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há intervenção aberta.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar intervenção', intervencao: l.h.c } })
+      texto: 'Foram registradas dificuldades nesta habilidade. Deseja criar um plano de recomposição?', porque: `O registro mais recente ${faltam.length === 1 ? 'deste aluno' : 'destes alunos'} é uma prova com menos de ${REFERENCIA}% de acerto ou uma evidência marcada como “precisa retomar”, e não há plano de recomposição aberto.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar plano de recomposição', intervencao: l.h.c } })
     // Evidência da turma toda marcada como "precisa retomar" (a mais recente da turma)
     const daTurma = l.evidencias.filter((e) => !e.alunos?.length).at(-1)
     if (!faltam.length && daTurma?.nivel === 'retomar' && !l.abertas.length && !l.intervencoes.some((i) => novasDepois(l, i).length && (i.inicio || '') >= daTurma.data)) av.push({ chave: `retomada-turma:${l.h.c}:${daTurma.data}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `${l.h.c}: a turma pode precisar de retomada`,
-      texto: 'Deseja criar uma intervenção com a turma toda?', porque: `A evidência de ${dataBr(daTurma.data)}, da turma toda, foi marcada como “precisa retomar”.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar intervenção', intervencao: l.h.c } })
+      texto: 'Deseja criar um plano de recomposição com a turma toda?', porque: `A evidência de ${dataBr(daTurma.data)}, da turma toda, foi marcada como “precisa retomar”.`, acao: l.intervencoes.some(rascunho) ? { rotulo: 'Continuar o rascunho', aba: 'recomposicao' } : { rotulo: 'Criar plano de recomposição', intervencao: l.h.c } })
     for (const i of l.intervencoes) {
       if (i.status === 'concluida' && !novasDepois(l, i).length) av.push({ chave: `reavaliar:${i.id}`, nivel: 'info', habilidades: [l.h.c], titulo: `“${i.titulo}” foi concluída sem nova evidência`,
-        texto: 'Registre como os alunos estão agora para fechar o ciclo.', porque: 'Depois do início da intervenção não há prova corrigida nem evidência desta habilidade.', acao: { rotulo: 'Registrar evidência', evidencia: l.h.c, intervencao_id: i.id } })
+        texto: 'Registre como os alunos estão agora para fechar o ciclo.', porque: 'Depois do início da recomposição não há prova corrigida nem evidência desta habilidade.', acao: { rotulo: 'Registrar evidência', evidencia: l.h.c, intervencao_id: i.id } })
       if (['planejada', 'andamento'].includes(i.status) && i.revisao && i.revisao < hoje) av.push({ chave: `revisao:${i.id}:${i.revisao}`, nivel: 'revisar', habilidades: [l.h.c], titulo: `“${i.titulo}” passou da data de revisão`,
-        texto: `A revisão estava prevista para ${dataBr(i.revisao)}. Conclua ou marque uma nova data.`, porque: 'A intervenção continua aberta depois da data prevista de revisão.', acao: { rotulo: 'Abrir intervenção', aba: 'recomposicao' } })
+        texto: `A revisão estava prevista para ${dataBr(i.revisao)}. Conclua ou marque uma nova data.`, porque: 'A recomposição continua aberta depois da data prevista de revisão.', acao: { rotulo: 'Abrir plano', aba: 'recomposicao' } })
     }
   }
   const ordem = { divergencia: 0, revisar: 1, info: 2 }

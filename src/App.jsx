@@ -195,12 +195,13 @@ export default function App() {
             <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
-          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
+          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', ...(autonomo ? [] : ['/aprendizagem']), '/acompanhamento', '/habilidades-pendentes'], <>
             {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/planner">Planner</NavLink>
             {!autonomo && <NavLink to="/agenda">Agenda da turma</NavLink>}
+            {!autonomo && perfil.papel === 'professor' && <NavLink to="/aprendizagem">Plano de recomposição</NavLink>}
             {gestor && <NavLink to="/para-aprovar">Planos para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento" end>Acompanhamento da aplicação</NavLink>}
             <NavLink to="/habilidades-pendentes">Habilidades não trabalhadas</NavLink>
@@ -337,7 +338,7 @@ export default function App() {
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           {/* Por enquanto só na Conta Pessoal; o banco já está pronto para a rede (professor do componente e pedagogo) */}
-          {autonomo && <Route path="/aprendizagem" element={<Aprendizagem />} />}
+          {(autonomo || perfil.papel === 'professor') && <Route path="/aprendizagem" element={<Aprendizagem />} />}
           <Route path="/planner" element={<Planner />} />
           {/* Na rede, Documentos mostra só o que foi compartilhado com a pessoa (chega pelo sino ou pelo link) */}
           <Route path="/documentos" element={<Documentos />} />
