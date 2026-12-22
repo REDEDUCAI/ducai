@@ -184,18 +184,18 @@ export default function App() {
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
+          {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
-            {!autonomo && gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
-            {!autonomo && (gestor || secr || perfil.coordenacao) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
-            {!autonomo && <NavLink to="/encaminhamentos">Encaminhar aluno</NavLink>}
-            {!autonomo && <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>}
-            {!autonomo && <NavLink to="/conselho">Conselho de classe</NavLink>}
-            {!autonomo && <NavLink to="/panorama">Panorama das turmas</NavLink>}
-            {!autonomo && <NavLink to="/relatorios">Central de relatórios</NavLink>}
-            {!autonomo && (gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
-            {!autonomo && (admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
+            {gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
+            {(gestor || secr || perfil.coordenacao) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
+            <NavLink to="/encaminhamentos">Encaminhar aluno</NavLink>
+            <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>
+            <NavLink to="/conselho">Conselho de classe</NavLink>
+            <NavLink to="/panorama">Panorama das turmas</NavLink>
+            <NavLink to="/relatorios">Central de relatórios</NavLink>
+            {(gestor || secr) && <NavLink to="/painel-escola">Painel da escola</NavLink>}
+            {(admin || perfil.semed?.length > 0) && <NavLink to="/painel-rede">Painel da rede</NavLink>}
           </>)}
           {autonomo ? sub('Turmas', ['/minhas-turmas', '/vinculo'], <>
             <NavLink to="/minhas-turmas">Minhas turmas</NavLink>
@@ -266,7 +266,8 @@ export default function App() {
           <Route path="/vinculo" element={<Vinculo />} />
           <Route path="/questoes" element={<Questoes />} />
           <Route path="/provas" element={<ListaProvas />} />
-          <Route path="/nota10" element={<Nota10 />} />
+          {/* Programa Nota 10 e registro de conduta existem só na escola (decisão do usuário, 22/12/2026) */}
+          {!autonomo && <Route path="/nota10" element={<Nota10 />} />}
           {!autonomo && <Route path="/frequencia" element={<Frequencia />} />}
           {!autonomo && <Route path="/conteudos" element={<Conteudos />} />}
           {!autonomo && <Route path="/notas" element={<Notas />} />}
@@ -291,7 +292,7 @@ export default function App() {
           {(admin || semG) && <Route path="/ano-letivo" element={<AnoLetivo />} />}
           {!autonomo && <Route path="/relatorios" element={<Relatorios />} />}
           {!autonomo && <Route path="/relatorio-ocorrencias" element={<RelatorioOcorrencias />} />}
-          <Route path="/registro" element={<RegistroRapido />} />
+          {!autonomo && <Route path="/registro" element={<RegistroRapido />} />}
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />

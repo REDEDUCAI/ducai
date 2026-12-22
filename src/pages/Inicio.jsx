@@ -46,7 +46,7 @@ const MODULOS = [
   { g: 'Planejamento', id: 'agenda', nome: 'Agenda da turma', desc: 'PDF colorido por disciplina para a sala', rota: '/agenda', rede: true },
   { g: 'Avaliação', id: 'provas', nome: 'Provas', desc: 'Montar, imprimir com QR Code e corrigir', rota: '/provas' },
   { g: 'Avaliação', id: 'questoes', nome: 'Banco de questões', desc: 'Questões ligadas às habilidades', rota: '/questoes' },
-  { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10' },
+  { g: 'Acompanhamento', id: 'turmas', nome: 'Programa Nota 10', desc: 'Ranking, conduta e fechamento', rota: '/nota10', rede: true },
   { g: 'Acompanhamento', id: 'painel', nome: 'Acompanhamento de avaliações', desc: 'Previstas, datas, aplicadas e índice por turma', rota: '/acompanhamento-avaliacoes', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'usuarios', nome: 'Busca Ativa', desc: 'Alunos com faltas elevadas e ações registradas', rota: '/busca-ativa', rede: true, gestor: true },
   { g: 'Acompanhamento', id: 'mapa', nome: 'Panorama das turmas', desc: 'Notas, faltas e resultado por aluno', rota: '/panorama', rede: true },
@@ -80,7 +80,7 @@ export default function Inicio() {
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
 
-  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.id === 'turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
+  const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   return (
@@ -92,13 +92,18 @@ export default function Inicio() {
         </div>
         <div className="pt-acoes">
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
-          <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>
+          {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
         </div>
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
       </div>
+      {autonomo && <div className="cartao">
+        <h3>🧭 Primeiros passos no uso autônomo</h3>
+        <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
+        <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link></div>
+      </div>}
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
       {!autonomo && <div className="cartao pend-hoje">
         <h3>📋 Pendências de hoje</h3>
@@ -109,17 +114,7 @@ export default function Inicio() {
       {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />
 
-      {autonomo ? (
-        <div className="cartao">
-          <h3>🧭 Trabalho autônomo</h3>
-          <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
-          <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link></div>
-        </div>
-      ) : (
-        <>
-          <SituacaoPlanos perfil={perfil} gestor={gestor} />
-        </>
-      )}
+      {!autonomo && <SituacaoPlanos perfil={perfil} gestor={gestor} />}
 
       {/* Com o Resumo da escola, turmas e alunos ficam dentro dele (pedido do usuário, 21/12/2026) */}
       {(!temResumo || admin) && <div className="indicadores">
