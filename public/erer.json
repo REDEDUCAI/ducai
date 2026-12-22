@@ -1,0 +1,420 @@
+[
+ {
+  "id": "LP6",
+  "comp": "LP",
+  "ano": 6,
+  "habilidades": [
+   "EF67LP28"
+  ],
+  "tema": "Lendas indígenas e contos africanos",
+  "atividade": "Roda de leitura com uma lenda indígena e um conto africano. Em grupos, os estudantes comparam narrador, personagens e ensinamento e recontam uma das histórias em quadrinhos.",
+  "material": "Livros de Daniel Munduruku e coletâneas de contos africanos do acervo da escola; papel e lápis de cor.",
+  "avaliacao": "Reconto em quadrinhos: fidelidade ao enredo, sequência dos fatos e respeito à cultura de origem.",
+  "fonte": "Acervo da biblioteca escolar"
+ },
+ {
+  "id": "LP7",
+  "comp": "LP",
+  "ano": 7,
+  "habilidades": [
+   "EF67LP28"
+  ],
+  "tema": "Autoras e autores negros e indígenas",
+  "atividade": "Clube de leitura: cada grupo lê um texto curto de autoria negra ou indígena, pesquisa a biografia de quem escreveu e apresenta à turma o que o texto revela sobre identidade e pertencimento.",
+  "material": "Textos curtos do acervo da escola; ficha de leitura com autor, contexto, trecho escolhido e opinião.",
+  "avaliacao": "Ficha de leitura e apresentação oral: compreensão do texto e uso de trechos para justificar a opinião.",
+  "fonte": "Acervo da biblioteca escolar"
+ },
+ {
+  "id": "LP8",
+  "comp": "LP",
+  "ano": 8,
+  "habilidades": [
+   "EF89LP33"
+  ],
+  "tema": "Luiz Gama e Cruz e Sousa: poesia e liberdade",
+  "atividade": "Leitura de poemas de Luiz Gama e Cruz e Sousa. A turma identifica recursos poéticos, relaciona os textos ao Brasil do século XIX e organiza um sarau com leitura em voz alta e comentário.",
+  "material": "Poemas em domínio público de Luiz Gama e Cruz e Sousa.",
+  "avaliacao": "Participação no sarau e comentário escrito que relacione o poema ao contexto histórico.",
+  "fonte": "Portal Domínio Público (MEC)"
+ },
+ {
+  "id": "LP9",
+  "comp": "LP",
+  "ano": 9,
+  "habilidades": [
+   "EF69LP44"
+  ],
+  "tema": "Carolina Maria de Jesus e Conceição Evaristo",
+  "atividade": "Leitura de trechos de \"Quarto de despejo\" e de um conto de Conceição Evaristo. Debate sobre quem conta a história e produção de um relato sobre a memória da própria família ou comunidade.",
+  "material": "Trechos de \"Quarto de despejo\" (Carolina Maria de Jesus) e de \"Olhos d'água\" (Conceição Evaristo), escolhidos conforme a idade da turma.",
+  "avaliacao": "Relato escrito: autoria, coerência e diálogo com os textos lidos. Quem preferir pode escrever sobre uma personagem.",
+  "fonte": "Livros citados"
+ },
+ {
+  "id": "AR6",
+  "comp": "AR",
+  "ano": 6,
+  "habilidades": [
+   "EF69AR34-06/ES"
+  ],
+  "tema": "Panela de barro capixaba: saber de origem indígena",
+  "atividade": "Estudo do ofício das Paneleiras de Goiabeiras, registrado pelo Iphan como patrimônio cultural do Brasil. Os estudantes modelam uma peça em argila e escrevem uma legenda sobre a origem do saber.",
+  "material": "Argila ou massa de modelar; imagens e textos sobre as Paneleiras de Goiabeiras.",
+  "avaliacao": "Peça modelada e legenda que explique a origem indígena e a importância do ofício.",
+  "fonte": "Iphan"
+ },
+ {
+  "id": "AR7",
+  "comp": "AR",
+  "ano": 7,
+  "habilidades": [
+   "EF69AR16-07/ES"
+  ],
+  "tema": "Congo capixaba: tambores e casacas",
+  "atividade": "Escuta de bandas de congo, conversa sobre as raízes negras e indígenas e identificação dos instrumentos. A turma cria uma casaca com material reciclado e experimenta ritmos.",
+  "material": "Áudios ou vídeos de bandas de congo; material reciclado para a casaca. O Iphan aprovou o registro do congo capixaba como patrimônio cultural em novembro de 2026.",
+  "avaliacao": "Participação na prática rítmica e registro escrito sobre a origem e o significado do congo.",
+  "fonte": "Iphan; Secretaria da Cultura do ES"
+ },
+ {
+  "id": "AR8",
+  "comp": "AR",
+  "ano": 8,
+  "habilidades": [
+   "EF69AR01-08/ES"
+  ],
+  "tema": "Arte negra e indígena contemporânea",
+  "atividade": "Análise de obras de Rosana Paulino, Abdias do Nascimento e Jaider Esbell: o que cada obra denuncia ou celebra? Cada estudante cria um trabalho sobre identidade e respeito, com texto de apresentação.",
+  "material": "Imagens das obras em sites de museus e bienais; materiais de desenho, pintura ou colagem.",
+  "avaliacao": "Produção artística e texto de apresentação: relação entre tema, técnica e referência estudada.",
+  "fonte": "Sites de museus e bienais"
+ },
+ {
+  "id": "AR9",
+  "comp": "AR",
+  "ano": 9,
+  "habilidades": [
+   "EF69AR33-09/ES"
+  ],
+  "tema": "Museus: quem conta a história da arte?",
+  "atividade": "Debate sobre como peças africanas e indígenas foram tratadas como artesanato ou curiosidade. Em grupos, os estudantes montam uma pequena exposição com novas legendas para essas obras.",
+  "material": "Imagens de máscaras, esculturas, cestarias e cerâmicas africanas e indígenas; cartolina para as legendas.",
+  "avaliacao": "Exposição e legendas: informação correta sobre povo, uso e significado, sem termos depreciativos.",
+  "fonte": "Museu Afro Brasil Emanoel Araujo; Museu Nacional dos Povos Indígenas"
+ },
+ {
+  "id": "EF6",
+  "comp": "EF",
+  "ano": 6,
+  "habilidades": [
+   "EF67EF14",
+   "EF67EF17"
+  ],
+  "tema": "Capoeira: luta, jogo e resistência",
+  "atividade": "Conversa sobre a origem da capoeira, criada por africanos escravizados e seus descendentes no Brasil, e sobre o preconceito que sofreu. Vivência de ginga, esquivas e roda, com palmas e canto.",
+  "material": "Espaço livre; áudio de berimbau. Se possível, convide um mestre ou uma mestra de capoeira da cidade.",
+  "avaliacao": "Participação na roda e relato oral ou escrito sobre a história da capoeira.",
+  "fonte": "Iphan (Roda de Capoeira e Ofício dos Mestres de Capoeira)"
+ },
+ {
+  "id": "EF7",
+  "comp": "EF",
+  "ano": 7,
+  "habilidades": [
+   "EF67EF13/ES"
+  ],
+  "tema": "Hip-hop e funk: danças de origem negra e periférica",
+  "atividade": "Vivência de passos de hip-hop, funk ou passinho. A turma pesquisa onde e por quem essas danças foram criadas e discute por que ainda sofrem preconceito.",
+  "material": "Caixa de som e músicas com letra adequada à idade; cartaz para a linha do tempo.",
+  "avaliacao": "Pequena coreografia em grupo e linha do tempo sobre a origem da dança escolhida.",
+  "fonte": "Pesquisa orientada pelo professor"
+ },
+ {
+  "id": "EF8",
+  "comp": "EF",
+  "ano": 8,
+  "habilidades": [
+   "EF89EF14/ES",
+   "EF89EF15"
+  ],
+  "tema": "Samba de gafieira: história e preconceito",
+  "atividade": "Vivência de passos básicos do samba de gafieira. Roda de conversa sobre a origem negra do samba e sobre a marginalização de quem o praticava no início do século XX.",
+  "material": "Caixa de som; seleção de sambas; texto curto sobre a história do samba.",
+  "avaliacao": "Participação na vivência e texto breve sobre como o preconceito atingiu o samba.",
+  "fonte": "Iphan (Matrizes do Samba no Rio de Janeiro)"
+ },
+ {
+  "id": "EF9",
+  "comp": "EF",
+  "ano": 9,
+  "habilidades": [
+   "EF89EF05"
+  ],
+  "tema": "Racismo no esporte: conhecer e agir",
+  "atividade": "Estudo de casos, como o de Jesse Owens em 1936 e o protesto no pódio olímpico de 1968. Em grupos, a turma escreve um código de conduta antirracista para os jogos da escola.",
+  "material": "Reportagens sobre os casos; cartolina para o código de conduta.",
+  "avaliacao": "Código de conduta com regras claras e argumentos baseados nos casos estudados.",
+  "fonte": "Reportagens escolhidas pelo professor"
+ },
+ {
+  "id": "LI6",
+  "comp": "LI",
+  "ano": 6,
+  "habilidades": [
+   "EF06LI24/ES"
+  ],
+  "tema": "English in Africa",
+  "atividade": "Os estudantes localizam no mapa países africanos que têm o inglês como língua oficial, como Nigéria, Gana, Quênia e África do Sul, e descobrem que neles também se falam muitas línguas africanas. Produzem fichas em inglês.",
+  "material": "Mapa da África; modelo de ficha: \"Country\", \"Capital\", \"Languages\", \"Greeting\".",
+  "avaliacao": "Ficha em inglês com informações corretas e apresentação curta à turma.",
+  "fonte": "Atlas escolar"
+ },
+ {
+  "id": "LI7",
+  "comp": "LI",
+  "ano": 7,
+  "habilidades": [
+   "EF07LI14/ES"
+  ],
+  "tema": "Black and Indigenous biographies",
+  "atividade": "Produção de uma linha do tempo em inglês sobre uma personalidade negra ou indígena, brasileira ou estrangeira. Sugestões: Katherine Johnson, Nelson Mandela, Ailton Krenak e Sônia Guajajara.",
+  "material": "Textos biográficos curtos; modelo de timeline com verbos no passado.",
+  "avaliacao": "Linha do tempo em inglês: uso do passado simples e correção das informações.",
+  "fonte": "Pesquisa orientada pelo professor"
+ },
+ {
+  "id": "LI8",
+  "comp": "LI",
+  "ano": 8,
+  "habilidades": [
+   "EF08LI18/ES"
+  ],
+  "tema": "Black music: from jazz to reggae",
+  "atividade": "Escuta de trechos de blues, jazz, reggae e rap em inglês. A turma relaciona cada gênero à história da população negra e compara com ritmos brasileiros, como o samba e o congo capixaba.",
+  "material": "Músicas com letra adequada à idade; quadro comparativo.",
+  "avaliacao": "Quadro comparativo e comentário curto em inglês sobre a música preferida.",
+  "fonte": "Pesquisa orientada pelo professor"
+ },
+ {
+  "id": "LI9",
+  "comp": "LI",
+  "ano": 9,
+  "habilidades": [
+   "EF09LI17/ES"
+  ],
+  "tema": "Colonization and the English language",
+  "atividade": "Debate sobre como a colonização levou o inglês à África, à Ásia e às Américas, e o que ocorreu com as línguas dos povos dominados. Comparação com o português e as línguas indígenas no Brasil.",
+  "material": "Mapa da expansão do inglês; roteiro de debate com expressões como \"I agree\" e \"In my opinion\".",
+  "avaliacao": "Participação no debate e parágrafo em inglês com uma opinião justificada.",
+  "fonte": "Atlas escolar; IBGE (línguas indígenas)"
+ },
+ {
+  "id": "MA6",
+  "comp": "MA",
+  "ano": 6,
+  "habilidades": [
+   "EF06MA32"
+  ],
+  "tema": "O Censo e a população quilombola e indígena",
+  "atividade": "Leitura de tabelas e gráficos do Censo 2022 sobre as populações quilombola e indígena. Os estudantes comparam dados do Brasil e do Espírito Santo e escrevem uma conclusão.",
+  "material": "Tabelas do Censo 2022, no site do IBGE.",
+  "avaliacao": "Respostas às questões sobre os gráficos e texto curto de conclusão.",
+  "fonte": "IBGE, Censo Demográfico 2022"
+ },
+ {
+  "id": "MA7",
+  "comp": "MA",
+  "ano": 7,
+  "habilidades": [
+   "EF07MA21"
+  ],
+  "tema": "Simetria nos grafismos indígenas e africanos",
+  "atividade": "Observação de simetrias em grafismos de povos indígenas do Brasil e em tecidos e pinturas africanos. Os estudantes criam uma faixa decorativa com translação, rotação e reflexão e identificam o povo que serviu de referência.",
+  "material": "Imagens com identificação do povo de origem; papel quadriculado, régua e transferidor.",
+  "avaliacao": "Faixa construída com as simetrias corretas e a indicação da origem do padrão estudado.",
+  "fonte": "Museu Nacional dos Povos Indígenas"
+ },
+ {
+  "id": "MA8",
+  "comp": "MA",
+  "ano": 8,
+  "habilidades": [
+   "EF08MA04/ES"
+  ],
+  "tema": "Desigualdade racial em porcentagens",
+  "atividade": "Resolução de problemas com dados do IBGE sobre rendimento e escolaridade por cor ou raça. A turma calcula diferenças percentuais e discute o que os números mostram.",
+  "material": "Dados do IBGE sobre desigualdades por cor ou raça; calculadora.",
+  "avaliacao": "Resolução dos problemas e explicação escrita do significado de um dos resultados.",
+  "fonte": "IBGE, Desigualdades Sociais por Cor ou Raça no Brasil"
+ },
+ {
+  "id": "MA9",
+  "comp": "MA",
+  "ano": 9,
+  "habilidades": [
+   "EF09MA23"
+  ],
+  "tema": "Pesquisa: representatividade nos materiais que usamos",
+  "atividade": "Pesquisa amostral: em livros, revistas ou propagandas, quantas pessoas negras, indígenas e brancas aparecem e em quais papéis? A turma organiza os dados em tabelas e gráficos e propõe melhorias.",
+  "material": "Livros e revistas da escola; planilha ou papel quadriculado. A pesquisa analisa imagens publicadas, nunca os colegas.",
+  "avaliacao": "Relatório com amostra, tabela, gráfico adequado e conclusão.",
+  "fonte": "Coleta da própria turma"
+ },
+ {
+  "id": "CI6",
+  "comp": "CI",
+  "ano": 6,
+  "habilidades": [
+   "EF06CI04/ES"
+  ],
+  "tema": "Plantas medicinais: saberes indígenas e africanos",
+  "atividade": "Pesquisa sobre plantas de uso medicinal conhecidas por povos indígenas e comunidades negras. A turma discute a relação entre saber tradicional e medicamento e os riscos da automedicação.",
+  "material": "Imagens ou mudas de plantas; ficha com nome, uso tradicional e cuidado. Não há consumo de plantas na atividade.",
+  "avaliacao": "Ficha da planta com informação correta, origem do saber e alerta sobre o uso seguro.",
+  "fonte": "Ministério da Saúde (plantas medicinais e fitoterápicos)"
+ },
+ {
+  "id": "CI7",
+  "comp": "CI",
+  "ano": 7,
+  "habilidades": [
+   "EF07CI11/ES"
+  ],
+  "tema": "Cientistas negros que mudaram a saúde",
+  "atividade": "Estudo das contribuições de Juliano Moreira para a psiquiatria brasileira e de Jaqueline Goes de Jesus no sequenciamento do genoma do coronavírus no Brasil. Os estudantes produzem um painel.",
+  "material": "Textos biográficos curtos; cartolina.",
+  "avaliacao": "Painel com a contribuição científica explicada em linguagem própria.",
+  "fonte": "Fiocruz"
+ },
+ {
+  "id": "CI8",
+  "comp": "CI",
+  "ano": 8,
+  "habilidades": [
+   "EF08CI08/ES"
+  ],
+  "tema": "Adolescência e ritos de passagem em diferentes culturas",
+  "atividade": "Comparação entre as mudanças da puberdade, comuns a todos, e a forma como povos indígenas e africanos marcam essa fase com ritos de passagem. Conversa sobre respeito e identidade.",
+  "material": "Textos curtos sobre ritos de passagem, com o nome do povo e sem exotismo.",
+  "avaliacao": "Quadro comparativo entre mudanças biológicas e significados culturais.",
+  "fonte": "Povos Indígenas no Brasil (Instituto Socioambiental)"
+ },
+ {
+  "id": "CI9",
+  "comp": "CI",
+  "ano": 9,
+  "habilidades": [
+   "EF09CI11"
+  ],
+  "tema": "Ciência contra o racismo",
+  "atividade": "Estudo da variação da cor da pele como resultado da evolução. A turma discute por que a ciência atual rejeita a ideia de raças humanas superiores e como o racismo usou argumentos falsos.",
+  "material": "Texto de divulgação científica sobre melanina e evolução humana; mapa de radiação solar.",
+  "avaliacao": "Texto argumentativo curto que use a seleção natural para refutar a ideia de superioridade racial.",
+  "fonte": "Textos de divulgação científica escolhidos pelo professor"
+ },
+ {
+  "id": "GE6",
+  "comp": "GE",
+  "ano": 6,
+  "habilidades": [
+   "EF06GE02/ES"
+  ],
+  "tema": "Povos originários e a paisagem capixaba",
+  "atividade": "Localização das terras indígenas Tupiniquim e Guarani em Aracruz. Comparação entre a relação desses povos com a natureza e as mudanças trazidas pela ocupação do litoral.",
+  "material": "Mapa do Espírito Santo; imagens de satélite ou fotografias.",
+  "avaliacao": "Mapa com legenda e texto que explique uma mudança na paisagem.",
+  "fonte": "Funai; Arquivo Público do Estado do ES"
+ },
+ {
+  "id": "GE7",
+  "comp": "GE",
+  "ano": 7,
+  "habilidades": [
+   "EF07GE03/ES"
+  ],
+  "tema": "Territórios quilombolas e indígenas do Espírito Santo",
+  "atividade": "Construção de um mapa com comunidades quilombolas, como as do Sapê do Norte (São Mateus e Conceição da Barra), e terras indígenas do estado. Debate sobre o direito ao território na Constituição de 1988.",
+  "material": "Mapa do ES; dados do IBGE, do Incra e da Funai; art. 231 da Constituição e art. 68 do ADCT.",
+  "avaliacao": "Mapa correto e argumento escrito sobre o direito ao território.",
+  "fonte": "IBGE; Incra; Funai; Constituição Federal"
+ },
+ {
+  "id": "GE8",
+  "comp": "GE",
+  "ano": 8,
+  "habilidades": [
+   "EF08GE20"
+  ],
+  "tema": "África: um continente, muitos países",
+  "atividade": "Os estudantes registram o que imaginam sobre a África e, depois, pesquisam cidades, economia, tecnologia e cultura de um país. No fim, comparam a ideia inicial com o que descobriram.",
+  "material": "Atlas; dados de países; cartolina ou apresentação digital.",
+  "avaliacao": "Perfil do país com dados corretos e reflexão sobre os estereótipos superados.",
+  "fonte": "IBGE Países; atlas escolar"
+ },
+ {
+  "id": "GE9",
+  "comp": "GE",
+  "ano": 9,
+  "habilidades": [
+   "EF09GE03"
+  ],
+  "tema": "Minorias étnicas e respeito às diferenças",
+  "atividade": "Em grupos, estudo de um povo ou uma minoria étnica no mundo: localização, língua, manifestações culturais e desafios. A turma monta um mural e discute situações de xenofobia e racismo.",
+  "material": "Mapa-múndi; textos e reportagens; cartolina.",
+  "avaliacao": "Mural com informações corretas e proposta de ação para promover o respeito na escola.",
+  "fonte": "Unesco; atlas escolar"
+ },
+ {
+  "id": "HI6",
+  "comp": "HI",
+  "ano": 6,
+  "habilidades": [
+   "EF06HI07/ES"
+  ],
+  "tema": "Egito, Cuxe e a força da tradição oral",
+  "atividade": "Estudo do Egito e do Reino de Cuxe como sociedades africanas. A turma conhece os griôs, guardiões da memória na África Ocidental, e registra uma história contada por uma pessoa mais velha.",
+  "material": "Mapa da África antiga; imagens de pirâmides do Egito e de Meroé; roteiro de entrevista.",
+  "avaliacao": "Registro da história ouvida e explicação do valor da oralidade como fonte histórica.",
+  "fonte": "Unesco, História Geral da África"
+ },
+ {
+  "id": "HI7",
+  "comp": "HI",
+  "ano": 7,
+  "habilidades": [
+   "EF07HI03/ES"
+  ],
+  "tema": "Reinos africanos e povos indígenas antes dos europeus",
+  "atividade": "Estações de aprendizagem sobre Mali, Benim, Congo e os povos indígenas do território capixaba. Os grupos registram organização social, saberes e técnicas de cada sociedade.",
+  "material": "Textos curtos, mapas e imagens para cada estação; ficha de registro.",
+  "avaliacao": "Quadro comparativo com pelo menos um saber ou uma técnica de cada sociedade.",
+  "fonte": "Unesco, História Geral da África; Arquivo Público do Estado do ES"
+ },
+ {
+  "id": "HI8",
+  "comp": "HI",
+  "ano": 8,
+  "habilidades": [
+   "EF08HI20/ES"
+  ],
+  "tema": "Insurreição do Queimado: resistência no Espírito Santo",
+  "atividade": "Estudo da revolta de pessoas escravizadas ocorrida em 1849, no Queimado, na Serra, e do papel do Porto de São Mateus. A turma discute os legados da escravidão e as ações afirmativas.",
+  "material": "Textos e documentos do Arquivo Público do Estado do ES; linha do tempo.",
+  "avaliacao": "Linha do tempo e texto que relacione passado e presente.",
+  "fonte": "Arquivo Público do Estado do ES; Iphan"
+ },
+ {
+  "id": "HI9",
+  "comp": "HI",
+  "ano": 9,
+  "habilidades": [
+   "EF09HI03/ES"
+  ],
+  "tema": "Pós-abolição: imprensa negra e movimento negro",
+  "atividade": "Análise de jornais da imprensa negra e de marcos do movimento negro, da Frente Negra Brasileira às Leis 10.639/2003 e 11.645/2008. A turma cria a primeira página de um jornal sobre conquistas e desafios atuais.",
+  "material": "Páginas digitalizadas de jornais da imprensa negra; modelo de primeira página.",
+  "avaliacao": "Primeira página com informações corretas e ligação entre passado e presente.",
+  "fonte": "Hemeroteca Digital (Biblioteca Nacional)"
+ }
+]

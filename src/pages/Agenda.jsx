@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes } from '../lib/opcoes'
 import { segundaDe } from '../lib/semana'
+import { DatasErer } from '../components/Erer'
 import { trimestresDaRede } from '../lib/turnos'
 import { destaqueDe, textoDestaque } from '../lib/destaques'
 
@@ -62,6 +63,7 @@ export default function Agenda() {
         {planos?.length > 1 && <button className="link" onClick={() => setImprimir('todas')}>Imprimir todas as disciplinas</button>}
         {planos && !doConj.length && <small className="dica">Nenhum plano deste conjunto nesta turma e semana.</small>}
       </div>
+      <div className="nao-imprimir"><DatasErer de={semana} ate={mais(semana, 6)} uf={perfil.escolas?.uf} /></div>
       {!planos ? <p>Carregando...</p> : !planos.length ? <p className="aviso">Nenhum plano semanal desta turma nesta semana.</p> : (
         <div className="agenda-grade nao-imprimir">{planos.map((p) => <Cartao key={p.id} p={p} turma={nomeTurma} semana={semana} onImprimir={() => setImprimir(p.id)} />)}</div>
       )}

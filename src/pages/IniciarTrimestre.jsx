@@ -1,3 +1,4 @@
+import { NOME_ERER } from '../lib/erer'
 import { ANO_LETIVO } from '../lib/ano'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -147,6 +148,7 @@ export default function IniciarTrimestre() {
       <div className="bloco b-lilas">
         <h3>🌱 Temas integradores comuns do trimestre</h3>
         <p className="dica">Apoiam o projeto interdisciplinar e entram nos planos de todos os professores.</p>
+        {!temas.includes(NOME_ERER) && <button type="button" onClick={() => setTemas([...temas, NOME_ERER])}>+ Incluir ERER</button>}
         {[...temas, ''].map((x, i) => (
           <div key={i} className="linha">
             <input className="largo" value={x} placeholder={i === temas.length ? '+ Adicionar tema (ex.: Educação ambiental)' : ''}

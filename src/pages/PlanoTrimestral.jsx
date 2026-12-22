@@ -14,14 +14,16 @@ import Seletor from '../components/Seletor'
 import { MAX_AVALIACOES } from '../lib/modelo'
 import DocumentoPlano from '../components/DocumentoPlano'
 import { baixarWord, baixarPdf, nomeArquivo } from '../lib/exportar'
+import Erer from '../components/Erer'
+import { doPeriodo } from '../lib/erer'
 import Marcar from '../components/Marcar'
 import Avaliacoes, { problemasAvaliacoes } from '../components/Avaliacoes'
 import { Link } from 'react-router-dom'
 import { carregarBncc } from '../lib/bncc'
 import { RECURSOS_TEC, METODOLOGIAS } from '../lib/modelo'
 
-const VAZIO = { prioritarias: [], habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
-const CAMPOS = ['projeto', 'prioritarias', 'habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
+const VAZIO = { erer: [], prioritarias: [], habilidades: [], estrategias: {}, carga_horaria: '', temas_integradores: '', interdisciplinaridade: '', nivelamento: '', recursos_tecnologicos: [], metodologias_ativas: [], avaliacao: '', avaliacoes: [], referencias_professor: '', referencias_estudante: '', observacao_pedagogo: '', status: 'rascunho' }
+const CAMPOS = ['erer', 'projeto', 'prioritarias', 'habilidades', 'estrategias', 'carga_horaria', 'temas_integradores', 'interdisciplinaridade', 'nivelamento', 'recursos_tecnologicos', 'metodologias_ativas', 'avaliacao', 'avaliacoes', 'referencias_professor', 'referencias_estudante']
 const fmt = (d) => d.split('-').reverse().join('/')
 
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
@@ -277,6 +279,15 @@ export default function PlanoTrimestral() {
                 {campo('interdisciplinaridade', 'Interdisciplinaridade', 'Habilidades correlacionadas com outros componentes')}
                 {campo('nivelamento', 'Nivelamento', 'Ações de nivelamento e recomposição')}
               </div>
+              <Erer valor={plano.erer} editar={podeEditar} comp={atual.comp.codigo} ano={anoDaTurma(atual.turma)} tri={tri} bncc={bncc} gestor={gestor}
+                de={t?.inicio} ate={t?.fim} uf={atual.turma.escolas?.uf || perfil.escolas?.uf}
+                onChange={(v) => setPlano((p) => ({ ...p, erer: v }))}
+                onIncluir={(x) => {
+                  // A habilidade da proposta entra no plano quando o currículo a prevê para este trimestre
+                  const novas = doPeriodo(x, bncc, anoDaTurma(atual.turma), tri).filter((c) => !plano.habilidades.includes(c))
+                  setPlano((p) => ({ ...p, erer: [...(p.erer || []), x], habilidades: [...p.habilidades, ...novas] }))
+                  if (novas.length) setMsg(`Proposta de ERER incluída. ${novas.length > 1 ? 'Habilidades acrescentadas' : 'Habilidade acrescentada'} ao plano: ${novas.join(', ')}.`)
+                }} />
               <h3>Propostas de avaliação</h3>
               <Avaliacoes lista={plano.avaliacoes || []} trimestre={tri} periodo={t} disabled={!podeEditar} onChange={(v) => setPlano({ ...plano, avaliacoes: v })} />
               {campo('avaliacao', 'Observações sobre a avaliação (opcional)', 'Critérios, recuperação paralela etc.')}
