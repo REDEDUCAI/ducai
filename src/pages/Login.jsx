@@ -80,6 +80,7 @@ export default function Login() {
 
   return (
     <form className="cartao centro" onSubmit={enviar}>
+      {modo === 'entrar' && <Link to="/sala-offline" className="baixar-sala">⬇ Baixar a DUCAI Sala para usar sem internet</Link>}
       <Link to="/" title="Página inicial"><img src="/logo-assinatura.jpg" alt="DUCAI: uma rede de inteligência humanizada para a educação" className="logo-login" /></Link>
       {modo === 'criar' && (
         <>
