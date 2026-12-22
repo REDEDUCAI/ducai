@@ -70,6 +70,7 @@ const BANNERS = [
   { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
   { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp?v=1', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
   { cor: 'dourado', selo: 'Novo · DUCAI Sala', titulo: 'A aula vira jogo,\ne a turma inteira participa.', texto: 'Roleta para sortear alunos, equipes com placar, quiz, forca e cruzadinha. Projete na TV ou na lousa e comece a jogar.', botao: 'Quero usar na minha aula', destino: 'conta', tela: ['/telas/banner-sala.webp?v=1', 'Roleta da turma projetada na aula'], nota: 'Sorteio sem repetir aluno' },
+  { cor: 'verde', selo: 'No celular', titulo: 'Leve a DUCAI para\na sala de aula.', texto: 'A plataforma se adapta à tela do seu celular: faça a chamada, consulte o plano e jogue com a turma, com navegação simples e tudo na palma da mão.', botao: 'Criar minha conta grátis', destino: 'conta', arte: 'celular' },
   { cor: 'azul', selo: 'Planejamento', titulo: 'O plano de ensino pronto para entregar.', texto: 'Escolha as habilidades do Currículo do Espírito Santo e da BNCC e baixe o plano em PDF ou Word. Para o Ensino Fundamental, o Ensino Médio e a EJA.', botao: 'Começar meu plano', destino: 'conta', tela: ['/telas/banner-plano.webp?v=1', 'Plano de ensino gerado na DUCAI'], nota: 'Do 1º ano ao Ensino Médio' },
   { cor: 'verde', selo: 'Avaliação', titulo: 'Monte a prova, imprima e corrija pelo celular.', texto: 'Questões de múltipla escolha, verdadeiro ou falso e abertas, com uma prova para cada aluno. A câmera lê o cartão-resposta e soma os acertos.', botao: 'Ver como funciona', destino: 'recursos', arte: 'prova' },
   { cor: 'azul', selo: 'Diário de classe', titulo: 'Chamada em um clique.\nMédias calculadas para você.', texto: 'Frequência, conteúdos e notas em um só lugar. No fim do trimestre, o boletim e os relatórios saem em PDF.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-frequencia.webp?v=1', 'Frequência da turma em grade'], nota: 'Um clique marca a falta' },
@@ -126,6 +127,12 @@ function Arte({ tipo }) {
       {[['Aluno Exemplo 1', 96, 'ok'], ['Aluno Exemplo 2', 71, 'at', 'Frequência abaixo de 75%'], ['Aluno Exemplo 3', 88, 'ok'], ['Aluno Exemplo 4', 52, 'at', 'Nota abaixo de 60%']].map(([n, v, c, aviso]) => (
         <div key={n} className={'bn-linha ' + c}><span>{n}{aviso && <small>{aviso}</small>}</span><i><u style={{ width: v + '%' }} /></i><b>{v}%</b></div>
       ))}
+    </div>
+  )
+  if (tipo === 'celular') return (
+    <div className="bn-fones">
+      <span><img src="/telas/celular-chamada.webp?v=1" alt="Chamada da turma na tela do celular" width="390" height="760" loading="lazy" /></span>
+      <span><img src="/telas/celular-sala.webp?v=1" alt="Roleta da turma na tela do celular" width="390" height="760" loading="lazy" /></span>
     </div>
   )
   if (tipo === 'nota10') return (
