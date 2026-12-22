@@ -80,11 +80,11 @@ export default function MinhasTurmas() {
         <div className="linha">{compsDe(n).map((c) => <label key={c.id} className="caixa"><input type="checkbox" checked={n.comps.includes(c.id)} onChange={() => marca(c.id)} /> {c.nome}</label>)}</div>
         <button>Criar turma</button>
       </form>
-      <table>
+      <table className="em-cartoes">
         <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th>{comLogo.length > 0 && <th title="Plano de ensino e avaliações impressas">Logo da rede nos documentos</th>}<th></th></tr></thead>
         <tbody>{lista.filter((t) => !t.arquivada || verArq).map((t) => (
-          <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td>{t.escolas?.nome}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
-            {comLogo.length > 0 && <td>{comLogo.includes(t.escolas?.rede_id) ? <label className="caixa" style={{ whiteSpace: 'nowrap' }}><input type="checkbox" style={{ width: 'auto' }} checked={t.timbre_rede} onChange={() => timbre(t)} /> Usar</label> : <small>rede sem logo</small>}</td>}
+          <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td data-r="Escola">{t.escolas?.nome}</td><td data-r="Série">{t.serie}</td><td data-r="Turno">{t.turno}</td><td data-r="Disciplinas">{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
+            {comLogo.length > 0 && <td data-r="Logo da rede">{comLogo.includes(t.escolas?.rede_id) ? <label className="caixa" style={{ whiteSpace: 'nowrap' }}><input type="checkbox" style={{ width: 'auto' }} checked={t.timbre_rede} onChange={() => timbre(t)} /> Usar</label> : <small>rede sem logo</small>}</td>}
             <td>{!t.arquivada && <Link className="botao" to={'/turmas/' + t.id}>Abrir turma</Link>} <button className="link" onClick={() => arquivar(t)}>{t.arquivada ? 'Reativar' : 'Arquivar'}</button> <button className="link" onClick={() => excluir(t)}>Excluir</button></td></tr>
         ))}</tbody>
       </table>
