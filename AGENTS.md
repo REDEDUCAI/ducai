@@ -31,3 +31,6 @@ Minha Jornada (`/jornada`, migration 0161): `minha_jornada` só reúne dados que
 ## Google
 Entrar com o Google (`src/components/EntrarGoogle.jsx`, migration 0220): Supabase Auth. O botão só aparece quando o provedor Google está ligado no painel; Client ID e Secret ficam só lá. Conta nova pelo Google = Conta Pessoal; mesmo e-mail = mesma conta.
 Google Agenda (`/agenda/<código>.ics`, `functions/agenda/`, `src/lib/agendaGoogle.js`, migration 0221): endereço secreto de calendário, só leitura, sem OAuth nem tokens. Só saem título, horário e escola; nunca descrição, notas, prioridade ou situação.
+
+## DUCAI Sala sem internet
+`/sala-offline` (rota pública, antes do login) lê só o IndexedDB (`src/lib/salaOffline.js`); o pacote é preparado em `/sala`. Guardar o mínimo (das turmas, só número e nome curto). Os jogos são os mesmos do modo online. Placar mudado nos dois lados nunca é sobrescrito sem perguntar. O cache `ducai-sala` do `public/sw.js` não pode ser apagado na troca de versão.

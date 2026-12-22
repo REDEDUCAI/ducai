@@ -19,19 +19,19 @@ export const SeletorTurma = ({ turmas, turma, onChange }) => (
 )
 
 // Equipes e pontos: salvam sozinhos, separados por turma
-export function usePlacar(turma) {
+const armazemOnline = {
+  ler: async (turma) => { const q = supabase.from('sala_placares').select('equipes'); return (await (turma ? q.eq('turma_id', turma) : q.is('turma_id', null)).maybeSingle()).data?.equipes || [] },
+  gravar: async (turma, equipes) => { const { error } = await supabase.from('sala_placares').upsert({ turma_id: turma || null, equipes, atualizado_em: new Date().toISOString() }, { onConflict: 'autor_id,turma_id' }); return error ? 'confira a internet' : true },
+}
+export function usePlacar(turma, armazem = armazemOnline) {
   const [equipes, setEquipes] = useState([])
   const [vez, setVez] = useState(0)
   const [pronto, setPronto] = useState(false)
-  const salvo = useAutoSalvar(async () => {
-    const { error } = await supabase.from('sala_placares').upsert({ turma_id: turma || null, equipes, atualizado_em: new Date().toISOString() }, { onConflict: 'autor_id,turma_id' })
-    return error ? 'confira a internet' : true
-  }, 500)
+  const salvo = useAutoSalvar(() => armazem.gravar(turma, equipes), 500)
   useEffect(() => {
     let vale = true
     setPronto(false); setVez(0); setEquipes([])
-    const q = supabase.from('sala_placares').select('equipes')
-    ;(turma ? q.eq('turma_id', turma) : q.is('turma_id', null)).maybeSingle().then(({ data }) => { if (vale) { setEquipes(data?.equipes || []); setPronto(true) } })
+    armazem.ler(turma).then((l) => { if (vale) { setEquipes(l); setPronto(true) } }).catch(() => {})
     return () => { vale = false }
   }, [turma])
   const mudar = (l) => { setEquipes(l); if (vez >= l.length) setVez(0); salvo.agendar() }

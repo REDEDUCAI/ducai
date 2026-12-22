@@ -1,6 +1,7 @@
 // DUCAI: service worker simples. Páginas: rede primeiro (cópia para uso sem internet); arquivos do site: cache.
 // Dados do Supabase nunca são guardados aqui.
 const CACHE = 'ducai-v3'
+const SALA = 'ducai-sala' // conteúdo da Sala sem internet: não é apagado na troca de versão
 // Durante a troca de versão, o servidor pode devolver a página inicial (HTML) no lugar de um arquivo que ainda não chegou.
 // Essa resposta nunca é guardada: o arquivo é pedido de novo, por fora de qualquer cópia antiga.
 const certo = (r) => r.ok && !(r.headers.get('content-type') || '').includes('text/html')
@@ -16,15 +17,15 @@ async function arquivo(req) {
   return r
 }
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/icone-192.png', '/logo-horizontal.jpg']))) })
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== SALA).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/agenda/')) return
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => { caches.open(CACHE).then((c) => c.put('/', r.clone())); return r }).catch(() => caches.match('/')))
+    e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put('/', copia)) } return r }).catch(() => caches.match('/', { ignoreVary: true })))
     return
   }
   if (/\.(js|css|png|jpg|webp|svg)$/.test(u.pathname)) {
-    e.respondWith(caches.match(e.request).then((hit) => hit || arquivo(e.request)))
+    e.respondWith(caches.match(e.request, { ignoreVary: true }).then((hit) => hit || arquivo(e.request)))
   }
 })

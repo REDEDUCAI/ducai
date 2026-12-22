@@ -77,3 +77,17 @@
   .sl-cruz { display: block; } .sl-grade-rolagem { overflow: visible; } .sl-grade { grid-template-columns: repeat(var(--c), min(9mm, calc(176mm / var(--c)))); grid-auto-rows: min(9mm, calc(176mm / var(--c))); justify-content: center; break-inside: avoid; }
   .sl-grade span { background: #fff !important; } .sl-grade b { display: grid !important; place-items: center; height: 100%; } .sl-listas { margin-top: 6mm; grid-template-columns: 1fr 1fr; font-size: 10.5pt; } .sl-pistas button { background: none !important; color: #000 !important; padding: 0; display: inline; } .sl-pistas .feita::after { content: ''; } .sl-pistas li { break-inside: avoid; margin: 1mm 0; }
 }
+
+/* Sala sem internet */
+.sl-off { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+.sl-off-logo { max-width: 180px; height: auto; }
+.sl-situacao { font-weight: 700; }
+.sl-offline { margin-bottom: 1rem; }
+.sl-offline summary { cursor: pointer; }
+.sl-ferramentas button { display: flex; flex-direction: column; align-items: center; gap: .3rem; background: #12306b; color: #fff; border: 0; border-radius: 12px; padding: 1rem; cursor: pointer; }
+.sl-ferramentas button span { font-size: 1.8rem; }
+.sl-relogio { font-size: clamp(3.5rem, 16vw, 11rem); font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; margin: .5rem 0; }
+.sl-semaforo { display: flex; flex-direction: column; gap: 1rem; align-items: center; background: #1a202c; border-radius: 2rem; padding: 1rem 1.4rem; width: max-content; margin: 0 auto; }
+.sl-semaforo button { width: clamp(80px, 18vh, 160px); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; opacity: .22; }
+.sl-semaforo button.on { opacity: 1; box-shadow: 0 0 30px 6px rgba(255,255,255,.45); }
+.sl-quadro { width: 100%; font-size: clamp(1.4rem, 3.5vw, 2.6rem); line-height: 1.4; }
