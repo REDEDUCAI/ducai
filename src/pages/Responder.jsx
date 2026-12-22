@@ -3,6 +3,9 @@ import { supabase } from '../lib/supabase'
 import { letrasDe, ImgQuestao } from '../lib/provas'
 
 // Prova online: o aluno entra com o código da prova dele (sem login), responde e envia. A correção é automática.
+// Aceita o código digitado sem o hífen (os antigos têm sempre 8 caracteres e ficam como estão)
+const comHifen = (c) => (c.length <= 7 ? c.replace(/^([A-Z]\d+[A-Z])([A-Z0-9]{2})$/, '$1-$2') : c)
+
 export default function Responder() {
   const [codigo, setCodigo] = useState(new URLSearchParams(location.search).get('c') || '')
   const [prova, setProva] = useState(null)
@@ -14,7 +17,7 @@ export default function Responder() {
 
   async function abrir(e) {
     e.preventDefault(); setMsg(''); setOcupado(true)
-    const { data, error } = await supabase.rpc('prova_online_abrir', { p_codigo: codigo })
+    const { data, error } = await supabase.rpc('prova_online_abrir', { p_codigo: comHifen(codigo) })
     setOcupado(false)
     if (error) return setMsg(error.message)
     setProva(data); setResp(Array(data.questoes.length).fill(null)); setTextos(Array(data.questoes.length).fill('')); window.scrollTo(0, 0)
@@ -23,7 +26,7 @@ export default function Responder() {
     const faltam = resp.length - feitas
     if (!window.confirm(faltam ? `Ainda há ${faltam} questão(ões) sem resposta. Enviar mesmo assim? Depois de enviar, não dá para mudar.` : 'Enviar a prova? Depois de enviar, não dá para mudar.')) return
     setOcupado(true)
-    const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: codigo, p_respostas: resp, p_textos: textos })
+    const { error } = await supabase.rpc('prova_online_enviar', { p_codigo: comHifen(codigo), p_respostas: resp, p_textos: textos })
     setOcupado(false)
     if (error) return setMsg(error.message)
     setEnviada(true); window.scrollTo(0, 0)
@@ -38,8 +41,8 @@ export default function Responder() {
       ) : !prova ? (
         <form className="cartao centro resp-codigo" onSubmit={abrir}>
           <h2>Digite o código da sua prova</h2>
-          <p className="dica">O código está com o professor (8 letras e números).</p>
-          <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: 3FA9C21B" autoFocus required />
+          <p className="dica">O professor entrega o seu código (letras e números).</p>
+          <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} maxLength={8} placeholder="Ex.: M12S-K7" autoFocus required />
           <button disabled={ocupado}>Começar</button>
           {msg && <p className="aviso">{msg}</p>}
         </form>
