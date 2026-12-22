@@ -1183,3 +1183,8 @@ a.baixar-sala:hover { background: #d3efec; }
 .criar-questao { font-size: 1.05rem; }
 .botao-criar-questao { display: inline-block; background: #2e7d32; color: #fff; font-weight: 600; padding: .6rem 1rem; border-radius: 8px; text-decoration: none; }
 .autoriza .caixa input { width: auto; flex: none; margin-top: .25rem; }
+/* Imagem da questão e alternância Banco / Minhas questões */
+.campo-imagem { margin: .5rem 0; }
+.botao-imagem { display: inline-block; border: 1px solid var(--azul, #14306b); color: var(--azul, #14306b); font-weight: 600; border-radius: 8px; padding: .5rem .9rem; cursor: pointer; margin-right: .6rem; }
+.campo-imagem .q-img { max-height: 260px; width: auto; }
+.abas.fontes { margin: .6rem 0; }

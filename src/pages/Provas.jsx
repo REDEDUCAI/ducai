@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { minhaQuestao } from '../lib/imagem'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -89,6 +90,7 @@ export default function EditorProva() {
   useEffect(() => { if (comp) carregarBncc(comp.codigo).then(setCurr) }, [comp?.codigo])
   useEffect(() => { if (p) setTriF(p.tipo === 'monitoramento' && p.trimestre > 1 ? String(p.trimestre - 1) : p.tipo === 'diagnostica' ? '' : String(p.trimestre || '')) }, [p?.tipo, p?.trimestre])
   const [voltou, setVoltou] = useState(0)
+  const [soMinhas, setSoMinhas] = useState(false)
   useEffect(() => { const f = () => setVoltou((n) => n + 1); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f) }, [])
   useEffect(() => {
     if (!p?.componente_id) return
@@ -99,7 +101,9 @@ export default function EditorProva() {
 
   const habs = useMemo(() => curr.filter((h) => h.a?.includes(p?.ano) && (!triF || !h.tri?.length || h.tri.includes(Number(triF)))), [curr, p?.ano, triF])
   const codHabs = new Set(habs.map((h) => h.c))
-  const lista = banco.filter((q) => (hab ? q.habilidade === hab : codHabs.has(q.habilidade) || !triF) && !p.questoes.includes(q.id))
+  const doFiltro = banco.filter((q) => (hab ? q.habilidade === hab : codHabs.has(q.habilidade) || !triF) && !p.questoes.includes(q.id))
+  const minhas = doFiltro.filter((q) => minhaQuestao(q, perfil))
+  const lista = soMinhas ? minhas : doFiltro
   const turmasPossiveis = useMemo(() => {
     const vistos = {}
     for (const o of opcoes || []) if (o.comp.id === p?.componente_id && anoDaTurma(o.turma) === p?.ano && !vistos[o.turma.id]) vistos[o.turma.id] = o.turma
@@ -240,6 +244,10 @@ export default function EditorProva() {
           <select value={hab} onChange={(e) => setHab(e.target.value)}><option value="">Todas as habilidades</option>{habs.map((h) => <option key={h.c} value={h.c}>{h.c} ({banco.filter((q) => q.habilidade === h.c).length}) · {h.t.slice(0, 80)}…</option>)}</select>
         </div>
         {hab && fonteHab(hab) && <p className="dica"><b>{hab}</b> {fonteHab(hab).t}</p>}
+        <div className="abas fontes">
+          <button type="button" className={soMinhas ? 'link' : ''} onClick={() => setSoMinhas(false)}>📚 Banco ({doFiltro.length})</button>
+          <button type="button" className={soMinhas ? '' : 'link'} onClick={() => setSoMinhas(true)}>✍️ Minhas questões ({minhas.length})</button>
+        </div>
         <div className="q-lista">
           {lista.slice(0, 60).map((q) => (
             <div key={q.id} className="cartao q-item">
