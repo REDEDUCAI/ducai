@@ -196,7 +196,7 @@ export default function App() {
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
           {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
-            {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
+            {(autonomo || perfil.papel === 'professor') && <NavLink to="/jornada">Minha Jornada</NavLink>}
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/planner">Planner</NavLink>
@@ -231,8 +231,9 @@ export default function App() {
             <NavLink to="/atividades">Atividades e conquistas</NavLink>
             <NavLink to="/indicadores">Indicadores da escola</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
+          </>) : sub('Escola', ['/turmas', '/atividades', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
+            {perfil.papel === 'professor' && <NavLink to="/atividades">Atividades e conquistas</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
@@ -305,7 +306,8 @@ export default function App() {
           <Route path="/notas" element={<Notas />} />
           <Route path="/boletim" element={<SoPlano recurso="boletim_pdf"><Boletim /></SoPlano>} />
           <Route path="/indicadores" element={<Indicadores />} />
-          {autonomo && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
+          {autonomo ? <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />
+            : perfil.papel === 'professor' && <Route path="/atividades" element={<Atividades />} />}
           {admin && <Route path="/planos" element={<Planos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
@@ -342,7 +344,7 @@ export default function App() {
           {/* Na rede, Documentos mostra só o que foi compartilhado com a pessoa (chega pelo sino ou pelo link) */}
           <Route path="/documentos" element={<Documentos />} />
           <Route path="/documentos/:id" element={<Documento />} />
-          {autonomo && <Route path="/jornada" element={<Jornada />} />}
+          {(autonomo || perfil.papel === 'professor') && <Route path="/jornada" element={<Jornada />} />}
           <Route path="/guia" element={<Guia gestor={gestor} secretaria={secr} pessoal={autonomo} />} />
           <Route path="/meu-perfil" element={<MeuPerfil />} />
           <Route path="*" element={<Navigate to="/areadetrabalho" />} />

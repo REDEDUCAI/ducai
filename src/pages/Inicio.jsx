@@ -97,7 +97,7 @@ export default function Inicio() {
           <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Conta Pessoal</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
         </div>
         <div className="pt-acoes">
-          {autonomo && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
+          {(autonomo || perfil.papel === 'professor') && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}

@@ -1290,3 +1290,14 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 }
 .apr-relatorio h3 { margin: 1.2rem 0 .4rem; border-bottom: 1px solid #c3cdd7; break-after: avoid; }
 @media print { .apr-relatorio .apr-habs, .apr-relatorio .apr-cob { font-size: 8.5pt; } .apr-relatorio .apr-habs td, .apr-relatorio .apr-habs th { text-align: left; } }
+
+/* Filtro de situação da Agenda (pedido do usuário, 23/12): tom suave pelo sentido; a escolhida fica cheia */
+.pl-filtro button { border: 1.5px solid; border-radius: 8px; font-weight: 600; min-height: 2.3rem; }
+.pl-filtro button:nth-child(1) { background: #eaf1fd; color: #12306b; border-color: #9db8ea; }
+.pl-filtro button:nth-child(2) { background: #fff4d9; color: #7a4e05; border-color: #efcc7a; }
+.pl-filtro button:nth-child(3) { background: #e5f6ea; color: #14603a; border-color: #9bd3ae; }
+.pl-filtro button:nth-child(4) { background: #fdeaea; color: #9b1c1c; border-color: #efb0b0; }
+.pl-filtro button.ativo:nth-child(1) { background: #12306b; color: #fff; border-color: #12306b; }
+.pl-filtro button.ativo:nth-child(2) { background: #8a5a06; color: #fff; border-color: #8a5a06; }
+.pl-filtro button.ativo:nth-child(3) { background: #17693f; color: #fff; border-color: #17693f; }
+.pl-filtro button.ativo:nth-child(4) { background: #a82323; color: #fff; border-color: #a82323; }
