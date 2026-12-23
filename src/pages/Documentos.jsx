@@ -54,7 +54,8 @@ export default function Documentos() {
 
   if (!docs) return <p>Carregando...</p>
   const meus = docs.filter((d) => d.papel === 'dono' && !d.excluido_em), comigo = docs.filter((d) => d.papel !== 'dono'), lixo = docs.filter((d) => d.excluido_em)
-  const base = onde === 'todos' ? meus : onde === 'sem' ? meus.filter((d) => !d.pasta_id) : onde === 'comigo' ? comigo : onde === 'lixeira' ? lixo : meus.filter((d) => d.pasta_id === onde)
+  const todos = docs.filter((d) => !d.excluido_em) // meus e os compartilhados comigo
+  const base = onde === 'todos' ? todos : onde === 'sem' ? meus.filter((d) => !d.pasta_id) : onde === 'comigo' ? comigo : onde === 'lixeira' ? lixo : meus.filter((d) => d.pasta_id === onde)
   const lista = base.filter((d) => d.titulo.toLowerCase().includes(busca.trim().toLowerCase()))
   const Aba = ({ k, icone, nome, n }) => <button className={onde === k ? '' : 'link'} aria-pressed={onde === k} onClick={() => { setOnde(k); setMsg('') }}>{icone} {nome}{n > 0 && ` (${n})`}</button>
   return (
@@ -64,15 +65,17 @@ export default function Documentos() {
         <p className="dica">Escreva e organize os seus textos. Só você vê, a menos que compartilhe.</p>
       </div>
       {!liberado && <p className="aviso">Criar documentos não faz parte do seu plano. O que você já criou continua guardado: você pode ler e baixar.</p>}
-      {liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
-      {<div className="doc-pastas" role="group" aria-label="Pastas">
-        <Aba k="todos" icone="📄" nome="Todos" n={meus.length} />
-        {pastas.map((p) => <Aba key={p.id} k={p.id} icone="📁" nome={p.nome} n={meus.filter((d) => d.pasta_id === p.id).length} />)}
-        {pastas.length > 0 && meus.some((d) => !d.pasta_id) && <Aba k="sem" icone="📄" nome="Sem pasta" n={meus.filter((d) => !d.pasta_id).length} />}
-        <Aba k="comigo" icone="👥" nome="Compartilhados comigo" n={comigo.length} />
-        {lixo.length > 0 && <Aba k="lixeira" icone="🗑" nome="Lixeira" n={lixo.length} />}
-      </div>}
-      {liberado && !pastas.length && <div className="linha at-sug"><small className="dica">Sugestões de pasta:</small>{SUGESTOES.map((s) => <button key={s} className="link" onClick={() => novaPasta(s)}>+ {s}</button>)}</div>}
+      <div className="doc-bloco doc-organizar">
+        {liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
+        {<div className="doc-pastas" role="group" aria-label="Pastas">
+          <Aba k="todos" icone="📄" nome="Todos" n={todos.length} />
+          {pastas.map((p) => <Aba key={p.id} k={p.id} icone="📁" nome={p.nome} n={meus.filter((d) => d.pasta_id === p.id).length} />)}
+          {pastas.length > 0 && meus.some((d) => !d.pasta_id) && <Aba k="sem" icone="📄" nome="Sem pasta" n={meus.filter((d) => !d.pasta_id).length} />}
+          <Aba k="comigo" icone="👥" nome="Compartilhados comigo" n={comigo.length} />
+          {lixo.length > 0 && <Aba k="lixeira" icone="🗑" nome="Lixeira" n={lixo.length} />}
+        </div>}
+        {liberado && !pastas.length && <div className="linha at-sug"><small className="dica">Sugestões de pasta:</small>{SUGESTOES.map((s) => <button key={s} className="link" onClick={() => novaPasta(s)}>+ {s}</button>)}</div>}
+      </div>
       {pasta && <div className="linha"><button className="link" onClick={renomear}>Renomear pasta</button><button className="link" onClick={excluirPasta}>Excluir pasta</button></div>}
       {base.length > 6 && <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar pelo título" aria-label="Procurar pelo título" />}
       {msg && <p className="aviso" role="status">{msg}</p>}

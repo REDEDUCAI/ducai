@@ -29,15 +29,17 @@ export default function Professores() {
   if (!lista) return <p>Carregando...</p>
   return (
     <section>
-      <div className="linha entre">
-        <h2>Professores da escola</h2>
-        <div className="linha">
-          <button className="link" onClick={() => setImp(!imp)}>⇪ Importar planilha</button>
-          <button onClick={() => ir('/professores/novo')}>+ Novo professor</button>
+      <div className="topo-pagina">
+        <div className="linha entre">
+          <h2>Professores da escola</h2>
+          <div className="linha">
+            <button className="link" onClick={() => setImp(!imp)}>⇪ Importar planilha</button>
+            <button onClick={() => ir('/professores/novo')}>+ Novo professor</button>
+          </div>
         </div>
+        <p className="dica">Clique no nome para abrir a ficha, definir as disciplinas e vincular as turmas.</p>
       </div>
       {imp && <ImportarProfessores onFim={() => { setImp(false); carregar() }} />}
-      <p className="dica">Clique no nome para abrir a ficha, definir as disciplinas e vincular as turmas.</p>
       <table className="em-cartoes">
         <thead><tr><th>Professor</th><th>E-mail</th><th>Telefone</th><th>Disciplinas</th><th>Turmas</th><th>Situação</th></tr></thead>
         <tbody>{lista.map((p) => (

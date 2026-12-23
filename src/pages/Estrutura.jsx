@@ -71,28 +71,31 @@ export default function Estrutura() {
       {setores.map((s) => (
         <div key={s} className="cartao est-setor">
           <h3>{s}</h3>
-          {cargos.filter((c) => c.setor === s).map((c) => {
-            const ocup = pessoas.filter((p) => p.cargos.includes(c.codigo))
-            return (
-              <div key={c.codigo} className={'est-cargo' + (c.ativo ? '' : ' inativo')}>
-                <div className="est-cab">
-                  <b>{c.nome}</b> <span className={'selo nivel-' + c.nivel}>{NIVEIS[c.nivel]}</span> {c.aprova_planos && <span className="selo ok">aprova planos</span>}
-                  <small className="dica">{c.base_legal}</small>
-                  {gere && <label className="est-ativo"><input type="checkbox" checked={c.ativo} onChange={(e) => ativar(c.codigo, e.target.checked)} /> ativo</label>}
-                </div>
-                <small className="dica">{ACESSO[c.nivel]}</small>
-                <div className="est-ocup">
-                  {ocup.map((p) => <span key={p.id} className="selo">{p.nome || p.email}{gere && (c.nivel !== 'gestao' || admin) && <button className="link" title="Remover do cargo" onClick={() => remover(c.codigo, p.id)}>✕</button>}</span>)}
-                  {!ocup.length && <span className="dica">Vago</span>}
-                  {gere && c.ativo && (c.nivel !== 'gestao' || admin) && (
-                    <select value="" onChange={(e) => lotar(c.codigo, e.target.value)}>
-                      <option value="">+ Lotar pessoa</option>
-                      {candidatos.filter((p) => !(p.cargos || []).includes(c.codigo)).map((p) => <option key={p.id} value={p.id}>{(p.nome || p.email) + (p.papel === 'pendente' ? ' (aguardando autorização)' : '')}</option>)}
-                    </select>)}
-                </div>
-              </div>
-            )
-          })}
+          <table className="em-cartoes est-tab">
+            <thead><tr><th>Cargo</th><th>Nível</th><th>Base legal</th><th>O que faz</th><th>Quem ocupa</th></tr></thead>
+            <tbody>{cargos.filter((c) => c.setor === s).map((c) => {
+              const ocup = pessoas.filter((p) => p.cargos.includes(c.codigo))
+              return (
+                <tr key={c.codigo} className={c.ativo ? '' : 'inativo'}>
+                  <td><b>{c.nome}</b>{gere && <label className="est-ativo"><input type="checkbox" checked={c.ativo} onChange={(e) => ativar(c.codigo, e.target.checked)} /> ativo</label>}</td>
+                  <td><span className={'selo nivel-' + c.nivel}>{NIVEIS[c.nivel]}</span> {c.aprova_planos && <span className="selo ok">aprova planos</span>}</td>
+                  <td>{c.base_legal}</td>
+                  <td>{ACESSO[c.nivel]}</td>
+                  <td>
+                  <div className="est-ocup">
+                    {ocup.map((p) => <span key={p.id} className="selo">{p.nome || p.email}{gere && (c.nivel !== 'gestao' || admin) && <button className="link" title="Remover do cargo" onClick={() => remover(c.codigo, p.id)}>✕</button>}</span>)}
+                    {!ocup.length && <span className="dica">Vago</span>}
+                    {gere && c.ativo && (c.nivel !== 'gestao' || admin) && (
+                      <select value="" onChange={(e) => lotar(c.codigo, e.target.value)}>
+                        <option value="">+ Lotar pessoa</option>
+                        {candidatos.filter((p) => !(p.cargos || []).includes(c.codigo)).map((p) => <option key={p.id} value={p.id}>{(p.nome || p.email) + (p.papel === 'pendente' ? ' (aguardando autorização)' : '')}</option>)}
+                      </select>)}
+                  </div>
+                  </td>
+                </tr>
+              )
+            })}</tbody>
+          </table>
         </div>
       ))}
     </section>

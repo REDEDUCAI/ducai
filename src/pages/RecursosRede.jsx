@@ -267,10 +267,19 @@ export function MinhasPendencias() {
         <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
         <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
       </div>
-      {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : r.itens.map(({ o, p }) => (
-        <div key={o.turma.id + o.comp.id} className="cartao"><b>{o.turma.nome} · {o.comp.nome}</b>{o.professor && <small className="dica"> · {o.professor}</small>}
-          <ul>{p.map((x) => <li key={x}>{x}</li>)}</ul>
-          <div className="linha"><a href="/frequencia">Frequência</a><a href="/notas">Notas</a><a href="/plano-trimestral">Plano trimestral</a><a href="/plano-semanal">Plano semanal</a></div>
+      {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : [...new Map(r.itens.map(({ o }) => [o.turma.id, o.turma.nome]))].map(([id, nome]) => (
+        <div key={id} className="cartao">
+          <h3>Turma {nome}</h3>
+          <table className="em-cartoes pend-tab">
+            <thead><tr><th>Disciplina</th><th>Pendências</th><th>Atalhos</th></tr></thead>
+            <tbody>{r.itens.filter(({ o }) => o.turma.id === id).map(({ o, p }) => (
+              <tr key={o.comp.id}>
+                <td><b>{o.comp.nome}</b>{o.professor && <small className="dica"> · {o.professor}</small>}</td>
+                <td>{p.map((x) => <div key={x}>{x}</div>)}</td>
+                <td><div className="pend-atalhos"><a className="botao link" href="/frequencia">Frequência</a><a className="botao link" href="/notas">Notas</a><a className="botao link" href="/plano-trimestral">Plano trimestral</a><a className="botao link" href="/plano-semanal">Plano semanal</a></div></td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
       ))}
     </section>

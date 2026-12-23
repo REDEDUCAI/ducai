@@ -67,11 +67,13 @@ export default function Rede() {
   const muda = (i, k, v) => setTris(tris.map((t, j) => (j === i ? { ...t, [k]: v } : t)))
   return (
     <section className="abertura">
-      <div className="linha entre">
-        <h2>Configuração da rede</h2>
-        <div className="linha">
-          {redes.length > 1 && <select value={id} onChange={(e) => setId(e.target.value)}>{redes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
-          <button className="btn-verde" onClick={novaRede}>+ Nova rede</button>
+      <div className="topo-pagina">
+        <div className="linha entre">
+          <h2>Configuração da rede</h2>
+          <div className="linha">
+            {redes.length > 1 && <select value={id} onChange={(e) => setId(e.target.value)}>{redes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
+            <button className="btn-verde" onClick={novaRede}>+ Nova rede</button>
+          </div>
         </div>
       </div>
 
