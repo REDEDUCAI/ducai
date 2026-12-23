@@ -30,8 +30,10 @@ export default function Coordenadores() {
   if (!lista) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Coordenadores de turno</h2>
-      <p className="dica">Nas turmas do seu turno, o coordenador registra conduta e ocorrências (Nota 10 › Registro rápido) e acompanha a Busca Ativa (alunos com muitas faltas). {pode ? 'Clique nos turnos para vincular; salva na hora.' : 'Só a secretaria vincula o coordenador ao turno.'}</p>
+      <div className="topo-pagina">
+        <h2>Coordenadores de turno</h2>
+        <p className="dica">Nas turmas do seu turno, o coordenador registra conduta e ocorrências (Nota 10 › Registro rápido) e acompanha a Busca Ativa (alunos com muitas faltas). {pode ? 'Clique nos turnos para vincular; salva na hora.' : 'Só a secretaria vincula o coordenador ao turno.'}</p>
+      </div>
       <table className="tab-grade">
         <thead><tr><th>Coordenador(a)</th><th>Turno(s)</th></tr></thead>
         <tbody>{lista.map((x) => (

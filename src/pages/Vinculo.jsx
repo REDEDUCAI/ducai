@@ -41,8 +41,10 @@ export default function Vinculo() {
   )
   return (
     <section>
-      <h2>Trocar vínculo</h2>
-      <p className="dica">Escolha com qual rede ou escola você vai trabalhar agora. Turmas, planos e materiais ficam salvos na escola selecionada.</p>
+      <div className="topo-pagina">
+        <h2>Trocar vínculo</h2>
+        <p className="dica">Escolha com qual rede ou escola você vai trabalhar agora. Turmas, planos e materiais ficam salvos na escola selecionada.</p>
+      </div>
       {podeRede(perfil) && <><h3>Minha rede</h3>
         {cartao('rede', rotuloVinculo(perfil.escolas), 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.escola_id)}</>}
       {!podeAutonomo(perfil) && <p className="dica">Seu acesso é pela rede. A Conta Pessoal é só para professores.</p>}

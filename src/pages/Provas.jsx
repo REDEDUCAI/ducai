@@ -26,9 +26,11 @@ export function ListaProvas() {
   if (!modelos) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Provas</h2>
-      <p className="dica">Monte a prova uma vez com questões do banco e depois vincule uma cópia a uma ou mais turmas. Cada aluno recebe uma prova com a ordem das questões embaralhada, o nome dele e um QR Code para a correção pela câmera.</p>
-      <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link><Link className="botao-criar-questao" to="/questoes?nova=1">✏️ Criar minha questão</Link></div>
+      <div className="topo-pagina">
+        <h2>Provas</h2>
+        <p className="dica">Monte a prova uma vez com questões do banco e depois vincule uma cópia a uma ou mais turmas. Cada aluno recebe uma prova com a ordem das questões embaralhada, o nome dele e um QR Code para a correção pela câmera.</p>
+        <div className="linha"><Link className="botao" to="/provas/nova">+ Nova prova</Link><Link className="botao-criar-questao" to="/questoes?nova=1">✏️ Criar minha questão</Link></div>
+      </div>
       <h3>Provas montadas</h3>
       <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
         <tbody>{modelos.map((p) => <tr key={p.id}><td><b>{p.titulo}</b>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {modelos.find((m) => m.id === p.principal_id)?.titulo || 'não indicada'}</div>}{p.tipo === 'avaliacao' && <div className="dica">Paralela: {modelos.filter((m) => m.principal_id === p.id).map((m) => m.titulo).join(', ') || 'nenhuma'}</div>}</td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>

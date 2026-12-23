@@ -22,9 +22,11 @@ export default function Virada() {
   }, [])
   return (
     <section>
-      <h2>Virada do ano letivo</h2>
-      <p className="dica">1) Encerre o ano da escola (todos os diários precisam do "Conferido" do pedagogo). 2) Migre as turmas para o ano seguinte: cada turma passa para a série seguinte com os alunos; o 9º ano conclui o Ensino Fundamental. 3) Organize: ajuste os nomes, remaneje alunos entre turmas da mesma série, leve os retidos para a série que cursaram e crie turmas novas. 4) Consolide: as turmas ficam liberadas para pedagogos e professores.</p>
-      {escolas.length > 1 && <label className="campo">Escola<select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>}
+      <div className="topo-pagina">
+        <h2>Virada do ano letivo</h2>
+        <p className="dica">1) Encerre o ano da escola (todos os diários precisam do "Conferido" do pedagogo). 2) Migre as turmas para o ano seguinte: cada turma passa para a série seguinte com os alunos; o 9º ano conclui o Ensino Fundamental. 3) Organize: ajuste os nomes, remaneje alunos entre turmas da mesma série, leve os retidos para a série que cursaram e crie turmas novas. 4) Consolide: as turmas ficam liberadas para pedagogos e professores.</p>
+        {escolas.length > 1 && <label className="campo">Escola<select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>}
+      </div>
       {!escolas.length && <p className="aviso">Nenhuma escola disponível. A virada é feita pela secretaria escolar (cargo de secretaria em Estrutura da escola).</p>}
       {escola && <Escola key={escola} escola={escola} />}
     </section>

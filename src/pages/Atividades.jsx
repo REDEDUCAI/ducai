@@ -49,11 +49,13 @@ export default function Atividades() {
   if (!turmas.length) return <SemTurma />
   return (
     <section>
-      <h2>Atividades e conquistas</h2>
-      <p className="dica">Só você vê. Não há pontos nem ranking: a lista segue a ordem da chamada.</p>
-      <div className="linha">
-        <label className="campo">Turma<select value={turmaId} onChange={(e) => setTurmaId(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <div className="abas">{Object.entries(TIPOS).map(([k, v]) => <button key={k} className={k === tipo ? '' : 'link'} onClick={() => setTipo(k)}>{v.aba}</button>)}</div>
+      <div className="topo-pagina">
+        <h2>Atividades e conquistas</h2>
+        <p className="dica">Só você vê. Não há pontos nem ranking: a lista segue a ordem da chamada.</p>
+        <div className="linha">
+          <label className="campo">Turma<select value={turmaId} onChange={(e) => setTurmaId(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          <div className="abas">{Object.entries(TIPOS).map(([k, v]) => <button key={k} className={k === tipo ? '' : 'link'} onClick={() => setTipo(k)}>{v.aba}</button>)}</div>
+        </div>
       </div>
       {!alunos.length && turma ? <SemAlunos turma={turma} /> : <>
         <form className="linha nao-imprimir" onSubmit={(e) => { e.preventDefault(); criar(nome) }}>

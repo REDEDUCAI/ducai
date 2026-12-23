@@ -12,10 +12,12 @@ export default function Mensagens() {
   const ls = lista.filter((c) => filtro === 'todas' || !c.lida)
   return (
     <section>
-      <h2>Mensagens do Fale conosco</h2>
-      <div className="linha abas">
-        <button className={filtro === 'novas' ? '' : 'link'} onClick={() => setFiltro('novas')}>Novas ({lista.filter((c) => !c.lida).length})</button>
-        <button className={filtro === 'todas' ? '' : 'link'} onClick={() => setFiltro('todas')}>Todas ({lista.length})</button>
+      <div className="topo-pagina">
+        <h2>Mensagens do Fale conosco</h2>
+        <div className="linha abas">
+          <button className={filtro === 'novas' ? '' : 'link'} onClick={() => setFiltro('novas')}>Novas ({lista.filter((c) => !c.lida).length})</button>
+          <button className={filtro === 'todas' ? '' : 'link'} onClick={() => setFiltro('todas')}>Todas ({lista.length})</button>
+        </div>
       </div>
       {!ls.length && <p className="dica">Nenhuma mensagem {filtro === 'novas' ? 'nova' : ''}.</p>}
       {ls.map((c) => (

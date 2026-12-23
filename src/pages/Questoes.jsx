@@ -91,12 +91,14 @@ export default function Questoes() {
 
   return (
     <section>
-      <h2>Banco de questões</h2>
-      <p className="dica">Questões de múltipla escolha, verdadeiro ou falso e abertas, organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você grava entram no banco compartilhado e podem ser usadas por você e por outros professores.' : 'O professor cadastra e a questão entra no banco compartilhado; o pedagogo revisa e aprova. Nas provas da rede entram só as questões aprovadas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
-      <div className="linha">
-        <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-        <div className="abas">{anosDaRede().map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{rotuloAno(a)}</button>)}
-          {autonomo && <select value={ano > 9 ? ano : ''} onChange={(e) => { setAno(Number(e.target.value)); setHab('') }}><option value="" disabled>Ensino Médio e EJA</option>{NIVEIS_MEDIO_EJA.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select>}</div>
+      <div className="topo-pagina">
+        <h2>Banco de questões</h2>
+        <p className="dica">Questões de múltipla escolha, verdadeiro ou falso e abertas, organizadas por série, componente e habilidade (Currículo do ES/BNCC), com o descritor quando houver. {autonomo ? 'As questões que você grava entram no banco compartilhado e podem ser usadas por você e por outros professores.' : 'O professor cadastra e a questão entra no banco compartilhado; o pedagogo revisa e aprova. Nas provas da rede entram só as questões aprovadas.'} Item copiado de avaliação pública deve ter a fonte citada.</p>
+        <div className="linha">
+          <select value={comp} onChange={(e) => setComp(e.target.value)}>{comps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+          <div className="abas">{anosDaRede().map((a) => <button key={a} className={a === ano ? '' : 'link'} onClick={() => { setAno(a); setHab('') }}>{rotuloAno(a)}</button>)}
+            {autonomo && <select value={ano > 9 ? ano : ''} onChange={(e) => { setAno(Number(e.target.value)); setHab('') }}><option value="" disabled>Ensino Médio e EJA</option>{NIVEIS_MEDIO_EJA.map((a) => <option key={a} value={a}>{rotuloAno(a)}</option>)}</select>}</div>
+        </div>
       </div>
       <label className="campo-rotulo">Habilidade (entre parênteses: questões no banco)
         <select value={hab} onChange={(e) => setHab(e.target.value)}>

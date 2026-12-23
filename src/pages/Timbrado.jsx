@@ -41,9 +41,11 @@ export default function Timbrado() {
   if (!f) return null
   return (
     <section>
-      <h2>Timbrado da escola</h2>
-      <p className="dica">O timbrado sai no topo e no rodapé de todos os documentos impressos (diário de classe, boletim, relatórios). A logo da rede entra automaticamente; aqui a secretaria coloca a logo da escola, o endereço e o contato.</p>
-      {escolas.length > 1 && <label className="campo">Escola <select value={id} onChange={(e) => escolher(escolas.find((x) => x.id === e.target.value))}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>}
+      <div className="topo-pagina">
+        <h2>Timbrado da escola</h2>
+        <p className="dica">O timbrado sai no topo e no rodapé de todos os documentos impressos (diário de classe, boletim, relatórios). A logo da rede entra automaticamente; aqui a secretaria coloca a logo da escola, o endereço e o contato.</p>
+        {escolas.length > 1 && <label className="campo">Escola <select value={id} onChange={(e) => escolher(escolas.find((x) => x.id === e.target.value))}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>}
+      </div>
       <div className="cartao">
         <div className="linha">
           <label className="campo">Rede <input value={f.redes?.nome || ''} disabled /></label>

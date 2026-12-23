@@ -39,8 +39,10 @@ export default function PainelEscola() {
   const card = (n, t, to, cor = '') => <Link to={to} className={'pe-card ' + cor}><b>{n}</b><span>{t}</span></Link>
   return (
     <section className="painel-escola">
-      <h2>Painel da escola · {ANO_LETIVO}</h2>
-      <p className="dica">{perfil.ativa?.nome || perfil.escolas?.nome}. Clique em um quadro para abrir a tela correspondente.</p>
+      <div className="topo-pagina">
+        <h2>Painel da escola · {ANO_LETIVO}</h2>
+        <p className="dica">{perfil.ativa?.nome || perfil.escolas?.nome}. Clique em um quadro para abrir a tela correspondente.</p>
+      </div>
       <h3>A escola</h3>
       <div className="pe-grade">
         {card(d.turmas.length, 'turmas', '/turmas')}

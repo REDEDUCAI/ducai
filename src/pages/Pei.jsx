@@ -172,8 +172,10 @@ export default function EducacaoEspecial() {
   const nomeArq = `PEI - ${dados.nome || ''} - ${sem}º semestre ${ANO_LETIVO}`.replace(/[\\/:*?"<>|]/g, '-')
   return (
     <section>
-      <h2>Educação especial: PEI {ANO_LETIVO}</h2>
-      <p className="dica">Plano Educacional Individualizado no modelo da rede, construído pela equipe e pelos professores da turma, com aprovação do pedagogo (Lei 13.146/2015, Lei Brasileira de Inclusão). Laudo, dados da família e de saúde têm acesso restrito (LGPD, arts. 11 e 14), e a DUCAI registra quem abre cada documento.</p>
+      <div className="topo-pagina">
+        <h2>Educação especial: PEI {ANO_LETIVO}</h2>
+        <p className="dica">Plano Educacional Individualizado no modelo da rede, construído pela equipe e pelos professores da turma, com aprovação do pedagogo (Lei 13.146/2015, Lei Brasileira de Inclusão). Laudo, dados da família e de saúde têm acesso restrito (LGPD, arts. 11 e 14), e a DUCAI registra quem abre cada documento.</p>
+      </div>
       {!turmas.length && <p className="aviso">Nenhuma turma disponível para você neste ano letivo.</p>}
       {aguardando.length > 0 && <p className="aviso">PEI aguardando aprovação do pedagogo: {aguardando.map((x) => `${x.nome} (${x.aguardando})`).join(', ')}.</p>}
       {turmas.length > 0 && <div className="linha">

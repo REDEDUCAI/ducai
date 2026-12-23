@@ -37,9 +37,11 @@ export default function Frequencia() {
   if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
-      <h2>Frequência</h2>
-      {autonomo && <AvisoDiario />}
-      <Seletor opcoes={opcoes} onChange={setSel} />
+      <div className="topo-pagina">
+        <h2>Frequência</h2>
+        {autonomo && <AvisoDiario />}
+        <Seletor opcoes={opcoes} onChange={setSel} />
+      </div>
       {atual && <>
         <div className="abas">
           {[...(celular ? [['dia', 'Chamada do dia'], ['chamada', 'Mês em grade']] : [['chamada', 'Chamada'], ['dia', 'Ajustar um dia']]), ...(propria ? [] : [['atestados', 'Atestados']]), ['resumo', 'Resumo da frequência']].map(([k, v]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{v}</button>)}

@@ -32,8 +32,10 @@ export default function Pedagogos() {
   const p = peds.find((x) => x.id === sel)
   return (
     <section>
-      <h2>Pedagogos da escola</h2>
-      <p className="dica">{pode ? 'Escolha o pedagogo, a função e clique nas turmas para vincular ou desvincular. Salva na hora.' : 'Só a secretaria da escola vincula pedagogos às turmas. Aqui você consulta quem acompanha cada turma.'}</p>
+      <div className="topo-pagina">
+        <h2>Pedagogos da escola</h2>
+        <p className="dica">{pode ? 'Escolha o pedagogo, a função e clique nas turmas para vincular ou desvincular. Salva na hora.' : 'Só a secretaria da escola vincula pedagogos às turmas. Aqui você consulta quem acompanha cada turma.'}</p>
+      </div>
       <table className="tab-grade em-cartoes">
         <thead><tr><th>Pedagogo(a)</th><th>Supervisor(a) nas turmas</th><th>Orientador(a) nas turmas</th><th /></tr></thead>
         <tbody>{peds.map((x) => (

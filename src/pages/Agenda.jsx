@@ -49,19 +49,21 @@ export default function Agenda() {
   const lista = imprimir === 'conjunto' ? doConj : imprimir === 'todas' ? planos : (planos || []).filter((p) => p.id === imprimir)
   return (
     <section>
-      <h2>📅 Agenda da turma</h2>
-      <p className="dica nao-imprimir">Os professores planejam no dia da sua disciplina e o pedagógico imprime a agenda no dia seguinte: escolha a turma, o conjunto do dia e clique em Gerar agenda. Provas e recuperação paralela saem em vermelho.</p>
-      <div className="linha nao-imprimir">
-        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <button className="link" onClick={() => setSemana(mais(semana, -7))}>◀ Semana anterior</button>
-        <b>{br(semana)} a {br(mais(semana, 4))}</b>
-        <button className="link" onClick={() => setSemana(mais(semana, 7))}>Próxima semana ▶</button>
-      </div>
-      <div className="linha nao-imprimir">
-        <label className="campo">Conjunto do dia<select value={conj} onChange={(e) => setConj(+e.target.value)}>{CONJUNTOS.map((c) => <option key={c.dia} value={c.dia}>{c.nome}</option>)}</select></label>
-        <button disabled={!doConj.length} onClick={() => setImprimir('conjunto')}>🖨️ Gerar agenda</button>
-        {planos?.length > 1 && <button className="link" onClick={() => setImprimir('todas')}>Imprimir todas as disciplinas</button>}
-        {planos && !doConj.length && <small className="dica">Nenhum plano deste conjunto nesta turma e semana.</small>}
+      <div className="topo-pagina">
+        <h2>📅 Agenda da turma</h2>
+        <p className="dica nao-imprimir">Os professores planejam no dia da sua disciplina e o pedagógico imprime a agenda no dia seguinte: escolha a turma, o conjunto do dia e clique em Gerar agenda. Provas e recuperação paralela saem em vermelho.</p>
+        <div className="linha nao-imprimir">
+          <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          <button className="link" onClick={() => setSemana(mais(semana, -7))}>◀ Semana anterior</button>
+          <b>{br(semana)} a {br(mais(semana, 4))}</b>
+          <button className="link" onClick={() => setSemana(mais(semana, 7))}>Próxima semana ▶</button>
+        </div>
+        <div className="linha nao-imprimir">
+          <label className="campo">Conjunto do dia<select value={conj} onChange={(e) => setConj(+e.target.value)}>{CONJUNTOS.map((c) => <option key={c.dia} value={c.dia}>{c.nome}</option>)}</select></label>
+          <button disabled={!doConj.length} onClick={() => setImprimir('conjunto')}>🖨️ Gerar agenda</button>
+          {planos?.length > 1 && <button className="link" onClick={() => setImprimir('todas')}>Imprimir todas as disciplinas</button>}
+          {planos && !doConj.length && <small className="dica">Nenhum plano deste conjunto nesta turma e semana.</small>}
+        </div>
       </div>
       <div className="nao-imprimir"><DatasErer de={semana} ate={mais(semana, 6)} uf={perfil.escolas?.uf} /></div>
       {!planos ? <p>Carregando...</p> : !planos.length ? <p className="aviso">Nenhum plano semanal desta turma nesta semana.</p> : (

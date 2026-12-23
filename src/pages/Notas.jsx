@@ -47,9 +47,11 @@ export default function Notas() {
   if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
-      <h2>Notas</h2>
-      {autonomo && <AvisoDiario />}
-      <Seletor opcoes={opcoes} onChange={setSel} />
+      <div className="topo-pagina">
+        <h2>Notas</h2>
+        {autonomo && <AvisoDiario />}
+        <Seletor opcoes={opcoes} onChange={setSel} />
+      </div>
       {atual && <>
         <div className="abas">
           {[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre<small>{PONTOS_TRIMESTRE[n]} pontos</small></button>)}

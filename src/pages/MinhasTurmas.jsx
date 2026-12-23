@@ -65,9 +65,11 @@ export default function MinhasTurmas() {
 
   return (
     <section>
-      <h2>Minhas turmas</h2>
-      <p className="dica">Turmas da sua Conta Pessoal. As habilidades vão do 1º ao 9º ano, da 1ª à 3ª série do Ensino Médio e na EJA, da 5ª à 8ª etapa e no Médio; o banco de questões, por enquanto, do 6º ao 9º ano (nos outros, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
-        {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
+      <div className="topo-pagina">
+        <h2>Minhas turmas</h2>
+        <p className="dica">Turmas da sua Conta Pessoal. As habilidades vão do 1º ao 9º ano, da 1ª à 3ª série do Ensino Médio e na EJA, da 5ª à 8ª etapa e no Médio; o banco de questões, por enquanto, do 6º ao 9º ano (nos outros, crie as suas questões). Só você vê estas turmas; os planos delas ficam livres, sem abertura de trimestre e sem aprovação do pedagogo.
+          {' '}As turmas da rede, com acompanhamento do pedagogo, ficam no modo Rede.</p>
+      </div>
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
         {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/vinculo">Adicione em Minhas escolas</Link>.</p>}

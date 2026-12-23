@@ -89,12 +89,14 @@ export default function AcompanhamentoAvaliacoes() {
 
   return (
     <section>
-      <h2>Acompanhamento de avaliações</h2>
-      <p className="dica">Avaliações previstas no plano de ensino, datas, aplicação (notas lançadas no diário) e resultado por turma. Índice = média das notas em relação ao valor da avaliação; meta da rede: 60%. Paralela: uma por avaliação; fica em vermelho se não for aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem marcação no plano semanal).</p>
-      <div className="linha">
-        <label className="campo">Trimestre<select value={tri} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
-        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <button className="link" onClick={() => window.print()}>🖨 Imprimir</button>
+      <div className="topo-pagina">
+        <h2>Acompanhamento de avaliações</h2>
+        <p className="dica">Avaliações previstas no plano de ensino, datas, aplicação (notas lançadas no diário) e resultado por turma. Índice = média das notas em relação ao valor da avaliação; meta da rede: 60%. Paralela: uma por avaliação; fica em vermelho se não for aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem marcação no plano semanal).</p>
+        <div className="linha">
+          <label className="campo">Trimestre<select value={tri} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
+          <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          <button className="link" onClick={() => window.print()}>🖨 Imprimir</button>
+        </div>
       </div>
       {!dados ? <p>Carregando...</p> : <>
         <div className="rolagem"><table className="quadro-semana em-cartoes">

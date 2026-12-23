@@ -17,12 +17,14 @@ export default function Alunos() {
   const vis = lista.filter((a) => (!turma || a.turma_id === turma) && (!b || a.nome.toLowerCase().includes(b)))
   return (
     <section>
-      <h2>Alunos ({vis.length})</h2>
-      <div className="linha">
-        <input placeholder="Buscar aluno pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+      <div className="topo-pagina">
+        <h2>Alunos ({vis.length})</h2>
+        <div className="linha">
+          <input placeholder="Buscar aluno pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas as turmas</option>{turmas.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+        </div>
+        <p className="dica">Para incluir ou importar alunos, abra a turma em Escola › Turmas.</p>
       </div>
-      <p className="dica">Para incluir ou importar alunos, abra a turma em Escola › Turmas.</p>
       <div className="rolagem">
         <table>
           <thead><tr><th>Nº</th><th>Aluno</th><th>Turma</th><th>Situação</th></tr></thead>
