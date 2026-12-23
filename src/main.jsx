@@ -9,6 +9,7 @@ import App from './App'
 import { ligarCartoes } from './lib/cartoes'
 import './estilo.css'
 import './celular.css'
+import './links.css'
 
 // Mostra o erro na tela em vez de deixar a página em branco
 class Falha extends Component {
