@@ -4,7 +4,7 @@ import { useSessao } from '../lib/sessao'
 import { usePendencias } from '../lib/pendencias'
 import { minhasTurmas } from './Nota10'
 import NomeAluno from '../components/NomeAluno'
-import { podeEncaminhar, recebeEncaminhamento } from '../lib/encaminhar'
+import { podeEncaminhar, recebeEncaminhamento, TIPOS_ENCAMINHAMENTO } from '../lib/encaminhar'
 
 // Encaminhar aluno ao pedagógico (pedido do usuário, 21/12/2026): o professor encaminha; o pedagogo atende (ou
 // reencaminha) e faz a devolutiva no próprio registro, que volta ao professor. O atendimento entra também na ficha do aluno (intervenções).
@@ -18,6 +18,7 @@ export default function Encaminhamentos() {
   const gestor = recebeEncaminhamento(perfil)
   const encaminha = podeEncaminhar(perfil)
   const [destino, setDestino] = useState('pedagogo')
+  const [tipo, setTipo] = useState('')
   const [turmas, setTurmas] = useState([])
   const [turma, setTurma] = useState('')
   const [alunos, setAlunos] = useState([])
@@ -40,10 +41,11 @@ export default function Encaminhamentos() {
 
   async function encaminhar() {
     if (!turma || !aluno) return setMsg('Escolha a turma e o aluno.')
+    if (!tipo) return setMsg('Marque se o motivo é pedagógico ou disciplinar.')
     if (motivo.trim().length < 5) return setMsg('Descreva o motivo do encaminhamento.')
-    const { error } = await supabase.from('encaminhamentos').insert({ turma_id: turma, aluno_id: aluno, motivo: motivo.trim(), destino })
+    const { error } = await supabase.from('encaminhamentos').insert({ turma_id: turma, aluno_id: aluno, motivo: motivo.trim(), destino, tipo })
     if (error) return setMsg('Erro: ' + error.message)
-    setMotivo(''); setAluno(''); setMsg((destino === 'coordenacao' ? '✓ Aluno encaminhado à coordenação.' : '✓ Aluno encaminhado ao pedagogo.') + ' A devolutiva aparecerá aqui e no sino 🔔.'); ler()
+    setMotivo(''); setTipo(''); setAluno(''); setMsg((destino === 'coordenacao' ? '✓ Aluno encaminhado à coordenação.' : '✓ Aluno encaminhado ao pedagogo.') + ' A devolutiva aparecerá aqui e no sino 🔔.'); ler()
   }
   async function responder(x) {
     const texto = (resp[x.id] || '').trim()
@@ -69,7 +71,7 @@ export default function Encaminhamentos() {
   const Item = ({ x, comResposta }) => (
     <div className="cartao enc-item">
       <div><b><NomeAluno id={x.aluno_id} nome={x.alunos?.nome} /></b> · Turma {x.turmas?.nome} · <span className="selo">{x.destino === 'coordenacao' ? 'Coordenação' : 'Pedagogo'}</span> <small className="dica">· {data(x.criado_em)} · por {x.prof?.nome}</small></div>
-      <div><b>Motivo:</b> {x.motivo}</div>
+      <div><b>Motivo ({TIPOS_ENCAMINHAMENTO[x.tipo]?.toLowerCase()}):</b> {x.motivo}</div>
       {x.reencaminhado_em && <div><small className="dica">Reencaminhado por {x.reenc?.nome}, {data(x.reencaminhado_em)}</small></div>}
       {x.devolutiva ? <div className="enc-dev"><b>Devolutiva {x.destino === 'coordenacao' ? 'da coordenação' : 'do pedagogo'}</b> <small className="dica">({x.ped?.nome}, {data(x.atendido_em)})</small>: {x.devolutiva}</div>
         : comResposta ? <><label className="campo">Atendimento e devolutiva ao professor<textarea rows={3} value={resp[x.id] || ''} onChange={(e) => setResp({ ...resp, [x.id]: e.target.value })} /></label>
@@ -92,7 +94,10 @@ export default function Encaminhamentos() {
             <label className={'caixa escolha' + (destino === 'pedagogo' ? ' marcada' : '')}><input type="radio" name="destino" checked={destino === 'pedagogo'} onChange={() => setDestino('pedagogo')} /> Pedagogo</label>
             <label className={'caixa escolha' + (destino === 'coordenacao' ? ' marcada' : '')}><input type="radio" name="destino" checked={destino === 'coordenacao'} onChange={() => setDestino('coordenacao')} /> Coordenador de turno</label>
           </div></div>
-          <label className="campo">Motivo do encaminhamento<textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O que aconteceu, desde quando, o que você já tentou..." /></label>
+          <div className="campo"><span>Tipo de motivo</span><div className="linha">
+          {Object.entries(TIPOS_ENCAMINHAMENTO).map(([k, v]) => <label key={k} className={'caixa escolha' + (tipo === k ? ' marcada' : '')}><input type="radio" name="tipo" checked={tipo === k} onChange={() => setTipo(k)} /> {v}</label>)}
+        </div></div>
+        <label className="campo">Motivo do encaminhamento<textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O que aconteceu, desde quando, o que você já tentou..." /></label>
           <button onClick={encaminhar}>Encaminhar</button>
         </fieldset>
       </>}
