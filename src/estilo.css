@@ -1364,3 +1364,9 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .pend-atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
 .pend-atalhos a.botao { margin: 0; text-align: center; font-size: .85rem; padding: .35rem .5rem; }
 @media (min-width: 821px) { table.pend-tab { table-layout: fixed; } .pend-tab th:nth-child(1) { width: 20%; } .pend-tab th:nth-child(3) { width: 34%; } }
+
+/* Documentos: "Meus documentos" e "Compartilhados comigo" em blocos separados (pedido do usuário, 23/12) */
+.doc-meus { background: #f0f4fb; border: 1px solid #d5e0f0; }
+.doc-comigo { background: #fdf6ea; border: 1px solid #eeddbd; scroll-margin-top: 5rem; }
+.doc-bloco h3 { margin: 0 0 .7rem; color: #12306b; }
+.doc-meus > :last-child, .doc-comigo > :last-child { margin-bottom: 0; }
