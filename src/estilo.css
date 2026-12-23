@@ -1262,3 +1262,17 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
   .kpis > :nth-child(6n+5), .indicadores > :nth-child(6n+5) { background: #f2f9f3; }
   .kpis > :nth-child(6n), .indicadores > :nth-child(6n) { background: #f0f8fb; }
 }
+
+/* Gráficos do Mapa da aprendizagem (só HTML/CSS) */
+.apr-graf { margin-top: 1rem; }
+.graf-linha { display: grid; grid-template-columns: 8.5rem 1fr 13rem; gap: .6rem; align-items: center; margin: .4rem 0; font-size: .85rem; break-inside: avoid; }
+.graf-barra { display: flex; height: 1.4rem; background: #eef1f4; border-radius: 6px; overflow: hidden; position: relative; }
+.graf-barra span { display: block; height: 100%; font-size: .75rem; font-weight: 600; text-align: center; line-height: 1.4rem; overflow: hidden; }
+.graf-barra.meta::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed #52606d; }
+.graf-barra .alto { background: #e58b82; } .graf-barra .baixo { background: #8fb3e8; }
+.graf-cor { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; vertical-align: middle; }
+.graf-barra .sem, .graf-cor.sem { background: #dde2e8; } .graf-barra .inicial, .graf-cor.inicial { background: #b9ccee; }
+.graf-barra .desenvolvimento, .graf-cor.desenvolvimento { background: #f4dc8f; } .graf-barra .consistente, .graf-cor.consistente { background: #9fdccf; }
+.graf-barra .retomar, .graf-cor.retomar { background: #f2aca5; }
+.graf-barra, .graf-barra span, .graf-cor { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media screen and (max-width: 820px) { .graf-linha { grid-template-columns: 1fr; gap: .2rem; margin: .8rem 0; } }
