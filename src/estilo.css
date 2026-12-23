@@ -1311,3 +1311,8 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 /* Entrar sem verificar: avisa junto da caixa (pedido do usuário, 23/12) */
 .falta-verificar { border: 2px solid #c81e1e; background: #fdeaea; border-radius: 8px; padding: .5rem .6rem; }
 .aviso-verificar { margin: 0; color: #9b1c1c; font-weight: 700; }
+
+/* Documento compartilhado ainda não aberto: destaque no topo do Início (pedido do usuário, 23/12) */
+.doc-novo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .8rem; padding: .7rem 1rem; border-radius: 10px; background: #c2410c; color: #fff !important; font-weight: 700; text-decoration: none; box-shadow: 0 3px 10px rgba(194,65,12,.35); }
+.doc-novo b { background: #fff; color: #9a3412; border-radius: 8px; padding: .25rem .8rem; }
+.doc-novo:hover { filter: brightness(1.08); }
