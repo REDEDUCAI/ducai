@@ -10,7 +10,7 @@ a.link-voltar { display: block; margin-inline: auto; }
 main a.nome-aluno:hover, main a.selo:hover, a.rel-op.link:hover, a.link-voltar:hover, main summary:not([class]):not(.ct-aula > summary, .habilidades summary, .pei-secao summary):hover, .pl-fora:hover {
   background: #12306b; color: #fff; }
 /* Rodapés (fundo escuro ou claro): mesmo formato, na cor do texto */
-.rodape-app a, .lp2-rodape a, .lp2-topo nav a:not(.lp2-btn) { display: inline-block; padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
+.rodape-app a, .lp2-rodape a { display: inline-block; padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
 .apr-mapa th button, .sl-pistas button { border: 1.5px solid #b7c4e0; border-radius: 8px; background: #eef3fc; }
 .apr-mapa th button:hover, .sl-pistas button:hover { border-color: #12306b; }
 }
