@@ -1288,3 +1288,5 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
   .apr .cartao { box-shadow: none; border: 1px solid #c3cdd7; }
   .apr .kpis .cartao { padding: .4rem .7rem; }
 }
+.apr-relatorio h3 { margin: 1.2rem 0 .4rem; border-bottom: 1px solid #c3cdd7; break-after: avoid; }
+@media print { .apr-relatorio .apr-habs, .apr-relatorio .apr-cob { font-size: 8.5pt; } .apr-relatorio .apr-habs td, .apr-relatorio .apr-habs th { text-align: left; } }

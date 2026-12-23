@@ -130,7 +130,7 @@ export default function Aprendizagem() {
         <div className="so-imprimir apr-timbre">
           <img src="/logo-horizontal.jpg" alt="DUCAI" />
           <h1>Relatório: Mapa da aprendizagem</h1>
-          <h2>{rede ? 'Plano de recomposição' : ABAS.find(([k]) => k === aba)[1].replace('📊 ', '')}</h2>
+          <h2>{rede ? 'Plano de recomposição' : 'Relatório completo'}</h2>
           <p>{escola && <><b>Escola:</b> {escola} · </>}<b>Turma:</b> {atual.turma.nome} · <b>Disciplina:</b> {atual.comp.nome}<br />
             <b>Período:</b> {tri ? `${tri}º trimestre` : 'Ano todo'} · <b>Professor(a):</b> {perfil.nome} · <b>Emitido em:</b> {dataBr(hoje())}</p>
         </div>
@@ -139,12 +139,15 @@ export default function Aprendizagem() {
         {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
           return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>}
         {['mapa', 'cobertura', 'graficos'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
+        <div className="nao-imprimir">
         {aba === 'mapa' && <Mapa {...ctx} />}
         {aba === 'graficos' && <Graficos {...ctx} />}
         {aba === 'cobertura' && <Cobertura {...ctx} />}
         {aba === 'evidencias' && <Evidencias {...ctx} />}
         {aba === 'recomposicao' && <Recomposicao {...ctx} />}
         {aba === 'coerencia' && <Coerencia {...ctx} />}
+        </div>
+        <div className="so-imprimir"><Relatorio {...ctx} /></div>
         {detalhe && <Detalhe {...ctx} {...detalhe} />}
         {evid && <EvidenciaRapida turmaId={atual.turma.id} compId={atual.comp.id} linhas={linhas} alunos={d.alunos} inicial={evid} valor={evid.valor} onSalvo={carregar} onFechar={() => setEvid(null)} />}
       </>}
@@ -209,6 +212,25 @@ function Graficos({ d, visiveis }) {
       <p className="dica">O número em cada faixa é a quantidade de alunos.</p>
     </div>
   </>
+}
+
+// Tudo o que é útil na tela, em um só relatório (só aparece na impressão), respeitando os filtros
+function Relatorio(ctx) {
+  const { d, visiveis, abertos, rede } = ctx
+  const cods = new Set(visiveis.map((l) => l.h.c))
+  const nomes = (ids) => (ids?.length ? ids.map((id) => d.alunos.find((a) => a.id === id)?.nome || 'Aluno que saiu da turma').join(', ') : 'Turma toda')
+  const evid = d.evidencias.filter((e) => cods.has(e.habilidade))
+  const planos = d.intervencoes.filter((i) => codigosDe(i).some((c) => cods.has(c)))
+  const revisoes = abertos.filter((a) => a.habilidades.some((c) => cods.has(c)))
+  const tabela = (titulos, linhas, vazio) => (linhas.length ? <table className="apr-habs"><thead><tr>{titulos.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{linhas.map((c, n) => <tr key={n}>{c.map((v, k) => <td key={k}>{v || '—'}</td>)}</tr>)}</tbody></table> : <p>{vazio}</p>)
+  return <div className="apr-relatorio">
+    {!rede && <><h3>Mapa da turma</h3><Mapa {...ctx} /><h3>Gráficos</h3><Graficos {...ctx} /><h3>Cobertura curricular</h3><Cobertura {...ctx} /><h3>Evidências</h3>
+      {tabela(['Data', 'Habilidade', 'Tipo', 'Nível', 'Registro', 'Alunos'], evid.map((e) => [dataBr(e.data), e.habilidade, TIPOS_EVIDENCIA[e.tipo], NIVEIS[e.nivel], e.texto, nomes(e.alunos)]), 'Nenhuma evidência registrada.')}</>}
+    <h3>Recomposição</h3>
+    {tabela(['Plano', 'Habilidades', 'Situação', 'Alunos', 'Objetivo', 'Estratégia', 'Revisão'], planos.map((i) => [i.titulo, codigosDe(i).join(', '), STATUS_INTERV[i.status], nomes(i.alunos), i.objetivo, i.estrategia, i.revisao && dataBr(i.revisao)]), 'Nenhum plano de recomposição.')}
+    {!rede && <><h3>Coerência e revisões sugeridas</h3>
+      {tabela(['Tipo', 'Aviso', 'Detalhe'], revisoes.map((a) => [NIVEL_AVISO[a.nivel][0], a.titulo, a.texto]), 'Nenhum aviso aberto.')}</>}
+  </div>
 }
 
 function Cobertura({ visiveis, setDetalhe }) {
