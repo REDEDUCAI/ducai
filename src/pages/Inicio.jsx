@@ -75,9 +75,9 @@ export default function Inicio() {
   const [n, setN] = useState({})
   // Aviso ao administrador quando o banco ou os arquivos passam de 70% do plano gratuito
   const [uso, setUso] = useState(null)
-  // Documentos compartilhados comigo que ainda não abri: botão em destaque no topo
+  // Documentos compartilhados comigo: vermelho enquanto há algum sem abrir; depois, azul claro
   const [docs, setDocs] = useState([])
-  useEffect(() => { supabase.rpc('meus_documentos').then(({ data }) => setDocs((data || []).filter((x) => x.novo))) }, [])
+  useEffect(() => { supabase.rpc('meus_documentos').then(({ data }) => setDocs((data || []).filter((x) => x.papel !== 'dono'))) }, [])
   useEffect(() => { if (admin) supabase.rpc('uso_banco').then(({ data }) => setUso(data)) }, [])
 
   useEffect(() => {
@@ -92,13 +92,13 @@ export default function Inicio() {
   const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo) && (!m.sala || temSala(perfil)) && (!m.pessoal || autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
+  const novos = docs.filter((x) => x.novo).length
   return (
     <section className="inicio">
       <div className="cartao painel-topo">
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
           <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Conta Pessoal</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
-          {docs.length > 0 && <Link to={docs.length === 1 ? '/documentos/' + docs[0].id : '/documentos'} className="doc-novo">📄 {docs.length === 1 ? `${docs[0].dono} compartilhou “${docs[0].titulo}” com você` : `${docs.length} documentos compartilhados com você`}<b>Abrir</b></Link>}
         </div>
         <div className="pt-acoes">
           {(autonomo || perfil.papel === 'professor') && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
@@ -108,6 +108,7 @@ export default function Inicio() {
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
+          {docs.length > 0 && <div className="doc-linha"><Link to="/documentos?ver=comigo" className={'acao-rapida ' + (novos ? 'doc-novo' : 'doc-visto')}><span>📄</span>{novos > 1 ? `${novos} documentos novos` : novos ? 'Documento novo' : 'Compartilhados comigo'}<b>Abrir</b></Link></div>}
         </div>
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
