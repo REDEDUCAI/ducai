@@ -75,6 +75,9 @@ export default function Inicio() {
   const [n, setN] = useState({})
   // Aviso ao administrador quando o banco ou os arquivos passam de 70% do plano gratuito
   const [uso, setUso] = useState(null)
+  // Documentos compartilhados comigo que ainda não abri: botão em destaque no topo
+  const [docs, setDocs] = useState([])
+  useEffect(() => { supabase.rpc('meus_documentos').then(({ data }) => setDocs((data || []).filter((x) => x.novo))) }, [])
   useEffect(() => { if (admin) supabase.rpc('uso_banco').then(({ data }) => setUso(data)) }, [])
 
   useEffect(() => {
@@ -95,6 +98,7 @@ export default function Inicio() {
         <div className="pt-saudacao">
           <h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2>
           <p className="dica">{autonomo ? <>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'} · Conta Pessoal</> : <>{rotuloVinculo(perfil.escolas)}{perfil.turnos?.length ? ' · ' + perfil.turnos.join(', ') : ''} · modo Rede</>}</p>
+          {docs.length > 0 && <Link to={docs.length === 1 ? '/documentos/' + docs[0].id : '/documentos'} className="doc-novo">📄 {docs.length === 1 ? `${docs[0].dono} compartilhou “${docs[0].titulo}” com você` : `${docs.length} documentos compartilhados com você`}<b>Abrir</b></Link>}
         </div>
         <div className="pt-acoes">
           {(autonomo || perfil.papel === 'professor') && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
