@@ -20,7 +20,7 @@ export default function Documentos() {
   const [docs, setDocs] = useState(null)
   const [pastas, setPastas] = useState([])
   const [espaco, setEspaco] = useState(0)
-  const [onde, setOnde] = useState('todos') // todos | sem | comigo | lixeira | id da pasta
+  const [onde, setOnde] = useState(() => new URLSearchParams(window.location.search).get('ver') === 'comigo' ? 'comigo' : 'todos') // todos | sem | comigo | lixeira | id da pasta
   const [busca, setBusca] = useState('')
   const [msg, setMsg] = useState('')
   async function carregar() {
