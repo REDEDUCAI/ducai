@@ -544,6 +544,36 @@ select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/nu
 select t.ok('uso do banco: admin vê', (uso_banco()->>'bytes')::bigint > 0);
 select t.ok('avisos: admin recebe todas as partes', (inicio_avisos(true, true, true, t.i('marinalva'), 2025, 'x@x')) ?& array['cadastros','paraAprovar','meusPlanos','ocorrencias','alertas','inconsistencias','buscaAtiva','paralelas','encaminhamentos','docsNovos']);
 select t.ok('indicadores: contam só turmas reais', (indicadores_piloto(t.i('marinalva'), 2025)->>'chamadas')::int = 2);
+-- ===== Isolamento: Atividades e Jornada na rede (0266), Aprendizagem, Sala e Documentos =====
+reset role;
+insert into evidencias(turma_id, componente_id, habilidade, data, texto, autor_id) values (t.i('t6'), t.i('MA'), 'ISO-MA', '2025-03-10', 'do profA', t.i('profA'));
+insert into intervencoes(turma_id, componente_id, habilidade, titulo, autor_id) values (t.i('t6'), t.i('MA'), 'ISO-MA', 'Retomada isolamento', t.i('profA'));
+insert into sala_atividades(autor_id, titulo) values (t.i('profA'), 'Sala isolamento');
+insert into documentos(dono_id, titulo) values (t.i('profA'), 'Documento isolamento');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.aceita('rede: professor cria atividade na turma do vínculo', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('t6'), 'atividade', 'Atividade isolamento')$$);
+select t.recusa('rede: professor não cria atividade em turma de outra escola', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('tb'), 'atividade', 'x')$$, 'row-level security');
+select t.ok('rede: jornada traz as turmas e a evidência do professor', (j->>'turmas')::int >= 1 and j->'evidencias' @> '[{"habilidade":"ISO-MA"}]') from (select minha_jornada(2025, t.i('marinalva'), true) j) q;
+select t.ok('conta pessoal: jornada não traz turmas da rede', (minha_jornada(2025, null, false)->>'turmas')::int = 0);
+select set_config('request.jwt.claim.sub', t.i('profA2')::text, false) \g /dev/null
+select t.ok('isolamento: outro professor da mesma turma não vê a atividade', t.conta($$turma_atividades where nome = 'Atividade isolamento'$$) = 0);
+select t.ok('isolamento: jornada do outro componente não traz a evidência', not (minha_jornada(2025, t.i('marinalva'), true)->'evidencias' @> '[{"habilidade":"ISO-MA"}]'));
+reset role;
+insert into redes(nome, municipio, tipo) values ('Rede fictícia B', 'Outra Cidade', 'municipal');
+update escolas set rede_id = (select id from redes where nome = 'Rede fictícia B') where id = t.i('outra');
+set role authenticated;
+do $$ declare q text; quem text; begin
+  foreach quem in array array['profB', 'auto'] loop
+    perform set_config('request.jwt.claim.sub', t.i(quem)::text, false);
+    foreach q in array array[$q$turma_atividades where nome = 'Atividade isolamento'$q$, $q$evidencias where habilidade = 'ISO-MA'$q$, $q$intervencoes where habilidade = 'ISO-MA'$q$,
+      $q$sala_atividades where titulo = 'Sala isolamento'$q$, $q$documentos where titulo = 'Documento isolamento'$q$, $q$alunos where turma_id = t.i('t6')$q$, $q$diario_aulas where turma_id = t.i('t6')$q$, $q$turma_atividades where turma_id = t.i('t6')$q$] loop
+      perform t.ok('isolamento: ' || case quem when 'auto' then 'Conta Pessoal' else 'outra rede/escola' end || ' não vê ' || q, t.conta(q) = 0);
+    end loop;
+    perform t.ok('isolamento: jornada de ' || quem || ' não traz dados do profA', not (coalesce(minha_jornada(2025, null, quem = 'profB')->'evidencias', '[]') @> '[{"habilidade":"ISO-MA"}]'));
+    perform t.ok('isolamento: ' || quem || ' não entra pela escola alheia', (minha_jornada(2025, t.i('marinalva'), true)->>'turmas')::int = 0);
+  end loop;
+end $$;
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas']) x;

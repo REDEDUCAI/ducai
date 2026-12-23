@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { rotuloVinculo } from '../lib/modo'
+import { modoDe, rotuloVinculo } from '../lib/modo'
 import { fmtData } from '../lib/diario'
 import { hora } from '../lib/planner'
 import { useLiberado } from '../lib/planos'
@@ -14,9 +14,10 @@ const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom d
 
 export default function Jornada() {
   const { perfil } = useSessao()
-  const liberado = useLiberado('jornada')
+  const rede = modoDe(perfil) === 'rede'
+  const liberado = useLiberado('jornada') || rede
   const [d, setD] = useState(null)
-  useEffect(() => { supabase.rpc('minha_jornada', { p_ano: perfil.ano, p_escola: perfil.escola_ativa_id || null }).then(({ data, error }) => setD(error ? { erro: error.message } : data)) }, [])
+  useEffect(() => { supabase.rpc('minha_jornada', { p_ano: perfil.ano, p_escola: rede ? perfil.escola_id || null : perfil.escola_ativa_id || null, p_rede: rede }).then(({ data, error }) => setD(error ? { erro: error.message } : data)) }, [])
   if (!liberado) return <section><h2>Minha Jornada Docente</h2><p className="aviso">Este recurso não faz parte do seu plano. O que você já criou continua guardado.</p></section>
   if (!d) return <p>Carregando...</p>
   if (d.erro) return <p className="aviso">Não foi possível abrir a jornada. Atualize a página.</p>
@@ -32,9 +33,10 @@ export default function Jornada() {
   return (
     <section className="jd">
       <h2>{saudacao()}, {perfil.nome?.split(' ')[0] || 'professor(a)'}!</h2>
-      <div className="linha entre"><p className="dica">Minha Jornada Docente · {fmtData(d.hoje)} · <b>{perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'}</b></p><Link className="btn-secundario" to="/vinculo">Trocar escola</Link></div>
+      <div className="linha entre"><p className="dica">Minha Jornada Docente · {fmtData(d.hoje)} · <b>{rede ? rotuloVinculo(perfil.escolas) : perfil.ativa ? rotuloVinculo(perfil.ativa) : 'Todas as minhas escolas'}</b></p>{!rede && <Link className="btn-secundario" to="/vinculo">Trocar escola</Link>}</div>
       <div className="linha jd-acoes">{[['/aprendizagem?registrar=1', '✍️', 'Registrar evidência'], ['/plano-semanal', '📅', 'Plano semanal'], ['/planner', '📒', 'Planner'], ['/sala/atividade/nova', '🎯', 'Criar atividade'], ['/documentos', '📄', 'Documentos']].map(([r, i, t]) => <Link key={r} to={r} className="acao-rapida"><span>{i}</span>{t}</Link>)}</div>
-      {!d.turmas && <p className="aviso">Você ainda não tem turmas {perfil.ativa ? 'nesta escola' : 'neste ano'}. <Link className="btn-secundario" to="/minhas-turmas">Criar turma</Link></p>}
+      {!d.turmas && rede && <p className="aviso">Você ainda não está vinculado a nenhuma turma neste ano. Peça o vínculo ao pedagogo.</p>}
+      {!d.turmas && !rede && <p className="aviso">Você ainda não tem turmas {perfil.ativa ? 'nesta escola' : 'neste ano'}. <Link className="btn-secundario" to="/minhas-turmas">Criar turma</Link></p>}
       <div className="jd-grade">
         <div className="cartao jd-largo">
           <h3>🔔 Sua atenção agora</h3>
