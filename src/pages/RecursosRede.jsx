@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import SemTurma from '../components/SemTurma'
 import { useOpcoes } from '../lib/opcoes'
 import { ANO_LETIVO, colunaComps } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
@@ -58,7 +59,7 @@ export function HabilidadesPendentes() {
       .then(([cur, trab]) => setRes(situacaoHabilidades(cur, anoDaTurma(o.turma), tri, trab)))
   }, [sel, tri, tris.length, opcoes])
   if (!opcoes) return <p>Carregando...</p>
-  if (!opcoes.length) return <section><h2>Habilidades não trabalhadas</h2><p className="dica">Nenhuma turma com disciplina vinculada.</p></section>
+  if (!opcoes.length) return <section><h2>Habilidades não trabalhadas</h2><SemTurma /></section>
   return (
     <section>
       <div className="topo-pagina">

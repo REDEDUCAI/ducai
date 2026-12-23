@@ -58,6 +58,14 @@ export function PendenciasProvider({ perfil, children }) {
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
     n.recomposicoes = recomposicoes
     n.lembretes = lb.data || []
+    // Rede e Conta Pessoal não misturam avisos: plano aprovado, devolução, paralela e devolutiva são só da rede;
+    // o alerta de frequência e nota vale para as turmas do modo em uso
+    if (autonomo) Object.assign(n, { devolvidos: [], aprovados: [], paralelas: [], encDevolutivas: 0 })
+    if (n.alertas.length) {
+      const { data: minhas } = await supabase.from('turmas').select('id').eq('dono_id', perfil.id)
+      const proprias = new Set((minhas || []).map((t) => t.id))
+      n.alertas = n.alertas.filter((x) => proprias.has(x.turma_id) === autonomo)
+    }
     setP({ ...n, total: n.lembretes.length + n.recomposicoes.length + n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
   }
   useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id, autonomo, perfil.escola_ativa_id])
