@@ -10,6 +10,7 @@ export default function Login() {
   const [modo, setModo] = useState(new URLSearchParams(location.search).has('cadastro') ? 'criar' : 'entrar')
   const [f, setF] = useState({ nome: '', email: '', senha: '', componentes: [], cpf: '', nascimento: '', cpf_uf: '', mensagem: '' })
   const [token, setToken] = useState('')
+  const [falta, setFalta] = useState('') // aviso junto da caixa de verificação
   const [giro, setGiro] = useState(0)
   const [pessoa, setPessoa] = useState(false) // a verificação só começa quando a pessoa marca a caixa
   const [falhaComps, setFalhaComps] = useState(false)
@@ -39,8 +40,8 @@ export default function Login() {
 
   async function enviar(e) {
     e.preventDefault()
-    setMsg('')
-    if (temCaptcha && modo !== 'contestar' && !token) return setMsg(pessoa ? 'Aguarde a verificação de segurança terminar e tente de novo.' : 'Marque a caixa "Sou uma pessoa" para fazer a verificação de segurança.')
+    setMsg(''); setFalta('')
+    if (temCaptcha && modo !== 'contestar' && !token) return setFalta(pessoa ? 'Aguarde a verificação de segurança terminar e tente de novo.' : 'Marque a caixa "Sou uma pessoa" para fazer a verificação de segurança.')
     if (modo === 'contestar') {
       const { data, error } = await supabase.rpc('contestar_cpf', { p_cpf: f.cpf, p_nome: f.nome, p_email: f.email, p_mensagem: f.mensagem })
       if (error || data !== 'ok') return setMsg(error ? 'Erro: ' + error.message : { cpf_invalido: MSG_CADASTRO.cpf_invalido, dados: 'Informe seu nome completo e um e-mail válido.', limite: 'Este CPF já recebeu contestações hoje. Aguarde a análise.' }[data])
@@ -112,8 +113,9 @@ export default function Login() {
         ? <p className="dica">Informe o e-mail do seu cadastro. Enviaremos um link para você criar uma nova senha.</p>
         : <input type="password" placeholder="Senha (mínimo 8 caracteres)" minLength={8} value={f.senha} onChange={muda('senha')} required />}
       {modo !== 'contestar' && temCaptcha && <>
-        <label><input type="checkbox" checked={pessoa} onChange={(e) => { setPessoa(e.target.checked); setToken(''); setMsg('') }} /> Sou uma pessoa (fazer a verificação de segurança)</label>
+        <label className={falta && !token ? 'falta-verificar' : undefined}><input type="checkbox" checked={pessoa} onChange={(e) => { setPessoa(e.target.checked); setToken(''); setMsg(''); setFalta('') }} /> Sou uma pessoa (fazer a verificação de segurança)</label>
         {pessoa && <Turnstile onToken={setToken} reinicio={giro} />}
+        {falta && !token && <p className="aviso-verificar" role="alert">⚠️ {falta}</p>}
       </>}
       <button type="submit">{{ entrar: 'Entrar', criar: 'Enviar cadastro', recuperar: 'Enviar link de recuperação', contestar: 'Enviar contestação' }[modo]}</button>
       {(modo === 'entrar' || modo === 'criar') && <EntrarGoogle criar={modo === 'criar'} onErro={setMsg} />}

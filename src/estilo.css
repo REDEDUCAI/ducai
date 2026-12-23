@@ -1307,3 +1307,7 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .topo-pagina > :last-child { margin-bottom: 0; }
 .topo-pagina > .linha:last-child > .campo, .topo-pagina > .linha:last-child > label { margin-bottom: 0; }
 @media print { .topo-pagina { background: none; border: 0; padding: 0; margin-bottom: .5rem; } }
+
+/* Entrar sem verificar: avisa junto da caixa (pedido do usuário, 23/12) */
+.falta-verificar { border: 2px solid #c81e1e; background: #fdeaea; border-radius: 8px; padding: .5rem .6rem; }
+.aviso-verificar { margin: 0; color: #9b1c1c; font-weight: 700; }
