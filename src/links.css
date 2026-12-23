@@ -1,0 +1,16 @@
+/* Todo link que executa uma ação vira botão (pedido do usuário, 23/12/2026). Menus, cartões e imagens já clicáveis ficam como estão. */
+@media screen {
+:is(main, .faixa-demo, .faixa-cpf) a:not([class]):not(:has(img)):not(.grade a, .sl-jogos a, .sl-ferramentas a, .doc-lista li > a, .prova-acoes a, .indicadores a),
+main a.nome-aluno, main a.selo, a.rel-op.link, a.link-voltar, main summary:not([class]):not(.ct-aula > summary, .habilidades summary, .pei-secao summary), .pl-fora {
+  display: inline-block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: .15rem .6rem; border: 1.5px solid #12306b; border-radius: 8px;
+  background: #eef3fc; color: #12306b; font-weight: 600; text-decoration: none; line-height: 1.4; cursor: pointer; }
+main summary:not([class]):not(.ct-aula > summary, .habilidades summary, .pei-secao summary) { display: list-item; list-style-position: inside; }
+a.link-voltar { display: block; margin-inline: auto; }
+:is(main, .faixa-demo, .faixa-cpf) a:not([class]):not(:has(img)):not(.grade a, .sl-jogos a, .sl-ferramentas a, .doc-lista li > a, .prova-acoes a, .indicadores a):hover,
+main a.nome-aluno:hover, main a.selo:hover, a.rel-op.link:hover, a.link-voltar:hover, main summary:not([class]):not(.ct-aula > summary, .habilidades summary, .pei-secao summary):hover, .pl-fora:hover {
+  background: #12306b; color: #fff; }
+/* Rodapés (fundo escuro ou claro): mesmo formato, na cor do texto */
+.rodape-app a, .lp2-rodape a { display: inline-block; padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
+.apr-mapa th button, .sl-pistas button { border: 1.5px solid #b7c4e0; border-radius: 8px; background: #eef3fc; }
+.apr-mapa th button:hover, .sl-pistas button:hover { border-color: #12306b; }
+}
