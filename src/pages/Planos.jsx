@@ -27,7 +27,9 @@ export default function Planos() {
   if (!d) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Planos da Conta Pessoal</h2>
+      <div className="topo-pagina">
+        <h2>Planos da Conta Pessoal</h2>
+      </div>
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
         <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>

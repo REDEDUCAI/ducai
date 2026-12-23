@@ -82,9 +82,11 @@ export default function FichaAluno() {
   const b = d && d.alunos.some((x) => x.id === al.id) ? linhasAluno(d, al, tris) : null
   return (
     <section className="ficha-aluno">
-      <Link className="voltar" to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
-      <h2>{al.nome}</h2>
-      <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {al.ativo ? 'Ativo' : 'Inativo'}{al.nascimento ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
+      <div className="topo-pagina">
+        <Link className="voltar" to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
+        <h2>{al.nome}</h2>
+        <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {al.ativo ? 'Ativo' : 'Inativo'}{al.nascimento ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
+      </div>
       <div className="linha">
         <button onClick={() => window.open(`/relatorios/imprimir?tipo=boletim&turma=${al.turma_id}&aluno=${al.id}`, '_blank')}>🖨 Emitir boletim</button>
         {equipe && <><Link className="botao" to={`/acompanhamento-turma?turma=${al.turma_id}&aluno=${al.id}`}>+ Registrar intervenção</Link>

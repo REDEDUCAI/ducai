@@ -54,12 +54,13 @@ export default function Seletor({ opcoes, onChange, multiplo, inicial }) {
         </select>
       </label>
       {multiplo ? (
-        <fieldset className="turmas-marcar" disabled={!ano}>
-          <legend>Turmas (marque uma ou mais)</legend>
+        <div className="campo-turmas"><span>Turmas (marque uma ou mais)</span>
+        <fieldset className="turmas-marcar" disabled={!ano} aria-label="Turmas">
           {doAno.map((o) => (
             <label key={o.turma.id} className="caixa"><input type="checkbox" checked={letras.includes(o.turma.id)} onChange={() => marcar(o)} /> {rot(o.turma)}{o.professor && <small> · {o.professor}</small>}</label>
           ))}
         </fieldset>
+        </div>
       ) : (
         <label>Turma
           <select value={letras[0] || ''} disabled={!ano} onChange={(e) => setLetras(e.target.value ? [e.target.value] : [])}>

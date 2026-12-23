@@ -45,8 +45,10 @@ export default function Turmas() {
 
   return (
     <section>
-      <h2>Turmas {ANO_LETIVO}</h2>
-      <p>Clique em uma turma para ver os alunos e os professores de cada disciplina.</p>
+      <div className="topo-pagina">
+        <h2>Turmas {ANO_LETIVO}</h2>
+        <p>Clique em uma turma para ver os alunos e os professores de cada disciplina.</p>
+      </div>
       <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno}</small></Link></li>)}</ul>
 
       {gestor && (

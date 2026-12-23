@@ -49,9 +49,10 @@ export default function Indicadores() {
                 <thead><tr><th>Etapa</th>{ANOS.map((a) => <th key={a}>{a}</th>)}</tr></thead>
                 <tbody>{etapas.map(([k, t]) => <tr key={k}><td>{t}</td>{ANOS.map((a, i) => <td key={a}>{i === ANOS.length - 1 ? <b>{nota(e.ideb[k][i])}</b> : nota(e.ideb[k][i])}</td>)}</tr>)}</tbody>
               </table></div>)}
+            <p className="dica">Fonte: INEP/MEC, Ideb 2025 por escola. "--" significa que não houve resultado divulgado naquele ano.</p>
           </div>)
       })}
-      <p className="dica">Fonte: INEP/MEC, Ideb 2025 por escola. "--" significa que não houve resultado divulgado naquele ano. Os resultados do Paebes por escola são restritos às equipes da rede na plataforma da SEDU e, por isso, não aparecem aqui.</p>
+      <p className="dica">Os resultados do Paebes por escola são restritos às equipes da rede na plataforma da SEDU e, por isso, não aparecem aqui.</p>
       <p><a className="botao" href={FONTE} target="_blank" rel="noreferrer">Ver no site do INEP</a></p>
     </section>
   )
