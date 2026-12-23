@@ -10,10 +10,11 @@ export default function ResumoEscola({ escolaId }) {
     if (!escolaId) return
     Promise.all([
       supabase.from('turmas').select('id,nome,turno,serie,pedagogo_id,alunos!alunos_turma_id_fkey(id,ativo,estudante_id)').eq('escola_id', escolaId).is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
-      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id)').eq('turmas.escola_id', escolaId),
+      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
     ]).then(([t, v]) => {
-      const turmas = (t.data || []).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
-      setD({ turmas, profs: new Set((v.data || []).map((x) => x.professor_id)).size })
+      // Turmas de teste não entram nos números (23/12/2026)
+      const turmas = (t.data || []).filter((x) => !/teste/i.test(x.nome)).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
+      setD({ turmas, profs: new Set((v.data || []).filter((x) => !/teste/i.test(x.turmas.nome)).map((x) => x.professor_id)).size })
     })
   }, [escolaId])
   if (!d) return null

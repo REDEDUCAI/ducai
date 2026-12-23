@@ -12,7 +12,8 @@ export default function Turma() {
   const [turma, setTurma] = useState(null)
   // Turma própria (uso autônomo): o dono cuida dos alunos; nada de supervisor, secretaria ou intervenções da rede
   const propria = !!turma && turma.dono_id === perfil.id
-  const gestor = propria || perfil.papel === 'pedagogo' || perfil.papel === 'admin'
+  // Na rede, o pedagogo só gerencia alunos e professores das turmas que supervisiona (travado no banco, migration 0283)
+  const gestor = propria || perfil.papel === 'admin' || (!!turma && ((perfil.papel === 'pedagogo' && turma.pedagogo_id === perfil.id) || !!perfil.secretariaEscolas?.includes(turma.escola_id)))
   const [alunos, setAlunos] = useState([])
   const [nome, setNome] = useState('')
   const [lista, setLista] = useState('')
@@ -117,6 +118,7 @@ export default function Turma() {
         <label className="campo">Orientador(a) escolar <select value={turma.orientador_id || ''} onChange={(e) => definirEquipe('orientador_id', e.target.value)}><option value="">não definido</option>{pedagogos.map((p) => <option key={p.id} value={p.id}>{p.nome || p.email}{p.papel === 'admin' ? ' (administrador)' : ''}</option>)}</select></label>
       </div>{msg && <p className={msg.startsWith('Erro') ? 'erro' : 'ok'}>{msg}</p>}</div>
         : <p className="dica">Pedagogo(a) supervisor(a): <b>{equipe[turma.pedagogo_id] || 'não definido'}</b> · Orientador(a): <b>{equipe[turma.orientador_id] || 'não definido'}</b> (definidos pela secretaria)</p>}
+      {!propria && !gestor && perfil.papel === 'pedagogo' && <p className="dica">Só o pedagogo supervisor desta turma e a secretaria escolar alteram alunos e professores.</p>}
       {!propria && <ProfessoresDaTurma turmaId={id} gestor={gestor} />}
 
       <div className="cartao">

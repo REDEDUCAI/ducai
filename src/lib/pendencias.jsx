@@ -28,6 +28,8 @@ export function PendenciasProvider({ perfil, children }) {
     // Planos de recomposição: enviados (pedagogo da turma) e devolvidos (professor)
     const rc = autonomo ? {} : await supabase.from('intervencoes').select('id,titulo,habilidade,habilidades,alunos,objetivo,estrategia,atividade,recursos,verificacao,envio,obs_pedagogo,enviado_em,autor_id,turma_id,componente_id,turmas(nome,pedagogo_id),componentes(nome,codigo),perfis!autor_id(nome)').in('envio', ['enviado', 'devolvido']).is('excluida_em', null)
     const recomposicoes = (rc.data || []).filter((x) => (x.envio === 'enviado' ? x.autor_id !== perfil.id && (admin || x.turmas?.pedagogo_id === perfil.id) : x.autor_id === perfil.id))
+    // Lembretes do pedagogo ainda não vistos (só rede)
+    const lb = autonomo ? {} : await supabase.from('lembretes').select('id,texto,turmas(nome),componentes(nome)').eq('professor_id', perfil.id).is('visto_em', null).order('criado_em', { ascending: false })
     const x_ = av.data
     const [c, a, d, o, al, inc, pp, enc, dn] = ['cadastros', 'paraAprovar', 'meusPlanos', 'ocorrencias', 'alertas', 'inconsistencias', 'paralelas', 'encaminhamentos', 'docsNovos'].map((k) => ({ data: x_[k] }))
     const ba = { data: x_.buscaAtiva }, r = { data: x_.orienta ? [1] : [] }
@@ -55,7 +57,8 @@ export function PendenciasProvider({ perfil, children }) {
     const sem = semanaDoRelatorio()
     n.relatorio = (r.data || []).length && localStorage.getItem('ducai-rel-ocorr') !== sem[0] ? sem : null
     n.recomposicoes = recomposicoes
-    setP({ ...n, total: n.recomposicoes.length + n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
+    n.lembretes = lb.data || []
+    setP({ ...n, total: n.lembretes.length + n.recomposicoes.length + n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
   }
   useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id, autonomo, perfil.escola_ativa_id])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>

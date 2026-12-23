@@ -589,6 +589,24 @@ select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1'
 select t.recusa('visitante: não executa ' || x, 'select ' || x, 'permission denied') from unnest(array['uso_banco()', $$salvar_laudo(t.i('a1'), '{}')$$, $$abrir_educacao_especial(t.i('a1'), 2025)$$, $$salvar_pei(t.i('a1'), 2025, 1, '{}')$$, $$pei_turmas(2025)$$, $$definir_aee(t.i('a1'), null)$$, $$indicadores_piloto(t.i('marinalva'), 2025)$$, 'meus_documentos()', 'minha_jornada(2025)', $$inicio_avisos(false, false, false, null, 2025, 'x@x')$$]) x;
 reset role;
 
+-- ===== 0283: pedagogo só gerencia as turmas que supervisiona; lembretes =====
+reset role;
+update turmas set pedagogo_id = t.i('ped') where id = t.i('t6');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.aceita('0283: pedagogo inclui aluno na turma que supervisiona', $$insert into alunos(turma_id, numero, nome) values (t.i('t6'), 20, 'Novo')$$);
+select t.recusa('0283: pedagogo não inclui aluno em turma sem supervisão', $$insert into alunos(turma_id, numero, nome) values (t.i('tv'), 20, 'Novo')$$, 'row-level');
+select t.recusa('0283: pedagogo não exclui aluno de turma sem supervisão', $$delete from alunos where turma_id = t.i('tv')$$);
+select t.recusa('0283: pedagogo não vincula professor em turma sem supervisão', $$insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('tv'), t.i('MA'))$$, 'row-level');
+select t.aceita('0283: pedagogo envia lembrete', $$insert into lembretes(professor_id, turma_id, componente_id, texto) values (t.i('profA'), t.i('t6'), t.i('MA'), 'Falta a chamada')$$);
+select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
+select t.aceita('0283: secretaria vincula professor', $$insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('tv'), t.i('MA'))$$);
+select t.recusa('0283: secretaria não envia lembrete', $$insert into lembretes(professor_id, turma_id, componente_id, texto) values (t.i('profA'), t.i('tv'), t.i('MA'), 'x')$$, 'row-level');
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.aceita('0283: professor marca o lembrete como visto', $$update lembretes set visto_em = now()$$);
+select t.recusa('0283: professor não altera o texto', $$update lembretes set texto = 'y'$$, 'permission denied');
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

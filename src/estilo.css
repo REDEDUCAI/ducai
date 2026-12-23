@@ -1372,3 +1372,10 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .doc-comigo { background: #fdf6ea; border: 1px solid #eeddbd; scroll-margin-top: 5rem; }
 .doc-bloco h3 { margin: 0 0 .7rem; color: #12306b; }
 .doc-meus > :last-child, .doc-comigo > :last-child { margin-bottom: 0; }
+
+/* Planner: caixa "Dia inteiro" junto do texto */
+.caixa.caixa-linha { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: .5rem; }
+.caixa.caixa-linha input { width: 1.2rem; height: 1.2rem; margin: 0; flex: none; }
+.obs-prontas { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .35rem; }
+.obs-prontas button { font-size: .8rem; padding: .25rem .6rem; margin: 0; background: #fff; color: #12306b; border: 1px solid #c9d4ea; border-radius: 999px; }
+.cartao table + .dica { margin: .5rem 0 1rem; }

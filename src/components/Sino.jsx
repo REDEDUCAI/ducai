@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom'
 import { hora } from '../lib/planner'
+import { supabase } from '../lib/supabase'
 import { usePendencias, marcarAprovadosVistos } from '../lib/pendencias'
 
 // Sino com o total de pendências
 export default function Sino() {
-  const { cadastros, paraAprovar, devolvidos, recomposicoes = [], aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, plHoje = [], plAtrasados = 0, docsNovos = [], total } = usePendencias()
+  const { cadastros, paraAprovar, devolvidos, recomposicoes = [], aprovados = [], recarregar, ocorrencias = [], relatorio, alertas = [], inconsistencias = [], buscaAtiva = 0, paralelas = [], encPendentes = 0, encDevolutivas = 0, plHoje = [], plAtrasados = 0, docsNovos = [], lembretes = [], total } = usePendencias()
   return (
     <div className="menu-sub sino" tabIndex={0} title="Pendências">
       <span>🔔{total > 0 && <b className="contador">{total}</b>}</span>
       <div className="menu-itens direita">
         {!total && <span className="dica item">Nenhuma pendência</span>}
+        {lembretes.map((x) => <Link key={x.id} to="/pendencias" onClick={async () => { await supabase.from('lembretes').update({ visto_em: new Date().toISOString() }).eq('id', x.id); recarregar() }}>⏰ Lembrete do pedagogo · {x.componentes?.nome} · {x.turmas?.nome}: {x.texto}</Link>)}
         {docsNovos.map((x) => <Link key={x.documento_id} to={'/documentos/' + x.documento_id}>📄 Documento compartilhado com você: {x.documentos.titulo}</Link>)}
         {plHoje.slice(0, 5).map((x) => <Link key={x.id} to="/planner">📒 Hoje{x.dia_inteiro ? '' : ', ' + hora(x.inicio)}: {x.titulo}</Link>)}
         {plHoje.length > 5 && <Link to="/planner">📒 Mais {plHoje.length - 5} compromisso(s) hoje</Link>}
