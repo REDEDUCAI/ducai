@@ -4,8 +4,8 @@ import { supabase } from './supabase'
 export const modoDe = (perfil) => ((perfil?.escola_id || perfil?.semed?.length) && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa' ? 'rede' : 'autonomo')
 // Uso autônomo é só do professor (inclui quem é professor e também tem função pedagógica): regra do usuário, 21/12/2026
 export const podeAutonomo = (perfil) => (perfil?.papel_real || perfil?.papel) === 'professor'
-// DUCAI Sala: por enquanto só na Conta Pessoal. Para abrir também nas redes, devolver sempre true.
-export const temSala = (perfil) => modoDe(perfil) === 'autonomo'
+// DUCAI Sala: aberta na Conta Pessoal e nas redes (regra do usuário, 22/12: o que há na Conta Pessoal vai para a rede)
+export const temSala = () => true
 export const podeRede = (perfil) => !!perfil?.escola_id && perfil.escolas?.modo !== 'avulsa'
 export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo: m })
 
