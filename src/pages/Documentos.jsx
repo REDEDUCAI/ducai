@@ -51,7 +51,7 @@ export default function Documentos() {
   }
   const mudar = (d, campos, ok) => supabase.from('documentos').update(campos).eq('id', d.id).then(({ error }) => feito(error, ok))
   const duplicar = (d) => supabase.rpc('copiar_documento', { p_id: d.id }).then(({ error }) => feito(error, `Cópia de "${d.titulo}" criada.`))
-  const sair = (d) => window.confirm(`Tirar "${d.titulo}" da sua lista? Para voltar a ver, a pessoa precisa compartilhar de novo.`) && supabase.from('documento_acessos').delete().eq('documento_id', d.id).eq('email', perfil.email.toLowerCase()).then(({ error }) => feito(error))
+  const sair = (d) => window.confirm(`Excluir "${d.titulo}" dos seus compartilhados? O documento original não é apagado. Para voltar a ver, o dono precisa compartilhar de novo.`) && supabase.from('documento_acessos').delete().eq('documento_id', d.id).eq('email', perfil.email.toLowerCase()).then(({ error }) => feito(error, 'Excluído dos seus compartilhados.'))
   const apagar = (d) => window.confirm(`Apagar "${d.titulo}" de vez? Não será possível recuperar.`) && supabase.from('documentos').delete().eq('id', d.id).then(({ error }) => feito(error, 'Documento apagado.'))
 
   if (!docs) return <p>Carregando...</p>
@@ -65,7 +65,7 @@ export default function Documentos() {
           <span className="doc-item-acoes">{d.excluido_em ? <><button className="link" onClick={() => mudar(d, { excluido_em: null }, 'Documento restaurado.')}>Restaurar</button><button className="link" onClick={() => apagar(d)}>Apagar de vez</button></>
             : <>{d.papel === 'dono' && pastas.length > 0 && <select aria-label={'Pasta de ' + d.titulo} value={d.pasta_id || ''} onChange={(e) => mudar(d, { pasta_id: e.target.value || null })}><option value="">Sem pasta</option>{pastas.map((p) => <option key={p.id} value={p.id}>📁 {p.nome}</option>)}</select>}
               {liberado && <button className="link" onClick={() => duplicar(d)}>Duplicar</button>}
-              {d.papel === 'dono' ? <button className="link" onClick={() => mudar(d, { excluido_em: new Date().toISOString() }, `"${d.titulo}" foi para a lixeira.`)}>Excluir</button> : <button className="link" onClick={() => sair(d)}>Tirar da lista</button>}</>}</span>
+              {d.papel === 'dono' ? <button className="link" onClick={() => mudar(d, { excluido_em: new Date().toISOString() }, `"${d.titulo}" foi para a lixeira.`)}>Excluir</button> : <button className="link" onClick={() => sair(d)}>Excluir</button>}</>}</span>
         </li>)}</ul>
   return (
     <section>
