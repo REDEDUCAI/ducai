@@ -10,6 +10,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { trimestresDaTurma } from '../lib/turnos'
 import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
+import { nomeArquivo } from '../lib/documentos'
 import { dificuldadeTurma, calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
@@ -84,6 +85,17 @@ export default function Aprendizagem() {
   // Link "registrar evidência" de outras telas: abre direto o registro
   useEffect(() => { if (d && qs.get('registrar') && !abriu.current) { abriu.current = true; setEvid({}) } }, [d])
 
+  // Ao imprimir ou salvar em PDF, o nome sugerido do arquivo é o título da página
+  const escola = perfil.ativa?.nome || perfil.escolas?.nome || ''
+  useEffect(() => {
+    if (!atual) return
+    const titulo = document.title
+    const antes = () => { document.title = nomeArquivo(['Mapa da aprendizagem', atual.turma.nome, escola, dataBr(hoje()).replaceAll('/', '-')].filter(Boolean).join(' - ')) }
+    const depois = () => { document.title = titulo }
+    addEventListener('beforeprint', antes); addEventListener('afterprint', depois)
+    return () => { removeEventListener('beforeprint', antes); removeEventListener('afterprint', depois) }
+  }, [atual, escola])
+
   if (!opcoes) return <p>Carregando...</p>
   if (!opcoes.length) return <SemTurma />
   if (bloqueado) return <section><h2>Mapa da aprendizagem</h2><p className="aviso">Este recurso faz parte do plano Premium. Seus registros continuam guardados.</p></section>
@@ -115,7 +127,13 @@ export default function Aprendizagem() {
       </div>
       {erro && <p className="aviso">{erro}</p>}
       {!atual ? <p className="dica">Escolha a disciplina, o ano e a turma.</p> : !d || d.sel !== sel ? !erro && <p>Carregando...</p> : <>
-        <p className="so-imprimir"><b>{atual.comp.nome} · Turma {atual.turma.nome} · {tri ? `${tri}º trimestre` : 'Ano todo'}</b></p>
+        <div className="so-imprimir apr-timbre">
+          <img src="/logo-horizontal.jpg" alt="DUCAI" />
+          <h1>Relatório: Mapa da aprendizagem</h1>
+          <h2>{rede ? 'Plano de recomposição' : ABAS.find(([k]) => k === aba)[1].replace('📊 ', '')}</h2>
+          <p>{escola && <><b>Escola:</b> {escola} · </>}<b>Turma:</b> {atual.turma.nome} · <b>Disciplina:</b> {atual.comp.nome}<br />
+            <b>Período:</b> {tri ? `${tri}º trimestre` : 'Ano todo'} · <b>Professor(a):</b> {perfil.nome} · <b>Emitido em:</b> {dataBr(hoje())}</p>
+        </div>
         {!rede && <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>}
         {!rede && <Confirmar {...ctx} />}
         {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0

@@ -1276,3 +1276,15 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .graf-barra .retomar, .graf-cor.retomar { background: #f2aca5; }
 .graf-barra, .graf-barra span, .graf-cor { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media screen and (max-width: 820px) { .graf-linha { grid-template-columns: 1fr; gap: .2rem; margin: .8rem 0; } }
+
+/* Impressão do Mapa da aprendizagem como relatório (pedido do usuário, 22/12) */
+.apr-timbre { text-align: center; border-bottom: 2px solid #12306b; margin-bottom: 1rem; }
+.apr-timbre img { height: 42px; float: left; }
+.apr-timbre h1 { font-size: 15pt; margin: 0; } .apr-timbre h2 { font-size: 12pt; margin: .2rem 0; font-weight: 600; }
+.apr-timbre p { clear: both; text-align: left; font-size: 10pt; }
+@media print {
+  body:has(.apr-timbre) header, body:has(.apr-timbre) .faixa-cpf, body:has(.apr-timbre) .faixa-demo, body:has(.apr-timbre) .rodape-app { display: none !important; }
+  .apr-timbre ~ *:is(.abas), .apr .apr-topo, .apr > .dica, .apr .filtros, .apr .apr-legenda, .apr button.link, .apr button.verde, .apr .apr-escolha { display: none !important; }
+  .apr .cartao { box-shadow: none; border: 1px solid #c3cdd7; }
+  .apr .kpis .cartao { padding: .4rem .7rem; }
+}
