@@ -13,6 +13,7 @@ import Avisos from '../components/Avisos'
 import PrimeiroAcesso from '../components/PrimeiroAcesso'
 import ResumoEscola from '../components/ResumoEscola'
 import EncaminhamentosRecebidos from '../components/EncaminhamentosRecebidos'
+import { podeEncaminhar, recebeEncaminhamento } from '../lib/encaminhar'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -106,7 +107,8 @@ export default function Inicio() {
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
-          {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
+          {!autonomo && podeEncaminhar(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
+          {!autonomo && recebeEncaminhamento(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Alunos encaminhados pelos professores"><span>📨</span>Encaminhamentos recebidos</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
           {docs.length > 0 && <Link to="/documentos?ver=comigo" className={'acao-rapida ' + (novos ? 'doc-novo' : 'doc-visto')}><span>📄</span>{novos > 1 ? `${novos} documentos novos` : novos ? 'Documento novo' : 'Compartilhados comigo'}<b>Abrir</b></Link>}
         </div>
@@ -120,11 +122,11 @@ export default function Inicio() {
         <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link><Link to="/frequencia" className="acao-rapida"><span>✅</span>5. Diário</Link></div>
       </div>}
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && (gestor || perfil.coordenacao) && <EncaminhamentosRecebidos perfil={perfil} />}
       {!autonomo && <div className="cartao pend-hoje">
         <h3>📋 Pendências de hoje</h3>
         <ListaPendencias />
       </div>}
-      {!autonomo && (gestor || perfil.coordenacao) && <EncaminhamentosRecebidos perfil={perfil} />}
       <PlannerResumo perfil={perfil} />
       {temResumo && <ResumoEscola escolaId={perfil.ativa?.id || perfil.escola_id} />}
       <ResumoNota10 perfil={perfil} />

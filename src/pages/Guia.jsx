@@ -51,7 +51,7 @@ const GUIAS = {
   pedagogo: ['Pedagogo(a)', [
     ['Todos os dias', [
       ['Início', 'Início', 'Comece pelos avisos e pelos encaminhamentos recebidos.'],
-      ['Encaminhamentos', 'Acompanhamento › Encaminhar aluno', 'Leia, atenda e registre a devolutiva ao professor.'],
+      ['Encaminhamentos', 'Acompanhamento › Encaminhamentos', 'Leia, atenda e registre a devolutiva ao professor, ou reencaminhe.'],
     ]],
     ['Toda semana', [
       ['Planos', 'Planejamento › Planos para aprovar', 'Aprove ou devolva com orientação.'],

@@ -11,6 +11,7 @@ import { supabase } from './lib/supabase'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
 import { perguntar } from './lib/perguntar'
+import { podeEncaminhar, recebeEncaminhamento } from './lib/encaminhar'
 
 
 // Cada tela é baixada só quando é aberta. Se o site foi atualizado e a parte antiga sumiu, recarrega uma vez.
@@ -217,7 +218,7 @@ export default function App() {
             <NavLink to="/registro">Registro rápido de conduta</NavLink>
             {gestor && <NavLink to="/acompanhamento-avaliacoes">Avaliações</NavLink>}
             {(gestor || secr || perfil.coordenacao) && <NavLink to="/busca-ativa">Busca Ativa</NavLink>}
-            <NavLink to="/encaminhamentos">Encaminhar aluno</NavLink>
+            {(podeEncaminhar(perfil) || recebeEncaminhamento(perfil)) && <NavLink to="/encaminhamentos">{podeEncaminhar(perfil) ? 'Encaminhar aluno' : 'Encaminhamentos'}</NavLink>}
             <NavLink to="/acompanhamento-turma">Intervenções pedagógicas</NavLink>
             <NavLink to="/conselho">Conselho de classe</NavLink>
             <NavLink to="/panorama">Panorama das turmas</NavLink>
