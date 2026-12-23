@@ -60,7 +60,8 @@ export default function GradeFrequencia({ h, atual, alunos, atestados, trimestre
       const s = iso(d), w = d.getDay()
       const letivo = s >= per.inicio && s <= per.fim && !ev(s, SEM_AULA) && ((w >= 1 && w <= 5) || ev(s, ['marco', 'avaliacao', 'outro']))
       const temAula = !diasHorario.size || diasHorario.has(w === 0 ? 7 : w)
-      if (reg.has(s) || (letivo && temAula)) l.push(s)
+      // domingo não é dia letivo, mesmo com evento do calendário nele
+      if (reg.has(s) || (w !== 0 && letivo && temAula)) l.push(s)
       d.setDate(d.getDate() + 1)
     }
     return l

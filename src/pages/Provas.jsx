@@ -7,7 +7,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { escolaDoContexto, modoDe, escolaAtiva } from '../lib/modo'
 import { useOpcoes } from '../lib/opcoes'
 import { ImgQuestao, AltsQuestao, FORMATOS, TIPOS, LETRAS, MAX_QUESTOES } from '../lib/provas'
-import { ANO_LETIVO, ANOS_EF, rotuloAno } from '../lib/ano'
+import { ANO_LETIVO, ANOS_EF, NIVEIS_MEDIO_EJA, rotuloAno } from '../lib/ano'
 
 // Lista das provas montadas (modelos) e das cópias nas turmas
 export function ListaProvas() {
@@ -23,6 +23,19 @@ export function ListaProvas() {
         setCopias((data || []).filter((p) => p.turma_id && (pessoal ? p.turmas?.dono_id === perfil.id && (!escola || p.turmas.escola_id === escola) : !p.turmas?.dono_id)))
       })
   }, [])
+  const [aviso, setAviso] = useState('')
+  async function duplicar(p) {
+    const { id, criado_em, criado_por, turmas, componentes, ...campos } = p
+    const { data, error } = await supabase.from('provas').insert({ ...campos, titulo: p.titulo + ' (cópia)' }).select('*,turmas(nome,dono_id,escola_id),componentes(nome)').single()
+    if (error) return setAviso('Erro: ' + error.message)
+    setModelos((l) => [data, ...l]); setAviso(`Cópia criada: ${data.titulo}.`)
+  }
+  async function excluir(p) {
+    if (!window.confirm(`Excluir a prova "${p.titulo}"? Não é possível desfazer. As provas já vinculadas às turmas continuam guardadas.`)) return
+    const { error } = await supabase.from('provas').delete().eq('id', p.id)
+    if (error) return setAviso('Erro: ' + error.message)
+    setModelos((l) => l.filter((x) => x.id !== p.id)); setAviso(`Prova "${p.titulo}" excluída.`)
+  }
   if (!modelos) return <p>Carregando...</p>
   return (
     <section>
@@ -34,8 +47,9 @@ export function ListaProvas() {
       <h3>Provas montadas</h3>
       <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Título</th><th>Tipo</th><th>Componente</th><th>Ano</th><th>Questões</th><th>Turmas vinculadas</th><th>Ações</th></tr></thead>
         <tbody>{modelos.map((p) => <tr key={p.id}><td><b>{p.titulo}</b>{p.tipo === 'paralela' && <div className="dica">↳ paralela de: {modelos.find((m) => m.id === p.principal_id)?.titulo || 'não indicada'}</div>}{p.tipo === 'avaliacao' && <div className="dica">Paralela: {modelos.filter((m) => m.principal_id === p.id).map((m) => m.titulo).join(', ') || 'nenhuma'}</div>}</td><td>{TIPOS[p.tipo]}{p.trimestre ? ` · ${p.trimestre}º tri` : ''}</td><td>{p.componentes?.nome}</td><td>{p.ano}º</td><td>{p.questoes.length}</td>
-          <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}</td>
-          <td><div className="prova-acoes"><Link to={'/provas/' + p.id}>✏️ Editar</Link></div></td></tr>)}</tbody></table></div>
+          <td>{copias.filter((c) => c.modelo_id === p.id).map((c) => <Link key={c.id} className="selo" to={'/provas/turma/' + c.id}>{c.turmas?.nome}</Link>)}{!copias.some((c) => c.modelo_id === p.id) && <span className="dica">Nenhuma</span>}</td>
+          <td><div className="prova-acoes em-linha"><Link to={'/provas/' + p.id}>✏️ Editar</Link><button type="button" onClick={() => duplicar(p)}>📄 Duplicar</button><button type="button" onClick={() => excluir(p)}>🗑 Excluir</button></div></td></tr>)}</tbody></table></div>
+      {aviso && <p className="aviso">{aviso}</p>}
       {!modelos.length && <p className="dica">Nenhuma prova montada ainda.</p>}
       <h3>Provas nas turmas</h3>
       <div className="rolagem"><table className="tab-grade em-cartoes"><thead><tr><th>Turma</th><th>Título</th><th>Tipo</th><th>Data</th><th>Ações</th></tr></thead>
@@ -128,9 +142,10 @@ export default function EditorProva() {
     supabase.from('provas').select('id,titulo').eq('pessoal', modoDe(perfil) === 'autonomo').is('turma_id', null).eq('tipo', 'avaliacao').eq('componente_id', p.componente_id).eq('ano', p.ano).eq('trimestre', p.trimestre || 0).then(({ data }) => setPrincipais((data || []).filter((x) => x.id !== p.id)))
   }, [p?.tipo, p?.componente_id, p?.ano, p?.trimestre])
   if (!p) return <p>{msg || 'Carregando...'}</p>
-  // Médio e EJA só aparecem para quem tem turma dessas séries ou etapas
-  const anos = [...new Set([...ANOS_EF, ...(opcoes || []).map((o) => anoDaTurma(o.turma)), p.ano])].filter(Boolean).sort((a, b) => a - b)
-  const compsVis = comps.filter((c) => c.fundamental || c.id === p.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
+  // Na Conta Pessoal valem as mesmas séries e disciplinas do banco de questões; na rede, Médio e EJA só para quem tem turma
+  const pessoal = modoDe(perfil) === 'autonomo'
+  const anos = [...new Set([...ANOS_EF, ...(pessoal ? NIVEIS_MEDIO_EJA : []), ...(opcoes || []).map((o) => anoDaTurma(o.turma)), p.ano])].filter(Boolean).sort((a, b) => a - b)
+  const compsVis = comps.filter((c) => pessoal || c.fundamental || c.id === p.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
   const set = (c) => setP({ ...p, ...c })
   const somaPesos = Math.round(p.questoes.reduce((s, x) => s + Number(p.pesos?.[x] ?? 1), 0) * 100) / 100
   // Ao ligar o valor por questão, divide o valor atual igualmente (a última recebe a sobra)

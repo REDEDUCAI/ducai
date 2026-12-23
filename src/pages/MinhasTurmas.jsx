@@ -9,6 +9,8 @@ import { Link } from 'react-router-dom'
 
 const SERIES = { 'Ensino Fundamental': ANOS_EF.map((a) => a + 'º ano'), 'Ensino Médio (rede estadual)': SERIES_MEDIO, 'EJA (rede estadual)': ETAPAS_EJA }
 
+const DEMO = 'DEMONSTRAÇÃO 6º ano'
+
 // Turmas próprias do professor (uso individual): privadas, sem controle de trimestre e sem aprovação
 export default function MinhasTurmas() {
   const { perfil } = useSessao()
@@ -43,6 +45,18 @@ export default function MinhasTurmas() {
     const v = await supabase.from('vinculos').insert(n.comps.map((c) => ({ professor_id: perfil.id, turma_id: t.data.id, componente_id: c })))
     setMsg(v.error ? 'Erro: ' + v.error.message : `Turma ${n.nome} criada. Clique em Abrir turma para incluir os alunos.`)
     setN({ ...n, nome: '', comps: [] }); carregar()
+  }
+  // Turma com alunos fictícios, para experimentar o diário e as provas antes de cadastrar os alunos de verdade
+  async function demonstracao() {
+    if (!escola) return setMsg('Adicione primeiro uma escola em Minhas escolas.')
+    const t = await supabase.from('turmas').insert({ nome: DEMO, serie: '6º ano', turno: n.turno, escola_id: escola, ano_letivo: ANO_LETIVO, dono_id: perfil.id }).select().single()
+    if (t.error) return setMsg('Erro: ' + (t.error.code === '23505' ? 'você já tem a turma de demonstração.' : t.error.message))
+    const mat = comps.find((c) => c.codigo === 'MA')
+    const v = await supabase.from('vinculos').insert({ professor_id: perfil.id, turma_id: t.data.id, componente_id: mat.id })
+    const a = await supabase.from('alunos').insert(['Ana', 'Bruno', 'Carla', 'Daniel', 'Elisa'].map((nome, i) => ({ turma_id: t.data.id, nome: nome + ' (fictício)', numero: i + 1 })))
+    const erro = v.error || a.error
+    setMsg(erro ? 'Erro: ' + erro.message : `Turma de demonstração criada, com 5 alunos fictícios de ${mat.nome}. Quando não precisar mais, clique em Excluir.`)
+    carregar()
   }
   async function arquivar(t) {
     const { error } = await supabase.from('turmas').update({ arquivada: !t.arquivada }).eq('id', t.id)
@@ -82,7 +96,10 @@ export default function MinhasTurmas() {
         </div>
         <p className="dica">Disciplinas que você leciona nesta turma:</p>
         <div className="linha">{compsDe(n).map((c) => <label key={c.id} className="caixa"><input type="checkbox" checked={n.comps.includes(c.id)} onChange={() => marca(c.id)} /> {c.nome}</label>)}</div>
-        <button>Criar turma</button>
+        <div className="linha">
+          <button>Criar turma</button>
+          {!lista.some((t) => t.nome === DEMO) && <button type="button" className="link" onClick={demonstracao}>🧪 Criar turma de demonstração</button>}
+        </div>
       </form>
       <table className="em-cartoes">
         <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th>{comLogo.length > 0 && <th title="Plano de ensino e avaliações impressas">Logo da rede nos documentos</th>}<th></th></tr></thead>

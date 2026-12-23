@@ -140,7 +140,7 @@ export default function Planner() {
         </div>
         <div className="pl-nav">
           <button className="verde" onClick={() => novo(vista === 'dia' ? ref : null)}>+ Novo compromisso</button>
-          <button onClick={() => setNota({ data: iso(ref), titulo: '', conteudo: '' })}>INSERIR NOTA</button>
+          <button onClick={() => setNota({ data: iso(ref), titulo: '', conteudo: '' })}>Inserir nota</button>
           <button onClick={() => setImprimir({ tipo: 'semana', dia: iso(ref), semana: iso(segunda(ref)), de: iso(de), ate: iso(ate), mes: ref.getMonth(), ano: ref.getFullYear() })}>🖨 Imprimir planner</button>
           <button onClick={() => setRelatorio({ mes: ref.getMonth(), ano: ref.getFullYear(), titulo: 'Relatório do Planner', pris: ['alta', 'media', 'baixa', 'nd'], sits: Object.keys(SITUACOES), detalhes: true, obs: true, notas: true, comentario: '' })}>Gerar relatório</button>
           {comAgenda && agenda !== undefined && <button onClick={() => setVerAgenda(true)}>📅 Google Agenda{agenda ? ' ✓' : ''}</button>}
