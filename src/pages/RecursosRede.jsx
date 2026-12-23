@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { usePendencias } from '../lib/pendencias'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { supabase } from '../lib/supabase'
@@ -256,17 +258,65 @@ export function RegrasRede() {
 }
 
 // ===== Pendências do professor (faltas, conteúdos, notas, plano e assinatura) =====
+// Resumo do pedagogo: quem está com pendência (com lembrete) e alunos em risco, numa só tela
+function ResumoSemana({ perfil, itens, turmas }) {
+  const { alertas = [], buscaAtiva = 0 } = usePendencias()
+  const [msg, setMsg] = useState('')
+  const risco = alertas.filter((a) => turmas.has(a.turma_id))
+  const baixa = risco.reduce((s, a) => s + a.nota_baixa, 0), faltas = risco.reduce((s, a) => s + a.freq_baixa, 0)
+  const conta = (lista, re) => lista.filter((x) => x.p.some((t) => re.test(t))).length || '—'
+  const profs = [...new Set(itens.filter(({ o }) => o.professorId).map(({ o }) => o.professorId))]
+  async function lembrar(lista) {
+    // Um lembrete por turma e componente, no máximo um por dia
+    const { error, count } = await supabase.from('lembretes').upsert(lista.map(({ o, p }) => ({ professor_id: o.professorId, turma_id: o.turma.id, componente_id: o.comp.id, texto: p.join('; ').slice(0, 1000) })), { onConflict: 'professor_id,turma_id,componente_id,dia', ignoreDuplicates: true, count: 'exact' })
+    setMsg(error ? 'Erro: ' + error.message : count ? 'Lembrete enviado. Ele aparece no sino do professor.' : 'O lembrete de hoje já tinha sido enviado.')
+  }
+  return (
+    <div className="cartao">
+      <h3>Por professor</h3>
+      {!profs.length ? <p className="ok">Nenhum professor com pendência. 👏</p> : <table className="em-cartoes"><thead><tr><th>Professor</th><th>Planos</th><th>Chamadas e conteúdos</th><th>Notas</th><th></th></tr></thead>
+        <tbody>{profs.map((id) => { const lista = itens.filter(({ o }) => o.professorId === id); return (
+          <tr key={id}><td><b>{lista[0].o.professor}</b></td><td>{conta(lista, /^Plano/)}</td><td>{conta(lista, /^(Chamada|Conteúdo)/)}</td><td>{conta(lista, /^Notas|avaliação/)}</td><td><button className="link" onClick={() => lembrar(lista)}>⏰ Lembrar</button></td></tr>) })}</tbody></table>}
+      <p className="dica">Os números contam turmas e disciplinas com pendência.</p>
+      <h3>Alunos em risco</h3>
+      <p><Link to="/panorama">{baixa} com nota abaixo de 60%</Link> · <Link to="/panorama">{faltas} com frequência abaixo de 75%</Link> · <Link to="/busca-ativa">{buscaAtiva} para a Busca Ativa</Link></p>
+      <p className="dica">Nota e frequência são contadas por aluno e disciplina.</p>
+      {msg && <p className="aviso">{msg}</p>}
+    </div>
+  )
+}
+
 export function MinhasPendencias() {
   const { perfil, opcoes } = useTurmas()
   const [r, setR] = useState(null)
-  useEffect(() => { if (opcoes) trimestresDaRede(perfil).then(({ data }) => pendenciasProfessor(opcoes, data || []).then(setR)) }, [opcoes])
+  const [todas, setTodas] = useState(false)
+  const supervisor = perfil.papel === 'pedagogo'
+  // Pedagogo: abre nas turmas que supervisiona e ignora turma sem aluno e disciplina sem professor
+  useEffect(() => {
+    if (!opcoes) return
+    setR(null)
+    ;(async () => {
+      let lista = opcoes
+      if (supervisor || perfil.papel === 'admin') {
+        const ids = [...new Set(opcoes.map((o) => o.turma.id))]
+        const { data: al } = await supabase.from('alunos').select('turma_id').in('turma_id', ids).eq('ativo', true)
+        const comAluno = new Set((al || []).map((a) => a.turma_id))
+        lista = opcoes.filter((o) => o.professorId && comAluno.has(o.turma.id) && (!supervisor || todas || o.turma.pedagogo_id === perfil.id))
+      }
+      const { data } = await trimestresDaRede(perfil)
+      setR(await pendenciasProfessor(lista, data || []))
+    })()
+  }, [opcoes, todas])
+  const gestor = supervisor || perfil.papel === 'admin'
   if (!r) return <p>Carregando...</p>
   return (
     <section>
       <div className="topo-pagina">
-        <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
+        <h2>{gestor ? 'Resumo da semana' : 'Minhas pendências'}{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
         <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
       </div>
+      {supervisor && <div className="linha"><label className="campo">Turmas<select value={todas ? '1' : ''} onChange={(e) => setTodas(!!e.target.value)}><option value="">Que eu supervisiono</option><option value="1">Todas da escola</option></select></label></div>}
+      {gestor && <ResumoSemana perfil={perfil} itens={r.itens} turmas={new Set(opcoes.filter((o) => todas || !supervisor || o.turma.pedagogo_id === perfil.id).map((o) => o.turma.id))} />}
       {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : [...new Map(r.itens.map(({ o }) => [o.turma.id, o.turma.nome]))].map(([id, nome]) => (
         <div key={id} className="cartao">
           <h3>Turma {nome}</h3>

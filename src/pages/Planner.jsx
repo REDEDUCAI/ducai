@@ -216,7 +216,7 @@ function Editor({ c, escola, avulso, fechar }) {
           {!f.dia_inteiro && <><label className="campo-rotulo">Início<input type="time" value={f.hi} onChange={m('hi')} required /></label>
             <label className="campo-rotulo">Fim<input type="time" value={f.hf} onChange={m('hf')} required /></label></>}
         </div>
-        <label className="caixa"><input type="checkbox" checked={f.dia_inteiro} onChange={m('dia_inteiro')} /> Dia inteiro</label>
+        <label className="caixa caixa-linha"><input type="checkbox" checked={f.dia_inteiro} onChange={m('dia_inteiro')} /> Dia inteiro</label>
         <label className="campo-rotulo">Prioridade
           <select value={f.prioridade || ''} onChange={m('prioridade')}>{!f.prioridade && <option value="">Prioridade não definida</option>}<option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option></select></label>
         <textarea placeholder="Descrição (opcional)" rows={2} value={f.descricao || ''} onChange={m('descricao')} />

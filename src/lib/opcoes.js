@@ -14,10 +14,10 @@ export function useOpcoes(perfil) {
       Promise.all([
         supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,escola_id,dono_id').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).eq('liberada', true).order('nome'),
         supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true).order('nome'),
-        supabase.from('vinculos').select('turma_id,componente_id,perfis(nome)'),
+        supabase.from('vinculos').select('turma_id,componente_id,professor_id,perfis(nome)'),
       ]).then(([t, c, v]) => {
-        const prof = Object.fromEntries((v.data || []).map((x) => [x.turma_id + x.componente_id, x.perfis?.nome]))
-        setOpcoes((t.data || []).flatMap((tu) => (c.data || []).map((co) => ({ turma: tu, comp: co, professor: prof[tu.id + co.id] }))))
+        const prof = Object.fromEntries((v.data || []).map((x) => [x.turma_id + x.componente_id, x]))
+        setOpcoes((t.data || []).flatMap((tu) => (c.data || []).map((co) => ({ turma: tu, comp: co, professor: prof[tu.id + co.id]?.perfis?.nome, professorId: prof[tu.id + co.id]?.professor_id }))))
       })
     } else {
       supabase.from('vinculos').select('turmas(id,nome,serie,turno,semestre,pedagogo_id,escola_id,dono_id,ano_letivo,arquivada,timbre_rede,escolas(nome,rede_id,uf)), componentes(id,codigo,nome)').eq('professor_id', perfil.id)

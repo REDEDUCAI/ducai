@@ -123,7 +123,7 @@ export default function Inicio() {
       {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
       {!autonomo && (gestor || perfil.coordenacao) && <EncaminhamentosRecebidos perfil={perfil} />}
       {!autonomo && <div className="cartao pend-hoje">
-        <h3>📋 Pendências de hoje</h3>
+        <h3>📋 Pendências com prazo hoje</h3>
         <ListaPendencias />
       </div>}
       <PlannerResumo perfil={perfil} />

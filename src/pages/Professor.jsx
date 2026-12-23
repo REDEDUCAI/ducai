@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import FichaProfessor from '../components/FichaProfessor'
+import { useSessao } from '../lib/sessao'
 
 // Ficha do professor: dados, disciplinas e vínculo com várias turmas de uma vez
 export default function Professor() {
   const { id } = useParams()
+  const { perfil } = useSessao()
+  const pode = (t) => !!t && (perfil.papel === 'admin' || t.pedagogo_id === perfil.id || !!perfil.secretariaEscolas?.includes(t.escola_id))
   const [p, setP] = useState(null)
   const [comps, setComps] = useState([])
   const [turmas, setTurmas] = useState([])
@@ -20,7 +23,7 @@ export default function Professor() {
     const [a, c, t, v] = await Promise.all([
       supabase.from('perfis').select('*, escolas!escola_id(nome)').eq('id', id).single(),
       supabase.from('componentes').select('id,codigo,nome').eq(colunaComps(), true).order('nome'),
-      supabase.from('turmas').select('id,nome').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
+      supabase.from('turmas').select('id,nome,pedagogo_id,escola_id').is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
       supabase.from('vinculos').select('id,professor_id,turma_id,componente_id,perfis(nome)'),
     ])
     setP(a.data); setDisc(a.data?.disciplinas || []); setComps(c.data || []); setTurmas(t.data || []); setVinc(v.data || [])
@@ -65,13 +68,13 @@ export default function Professor() {
         <h3>2. Vincular turmas</h3>
         {!(p.disciplinas || []).length ? <p className="dica">Salve as disciplinas primeiro.</p> : (
           <>
-            <p className="dica">Escolha a disciplina e marque as turmas.</p>
+            <p className="dica">Escolha a disciplina e marque as turmas. O pedagogo vê aqui as turmas que supervisiona.</p>
             <div className="marcar-grade">{p.disciplinas.map((c) => (
               <label key={c} className="caixa escolha"><input type="radio" name="disc-vinculo" checked={comp === c} onChange={() => { setComp(c); setMarcadas([]) }} /> {comps.find((x) => x.codigo === c)?.nome || c}</label>
             ))}</div>
             {cAtual && (
               <>
-                <div className="marcar-grade">{turmas.map((t) => {
+                <div className="marcar-grade">{turmas.filter(pode).map((t) => {
                   const o = ocupante(t.id)
                   return (
                     <label key={t.id} className={'caixa turma' + (o ? (o.professor_id === id ? ' vinculada' : ' ocupada') : '')}>
@@ -90,7 +93,7 @@ export default function Professor() {
       <h3>Turmas vinculadas</h3>
       <table>
         <thead><tr><th>Turma</th><th>Disciplina</th><th /></tr></thead>
-        <tbody>{meus.map((v) => <tr key={v.id}><td>{nomeTurma(v.turma_id)}</td><td>{nomeComp(v.componente_id)}</td><td><button className="link" onClick={() => remover(v)}>Remover</button></td></tr>)}</tbody>
+        <tbody>{meus.map((v) => <tr key={v.id}><td>{nomeTurma(v.turma_id)}</td><td>{nomeComp(v.componente_id)}</td><td>{pode(turmas.find((x) => x.id === v.turma_id)) && <button className="link" onClick={() => remover(v)}>Remover</button>}</td></tr>)}</tbody>
       </table>
       {!meus.length && <p className="dica">Nenhuma turma vinculada.</p>}
       {msg && <p className="aviso">{msg}</p>}

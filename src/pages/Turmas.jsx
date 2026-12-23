@@ -51,7 +51,8 @@ export default function Turmas() {
       </div>
       <ul className="grade">{turmas.map((t) => <li key={t.id}><Link to={`/turmas/${t.id}`}>{t.nome}<small>{t.turno}</small></Link></li>)}</ul>
 
-      {gestor && (
+      {/* Criar turma: só secretaria escolar e administração (travado no banco, migration 0283) */}
+      {(perfil.papel === 'admin' || perfil.secretaria) && (
         <form className="linha" onSubmit={criarTurma}>
           <input placeholder="Nova turma (ex.: 6º C)" value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} required />
           <input placeholder={colunaComps() === 'medio' ? 'Série (ex.: 1ª série)' : 'Série (ex.: 6º ano)'} value={nova.serie} onChange={(e) => setNova({ ...nova, serie: e.target.value })} />

@@ -20,17 +20,18 @@ export default function PainelEscola() {
     Promise.all([
       supabase.from('turmas').select('id,nome,turno,supervisor:perfis!pedagogo_id(nome),orientador:perfis!orientador_id(nome),alunos!alunos_turma_id_fkey(id,ativo)').eq('escola_id', escolaId).order('nome'),
       supabase.rpc('painel_rede', { p_rede: redeDoContexto(perfil), p_ano: ANO_LETIVO }),
-      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id)').eq('turmas.escola_id', escolaId),
-      supabase.from('planos_trimestrais').select('status,turmas!inner(escola_id)').eq('turmas.escola_id', escolaId),
+      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
+      supabase.from('planos_trimestrais').select('status,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
       supabase.rpc('alertas_diario'),
       supabase.rpc('indicadores_piloto', { p_escola: escolaId, p_ano: ANO_LETIVO }),
     ]).then(([t, pr, v, pl, al, ip]) => {
-      const turmas = (t.data || []).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
+      const real = (n) => !/teste/i.test(n || '')
+      const turmas = (t.data || []).filter((x) => real(x.nome)).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
       const ids = new Set(turmas.map((x) => x.id))
       const alertas = {}
       for (const a of al.data || []) if (ids.has(a.turma_id)) { const o = (alertas[a.turma_id] ||= { f: 0, n: 0 }); o.f += a.freq_baixa; o.n += a.nota_baixa }
-      const planos = (pl.data || []).reduce((s, x) => ({ ...s, [x.status]: (s[x.status] || 0) + 1 }), {})
-      setD({ turmas, ind: (pr.data || []).find((x) => x.escola_id === escolaId), profs: new Set((v.data || []).map((x) => x.professor_id)).size, planos, alertas, piloto: ip.data })
+      const planos = (pl.data || []).filter((x) => real(x.turmas.nome)).reduce((s, x) => ({ ...s, [x.status]: (s[x.status] || 0) + 1 }), {})
+      setD({ turmas, ind: (pr.data || []).find((x) => x.escola_id === escolaId), profs: new Set((v.data || []).filter((x) => real(x.turmas.nome)).map((x) => x.professor_id)).size, planos, alertas, piloto: ip.data })
     })
   }, [escolaId])
   if (!escolaId) return <section><h2>Painel da escola</h2><p>Escolha uma escola em Trocar vínculo.</p></section>
@@ -72,7 +73,7 @@ export default function PainelEscola() {
           {card(`${d.piloto.chamadas_no_dia} / ${d.piloto.chamadas}`, 'chamadas registradas no próprio dia da aula', '/frequencia')}
           {card(`${d.piloto.planos_no_prazo} / ${d.piloto.planos_com_prazo}`, 'planos trimestrais enviados no prazo', '/acompanhamento')}
         </div>
-        <p className="dica">As turmas de teste não entram nestes três números.</p>
+        <p className="dica">As turmas de teste não entram nos números da escola.</p>
       </>}
       <h3>Turmas</h3>
       <div className="tabela-rolagem"><table className="tab-grade em-cartoes">

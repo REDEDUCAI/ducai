@@ -189,7 +189,7 @@ export default function App() {
             <NavLink to="/boletim">Boletim</NavLink>
             <NavLink to="/relatorios">Relatórios em PDF</NavLink>
           </>) : sub('Diário', ['/pendencias', '/frequencia', '/conteudos', '/notas', '/boletim'], <>
-            <NavLink to="/pendencias">Minhas pendências</NavLink>
+            <NavLink to="/pendencias">{gestor ? 'Resumo da semana' : 'Minhas pendências'}</NavLink>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
             <NavLink to="/notas" end>Notas</NavLink>

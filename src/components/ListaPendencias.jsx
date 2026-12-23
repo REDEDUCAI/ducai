@@ -7,6 +7,12 @@ import { carregarBncc } from '../lib/bncc'
 const quando = (d) => d && new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às')
 const FUNCAO = { professor: 'Professor(a)', pedagogo: 'Pedagogo(a)' }
 
+// Observações prontas: um clique acrescenta o texto, que pode ser ajustado antes de enviar
+const PRONTAS = ['Plano claro e alinhado ao currículo.', 'Indique as habilidades do Currículo do ES.', 'Detalhe a metodologia e os recursos.', 'Revise a distribuição dos pontos das avaliações.', 'Inclua adaptações para os estudantes do PEI.']
+function Prontas({ valor, mudar }) {
+  return <div className="obs-prontas">{PRONTAS.map((t) => <button key={t} type="button" onClick={() => mudar(valor?.includes(t) ? valor : [valor, t].filter(Boolean).join(' '))}>{t}</button>)}</div>
+}
+
 const CAMPOS = [['objetivo', 'Objetivo'], ['estrategia', 'Estratégia'], ['atividade', 'Atividade'], ['recursos', 'Recursos'], ['verificacao', 'Como verificar novamente']]
 // Plano de recomposição enviado: o pedagogo lê aqui mesmo, aprova ou devolve
 function Recomposicao({ r, setMsg, recarregar }) {
@@ -30,6 +36,7 @@ function Recomposicao({ r, setMsg, recarregar }) {
       <input placeholder="Observação ao professor" title="Obrigatória para devolver o plano" value={obs} onChange={(e) => setObs(e.target.value)} />
       <button onClick={() => decidir('aprovado')}>✓ Aprovar</button>
       <button className="devolver" onClick={() => decidir('devolvido')}>↩ Devolver</button>
+      <Prontas valor={obs} mudar={setObs} />
     </div>
   )
 }
@@ -74,6 +81,7 @@ export default function ListaPendencias({ so }) {
           <input placeholder="Observação ao professor" title="Obrigatória para devolver o plano" value={obs[p.id] || ''} onChange={(e) => setObs({ ...obs, [p.id]: e.target.value })} />
           <button onClick={() => decidir(p, true)}>✓ Aprovar</button>
           <button className="devolver" onClick={() => decidir(p, false)}>↩ Devolver</button>
+          <Prontas valor={obs[p.id]} mudar={(v) => setObs({ ...obs, [p.id]: v })} />
         </div>
       ))}
       {recomp.map((r) => (r.envio === 'enviado'
