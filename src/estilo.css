@@ -1312,11 +1312,9 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .aviso-verificar { margin: 0; color: #9b1c1c; font-weight: 700; }
 
 /* Documentos compartilhados no Início (pedido do usuário, 23/12): vermelho = há novo; azul claro = já visto */
-.doc-linha { flex-basis: 100%; display: flex; }
-.doc-linha .acao-rapida b { border-radius: 6px; padding: .15rem .55rem; font-size: .85rem; }
+.acao-rapida.doc-novo b, .acao-rapida.doc-visto b { border-radius: 6px; padding: .1rem .55rem; font-size: .85rem; }
 .acao-rapida.doc-novo { background: #c81e1e; border-color: #c81e1e; color: #fff !important; } .doc-novo span { background: rgba(255,255,255,.18); } .doc-novo b { background: #fff; color: #9b1c1c; }
 .acao-rapida.doc-visto { background: #eaf1fd; border-color: #b7ccf0; color: #12306b !important; } .doc-visto span { background: #fff; } .doc-visto b { background: #fff; color: #12306b; }
-@media (max-width: 820px) { .pt-acoes .doc-linha .acao-rapida { flex: 1; justify-content: center; } }
 
 /* Listas em forma de tabela visível (pedido do usuário, 23/12): cabeçalho com tom suave e bordas em linhas e colunas */
 @media screen and (min-width: 821px) {

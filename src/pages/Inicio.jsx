@@ -108,7 +108,7 @@ export default function Inicio() {
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
-          {docs.length > 0 && <div className="doc-linha"><Link to="/documentos?ver=comigo" className={'acao-rapida ' + (novos ? 'doc-novo' : 'doc-visto')}><span>📄</span>{novos > 1 ? `${novos} documentos novos` : novos ? 'Documento novo' : 'Compartilhados comigo'}<b>Abrir</b></Link></div>}
+          {docs.length > 0 && <Link to="/documentos?ver=comigo" className={'acao-rapida ' + (novos ? 'doc-novo' : 'doc-visto')}><span>📄</span>{novos > 1 ? `${novos} documentos novos` : novos ? 'Documento novo' : 'Compartilhados comigo'}<b>Abrir</b></Link>}
         </div>
         {!autonomo && <div className="pt-tri"><BotaoTrimestre perfil={perfil} gestor={gestor} /></div>}
         {!autonomo && <div className="pt-avisos"><Avisos perfil={perfil} /></div>}
