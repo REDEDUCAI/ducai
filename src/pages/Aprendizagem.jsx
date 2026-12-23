@@ -221,13 +221,24 @@ function Relatorio(ctx) {
   const nomes = (ids) => (ids?.length ? ids.map((id) => d.alunos.find((a) => a.id === id)?.nome || 'Aluno que saiu da turma').join(', ') : 'Turma toda')
   const evid = d.evidencias.filter((e) => cods.has(e.habilidade))
   const planos = d.intervencoes.filter((i) => codigosDe(i).some((c) => cods.has(c)))
+  const emAndamento = planos.filter((i) => i.status === 'andamento')
+  const concluidas = planos.filter((i) => i.status === 'concluida')
+  const rascunhos = planos.filter(rascunho).length
   const revisoes = abertos.filter((a) => a.habilidades.some((c) => cods.has(c)))
   const tabela = (titulos, linhas, vazio) => (linhas.length ? <table className="apr-habs"><thead><tr>{titulos.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{linhas.map((c, n) => <tr key={n}>{c.map((v, k) => <td key={k}>{v || '—'}</td>)}</tr>)}</tbody></table> : <p>{vazio}</p>)
   return <div className="apr-relatorio">
     {!rede && <><h3>Mapa da turma</h3><Mapa {...ctx} /><h3>Gráficos</h3><Graficos {...ctx} /><h3>Cobertura curricular</h3><Cobertura {...ctx} /><h3>Evidências</h3>
       {tabela(['Data', 'Habilidade', 'Tipo', 'Nível', 'Registro', 'Alunos'], evid.map((e) => [dataBr(e.data), e.habilidade, TIPOS_EVIDENCIA[e.tipo], NIVEIS[e.nivel], e.texto, nomes(e.alunos)]), 'Nenhuma evidência registrada.')}</>}
-    <h3>Recomposição</h3>
-    {tabela(['Plano', 'Habilidades', 'Situação', 'Alunos', 'Objetivo', 'Estratégia', 'Revisão'], planos.map((i) => [i.titulo, codigosDe(i).join(', '), STATUS_INTERV[i.status], nomes(i.alunos), i.objetivo, i.estrategia, i.revisao && dataBr(i.revisao)]), 'Nenhum plano de recomposição.')}
+    <h3>Resumo da recomposição</h3>
+    <p><b>Em andamento:</b> {emAndamento.length} · <b>Concluídas:</b> {concluidas.length}{rascunhos > 0 && <> · <b>Rascunhos:</b> {rascunhos}</>}</p>
+    <h4>Em andamento</h4>
+    {tabela(['Plano', 'Habilidades', 'Alunos', 'Objetivo', 'Estratégia', 'Revisão'], emAndamento.map((i) => [i.titulo, codigosDe(i).join(', '), nomes(i.alunos), i.objetivo, i.estrategia, i.revisao && dataBr(i.revisao)]), 'Nenhuma recomposição em andamento.')}
+    <h4>Concluídas</h4>
+    {!concluidas.length && <p>Nenhuma recomposição concluída.</p>}
+    {concluidas.map((i) => { const ls = codigosDe(i).map((c) => ctx.linhas.find((x) => x.h.c === c)).filter(Boolean)
+      const parecer = ls.flatMap((l) => l.evidencias).filter((e) => e.intervencao_id === i.id && e.texto.startsWith(PARECER)).at(-1)?.texto.slice(PARECER.length)
+      return <div key={i.id} className="apr-concluida"><p><b>{i.titulo}</b> · {codigosDe(i).join(', ')} · {nomes(i.alunos)}{i.concluida_em && ` · concluída em ${dataBr(i.concluida_em)}`}</p>
+        <Resultado linhas={antesDepois(ls, i, d.alunos)} parecer={parecer} /></div> })}
     {!rede && <><h3>Coerência e revisões sugeridas</h3>
       {tabela(['Tipo', 'Aviso', 'Detalhe'], revisoes.map((a) => [NIVEL_AVISO[a.nivel][0], a.titulo, a.texto]), 'Nenhum aviso aberto.')}</>}
   </div>
