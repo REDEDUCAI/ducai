@@ -18,11 +18,25 @@ export function Compartilhar({ doc, fechar, mudou }) {
   const carregar = () => supabase.from('documento_acessos').select('email,papel,visto_em').eq('documento_id', doc.id).order('criado_em').then(({ data }) => { setLista(data || []); mudou((data || []).length > 0) })
   useEffect(() => { carregar() }, [])
   const link = `${location.origin}/documentos/${doc.id}`
+  async function avisar(para) {
+    const { error } = await supabase.functions.invoke('avisar-compartilhamento', { body: { documento_id: doc.id, email: para } })
+    if (!error) return ''
+    const d = await error.context?.json?.().catch(() => null)
+    return d?.erro || 'Tente de novo mais tarde.'
+  }
+  async function reenviar(para) {
+    setMsg('Enviando e-mail...')
+    const erro = await avisar(para)
+    setMsg(erro ? `O e-mail não foi enviado. ${erro}` : `E-mail enviado para ${para}.`)
+  }
   async function incluir(e) {
     e.preventDefault()
     const { error } = await supabase.from('documento_acessos').insert({ documento_id: doc.id, email: email.trim(), papel })
     if (error) return setMsg(error.code === '23505' ? 'Esta pessoa já está na lista.' : 'Não foi possível compartilhar: ' + error.message)
-    setMsg(`Compartilhado com ${email.trim().toLowerCase()}. O documento já aparece em Documentos para essa pessoa. Se ela ainda não tem conta na DUCAI, aparece quando criar a conta com este e-mail.`); setEmail(''); carregar()
+    const para = email.trim().toLowerCase()
+    setEmail(''); setMsg('Compartilhado. Enviando e-mail...'); carregar()
+    const erro = await avisar(para)
+    setMsg(`Compartilhado com ${para}. ${erro ? `O e-mail não foi enviado. ${erro} Você pode copiar o link abaixo e mandar.` : 'Um e-mail de aviso foi enviado.'} O documento já aparece em Documentos para essa pessoa (se ela ainda não tem conta, quando criar com este e-mail).`)
   }
   const mudar = async (x, p) => { const { error } = await supabase.from('documento_acessos').update({ papel: p }).eq('documento_id', doc.id).eq('email', x.email); if (error) setMsg('Erro: ' + error.message); carregar() }
   const tirar = async (x) => { if (!window.confirm(`Tirar o acesso de ${x.email}?`)) return; const { error } = await supabase.from('documento_acessos').delete().eq('documento_id', doc.id).eq('email', x.email); setMsg(error ? 'Erro: ' + error.message : 'Acesso retirado.'); carregar() }
@@ -39,7 +53,7 @@ export function Compartilhar({ doc, fechar, mudou }) {
         <h3>Quem tem acesso</h3>
         <ul className="doc-pessoas">{lista.map((x) => <li key={x.email}><span><b>{x.email}</b><small>{x.visto_em ? 'Abriu em ' + quando(x.visto_em) : 'Ainda não abriu'}</small></span>
           <select aria-label={'Acesso de ' + x.email} value={x.papel} onChange={(e) => mudar(x, e.target.value)}>{Object.entries(PAPEIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          <a className="btn-secundario" href={`mailto:${x.email}?subject=${encodeURIComponent('Documento na DUCAI: ' + doc.titulo)}&body=${encodeURIComponent(`Olá! Compartilhei com você o documento "${doc.titulo}" na DUCAI.\n\nPara abrir: ${link}\n\nEntre com este e-mail.`)}`}>✉️ Avisar</a>
+          <button type="button" className="btn-secundario" onClick={() => reenviar(x.email)}>✉️ Reenviar e-mail</button>
           <button className="link" onClick={() => tirar(x)}>Tirar acesso</button></li>)}</ul>
         <button className="link" onClick={() => navigator.clipboard.writeText(link).then(() => setMsg('Link copiado. Só abre para quem está na lista.'), () => setMsg(link))}>Copiar link</button>
       </>}

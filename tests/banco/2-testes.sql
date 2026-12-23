@@ -574,6 +574,15 @@ do $$ declare q text; quem text; begin
     perform t.ok('isolamento: ' || quem || ' não entra pela escola alheia', (minha_jornada(2025, t.i('marinalva'), true)->>'turmas')::int = 0);
   end loop;
 end $$;
+-- ===== Aviso de compartilhamento (0267): só o servidor, com limite =====
+reset role;
+insert into documentos(dono_id, titulo) values (t.i('profA'), 'Documento aviso');
+select t.ok('aviso: o primeiro passa', registrar_aviso_documento(t.i('profA'), (select id from documentos where titulo = 'Documento aviso'), 'x@teste.local'));
+select t.ok('aviso: repetido em 1 hora não passa', not registrar_aviso_documento(t.i('profA'), (select id from documentos where titulo = 'Documento aviso'), 'x@teste.local'));
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('aviso: usuário não lê o controle', 'select 1 from documento_avisos', 'permission denied');
+select t.recusa('aviso: usuário não chama o registro', $$select registrar_aviso_documento(t.i('profA'), gen_random_uuid(), 'x@teste.local')$$, 'permission denied');
 reset role; set role anon;
 select set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select t.recusa('visitante: não lê ' || x, 'select 1 from ' || x || ' limit 1', 'permission denied') from unnest(array['alunos', 'estudantes', 'perfis', 'notas_lancamentos', 'diario_faltas', 'alunos_laudos', 'alunos_pei', 'registros_conduta', 'acessos_sensiveis', 'pei_historico', 'alunos_aee', 'evidencias', 'intervencoes', 'coerencia_decisoes', 'sala_atividades', 'sala_placares', 'documentos', 'documento_acessos', 'documento_imagens', 'pulso_respostas']) x;
