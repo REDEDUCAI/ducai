@@ -20,7 +20,7 @@ export default function Documentos() {
   const [docs, setDocs] = useState(null)
   const [pastas, setPastas] = useState([])
   const [espaco, setEspaco] = useState(0)
-  const [onde, setOnde] = useState(() => new URLSearchParams(window.location.search).get('ver') === 'comigo' ? 'comigo' : 'todos') // todos | sem | comigo | lixeira | id da pasta
+  const [onde, setOnde] = useState('todos') // todos | sem | lixeira | id da pasta
   const [busca, setBusca] = useState('')
   const [msg, setMsg] = useState('')
   async function carregar() {
@@ -29,6 +29,8 @@ export default function Documentos() {
     if (d.error) setMsg('Não foi possível carregar os documentos. Atualize a página.')
   }
   useEffect(() => { carregar() }, [])
+  // Atalho "Abrir" do Início: leva direto ao bloco dos compartilhados
+  useEffect(() => { if (docs && new URLSearchParams(window.location.search).get('ver') === 'comigo') document.getElementById('comigo')?.scrollIntoView() }, [!docs])
   const pasta = pastas.find((p) => p.id === onde)
   const feito = (error, ok) => { setMsg(error ? 'Não foi possível: ' + error.message : ok || ''); carregar() }
   async function novo() { const { data, error } = await novoDocumento(pasta?.id); if (error) return setMsg('Não foi possível criar: ' + error.message); nav('/documentos/' + data.id) }
@@ -49,15 +51,22 @@ export default function Documentos() {
   }
   const mudar = (d, campos, ok) => supabase.from('documentos').update(campos).eq('id', d.id).then(({ error }) => feito(error, ok))
   const duplicar = (d) => supabase.rpc('copiar_documento', { p_id: d.id }).then(({ error }) => feito(error, `Cópia de "${d.titulo}" criada.`))
-  const sair = (d) => window.confirm(`Tirar "${d.titulo}" da sua lista? Para voltar a ver, a pessoa precisa compartilhar de novo.`) && supabase.from('documento_acessos').delete().eq('documento_id', d.id).eq('email', perfil.email.toLowerCase()).then(({ error }) => feito(error))
+  const sair = (d) => window.confirm(`Excluir "${d.titulo}" dos seus compartilhados? O documento original não é apagado. Para voltar a ver, o dono precisa compartilhar de novo.`) && supabase.from('documento_acessos').delete().eq('documento_id', d.id).eq('email', perfil.email.toLowerCase()).then(({ error }) => feito(error, 'Excluído dos seus compartilhados.'))
   const apagar = (d) => window.confirm(`Apagar "${d.titulo}" de vez? Não será possível recuperar.`) && supabase.from('documentos').delete().eq('id', d.id).then(({ error }) => feito(error, 'Documento apagado.'))
 
   if (!docs) return <p>Carregando...</p>
   const meus = docs.filter((d) => d.papel === 'dono' && !d.excluido_em), comigo = docs.filter((d) => d.papel !== 'dono'), lixo = docs.filter((d) => d.excluido_em)
-  const todos = docs.filter((d) => !d.excluido_em) // meus e os compartilhados comigo
-  const base = onde === 'todos' ? todos : onde === 'sem' ? meus.filter((d) => !d.pasta_id) : onde === 'comigo' ? comigo : onde === 'lixeira' ? lixo : meus.filter((d) => d.pasta_id === onde)
-  const lista = base.filter((d) => d.titulo.toLowerCase().includes(busca.trim().toLowerCase()))
+  const base = onde === 'todos' ? meus : onde === 'sem' ? meus.filter((d) => !d.pasta_id) : onde === 'lixeira' ? lixo : meus.filter((d) => d.pasta_id === onde)
+  const achar = (l) => l.filter((d) => d.titulo.toLowerCase().includes(busca.trim().toLowerCase()))
+  const lista = achar(base), recebidos = achar(comigo.filter((d) => !d.excluido_em))
   const Aba = ({ k, icone, nome, n }) => <button className={onde === k ? '' : 'link'} aria-pressed={onde === k} onClick={() => { setOnde(k); setMsg('') }}>{icone} {nome}{n > 0 && ` (${n})`}</button>
+  const itens = (l) => <ul className="doc-lista">{l.map((d) => <li key={d.id}>
+          <Link to={'/documentos/' + d.id}><b>{d.novo && <span className="selo ok">Novo</span>} {d.titulo}</b><small>{[d.papel !== 'dono' && `De ${d.dono} · ${PAPEIS[d.papel]}`, 'Alterado em ' + quando(d.atualizado_em), d.pessoas > 0 && `👥 ${d.pessoas} ${d.pessoas === 1 ? 'pessoa' : 'pessoas'}`].filter(Boolean).join(' · ')}</small></Link>
+          <span className="doc-item-acoes">{d.excluido_em ? <><button className="link" onClick={() => mudar(d, { excluido_em: null }, 'Documento restaurado.')}>Restaurar</button><button className="link" onClick={() => apagar(d)}>Apagar de vez</button></>
+            : <>{d.papel === 'dono' && pastas.length > 0 && <select aria-label={'Pasta de ' + d.titulo} value={d.pasta_id || ''} onChange={(e) => mudar(d, { pasta_id: e.target.value || null })}><option value="">Sem pasta</option>{pastas.map((p) => <option key={p.id} value={p.id}>📁 {p.nome}</option>)}</select>}
+              {liberado && <button className="link" onClick={() => duplicar(d)}>Duplicar</button>}
+              {d.papel === 'dono' ? <button className="link" onClick={() => mudar(d, { excluido_em: new Date().toISOString() }, `"${d.titulo}" foi para a lixeira.`)}>Excluir</button> : <button className="link" onClick={() => sair(d)}>Excluir</button>}</>}</span>
+        </li>)}</ul>
   return (
     <section>
       <div className="topo-pagina">
@@ -68,25 +77,24 @@ export default function Documentos() {
       <div className="doc-bloco doc-organizar">
         {liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
         {<div className="doc-pastas" role="group" aria-label="Pastas">
-          <Aba k="todos" icone="📄" nome="Todos" n={todos.length} />
+          <Aba k="todos" icone="📄" nome="Todos" n={meus.length} />
           {pastas.map((p) => <Aba key={p.id} k={p.id} icone="📁" nome={p.nome} n={meus.filter((d) => d.pasta_id === p.id).length} />)}
           {pastas.length > 0 && meus.some((d) => !d.pasta_id) && <Aba k="sem" icone="📄" nome="Sem pasta" n={meus.filter((d) => !d.pasta_id).length} />}
-          <Aba k="comigo" icone="👥" nome="Compartilhados comigo" n={comigo.length} />
           {lixo.length > 0 && <Aba k="lixeira" icone="🗑" nome="Lixeira" n={lixo.length} />}
         </div>}
         {liberado && !pastas.length && <div className="linha at-sug"><small className="dica">Sugestões de pasta:</small>{SUGESTOES.map((s) => <button key={s} className="link" onClick={() => novaPasta(s)}>+ {s}</button>)}</div>}
       </div>
       {pasta && <div className="linha"><button className="link" onClick={renomear}>Renomear pasta</button><button className="link" onClick={excluirPasta}>Excluir pasta</button></div>}
-      {base.length > 6 && <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar pelo título" aria-label="Procurar pelo título" />}
+      {base.length + comigo.length > 6 && <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar pelo título" aria-label="Procurar pelo título" />}
       {msg && <p className="aviso" role="status">{msg}</p>}
-      {!lista.length ? <p className="cartao dica">{busca ? 'Nada encontrado.' : { comigo: 'Ninguém compartilhou documentos com você ainda.', lixeira: 'A lixeira está vazia.' }[onde] || 'Nenhum documento aqui ainda.'}</p>
-        : <ul className="doc-lista">{lista.map((d) => <li key={d.id}>
-          <Link to={'/documentos/' + d.id}><b>{d.novo && <span className="selo ok">Novo</span>} {d.titulo}</b><small>{[d.papel !== 'dono' && `De ${d.dono} · ${PAPEIS[d.papel]}`, 'Alterado em ' + quando(d.atualizado_em), d.pessoas > 0 && `👥 ${d.pessoas} ${d.pessoas === 1 ? 'pessoa' : 'pessoas'}`].filter(Boolean).join(' · ')}</small></Link>
-          <span className="doc-item-acoes">{d.excluido_em ? <><button className="link" onClick={() => mudar(d, { excluido_em: null }, 'Documento restaurado.')}>Restaurar</button><button className="link" onClick={() => apagar(d)}>Apagar de vez</button></>
-            : <>{d.papel === 'dono' && pastas.length > 0 && <select aria-label={'Pasta de ' + d.titulo} value={d.pasta_id || ''} onChange={(e) => mudar(d, { pasta_id: e.target.value || null })}><option value="">Sem pasta</option>{pastas.map((p) => <option key={p.id} value={p.id}>📁 {p.nome}</option>)}</select>}
-              {liberado && <button className="link" onClick={() => duplicar(d)}>Duplicar</button>}
-              {d.papel === 'dono' ? <button className="link" onClick={() => mudar(d, { excluido_em: new Date().toISOString() }, `"${d.titulo}" foi para a lixeira.`)}>Excluir</button> : <button className="link" onClick={() => sair(d)}>Tirar da lista</button>}</>}</span>
-        </li>)}</ul>}
+      <div className="doc-bloco doc-meus">
+        <h3>📄 {onde === 'lixeira' ? 'Lixeira' : pasta ? `Meus documentos · ${pasta.nome}` : 'Meus documentos'} ({lista.length})</h3>
+        {lista.length ? itens(lista) : <p className="dica">{busca ? 'Nada encontrado.' : onde === 'lixeira' ? 'A lixeira está vazia.' : 'Nenhum documento aqui ainda.'}</p>}
+      </div>
+      <div className="doc-bloco doc-comigo" id="comigo">
+        <h3>👥 Compartilhados comigo ({recebidos.length})</h3>
+        {recebidos.length ? itens(recebidos) : <p className="dica">{busca ? 'Nada encontrado.' : 'Ninguém compartilhou documentos com você ainda.'}</p>}
+      </div>
       {espaco > 1e6 && <p className="dica">Espaço usado: {(espaco / 1e6).toFixed(1).replace('.', ',')} MB de 20 MB.</p>}
       {<div className="doc-outros"><h3>Seus outros materiais</h3><div className="linha">{[['/plano-trimestral', 'Planos trimestrais'], ['/plano-semanal', 'Planos semanais'], ['/provas', 'Provas'], ['/sala', 'DUCAI Sala']].map(([r, n]) => <Link key={r} className="btn-secundario" to={r}>{n}</Link>)}</div></div>}
     </section>
