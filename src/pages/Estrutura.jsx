@@ -54,8 +54,10 @@ export default function Estrutura() {
 
   return (
     <section>
-      <h2>Estrutura da escola</h2>
-      <p className="dica">Cargos do modelo padrão da rede municipal (Regimento Comum das Escolas de Guarapari). Cada pessoa recebe o nível de acesso do seu cargo. Todos da escola consultam esta estrutura; só a equipe da rede e a secretaria escolar incluem ou retiram pessoas dos cargos.</p>
+      <div className="topo-pagina">
+        <h2>Estrutura da escola</h2>
+        <p className="dica">Cargos do modelo padrão da rede municipal (Regimento Comum das Escolas de Guarapari). Cada pessoa recebe o nível de acesso do seu cargo. Todos da escola consultam esta estrutura; só a equipe da rede e a secretaria escolar incluem ou retiram pessoas dos cargos.</p>
+      </div>
       {admin && <label className="campo-rotulo" style={{ maxWidth: 520 }}>Escola<select value={escola} onChange={(e) => setEscola(e.target.value)}><option value="">Escolha</option>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>}
       {msg && <p className="aviso">{msg}</p>}
       {escola && !cargos.length && <p className="dica">Esta escola ainda não tem estrutura: o modelo da rede dela (ex.: rede estadual) ainda não foi cadastrado.</p>}

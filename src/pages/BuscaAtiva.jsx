@@ -71,11 +71,13 @@ export default function BuscaAtiva() {
 
   return (
     <section>
-      <div className="linha entre">
-        <h2>🚸 Busca Ativa</h2>
-        <button type="button" className="nao-imprimir" onClick={() => window.print()}>🖨️ Emitir relatório</button>
+      <div className="topo-pagina">
+        <div className="linha entre">
+          <h2>🚸 Busca Ativa</h2>
+          <button type="button" className="nao-imprimir" onClick={() => window.print()}>🖨️ Emitir relatório</button>
+        </div>
+        <p className="dica nao-imprimir">Alunos com faltas acima de {String(LIMITE).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar (redação da Lei 13.803/2019). O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
       </div>
-      <p className="dica nao-imprimir">Alunos com faltas acima de {String(LIMITE).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar (redação da Lei 13.803/2019). O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
       <div className="ba-legenda">{Object.values(NIVEIS).map((n) => <span key={n.cor}><i className={n.cor} />{n.nome}</span>)}</div>
       <div className="linha nao-imprimir">
         <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Todas</option>{turmas.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</select></label>

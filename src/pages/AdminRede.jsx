@@ -40,9 +40,11 @@ export function Semed() {
   }
   return (
     <section>
-      <h2>Equipe da rede</h2>
-      <p className="dica">A equipe da rede (estadual ou municipal) fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
-      <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      <div className="topo-pagina">
+        <h2>Equipe da rede</h2>
+        <p className="dica">A equipe da rede (estadual ou municipal) fica acima das escolas: vê e acompanha todas as escolas da rede. Escolas e profissionais de escola não veem outras escolas. Gestão: administra a rede (calendário, escolas, equipe, ano letivo). Pedagógico: acompanha as escolas como o pedagogo.</p>
+        <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      </div>
       <div className="cartao">
         <div className="linha">
           <label className="campo">E-mail da pessoa (já cadastrada na DUCAI)<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
@@ -149,9 +151,11 @@ export function AnoLetivo() {
   const proximo = (anos[0]?.ano || new Date().getFullYear()) + 1
   return (
     <section>
-      <h2>Ano letivo</h2>
-      <p className="dica">Cada ano letivo é separado. Ao encerrar, o ano vira arquivo (só consulta) e o próximo ano passa a ser o ano em uso. Para encerrar, todos os diários precisam do "Conferido" do pedagogo. Para abrir o próximo ano, cadastre antes os trimestres dele em Administração › Rede. Cada escola encerra o próprio ano e migra as turmas em Escola › Virada do ano letivo (secretaria escolar).</p>
-      <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      <div className="topo-pagina">
+        <h2>Ano letivo</h2>
+        <p className="dica">Cada ano letivo é separado. Ao encerrar, o ano vira arquivo (só consulta) e o próximo ano passa a ser o ano em uso. Para encerrar, todos os diários precisam do "Conferido" do pedagogo. Para abrir o próximo ano, cadastre antes os trimestres dele em Administração › Rede. Cada escola encerra o próprio ano e migra as turmas em Escola › Virada do ano letivo (secretaria escolar).</p>
+        <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      </div>
       <Msg m={msg} />
       <table className="em-cartoes"><thead><tr><th>Ano</th><th>Situação</th><th>Pendências</th><th></th></tr></thead>
         <tbody>{anos.map((a) => <tr key={a.ano}><td><b>{a.ano}</b></td>

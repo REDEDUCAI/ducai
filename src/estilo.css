@@ -1301,3 +1301,9 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .pl-filtro button.ativo:nth-child(2) { background: #8a5a06; color: #fff; border-color: #8a5a06; }
 .pl-filtro button.ativo:nth-child(3) { background: #17693f; color: #fff; border-color: #17693f; }
 .pl-filtro button.ativo:nth-child(4) { background: #a82323; color: #fff; border-color: #a82323; }
+/* Topo das páginas em bloco, para não parecer solto (pedido do usuário, 23/12): mesmo tom suave do Mapa */
+.topo-pagina { background: #f0f4fb; border: 1px solid #d5e0f0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.2rem; }
+.topo-pagina > :first-child, .topo-pagina > :first-child h2 { margin-top: 0; }
+.topo-pagina > :last-child { margin-bottom: 0; }
+.topo-pagina > .linha:last-child > .campo, .topo-pagina > .linha:last-child > label { margin-bottom: 0; }
+@media print { .topo-pagina { background: none; border: 0; padding: 0; margin-bottom: .5rem; } }

@@ -37,9 +37,11 @@ export default function Conteudos() {
   if (!opcoes.length) return autonomo ? <SemTurma /> : <p>Você ainda não está vinculado a nenhuma turma.</p>
   return (
     <section>
-      <h2>Conteúdos das aulas</h2>
-      {autonomo && <AvisoDiario />}
-      <Seletor opcoes={opcoes} onChange={setSel} />
+      <div className="topo-pagina">
+        <h2>Conteúdos das aulas</h2>
+        {autonomo && <AvisoDiario />}
+        <Seletor opcoes={opcoes} onChange={setSel} />
+      </div>
       {atual && <Semanas key={'s' + sel} atual={atual} gestor={gestor} perfil={perfil} />}
       {atual && <><h3>Aulas registradas no diário</h3><Lista key={sel} t={atual.turma.id} c={atual.comp.id} /></>}
     </section>

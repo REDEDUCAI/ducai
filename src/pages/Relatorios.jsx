@@ -40,8 +40,10 @@ export default function Relatorios() {
   if (pessoal && !turmas.length) return <SemTurma />
   return (
     <section>
-      <h2>{pessoal ? 'Relatórios em PDF' : 'Central de relatórios'}</h2>
-      <p className="dica">Escolha o relatório, a turma e o período. Todos abrem em outra aba, prontos para imprimir ou salvar em PDF.</p>
+      <div className="topo-pagina">
+        <h2>{pessoal ? 'Relatórios em PDF' : 'Central de relatórios'}</h2>
+        <p className="dica">Escolha o relatório, a turma e o período. Todos abrem em outra aba, prontos para imprimir ou salvar em PDF.</p>
+      </div>
       <div className="cartao">
         <div className="rel-grupos">
           {GRUPOS.filter(([g]) => !pessoal || g !== 'Anuais').map(([g, itens]) => <fieldset key={g} className="rel-grupo"><legend>{g}</legend>
@@ -85,12 +87,14 @@ export function Panorama() {
   if (!opcoes) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Panorama das turmas</h2>
-      <div className="linha">
-        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option><option value="todas">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <label className="campo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas as disciplinas</option>{(Array.isArray(dados) && dados[0] ? dados[0].comps.filter((c) => dados.some((d) => d.prof[c.id] || d.avs.some((a) => a.componente_id === c.id))) : []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-        <div className="abas">{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
-        {turma && turma !== 'todas' && <button onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}${comp ? '&comp=' + comp : ''}`, '_blank')}>🖨 Gerar PDF (horizontal)</button>}
+      <div className="topo-pagina">
+        <h2>Panorama das turmas</h2>
+        <div className="linha">
+          <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha</option><option value="todas">Todas as turmas</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          <label className="campo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas as disciplinas</option>{(Array.isArray(dados) && dados[0] ? dados[0].comps.filter((c) => dados.some((d) => d.prof[c.id] || d.avs.some((a) => a.componente_id === c.id))) : []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+          <div className="abas">{[[0, 'Ano letivo'], [1, '1º tri'], [2, '2º tri'], [3, '3º tri']].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
+          {turma && turma !== 'todas' && <button onClick={() => window.open(`/relatorios/imprimir?tipo=resultados&turma=${turma}&tri=${tri}${comp ? '&comp=' + comp : ''}`, '_blank')}>🖨 Gerar PDF (horizontal)</button>}
+        </div>
       </div>
       {dados === 'carregando' && <p>Carregando...</p>}
       {Array.isArray(dados) && dados.map((d) => (

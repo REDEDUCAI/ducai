@@ -181,16 +181,18 @@ export default function Nota10() {
   if (!escola) return <section><h2>Programa Nota 10</h2><p className="dica">Selecione uma escola em TROCAR VÍNCULO.</p></section>
   return (
     <section className="nota10">
-      <h2>🏆 Programa Nota 10 · {ANO}</h2>
-      <p className="dica">Nota de cada aluno = 60% aprendizagem (pontos das provas do sistema) + 40% comportamento (começa em 80; positivos somam, negativos e ocorrências descontam; 30 dias sem registro negativo devolvem 50% do que foi perdido). Nota da turma = 60% média de aprendizagem + 40% comportamento da turma (registros da turma e ocorrências dos alunos). Índice de Evolução = média, entre os alunos que fizeram as duas, de (% na última prova do trimestre − % na diagnóstica); empate: maior % de alunos que melhoraram.</p>
-      <div className="linha abas">
-        {[1, 2, 3].map((t) => <button key={t} className={tri === t ? '' : 'link'} onClick={() => setTri(t)}>{t}º trimestre {fech[t] ? '🔒' : ''}</button>)}
-        <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Anual {fech[0] ? '🔒' : ''}</button>
-        <Link className="botao" to="/registro">⚡ Registro rápido</Link>
-      </div>
-      <div className="linha">
-        <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado ${fechado.automatico ? 'automaticamente ' : ''}em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Prévia: o anual fecha sozinho depois do 3º trimestre' : 'Prévia: fecha sozinho depois do fim do trimestre (+ dias de encerramento)'}</span>
-        {dados && !dados.erro && <button className="link" onClick={() => window.print()}>🖨 Imprimir quadro de destaques</button>}
+      <div className="topo-pagina">
+        <h2>🏆 Programa Nota 10 · {ANO}</h2>
+        <p className="dica">Nota de cada aluno = 60% aprendizagem (pontos das provas do sistema) + 40% comportamento (começa em 80; positivos somam, negativos e ocorrências descontam; 30 dias sem registro negativo devolvem 50% do que foi perdido). Nota da turma = 60% média de aprendizagem + 40% comportamento da turma (registros da turma e ocorrências dos alunos). Índice de Evolução = média, entre os alunos que fizeram as duas, de (% na última prova do trimestre − % na diagnóstica); empate: maior % de alunos que melhoraram.</p>
+        <div className="linha abas">
+          {[1, 2, 3].map((t) => <button key={t} className={tri === t ? '' : 'link'} onClick={() => setTri(t)}>{t}º trimestre {fech[t] ? '🔒' : ''}</button>)}
+          <button className={tri === 0 ? '' : 'link'} onClick={() => setTri(0)}>Anual {fech[0] ? '🔒' : ''}</button>
+          <Link className="botao" to="/registro">⚡ Registro rápido</Link>
+        </div>
+        <div className="linha">
+          <span className={'selo ' + (fechado ? 'ok' : 'alerta')}>{fechado ? `Fechado ${fechado.automatico ? 'automaticamente ' : ''}em ${new Date(fechado.fechado_em).toLocaleString('pt-BR')}` : tri === 0 ? 'Prévia: o anual fecha sozinho depois do 3º trimestre' : 'Prévia: fecha sozinho depois do fim do trimestre (+ dias de encerramento)'}</span>
+          {dados && !dados.erro && <button className="link" onClick={() => window.print()}>🖨 Imprimir quadro de destaques</button>}
+        </div>
       </div>
       {tri === 0 && <p className="dica">O anual usa os pesos 30/30/40 dos três trimestres fechados (os mesmos do Regimento Comum).</p>}
       {msg && <p className="aviso">{msg}</p>}

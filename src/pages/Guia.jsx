@@ -97,8 +97,10 @@ export default function Guia({ gestor, secretaria, pessoal }) {
         <div className="abas">{!pessoal && Object.entries(GUIAS).map(([k, [n]]) => <button key={k} className={f === k ? '' : 'link'} onClick={() => setF(k)}>{n}</button>)}</div>
         <button onClick={() => window.print()}>🖨️ Imprimir ou salvar em PDF</button>
       </div>
-      <h2>Guia rápido da DUCAI · {nome}</h2>
-      <p className="dica">Tudo o que é digitado fica salvo automaticamente. Acesse por ducai.com.br, no computador ou no celular.</p>
+      <div className="topo-pagina">
+        <h2>Guia rápido da DUCAI · {nome}</h2>
+        <p className="dica">Tudo o que é digitado fica salvo automaticamente. Acesse por ducai.com.br, no computador ou no celular.</p>
+      </div>
       {partes.map(([t, itens]) => <div key={t} className="guia-parte"><h3>{t}</h3>
         <ul>{itens.map(([a, onde, d]) => <li key={a}><b>{a}</b> <span className="guia-onde">{onde}</span><br />{d}</li>)}</ul></div>)}
       <p className="dica">Dúvidas: contato@ducai.com.br</p>

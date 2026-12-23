@@ -99,12 +99,14 @@ export default function IniciarTrimestre() {
   if (!ab) return <p>Carregando...</p>
   return (
     <section className="abertura">
-      <h2>Abrir trimestre {ANO_LETIVO} · turno {turno}</h2>
-      <p className="dica">A abertura vale para todas as turmas do turno {turno} da escola.</p>
-      <div className="linha">
-        {escolas.length > 1 && <select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
-        <select value={turno} onChange={(e) => setTurno(e.target.value)} title="Turno">{TURNOS.map((x) => <option key={x}>{x}</option>)}</select>
-        <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
+      <div className="topo-pagina">
+        <h2>Abrir trimestre {ANO_LETIVO} · turno {turno}</h2>
+        <p className="dica">A abertura vale para todas as turmas do turno {turno} da escola.</p>
+        <div className="linha">
+          {escolas.length > 1 && <select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
+          <select value={turno} onChange={(e) => setTurno(e.target.value)} title="Turno">{TURNOS.map((x) => <option key={x}>{x}</option>)}</select>
+          <div className="abas">{[1, 2, 3].map((n) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{n}º trimestre</button>)}</div>
+        </div>
       </div>
       {t && <p className="dica">Período: {fmt(t.inicio)} a {fmt(t.fim)} (Calendário Escolar {ANO_LETIVO}). Total do trimestre: {total} pontos.</p>}
       <div className="ciclo">{['aguardando', 'aberto', 'encerramento', 'fechado'].map((k, i) => <span key={k} className={estado === k ? 'atual ' + k : ''}>{i + 1}. {NOME_ESTADO[k]}</span>)}</div>

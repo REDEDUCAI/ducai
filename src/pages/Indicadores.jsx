@@ -32,8 +32,10 @@ export default function Indicadores() {
 
   return (
     <section>
-      <h2>Indicadores da escola</h2>
-      <p className="dica">Ideb (Índice de Desenvolvimento da Educação Básica), de 0 a 10, divulgado a cada dois anos.</p>
+      <div className="topo-pagina">
+        <h2>Indicadores da escola</h2>
+        <p className="dica">Ideb (Índice de Desenvolvimento da Educação Básica), de 0 a 10, divulgado a cada dois anos.</p>
+      </div>
       {erro && <p className="aviso">{erro}</p>}
       {!escolas && <p>Carregando...</p>}
       {escolas && !escolas.length && <p>Você ainda não escolheu uma escola. <Link className="botao" to="/vinculo">Adicionar escola</Link></p>}

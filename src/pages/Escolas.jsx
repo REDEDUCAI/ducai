@@ -47,13 +47,15 @@ export default function Escolas() {
   return (
     <section>
       <p className="dica">Dados, logo e calendário da rede ficam em <a href="/rede">Rede</a>.</p>
-      <h2>Escolas da rede</h2>
-      <p className="dica">{lista.length} escolas · {tot('matriculas')} matrículas · {tot('docentes')} docentes. Fonte: Censo Escolar {lista.find((e) => e.censo_ano)?.censo_ano || ''} (INEP, microdados), escolas municipais em atividade.
-        <br /><b>Institucional</b>: o trimestre é controlado pelo pedagogo. <b>Avulsa</b>: os professores usam a plataforma pela Conta Pessoal.</p>
-      <div className="linha">
-        <select value={redeF} onChange={(e) => setRedeF(e.target.value)} title="Rede">{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}<option value="">Todas as redes</option></select>
-        <input className="largo" placeholder="Buscar por nome, INEP ou bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <button className="link" onClick={() => setNovo(!novo)}>+ Cadastrar escola fora do Censo</button>
+      <div className="topo-pagina">
+        <h2>Escolas da rede</h2>
+        <p className="dica">{lista.length} escolas · {tot('matriculas')} matrículas · {tot('docentes')} docentes. Fonte: Censo Escolar {lista.find((e) => e.censo_ano)?.censo_ano || ''} (INEP, microdados), escolas municipais em atividade.
+          <br /><b>Institucional</b>: o trimestre é controlado pelo pedagogo. <b>Avulsa</b>: os professores usam a plataforma pela Conta Pessoal.</p>
+        <div className="linha">
+          <select value={redeF} onChange={(e) => setRedeF(e.target.value)} title="Rede">{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}<option value="">Todas as redes</option></select>
+          <input className="largo" placeholder="Buscar por nome, INEP ou bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <button className="link" onClick={() => setNovo(!novo)}>+ Cadastrar escola fora do Censo</button>
+        </div>
       </div>
       {novo && (
         <form className="linha" onSubmit={criar}>

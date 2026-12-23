@@ -50,11 +50,13 @@ export default function NotasIniciais() {
   }
   return (
     <section>
-      <h2>Notas e faltas externas</h2>
-      <p className="dica">Para o aluno que chega de outra escola: registre as notas e as faltas trazidas do histórico ou da declaração de transferência. A nota externa soma com as avaliações do trimestre, até o valor do trimestre (30/30/40), e aparece como coluna em Diário › Notas. As faltas somam na frequência.</p>
-      <div className="linha">
-        <label className="campo">Turma<select value={turma} onChange={(e) => { setTurma(e.target.value); setAluno('') }}><option value="">Escolha…</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <label className="campo">Aluno<select value={aluno} onChange={(e) => { auto.agora(); setAluno(e.target.value) }} disabled={!turma}><option value="">Escolha…</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero ? a.numero + ' · ' : ''}{a.nome}</option>)}</select></label>
+      <div className="topo-pagina">
+        <h2>Notas e faltas externas</h2>
+        <p className="dica">Para o aluno que chega de outra escola: registre as notas e as faltas trazidas do histórico ou da declaração de transferência. A nota externa soma com as avaliações do trimestre, até o valor do trimestre (30/30/40), e aparece como coluna em Diário › Notas. As faltas somam na frequência.</p>
+        <div className="linha">
+          <label className="campo">Turma<select value={turma} onChange={(e) => { setTurma(e.target.value); setAluno('') }}><option value="">Escolha…</option>{turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+          <label className="campo">Aluno<select value={aluno} onChange={(e) => { auto.agora(); setAluno(e.target.value) }} disabled={!turma}><option value="">Escolha…</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero ? a.numero + ' · ' : ''}{a.nome}</option>)}</select></label>
+        </div>
       </div>
       {aluno && <>
         <div className="rolagem"><table className="notas tabela-ext">

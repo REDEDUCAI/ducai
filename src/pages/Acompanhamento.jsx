@@ -38,13 +38,15 @@ export default function Acompanhamento() {
 
   return (
     <section className="acomp">
-      <h2 className="nao-imprimir">Acompanhamento da aplicação</h2>
-      <p className="dica nao-imprimir">Semana N: o professor registra o previsto no plano semanal. Semana N+1: o professor registra a aplicação e o pedagogo faz a devolutiva. Por padrão abre a semana passada.</p>
-      <div className="linha nao-imprimir">
-        {admin && <select value={escola} onChange={(e) => setEscola(e.target.value)}><option value="">Escola</option>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
-        <button className="link" onClick={() => setSemana(soma(semana, -7))}>‹ Semana anterior</button>
-        <label className="dica">Semana de <input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
-        <button className="link" onClick={() => setSemana(soma(semana, 7))}>Próxima semana ›</button>
+      <div className="topo-pagina">
+        <h2 className="nao-imprimir">Acompanhamento da aplicação</h2>
+        <p className="dica nao-imprimir">Semana N: o professor registra o previsto no plano semanal. Semana N+1: o professor registra a aplicação e o pedagogo faz a devolutiva. Por padrão abre a semana passada.</p>
+        <div className="linha nao-imprimir">
+          {admin && <select value={escola} onChange={(e) => setEscola(e.target.value)}><option value="">Escola</option>{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
+          <button className="link" onClick={() => setSemana(soma(semana, -7))}>‹ Semana anterior</button>
+          <label className="dica">Semana de <input type="date" value={semana} onChange={(e) => e.target.value && setSemana(segunda(e.target.value))} /></label>
+          <button className="link" onClick={() => setSemana(soma(semana, 7))}>Próxima semana ›</button>
+        </div>
       </div>
       {msg && <p className="aviso">{msg}</p>}
 

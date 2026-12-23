@@ -59,8 +59,10 @@ export default function Documentos() {
   const Aba = ({ k, icone, nome, n }) => <button className={onde === k ? '' : 'link'} aria-pressed={onde === k} onClick={() => { setOnde(k); setMsg('') }}>{icone} {nome}{n > 0 && ` (${n})`}</button>
   return (
     <section>
-      <h2>Documentos</h2>
-      <p className="dica">Escreva e organize os seus textos. Só você vê, a menos que compartilhe.</p>
+      <div className="topo-pagina">
+        <h2>Documentos</h2>
+        <p className="dica">Escreva e organize os seus textos. Só você vê, a menos que compartilhe.</p>
+      </div>
       {!liberado && <p className="aviso">Criar documentos não faz parte do seu plano. O que você já criou continua guardado: você pode ler e baixar.</p>}
       {liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
       {<div className="doc-pastas" role="group" aria-label="Pastas">

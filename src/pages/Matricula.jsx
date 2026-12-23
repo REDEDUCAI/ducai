@@ -51,8 +51,10 @@ export default function Matricula() {
   if (!escolas.length) return <p className="aviso">A matrícula é feita pela secretaria escolar (cargo de secretaria em Estrutura da escola).</p>
   return (
     <section>
-      <h2>Nova matrícula</h2>
-      {escolas.length > 1 && <label className="campo">Escola<select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>}
+      <div className="topo-pagina">
+        <h2>Nova matrícula</h2>
+        {escolas.length > 1 && <label className="campo">Escola<select value={escola} onChange={(e) => setEscola(e.target.value)}>{escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>}
+      </div>
       <form onSubmit={efetivar}>
         <fieldset className="cartao"><legend>Identificação</legend><div className="linha">
           {C({ k: 'nome', r: true, l: 'Nome completo', style: { minWidth: 280 } })}{C({ k: 'nome_social', l: 'Nome social' })}

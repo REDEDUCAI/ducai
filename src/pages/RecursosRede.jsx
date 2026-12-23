@@ -59,14 +59,16 @@ export function HabilidadesPendentes() {
   if (!opcoes.length) return <section><h2>Habilidades não trabalhadas</h2><p className="dica">Nenhuma turma com disciplina vinculada.</p></section>
   return (
     <section>
-      <h2>Habilidades não trabalhadas</h2>
-      <p className="dica">Parte de todas as habilidades do ano no Currículo do ES (e BNCC) e retira as que já apareceram nos planos semanais, inclusive no bloco de nivelamento. Mostra o que ficou para trás, o que é do período e ainda falta, e o que ainda não chegou.</p>
-      <div className="linha">
-        <label className="campo">Turma e componente<select value={sel} onChange={(e) => setSel(+e.target.value)}>{opcoes.map((x, i) => <option key={i} value={i}>{x.turma.nome} · {x.comp.nome}</option>)}</select></label>
-        <label className="campo">Período de referência<select value={tri || 1} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
+      <div className="topo-pagina">
+        <h2>Habilidades não trabalhadas</h2>
+        <p className="dica">Parte de todas as habilidades do ano no Currículo do ES (e BNCC) e retira as que já apareceram nos planos semanais, inclusive no bloco de nivelamento. Mostra o que ficou para trás, o que é do período e ainda falta, e o que ainda não chegou.</p>
+        <div className="linha">
+          <label className="campo">Turma e componente<select value={sel} onChange={(e) => setSel(+e.target.value)}>{opcoes.map((x, i) => <option key={i} value={i}>{x.turma.nome} · {x.comp.nome}</option>)}</select></label>
+          <label className="campo">Período de referência<select value={tri || 1} onChange={(e) => setTri(+e.target.value)}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>
+        </div>
+        {res && <p className="linha">{SITUACOES.map((x) => <span key={x.id} className="chip" style={{ borderColor: x.cor, color: x.cor }}>{x.nome}: <b>{res.filter((h) => h.s === x.id).length}</b></span>)}</p>}
       </div>
       {!res ? <p>Carregando...</p> : <>
-        <p className="linha">{SITUACOES.map((x) => <span key={x.id} className="chip" style={{ borderColor: x.cor, color: x.cor }}>{x.nome}: <b>{res.filter((h) => h.s === x.id).length}</b></span>)}</p>
         {SITUACOES.map((x) => { const l = res.filter((h) => h.s === x.id); return (
           <details key={x.id} open={x.id === 'atrasada' || x.id === 'periodo'}>
             <summary style={{ color: x.cor }}><b>{x.nome}</b> ({l.length})</summary>
@@ -103,11 +105,13 @@ export function Conselho() {
   const setAluno = (id, k, v) => muda({ ...c, alunos: [...c.alunos.filter((x) => x.aluno_id !== id), { ...doAluno(id), aluno_id: id, [k]: v }] })
   return (
     <section>
-      <h2>Conselho de classe</h2>
-      <div className="linha nao-imprimir">
-        <EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
-        <label className="campo">Etapa<select value={etapa} onChange={(e) => setEtapa(+e.target.value)}>{Object.entries(ETAPAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <button className="link" onClick={() => window.print()}>🖨️ Imprimir ata</button>
+      <div className="topo-pagina">
+        <h2>Conselho de classe</h2>
+        <div className="linha nao-imprimir">
+          <EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} />
+          <label className="campo">Etapa<select value={etapa} onChange={(e) => setEtapa(+e.target.value)}>{Object.entries(ETAPAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <button className="link" onClick={() => window.print()}>🖨️ Imprimir ata</button>
+        </div>
       </div>
       {!c ? <p>Carregando...</p> : <fieldset disabled={!gestor} className="sem-borda">
         <p className="dica">Consulte o <a href="/panorama">Panorama das turmas</a> (notas e faltas) durante a reunião.{!gestor && ' Somente leitura: o registro é feito pelo pedagógico.'}</p>
@@ -150,9 +154,11 @@ export function AcompanhamentoTurma() {
   const nome = (id) => alunos.find((a) => a.id === id)?.nome || 'Aluno de outra turma'
   return (
     <section>
-      <h2>Registro de intervenções pedagógicas</h2>
-      <p className="dica">Use para registrar cada atendimento ou intervenção pedagógica feita com a turma toda ou com um aluno (conversa, orientação, atividade de reforço, mediação de conflito etc.): o objetivo, o material, o que foi feito e o que você observou. Os registros formam o histórico da turma e do aluno e apoiam o conselho de classe, o PEI e a conversa com a família.</p>
-      <div className="linha"><EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} /></div>
+      <div className="topo-pagina">
+        <h2>Registro de intervenções pedagógicas</h2>
+        <p className="dica">Use para registrar cada atendimento ou intervenção pedagógica feita com a turma toda ou com um aluno (conversa, orientação, atividade de reforço, mediação de conflito etc.): o objetivo, o material, o que foi feito e o que você observou. Os registros formam o histórico da turma e do aluno e apoiam o conselho de classe, o PEI e a conversa com a família.</p>
+        <div className="linha"><EscolheTurma turmas={turmas} turma={turma} setTurma={setTurma} /></div>
+      </div>
       <fieldset><legend>Nova intervenção</legend>
         <div className="linha">
           <label className="campo">Com quem<select value={f.aluno_id} onChange={(e) => setF({ ...f, aluno_id: e.target.value })}><option value="">A turma toda</option>{alunos.map((a) => <option key={a.id} value={a.id}>{a.numero}. {a.nome}</option>)}</select></label>
@@ -190,9 +196,11 @@ export function PainelRede() {
   const tot = (k) => (dados || []).reduce((s, x) => s + x[k], 0)
   return (
     <section>
-      <h2>Painel da rede · {ANO_LETIVO}</h2>
-      <p className="dica">Distorção idade-série: alunos com 2 anos ou mais acima da idade recomendada (critério do Inep; 1º ano com 6 anos completos até 31/03, Resolução CNE/CEB nº 2/2018), calculada só para quem tem data de nascimento. Nota baixa: ao menos um trimestre completo abaixo de 60% (Regimento, art. 137). Faltosos: frequência geral abaixo de 75% (LDB, art. 24, VI) — prioridade da busca ativa.</p>
-      <EscolheRede redes={semedRedes} rede={rede} setRede={setRede} />
+      <div className="topo-pagina">
+        <h2>Painel da rede · {ANO_LETIVO}</h2>
+        <p className="dica">Distorção idade-série: alunos com 2 anos ou mais acima da idade recomendada (critério do Inep; 1º ano com 6 anos completos até 31/03, Resolução CNE/CEB nº 2/2018), calculada só para quem tem data de nascimento. Nota baixa: ao menos um trimestre completo abaixo de 60% (Regimento, art. 137). Faltosos: frequência geral abaixo de 75% (LDB, art. 24, VI) — prioridade da busca ativa.</p>
+        <EscolheRede redes={semedRedes} rede={rede} setRede={setRede} />
+      </div>
       {!dados ? <p>Carregando...</p> : <div className="tabela-rolagem"><table>
         <thead><tr><th>Escola</th><th>Alunos</th><th>Com nascimento</th><th>Distorção idade-série</th><th>Nota baixa</th><th>Faltosos</th></tr></thead>
         <tbody>{dados.map((x) => <tr key={x.escola_id}><td>{x.escola}</td><td>{x.alunos}</td><td>{x.com_nascimento}</td><td>{x.distorcao} ({pct(x.distorcao, x.com_nascimento)})</td><td>{x.nota_baixa} ({pct(x.nota_baixa, x.alunos)})</td><td>{x.faltosos} ({pct(x.faltosos, x.alunos)})</td></tr>)}</tbody>
@@ -228,8 +236,10 @@ export function RegrasRede() {
   }
   return (
     <section>
-      <h2>Regras da rede · {ANO_LETIVO}</h2>
-      <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      <div className="topo-pagina">
+        <h2>Regras da rede · {ANO_LETIVO}</h2>
+        <EscolheRede redes={redes} rede={rede} setRede={setRede} />
+      </div>
       <h3>Registro do diário por trimestre</h3>
       <p className="dica">Bloqueado: ninguém lança frequência nem notas no trimestre, em nenhuma escola. Liberado: continua aberto mesmo depois do prazo (o "Conferido" do pedagogo ainda fecha cada diário). Automático: fecha depois do fim do trimestre mais os dias de encerramento da rede.</p>
       <div className="tabela-rolagem"><table><thead><tr><th>Trimestre</th><th>Período</th><th>Situação</th></tr></thead>
@@ -253,8 +263,10 @@ export function MinhasPendencias() {
   if (!r) return <p>Carregando...</p>
   return (
     <section>
-      <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
-      <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
+      <div className="topo-pagina">
+        <h2>Minhas pendências{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
+        <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
+      </div>
       {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : r.itens.map(({ o, p }) => (
         <div key={o.turma.id + o.comp.id} className="cartao"><b>{o.turma.nome} · {o.comp.nome}</b>{o.professor && <small className="dica"> · {o.professor}</small>}
           <ul>{p.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -317,11 +329,13 @@ export function HorarioTurmas() {
   const total = (c) => Object.values(grade).filter((x) => x === c).length
   return (
     <section>
-      <h2>Horários</h2>
-      <div className="linha nao-imprimir">
-        <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
-        {t && <label className="campo">Intervalo da turma<select value={t.intervalo || 1} disabled={!pode} onChange={(e) => mudarIntervalo(Number(e.target.value))}>{grupos.map((g, i) => <option key={i} value={i + 1}>{g.nome} ({g.intervalo})</option>)}</select></label>}
-        {t && <button className="link" onClick={() => window.print()}>🖨️ Imprimir</button>}
+      <div className="topo-pagina">
+        <h2>Horários</h2>
+        <div className="linha nao-imprimir">
+          <label className="campo">Turma<select value={turma} onChange={(e) => setTurma(e.target.value)}><option value="">Escolha a turma</option>{turmas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
+          {t && <label className="campo">Intervalo da turma<select value={t.intervalo || 1} disabled={!pode} onChange={(e) => mudarIntervalo(Number(e.target.value))}>{grupos.map((g, i) => <option key={i} value={i + 1}>{g.nome} ({g.intervalo})</option>)}</select></label>}
+          {t && <button className="link" onClick={() => window.print()}>🖨️ Imprimir</button>}
+        </div>
       </div>
       {!turma ? <p className="dica">Escolha a turma para ver ou montar o horário. Só a secretaria escolar e o pedagogo supervisor da turma montam o horário; os demais só consultam. Feriados e dias sem aula seguem o calendário da rede.</p> : t && <>
         <h3 className="so-imprimir">Horário · {t.nome}</h3>
