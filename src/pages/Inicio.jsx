@@ -13,7 +13,7 @@ import Avisos from '../components/Avisos'
 import PrimeiroAcesso from '../components/PrimeiroAcesso'
 import ResumoEscola from '../components/ResumoEscola'
 import EncaminhamentosRecebidos from '../components/EncaminhamentosRecebidos'
-import { podeEncaminhar, recebeEncaminhamento } from '../lib/encaminhar'
+import { podeEncaminhar } from '../lib/encaminhar'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 const I = {
@@ -108,7 +108,6 @@ export default function Inicio() {
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && podeEncaminhar(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
-          {!autonomo && recebeEncaminhamento(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Alunos encaminhados pelos professores"><span>📨</span>Encaminhamentos recebidos</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
           {docs.length > 0 && <Link to="/documentos?ver=comigo" className={'acao-rapida ' + (novos ? 'doc-novo' : 'doc-visto')}><span>📄</span>{novos > 1 ? `${novos} documentos novos` : novos ? 'Documento novo' : 'Compartilhados comigo'}<b>Abrir</b></Link>}
         </div>

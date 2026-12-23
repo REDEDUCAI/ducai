@@ -1011,6 +1011,8 @@ table.panorama td.final { background: #f3f6f9; }
 .marcar-grade .caixa.vinculada { background: #d4edda; border-color: #1a7f37; color: #1a7f37; }
 .marcar-grade .caixa.ocupada { background: #f1f1f1; border-color: #d0d0d0; color: #888; }
 table.tab-grade tr.sel td { background: #fff7e0; }
+.enc-resumo .enc-cab { border-bottom: 1px solid #e3e9f4; margin: 0 0 .6rem; padding: 0 0 .5rem; } section.inicio .cartao.enc-resumo > .linha.enc-cab h3 { border: 0; margin: 0; padding: 0; color: #12306b; } .enc-resumo .enc-cab .botao { margin: 0; padding: .35rem .9rem; }
+.enc-resumo table { width: 100%; }
 /* Filtros e botões na mesma linha, mesma altura, nomes inteiros (Emitir boletim) */
 .filtros-alinhados { align-items: flex-end; flex-wrap: wrap; gap: .6rem; }
 .filtros-alinhados label.campo { margin: 0; }
