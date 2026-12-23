@@ -41,7 +41,7 @@ const MODULOS = [
   { g: 'Dia a dia', id: 'relatorios', nome: 'Notas', desc: 'Avaliações, recuperação e resultado do trimestre', rota: '/notas', rede: true },
   { g: 'Dia a dia', id: 'painel', nome: 'Minhas pendências', desc: 'Faltas, conteúdos e notas ainda não lançados', rota: '/pendencias', rede: true },
   { g: 'Dia a dia', id: 'sala', nome: 'DUCAI Sala', desc: 'Roleta, equipes, quiz, forca e cruzadinha', rota: '/sala', sala: true },
-  { g: 'Dia a dia', id: 'relatorios', nome: 'Documentos', desc: 'Pastas e textos, com compartilhamento', rota: '/documentos', pessoal: true },
+  { g: 'Dia a dia', id: 'relatorios', nome: 'Documentos', desc: 'Pastas e textos, com compartilhamento', rota: '/documentos' },
   { g: 'Dia a dia', id: 'planner', nome: 'Planner', desc: 'Prioridades da semana e calendário da rede', rota: '/planner' },
   { g: 'Planejamento', id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades do Currículo do ES e da BNCC', rota: '/plano-trimestral' },
   { g: 'Planejamento', id: 'aplicacao', nome: 'Planos para aprovar', desc: 'Conferir, aprovar ou devolver com observação', rota: '/para-aprovar', gestor: true },
@@ -98,8 +98,8 @@ export default function Inicio() {
         </div>
         <div className="pt-acoes">
           {autonomo && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
-          {autonomo && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
-          {autonomo && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
+          {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
+          {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}

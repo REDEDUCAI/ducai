@@ -26,7 +26,7 @@ const regsDe = (l, k) => (k === 'evidenciada' ? l.evidencias : l[k])
 
 export default function Aprendizagem() {
   const { perfil } = useSessao()
-  // Na rede abre só o plano de recomposição; o restante da tela continua na Conta Pessoal
+  // A tela é a mesma na rede e na Conta Pessoal; na rede há também o envio do plano de recomposição ao pedagogo
   const rede = modoDe(perfil) !== 'autonomo'
   const { opcoes } = useOpcoes(perfil)
   const [qs, setQs] = useSearchParams()
@@ -42,7 +42,7 @@ export default function Aprendizagem() {
   const abriu = useRef(false)
   const novo = useRef(null) // plano recém-criado: a tela desce até ele
   const atual = opcoes?.find((o) => chave(o) === sel)
-  const aba = rede ? 'recomposicao' : ABAS.some(([k]) => k === qs.get('aba')) ? qs.get('aba') : 'mapa'
+  const aba = ABAS.some(([k]) => k === qs.get('aba')) ? qs.get('aba') : 'mapa'
   const irPara = (k) => { const n = new URLSearchParams(qs); n.set('aba', k); n.delete('registrar'); setQs(n, { replace: true }) }
 
   // Plano da conta: enquanto a cobrança estiver desligada, o banco responde "sem limite"
@@ -135,25 +135,25 @@ export default function Aprendizagem() {
 
   return (
     <section className="apr">
-      <div className="linha apr-topo"><h2>🧭 {rede ? 'Plano de recomposição' : 'Mapa da aprendizagem'}</h2>{d && <button className="verde nao-imprimir" onClick={() => setEvid({})}>＋ Registrar evidência</button>}</div>
-      {!rede && <p className="dica nao-imprimir">O caminho entre o que foi planejado, o que foi trabalhado e o que os alunos mostraram. O mapa se monta sozinho com os seus planos, o diário e as provas corrigidas.</p>}
+      <div className="linha apr-topo"><h2>🧭 Mapa da aprendizagem</h2>{d && <button className="verde nao-imprimir" onClick={() => setEvid({})}>＋ Registrar evidência</button>}</div>
+      <p className="dica nao-imprimir">O caminho entre o que foi planejado, o que foi trabalhado e o que os alunos mostraram. O mapa se monta sozinho com os seus planos, o diário e as provas corrigidas.</p>
       <div className="cartao filtros nao-imprimir">
         <Seletor opcoes={opcoes} onChange={setSel} inicial={inicial} />
-        {d && !rede && <label className="campo">Período<select value={tri ?? 0} onChange={(e) => setTri(+e.target.value)}><option value={0}>Ano todo</option>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>}
+        {d && <label className="campo">Período<select value={tri ?? 0} onChange={(e) => setTri(+e.target.value)}><option value={0}>Ano todo</option>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º trimestre</option>)}</select></label>}
       </div>
       {erro && <p className="aviso">{erro}</p>}
       {!atual ? <p className="dica">Escolha a disciplina, o ano e a turma.</p> : !d || d.sel !== sel ? !erro && <p>Carregando...</p> : <>
         <div className="so-imprimir apr-timbre">
           <img src="/logo-horizontal.jpg" alt="DUCAI" />
           <h1>Relatório: Mapa da aprendizagem</h1>
-          <h2>{rede ? 'Plano de recomposição' : 'Relatório completo'}</h2>
+          <h2>Relatório completo</h2>
           <p>{escola && <><b>Escola:</b> {escola} · </>}<b>Turma:</b> {atual.turma.nome} · <b>Disciplina:</b> {atual.comp.nome}<br />
             <b>Período:</b> {tri ? `${tri}º trimestre` : 'Ano todo'} · <b>Professor(a):</b> {perfil.nome} · <b>Emitido em:</b> {dataBr(hoje())}</p>
         </div>
-        {!rede && <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>}
-        {!rede && <Confirmar {...ctx} />}
-        {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
-          return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>}
+        <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>
+        <Confirmar {...ctx} />
+        <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
+          return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>
         {['mapa', 'cobertura', 'graficos'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
         <div className="nao-imprimir">
         {aba === 'mapa' && <Mapa {...ctx} />}
@@ -232,7 +232,7 @@ function Graficos({ d, visiveis }) {
 
 // Tudo o que é útil na tela, em um só relatório (só aparece na impressão), respeitando os filtros
 function Relatorio(ctx) {
-  const { d, visiveis, abertos, rede, nota10 } = ctx
+  const { d, visiveis, abertos, nota10 } = ctx
   const br = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'))
   const cods = new Set(visiveis.map((l) => l.h.c))
   const nomes = (ids) => (ids?.length ? ids.map((id) => d.alunos.find((a) => a.id === id)?.nome || 'Aluno que saiu da turma').join(', ') : 'Turma toda')
@@ -259,14 +259,14 @@ function Relatorio(ctx) {
       habs: visiveis.flatMap((l) => l.avaliada.filter((a) => a.prova === p.id).map((a) => `${l.h.c}: ${a.pct}%`)) }
   })
   return <div className="apr-relatorio">
-    {!rede && <><h3>Mapa da turma</h3><Mapa {...ctx} /><h3>Gráficos</h3><Graficos {...ctx} /><h3>Cobertura curricular</h3><Cobertura {...ctx} /><h3>Evidências</h3>
-      {tabela(['Data', 'Habilidade', 'Tipo', 'Nível', 'Registro', 'Alunos'], evid.map((e) => [dataBr(e.data), e.habilidade, TIPOS_EVIDENCIA[e.tipo], NIVEIS[e.nivel], e.texto, nomes(e.alunos)]), 'Nenhuma evidência registrada.')}</>}
-    {!rede && <><h3>Resultados das provas</h3>
+    <><h3>Mapa da turma</h3><Mapa {...ctx} /><h3>Gráficos</h3><Graficos {...ctx} /><h3>Cobertura curricular</h3><Cobertura {...ctx} /><h3>Evidências</h3>
+      {tabela(['Data', 'Habilidade', 'Tipo', 'Nível', 'Registro', 'Alunos'], evid.map((e) => [dataBr(e.data), e.habilidade, TIPOS_EVIDENCIA[e.tipo], NIVEIS[e.nivel], e.texto, nomes(e.alunos)]), 'Nenhuma evidência registrada.')}</>
+    <><h3>Resultados das provas</h3>
       {!resultados.length && <p>Nenhuma prova corrigida neste filtro.</p>}
       {resultados.map(({ p, notas, feitas, media, habs }) => <div key={p.id}><h4>{p.titulo}{p.data && ` · ${dataBr(p.data)}`}</h4>
         <p><b>Média de acerto da turma:</b> {media == null ? '—' : `${media}%`} ({feitas} de {d.alunos.length} alunos com prova corrigida)<br /><b>Acerto por habilidade:</b> {habs.join(' · ')}</p>
         {tabela(['Aluno', 'Acertos', '% de acerto'], notas.map((n) => [n.a.nome, n.pct == null ? 'Sem prova corrigida' : `${n.certo.toLocaleString('pt-BR')} de ${n.total}`, n.pct == null ? null : `${n.pct}%`]), 'Turma sem alunos.')}
-      </div>)}</>}
+      </div>)}</>
     {nota10 && <><h3>Programa Nota 10</h3>
       <p><b>Nota da turma:</b> {br(nota10.turma?.nota)} · <b>Aprendizagem:</b> {br(nota10.turma?.aprendizagem)} · <b>Comportamento:</b> {br(nota10.turma?.comportamento)}<br />
         <b>Índice de Evolução</b> (diagnóstica → última prova): {nota10.turma?.evolucao == null ? '—' : `${br(nota10.turma.evolucao)} pontos percentuais · ${nota10.turma.melhoraram}% dos alunos melhoraram`}</p>
@@ -281,8 +281,8 @@ function Relatorio(ctx) {
       const parecer = ls.flatMap((l) => l.evidencias).filter((e) => e.intervencao_id === i.id && e.texto.startsWith(PARECER)).at(-1)?.texto.slice(PARECER.length)
       return <div key={i.id} className="apr-concluida"><p><b>{i.titulo}</b> · {codigosDe(i).join(', ')} · {nomes(i.alunos)}{i.concluida_em && ` · concluída em ${dataBr(i.concluida_em)}`}</p>
         <Resultado linhas={antesDepois(ls, i, d.alunos)} parecer={parecer} /></div> })}
-    {!rede && <><h3>Coerência e revisões sugeridas</h3>
-      {tabela(['Tipo', 'Aviso', 'Detalhe'], revisoes.map((a) => [NIVEL_AVISO[a.nivel][0], a.titulo, a.texto]), 'Nenhum aviso aberto.')}</>}
+    <><h3>Coerência e revisões sugeridas</h3>
+      {tabela(['Tipo', 'Aviso', 'Detalhe'], revisoes.map((a) => [NIVEL_AVISO[a.nivel][0], a.titulo, a.texto]), 'Nenhum aviso aberto.')}</>
   </div>
 }
 

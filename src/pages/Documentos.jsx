@@ -9,17 +9,18 @@ import '../components/documentos/documentos.css'
 import { perguntar } from '../lib/perguntar'
 
 // Conta Pessoal › Documentos: pastas, documentos próprios, compartilhados comigo e lixeira.
-// Na rede, aparece só o que foi compartilhado com a pessoa.
+// Igual na rede e na Conta Pessoal; o limite do plano vale só na Conta Pessoal.
 const SUGESTOES = ['Planos', 'Atividades', 'Relatórios', 'Reuniões']
 export default function Documentos() {
   const { perfil } = useSessao()
   const nav = useNavigate()
   const pessoal = modoDe(perfil) === 'autonomo'
-  const liberado = useLiberado('documentos')
+  const noPlano = useLiberado('documentos')
+  const liberado = !pessoal || noPlano
   const [docs, setDocs] = useState(null)
   const [pastas, setPastas] = useState([])
   const [espaco, setEspaco] = useState(0)
-  const [onde, setOnde] = useState(pessoal ? 'todos' : 'comigo') // todos | sem | comigo | lixeira | id da pasta
+  const [onde, setOnde] = useState('todos') // todos | sem | comigo | lixeira | id da pasta
   const [busca, setBusca] = useState('')
   const [msg, setMsg] = useState('')
   async function carregar() {
@@ -59,17 +60,17 @@ export default function Documentos() {
   return (
     <section>
       <h2>Documentos</h2>
-      <p className="dica">{pessoal ? 'Escreva e organize os seus textos. Só você vê, a menos que compartilhe.' : 'Documentos que outros professores compartilharam com você.'}</p>
-      {pessoal && !liberado && <p className="aviso">Criar documentos não faz parte do seu plano. O que você já criou continua guardado: você pode ler e baixar.</p>}
-      {pessoal && liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
-      {pessoal && <div className="doc-pastas" role="group" aria-label="Pastas">
+      <p className="dica">Escreva e organize os seus textos. Só você vê, a menos que compartilhe.</p>
+      {!liberado && <p className="aviso">Criar documentos não faz parte do seu plano. O que você já criou continua guardado: você pode ler e baixar.</p>}
+      {liberado && <div className="linha"><button className="doc-novo" onClick={novo}>➕ Novo documento{pasta && ` em ${pasta.nome}`}</button><button className="link" onClick={() => novaPasta()}>📁 Nova pasta</button></div>}
+      {<div className="doc-pastas" role="group" aria-label="Pastas">
         <Aba k="todos" icone="📄" nome="Todos" n={meus.length} />
         {pastas.map((p) => <Aba key={p.id} k={p.id} icone="📁" nome={p.nome} n={meus.filter((d) => d.pasta_id === p.id).length} />)}
         {pastas.length > 0 && meus.some((d) => !d.pasta_id) && <Aba k="sem" icone="📄" nome="Sem pasta" n={meus.filter((d) => !d.pasta_id).length} />}
         <Aba k="comigo" icone="👥" nome="Compartilhados comigo" n={comigo.length} />
         {lixo.length > 0 && <Aba k="lixeira" icone="🗑" nome="Lixeira" n={lixo.length} />}
       </div>}
-      {pessoal && liberado && !pastas.length && <div className="linha at-sug"><small className="dica">Sugestões de pasta:</small>{SUGESTOES.map((s) => <button key={s} className="link" onClick={() => novaPasta(s)}>+ {s}</button>)}</div>}
+      {liberado && !pastas.length && <div className="linha at-sug"><small className="dica">Sugestões de pasta:</small>{SUGESTOES.map((s) => <button key={s} className="link" onClick={() => novaPasta(s)}>+ {s}</button>)}</div>}
       {pasta && <div className="linha"><button className="link" onClick={renomear}>Renomear pasta</button><button className="link" onClick={excluirPasta}>Excluir pasta</button></div>}
       {base.length > 6 && <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar pelo título" aria-label="Procurar pelo título" />}
       {msg && <p className="aviso" role="status">{msg}</p>}
@@ -78,11 +79,11 @@ export default function Documentos() {
           <Link to={'/documentos/' + d.id}><b>{d.novo && <span className="selo ok">Novo</span>} {d.titulo}</b><small>{[d.papel !== 'dono' && `De ${d.dono} · ${PAPEIS[d.papel]}`, 'Alterado em ' + quando(d.atualizado_em), d.pessoas > 0 && `👥 ${d.pessoas} ${d.pessoas === 1 ? 'pessoa' : 'pessoas'}`].filter(Boolean).join(' · ')}</small></Link>
           <span className="doc-item-acoes">{d.excluido_em ? <><button className="link" onClick={() => mudar(d, { excluido_em: null }, 'Documento restaurado.')}>Restaurar</button><button className="link" onClick={() => apagar(d)}>Apagar de vez</button></>
             : <>{d.papel === 'dono' && pastas.length > 0 && <select aria-label={'Pasta de ' + d.titulo} value={d.pasta_id || ''} onChange={(e) => mudar(d, { pasta_id: e.target.value || null })}><option value="">Sem pasta</option>{pastas.map((p) => <option key={p.id} value={p.id}>📁 {p.nome}</option>)}</select>}
-              {pessoal && liberado && <button className="link" onClick={() => duplicar(d)}>Duplicar</button>}
+              {liberado && <button className="link" onClick={() => duplicar(d)}>Duplicar</button>}
               {d.papel === 'dono' ? <button className="link" onClick={() => mudar(d, { excluido_em: new Date().toISOString() }, `"${d.titulo}" foi para a lixeira.`)}>Excluir</button> : <button className="link" onClick={() => sair(d)}>Tirar da lista</button>}</>}</span>
         </li>)}</ul>}
-      {pessoal && espaco > 1e6 && <p className="dica">Espaço usado: {(espaco / 1e6).toFixed(1).replace('.', ',')} MB de 20 MB.</p>}
-      {pessoal && <div className="doc-outros"><h3>Seus outros materiais</h3><div className="linha">{[['/plano-trimestral', 'Planos trimestrais'], ['/plano-semanal', 'Planos semanais'], ['/provas', 'Provas'], ['/sala', 'DUCAI Sala']].map(([r, n]) => <Link key={r} className="btn-secundario" to={r}>{n}</Link>)}</div></div>}
+      {espaco > 1e6 && <p className="dica">Espaço usado: {(espaco / 1e6).toFixed(1).replace('.', ',')} MB de 20 MB.</p>}
+      {<div className="doc-outros"><h3>Seus outros materiais</h3><div className="linha">{[['/plano-trimestral', 'Planos trimestrais'], ['/plano-semanal', 'Planos semanais'], ['/provas', 'Provas'], ['/sala', 'DUCAI Sala']].map(([r, n]) => <Link key={r} className="btn-secundario" to={r}>{n}</Link>)}</div></div>}
     </section>
   )
 }

@@ -195,23 +195,22 @@ export default function App() {
             <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
-          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', ...(autonomo ? [] : ['/aprendizagem']), '/acompanhamento', '/habilidades-pendentes'], <>
+          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
             {autonomo && <NavLink to="/jornada">Minha Jornada</NavLink>}
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
             <NavLink to="/planner">Planner</NavLink>
             {!autonomo && <NavLink to="/agenda">Agenda da turma</NavLink>}
-            {!autonomo && perfil.papel === 'professor' && <NavLink to="/aprendizagem">Plano de recomposição</NavLink>}
             {gestor && <NavLink to="/para-aprovar">Planos para aprovar</NavLink>}
             {gestor && <NavLink to="/acompanhamento" end>Acompanhamento da aplicação</NavLink>}
             <NavLink to="/habilidades-pendentes">Habilidades não trabalhadas</NavLink>
-            {autonomo && <NavLink to="/documentos">Documentos</NavLink>}
+            <NavLink to="/documentos">Documentos</NavLink>
           </>)}
           {sub('Avaliação', ['/questoes', '/provas'], <>
             <NavLink to="/provas" end>Provas</NavLink>
             <NavLink to="/questoes">Banco de questões</NavLink>
           </>)}
-          {autonomo && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
+          {(autonomo || gestor || perfil.papel === 'professor') && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
@@ -338,7 +337,7 @@ export default function App() {
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
           <Route path="/provas/:id" element={<EditorProva />} />
           {/* Por enquanto só na Conta Pessoal; o banco já está pronto para a rede (professor do componente e pedagogo) */}
-          {(autonomo || perfil.papel === 'professor') && <Route path="/aprendizagem" element={<Aprendizagem />} />}
+          {(autonomo || gestor || perfil.papel === 'professor') && <Route path="/aprendizagem" element={<Aprendizagem />} />}
           <Route path="/planner" element={<Planner />} />
           {/* Na rede, Documentos mostra só o que foi compartilhado com a pessoa (chega pelo sino ou pelo link) */}
           <Route path="/documentos" element={<Documentos />} />
