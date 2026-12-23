@@ -10,6 +10,7 @@ import { carregarBncc, anoDaTurma } from '../lib/bncc'
 import { trimestresDaTurma } from '../lib/turnos'
 import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
+import { nomeArquivo } from '../lib/documentos'
 import { dificuldadeTurma, calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
@@ -84,6 +85,17 @@ export default function Aprendizagem() {
   // Link "registrar evidência" de outras telas: abre direto o registro
   useEffect(() => { if (d && qs.get('registrar') && !abriu.current) { abriu.current = true; setEvid({}) } }, [d])
 
+  // Ao imprimir ou salvar em PDF, o nome sugerido do arquivo é o título da página
+  const escola = perfil.ativa?.nome || perfil.escolas?.nome || ''
+  useEffect(() => {
+    if (!atual) return
+    const titulo = document.title
+    const antes = () => { document.title = nomeArquivo(['Mapa da aprendizagem', atual.turma.nome, escola, dataBr(hoje()).replaceAll('/', '-')].filter(Boolean).join(' - ')) }
+    const depois = () => { document.title = titulo }
+    addEventListener('beforeprint', antes); addEventListener('afterprint', depois)
+    return () => { removeEventListener('beforeprint', antes); removeEventListener('afterprint', depois) }
+  }, [atual, escola])
+
   if (!opcoes) return <p>Carregando...</p>
   if (!opcoes.length) return <SemTurma />
   if (bloqueado) return <section><h2>Mapa da aprendizagem</h2><p className="aviso">Este recurso faz parte do plano Premium. Seus registros continuam guardados.</p></section>
@@ -115,18 +127,27 @@ export default function Aprendizagem() {
       </div>
       {erro && <p className="aviso">{erro}</p>}
       {!atual ? <p className="dica">Escolha a disciplina, o ano e a turma.</p> : !d || d.sel !== sel ? !erro && <p>Carregando...</p> : <>
-        <p className="so-imprimir"><b>{atual.comp.nome} · Turma {atual.turma.nome} · {tri ? `${tri}º trimestre` : 'Ano todo'}</b></p>
+        <div className="so-imprimir apr-timbre">
+          <img src="/logo-horizontal.jpg" alt="DUCAI" />
+          <h1>Relatório: Mapa da aprendizagem</h1>
+          <h2>{rede ? 'Plano de recomposição' : 'Relatório completo'}</h2>
+          <p>{escola && <><b>Escola:</b> {escola} · </>}<b>Turma:</b> {atual.turma.nome} · <b>Disciplina:</b> {atual.comp.nome}<br />
+            <b>Período:</b> {tri ? `${tri}º trimestre` : 'Ano todo'} · <b>Professor(a):</b> {perfil.nome} · <b>Emitido em:</b> {dataBr(hoje())}</p>
+        </div>
         {!rede && <div className="kpis apr-kpis">{DIMENSOES.map(([k, nome, dica]) => <div key={k} className="cartao" title={dica}><small>{nome}s</small><b>{r[k]} <i>de {r.total}</i></b><div className="barra"><span className="ok" style={{ width: (r.total ? (r[k] / r.total) * 100 : 0) + '%' }} /></div></div>)}</div>}
         {!rede && <Confirmar {...ctx} />}
         {!rede && <div className="abas linha nao-imprimir">{ABAS.map(([k, v]) => { const n = k === 'coerencia' ? abertos.length : k === 'recomposicao' ? d.intervencoes.filter((i) => ['planejada', 'andamento'].includes(i.status) && !rascunho(i)).length : 0
           return <button key={k} className={aba === k ? '' : 'link'} aria-pressed={aba === k} onClick={() => irPara(k)}>{v}{n > 0 && ` (${n})`}</button> })}</div>}
         {['mapa', 'cobertura', 'graficos'].includes(aba) && <div className="linha apr-opcoes nao-imprimir"><label className="caixa"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Mostrar também as {doPeriodo.length - doPeriodo.filter((l) => l.temRegistro).length} habilidades do currículo sem nenhum registro</label><button className="link" onClick={() => window.print()}>🖨 Imprimir</button></div>}
+        <div className="nao-imprimir">
         {aba === 'mapa' && <Mapa {...ctx} />}
         {aba === 'graficos' && <Graficos {...ctx} />}
         {aba === 'cobertura' && <Cobertura {...ctx} />}
         {aba === 'evidencias' && <Evidencias {...ctx} />}
         {aba === 'recomposicao' && <Recomposicao {...ctx} />}
         {aba === 'coerencia' && <Coerencia {...ctx} />}
+        </div>
+        <div className="so-imprimir"><Relatorio {...ctx} /></div>
         {detalhe && <Detalhe {...ctx} {...detalhe} />}
         {evid && <EvidenciaRapida turmaId={atual.turma.id} compId={atual.comp.id} linhas={linhas} alunos={d.alunos} inicial={evid} valor={evid.valor} onSalvo={carregar} onFechar={() => setEvid(null)} />}
       </>}
@@ -191,6 +212,36 @@ function Graficos({ d, visiveis }) {
       <p className="dica">O número em cada faixa é a quantidade de alunos.</p>
     </div>
   </>
+}
+
+// Tudo o que é útil na tela, em um só relatório (só aparece na impressão), respeitando os filtros
+function Relatorio(ctx) {
+  const { d, visiveis, abertos, rede } = ctx
+  const cods = new Set(visiveis.map((l) => l.h.c))
+  const nomes = (ids) => (ids?.length ? ids.map((id) => d.alunos.find((a) => a.id === id)?.nome || 'Aluno que saiu da turma').join(', ') : 'Turma toda')
+  const evid = d.evidencias.filter((e) => cods.has(e.habilidade))
+  const planos = d.intervencoes.filter((i) => codigosDe(i).some((c) => cods.has(c)))
+  const emAndamento = planos.filter((i) => i.status === 'andamento')
+  const concluidas = planos.filter((i) => i.status === 'concluida')
+  const rascunhos = planos.filter(rascunho).length
+  const revisoes = abertos.filter((a) => a.habilidades.some((c) => cods.has(c)))
+  const tabela = (titulos, linhas, vazio) => (linhas.length ? <table className="apr-habs"><thead><tr>{titulos.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{linhas.map((c, n) => <tr key={n}>{c.map((v, k) => <td key={k}>{v || '—'}</td>)}</tr>)}</tbody></table> : <p>{vazio}</p>)
+  return <div className="apr-relatorio">
+    {!rede && <><h3>Mapa da turma</h3><Mapa {...ctx} /><h3>Gráficos</h3><Graficos {...ctx} /><h3>Cobertura curricular</h3><Cobertura {...ctx} /><h3>Evidências</h3>
+      {tabela(['Data', 'Habilidade', 'Tipo', 'Nível', 'Registro', 'Alunos'], evid.map((e) => [dataBr(e.data), e.habilidade, TIPOS_EVIDENCIA[e.tipo], NIVEIS[e.nivel], e.texto, nomes(e.alunos)]), 'Nenhuma evidência registrada.')}</>}
+    <h3>Resumo da recomposição</h3>
+    <p><b>Em andamento:</b> {emAndamento.length} · <b>Concluídas:</b> {concluidas.length}{rascunhos > 0 && <> · <b>Rascunhos:</b> {rascunhos}</>}</p>
+    <h4>Em andamento</h4>
+    {tabela(['Plano', 'Habilidades', 'Alunos', 'Objetivo', 'Estratégia', 'Revisão'], emAndamento.map((i) => [i.titulo, codigosDe(i).join(', '), nomes(i.alunos), i.objetivo, i.estrategia, i.revisao && dataBr(i.revisao)]), 'Nenhuma recomposição em andamento.')}
+    <h4>Concluídas</h4>
+    {!concluidas.length && <p>Nenhuma recomposição concluída.</p>}
+    {concluidas.map((i) => { const ls = codigosDe(i).map((c) => ctx.linhas.find((x) => x.h.c === c)).filter(Boolean)
+      const parecer = ls.flatMap((l) => l.evidencias).filter((e) => e.intervencao_id === i.id && e.texto.startsWith(PARECER)).at(-1)?.texto.slice(PARECER.length)
+      return <div key={i.id} className="apr-concluida"><p><b>{i.titulo}</b> · {codigosDe(i).join(', ')} · {nomes(i.alunos)}{i.concluida_em && ` · concluída em ${dataBr(i.concluida_em)}`}</p>
+        <Resultado linhas={antesDepois(ls, i, d.alunos)} parecer={parecer} /></div> })}
+    {!rede && <><h3>Coerência e revisões sugeridas</h3>
+      {tabela(['Tipo', 'Aviso', 'Detalhe'], revisoes.map((a) => [NIVEL_AVISO[a.nivel][0], a.titulo, a.texto]), 'Nenhum aviso aberto.')}</>}
+  </div>
 }
 
 function Cobertura({ visiveis, setDetalhe }) {
