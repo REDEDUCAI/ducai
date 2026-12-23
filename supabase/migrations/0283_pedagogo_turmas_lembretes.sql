@@ -48,3 +48,13 @@ create policy lembretes_enviar on public.lembretes for insert to authenticated w
   and (public.eh_admin() or exists (select 1 from public.turmas t where t.id = turma_id and t.pedagogo_id = auth.uid()))
   and exists (select 1 from public.vinculos v where v.turma_id = lembretes.turma_id and v.componente_id = lembretes.componente_id and v.professor_id = lembretes.professor_id));
 create policy lembretes_ver on public.lembretes for update to authenticated using (professor_id = auth.uid()) with check (professor_id = auth.uid());
+
+-- 4) Criar (e apagar) turma da rede: só a secretaria escolar e a administração (decisão do usuário, 23/12/2026).
+--    Apagar entra junto porque levaria os alunos da turma, contornando a trava do item 1.
+drop policy if exists turmas_secretaria_criar on public.turmas;
+create policy turmas_secretaria_criar on public.turmas for insert to authenticated
+  with check (dono_id is null and public.tem_nivel(escola_id, array['secretaria']));
+create policy turmas_criar_so_secretaria on public.turmas as restrictive for insert to authenticated
+  with check (dono_id is not null or public.eh_admin() or public.tem_nivel(escola_id, array['secretaria']));
+create policy turmas_apagar_so_secretaria on public.turmas as restrictive for delete to authenticated
+  using (dono_id is not null or public.eh_admin() or public.tem_nivel(escola_id, array['secretaria']));

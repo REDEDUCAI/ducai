@@ -605,6 +605,11 @@ select t.recusa('0283: secretaria não envia lembrete', $$insert into lembretes(
 select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
 select t.aceita('0283: professor marca o lembrete como visto', $$update lembretes set visto_em = now()$$);
 select t.recusa('0283: professor não altera o texto', $$update lembretes set texto = 'y'$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.recusa('0283: pedagogo não cria turma', $$insert into turmas(escola_id, ano_letivo, nome) values (t.i('marinalva'), 2025, '6º Z')$$, 'row-level');
+select t.recusa('0283: pedagogo não apaga turma', $$delete from turmas where id = t.i('tv')$$);
+select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
+select t.aceita('0283: secretaria cria turma', $$insert into turmas(escola_id, ano_letivo, nome) values (t.i('marinalva'), 2025, '6º Z')$$);
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
