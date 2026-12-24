@@ -160,8 +160,6 @@ export default function App() {
   const semG = !autonomo && perfil.semedGestao
   const secr = !autonomo && perfil.secretaria
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
-  // Autônomo: a cada novo login, começa escolhendo a escola de trabalho
-  if (autonomo && !demo && !sessionStorage.getItem('ducai-vinculo') && rota !== '/vinculo') { sessionStorage.setItem('ducai-vinculo', '1'); return <Navigate to="/vinculo" replace /> }
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
   if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<SoPlano recurso="boletim_pdf"><ImprimirRelatorio /></SoPlano>} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
@@ -266,7 +264,7 @@ export default function App() {
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             <NavLink to="/guia">Guia rápido</NavLink>
             <a href="#" onClick={async (e) => { e.preventDefault(); const a = await perguntar(`Ano letivo para consultar (em uso: ${perfil.ano_ativo}):`, perfil.ano); if (a && /^\d{4}$/.test(a)) { if (Number(a) === perfil.ano_ativo) localStorage.removeItem('ducai-ano'); else localStorage.setItem('ducai-ano', a); location.reload() } }}>Ano letivo: {perfil.ano}</a>
-            <a href="#" onClick={(e) => { e.preventDefault(); sessionStorage.removeItem('ducai-vinculo'); supabase.auth.signOut() }}>Sair</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut() }}>Sair</a>
           </div>
         </div>
       </header>

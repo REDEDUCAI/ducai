@@ -87,7 +87,7 @@ export default function MinhasTurmas() {
       <form className="bloco b-azul" onSubmit={criar}>
         <h3>+ Nova turma</h3>
         {!escolas.length && <p className="aviso">Você ainda não tem escolas. <Link to="/vinculo">Adicione em Minhas escolas</Link>.</p>}
-        <div className="linha">
+        <div className="linha campos-turma">
           {escolas.length > 0 && <select value={escola} onChange={(e) => setEscola(e.target.value)} title="Escola">{escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select>}
           <input placeholder="Nome (ex.: 6º A ou 1ª M01)" value={n.nome} onChange={(e) => setN({ ...n, nome: e.target.value })} />
           <select value={n.serie} onChange={(e) => mudaSerie({ serie: e.target.value })} title="Ano, série ou etapa">{Object.entries(SERIES).map(([g, l]) => <optgroup key={g} label={g}>{l.map((s) => <option key={s}>{s}</option>)}</optgroup>)}</select>
@@ -101,12 +101,12 @@ export default function MinhasTurmas() {
           {!lista.some((t) => t.nome === DEMO) && <button type="button" className="link" onClick={demonstracao}>🧪 Criar turma de demonstração</button>}
         </div>
       </form>
-      <table className="em-cartoes">
+      <table className="em-cartoes tab-turmas">
         <thead><tr><th>Turma</th><th>Escola</th><th>Série</th><th>Turno</th><th>Disciplinas</th>{comLogo.length > 0 && <th title="Plano de ensino e avaliações impressas">Logo da rede nos documentos</th>}<th></th></tr></thead>
         <tbody>{lista.filter((t) => !t.arquivada || verArq).map((t) => (
           <tr key={t.id}><td><b>{t.nome}</b>{t.arquivada && <> <span className="selo">Arquivada</span></>}</td><td>{t.escolas?.nome}{trilhaEstadual(t.escolas || {}, sres) && <><br /><small>{trilhaEstadual(t.escolas, sres)}</small></>}</td><td>{t.serie}</td><td>{t.turno}</td><td>{(t.vinculos || []).map((v) => v.componentes?.nome).join(', ')}</td>
             {comLogo.length > 0 && <td>{comLogo.includes(t.escolas?.rede_id) ? <label className="caixa" style={{ whiteSpace: 'nowrap' }}><input type="checkbox" style={{ width: 'auto' }} checked={t.timbre_rede} onChange={() => timbre(t)} /> Usar</label> : <small>rede sem logo</small>}</td>}
-            <td>{!t.arquivada && <Link className="botao" to={'/turmas/' + t.id}>Abrir turma</Link>} <button className="link" onClick={() => arquivar(t)}>{t.arquivada ? 'Reativar' : 'Arquivar'}</button> <button className="link" onClick={() => excluir(t)}>Excluir</button></td></tr>
+            <td><div className="acoes-turma">{!t.arquivada && <Link className="botao" to={'/turmas/' + t.id}>Abrir turma</Link>} <button className="link" onClick={() => arquivar(t)}>{t.arquivada ? 'Reativar' : 'Arquivar'}</button> <button className="link" onClick={() => excluir(t)}>Excluir</button></div></td></tr>
         ))}</tbody>
       </table>
       {lista.some((t) => t.arquivada) && <button className="link" onClick={() => setVerArq(!verArq)}>{verArq ? 'Ocultar arquivadas' : `Ver arquivadas (${lista.filter((t) => t.arquivada).length})`}</button>}

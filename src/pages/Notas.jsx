@@ -167,14 +167,16 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
           {!propria && <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th>}<th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? numR(rec[al.id]) : null, final = notaTri(s, r)
+          // Sem nenhum lançamento, não mostra zero (nem vermelho) para o estudante
+          const lancado = inicial(al.id) !== null || r !== null || avs.some((a) => num(notas[a.id + al.id]) !== null)
           return (
             <tr key={al.id}><td>{al.numero}</td><td><NomeAluno id={al.id} nome={al.nome} /></td>
               {avs.map((a) => [<td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>,
                 <td key={a.id + 'p'} className="td-par">{abaixo(a, al.id) && !a.sem_paralela ? <Rec v={par[a.id + al.id]} set={(x) => setPar((o) => ({ ...o, [a.id + al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>])}
               {!propria && <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>}
-              <td><b>{arred(s)}</b></td>
+              <td>{lancado ? <b>{arred(s)}</b> : <small>—</small>}</td>
               <td>{podeRec ? <Rec v={rec[al.id]} set={(x) => setRec((o) => ({ ...o, [al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>
-              <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td></tr>
+              {lancado ? <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td> : <td><small>—</small></td>}</tr>
           )
         })}</tbody>
       </table></div>
