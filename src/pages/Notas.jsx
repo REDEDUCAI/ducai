@@ -309,7 +309,9 @@ function Anual({ atual, alunos }) {
     const nReprov = semNoa === 'Reprovado' ? reprovadosPorNota(d.todas, al.id) : 0
     const podeNoa = semNoa === 'Reprovado' && nReprov <= 2
     const noaV = podeNoa && vn !== null && !isNaN(vn) ? vn : null
-    return { al, n, total, completo, fr, recf, nReprov, podeNoa, noa: noaV, final: notaAnualFinal({ total, recf, noa: noaV }), sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf, noa: noaV }) }
+    // Sem nenhuma nota no ano, o total e a nota final não aparecem como zero
+    const semNota = n.every((x) => x === null) && recf === null && noaV === null
+    return { al, n, semNota, total, completo, fr, recf, nReprov, podeNoa, noa: noaV, final: notaAnualFinal({ total, recf, noa: noaV }), sit: situacaoFinal({ completo, total, fr: d.geral[al.id]?.pct, recf, noa: noaV }) }
   })
   async function salvarNoa() {
     const up = [], del = []
@@ -340,7 +342,7 @@ function Anual({ atual, alunos }) {
       <div className="rolagem"><table className="notas notas-anual">
         <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th>{!propria && <th>NOA (0 a 100)</th>}<th>Nota final</th><th>Frequência</th>{!propria && <th>Situação</th>}</tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
-          <td><b>{arred(l.total)}</b></td>
+          <td>{l.semNota ? <small>—</small> : <b>{arred(l.total)}</b>}</td>
           <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
           {!propria && <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>}
           <td className={propria && l.completo ? (l.final < 60 ? 'st-devolvido' : 'st-aprovado') : ''}>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
