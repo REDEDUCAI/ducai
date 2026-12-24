@@ -16,7 +16,7 @@ export default function TermosUso() {
       </ul>
       <h2>3. Planos</h2>
       <ul>
-        <li>Há três planos: Grátis, Pago e Premium. Os recursos, as quantidades e o preço de cada um aparecem antes da contratação.</li>
+        <li>Há três planos: Grátis, Básico e Premium. Os recursos, as quantidades e o preço de cada um aparecem antes da contratação.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o mês já pago.</li>
         <li>Se você mudar para um plano menor, nada do que criou é apagado: só não será possível criar itens acima do novo limite.</li>
       </ul>

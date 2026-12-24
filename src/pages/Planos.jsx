@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { PainelPulso } from '../components/Pulso'
 import { supabase } from '../lib/supabase'
 
-// Administração › Planos da Conta Pessoal: liga ou desliga os limites e define o plano de uma conta. Sem cobrança.
-const NOMES = { gratis: 'Grátis', pago: 'Pago', premium: 'Premium' }
-const lim = (v) => (v === null ? 'Sem limite' : v === 0 ? '—' : v)
+// Administração › Planos: liga ou desliga os limites, marca o que cada plano (e as redes) acessa e define o plano de uma conta. Sem cobrança.
+const NOMES = { gratis: 'Grátis', pago: 'Básico', premium: 'Premium' }
+const PRECOS = { gratis: 'R$ 0', pago: 'R$ 9,70/mês', premium: 'R$ 19,70/mês' }
+const PLANOS = Object.keys(NOMES)
 
 export default function Planos() {
   const [d, setD] = useState(null)
@@ -20,6 +21,14 @@ export default function Planos() {
     if (!window.confirm(d.ativo ? 'Desligar os limites? Todas as contas voltam a usar tudo.' : 'Ligar os limites agora? Eles passam a valer para TODAS as Contas Pessoais, e quem não tem plano definido fica no Grátis. Nada do que já existe é apagado.')) return
     const { error } = await supabase.rpc('ligar_limites', { p_ativo: !d.ativo }); setMsg(error ? 'Erro: ' + error.message : 'Salvo.'); carregar()
   }
+  const mudar = (recurso, campo, v) => setD({ ...d, limites: d.limites.map((x) => (x.recurso === recurso ? { ...x, [campo]: v, mudou: true } : x)) })
+  async function salvarTabela() {
+    for (const x of d.limites.filter((l) => l.mudou)) {
+      const { error } = await supabase.rpc('salvar_limite', { p_recurso: x.recurso, p_gratis: x.gratis, p_pago: x.pago, p_premium: x.premium, p_rede: x.rede })
+      if (error) return setMsg(`Erro em ${x.nome}: ${error.message}`)
+    }
+    setMsg('Tabela de planos salva.'); carregar()
+  }
   async function definir(email, plano, ate) {
     const { data, error } = await supabase.rpc('definir_plano', { p_email: email, p_plano: plano, p_ate: ate || null })
     setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); carregar() }
@@ -28,7 +37,7 @@ export default function Planos() {
   return (
     <section>
       <div className="topo-pagina">
-        <h2>Planos da Conta Pessoal</h2>
+        <h2>Planos e acessos</h2>
       </div>
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
@@ -36,9 +45,14 @@ export default function Planos() {
         <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/termos">Ver a minuta dos Termos de Uso</Link>
       </div>
       {msg && <p className="aviso">{msg}</p>}
-      <div className="rolagem"><table><thead><tr><th>Recurso</th><th>Grátis</th><th>Pago</th><th>Premium</th></tr></thead>
-        <tbody>{d.limites.map((x) => <tr key={x.recurso}><td>{x.nome}</td><td>{lim(x.gratis)}</td><td>{lim(x.pago)}</td><td>{lim(x.premium)}</td></tr>)}</tbody></table></div>
-      <p className="dica">— : não incluído no plano.</p>
+      <div className="rolagem"><table><thead><tr><th>Recurso</th>{PLANOS.map((p) => <th key={p}>{NOMES[p]}<br /><small>{PRECOS[p]}</small></th>)}<th>Redes</th></tr></thead>
+        <tbody>{d.limites.map((x) => <tr key={x.recurso}><td>{x.nome}</td>
+          {PLANOS.map((p) => <td key={p}>{x.quantidade
+            ? <input type="number" min="0" className="campo-limite" placeholder="Sem limite" aria-label={`${x.nome}, ${NOMES[p]}`} value={x[p] ?? ''} onChange={(e) => mudar(x.recurso, p, e.target.value === '' ? null : Number(e.target.value))} />
+            : <input type="checkbox" aria-label={`${x.nome}, ${NOMES[p]}`} checked={x[p] !== 0} onChange={(e) => mudar(x.recurso, p, e.target.checked ? null : 0)} />}</td>)}
+          <td>{x.quantidade ? 'Sem limite' : <input type="checkbox" aria-label={`${x.nome}, redes`} checked={x.rede} onChange={(e) => mudar(x.recurso, 'rede', e.target.checked)} />}</td></tr>)}</tbody></table></div>
+      <p className="dica">Marcado = incluído. Nas quantidades, deixe em branco para não ter limite.</p>
+      <p><button disabled={!d.limites.some((l) => l.mudou)} onClick={salvarTabela}>Salvar tabela de planos</button></p>
       <form className="cartao" onSubmit={(e) => { e.preventDefault(); definir(f.email, f.plano, f.ate) }}>
         <h3>Definir o plano de uma conta</h3>
         <div className="linha">

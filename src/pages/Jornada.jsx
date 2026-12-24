@@ -15,7 +15,7 @@ const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom d
 export default function Jornada() {
   const { perfil } = useSessao()
   const rede = modoDe(perfil) === 'rede'
-  const liberado = useLiberado('jornada') || rede
+  const liberado = useLiberado('jornada')
   const [d, setD] = useState(null)
   useEffect(() => { supabase.rpc('minha_jornada', { p_ano: perfil.ano, p_escola: rede ? perfil.escola_id || null : perfil.escola_ativa_id || null, p_rede: rede }).then(({ data, error }) => setD(error ? { erro: error.message } : data)) }, [])
   if (!liberado) return <section><h2>Minha Jornada Docente</h2><p className="aviso">Este recurso não faz parte do seu plano. O que você já criou continua guardado.</p></section>
