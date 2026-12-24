@@ -19,7 +19,7 @@ export function TimbradoTopo({ rede, escola, turma }) {
   return (
     <div className="timbrado">
       <div className="tb-logo">{src(rede?.logo) && <img src={src(rede.logo)} alt="Logo da rede" />}</div>
-      <div className="tb-txt"><b>PREFEITURA MUNICIPAL DE {(rede?.municipio || '').toUpperCase()}</b><br />SECRETARIA MUNICIPAL DE EDUCAÇÃO<br /><span>{(escola?.nome || '').toUpperCase()}</span></div>
+      <div className="tb-txt">{linhasDaRede(rede).map((l, i) => <div key={i}>{i ? l : <b>{l}</b>}</div>)}<span>{(escola?.nome || '').toUpperCase()}</span></div>
       <div className="tb-logo">{src(escola?.logo) && <img src={src(escola.logo)} alt="Logo da escola" />}</div>
     </div>
   )

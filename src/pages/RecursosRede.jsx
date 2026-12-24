@@ -233,6 +233,7 @@ export function RegrasRede() {
   ]).then(([t, r]) => { setTris(t.data || []); if (r.data?.pontos) setPontos(r.data.pontos) })
   useEffect(() => { ler() }, [rede])
   async function trava(n, v) {
+    if (!window.confirm(`${n}º trimestre: mudar o registro do diário para "${TRAVAS[v]}"? Vale para todas as escolas da rede.`)) return
     const { error } = await supabase.rpc('definir_trava_trimestre', { p_rede: rede, p_ano: ANO_LETIVO, p_tri: n, p_trava: v })
     setMsg(error ? 'Erro: ' + error.message : `${n}º trimestre: ${TRAVAS[v]}.`); ler()
   }

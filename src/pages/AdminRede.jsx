@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { perguntar } from '../lib/perguntar'
+import { redePadrao } from '../lib/redes'
 
 // Redes que o usuário administra: todas (admin da plataforma) ou as da sua Secretaria de Educação (gestão)
 export function useRedes(perfil) {
   const [redes, setRedes] = useState([])
   useEffect(() => {
-    if (perfil.papel === 'admin' && !perfil.papel_real) supabase.from('redes').select('id,nome,municipio,uf,tipo').order('nome').then(({ data }) => setRedes(data || []))
+    if (perfil.papel === 'admin' && !perfil.papel_real) supabase.from('redes').select('id,nome,municipio,uf,tipo').order('nome').then(({ data }) => { const p = redePadrao(data || [], perfil); setRedes(p ? [p, ...data.filter((x) => x.id !== p.id)] : []) })
     else setRedes((perfil.semed || []).filter((s) => s.nivel === 'gestao').map((s) => ({ id: s.rede_id, nome: s.rede })))
   }, [])
   return redes
