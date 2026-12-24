@@ -619,6 +619,9 @@ select t.recusa('0301: pedagogo não troca a escola da ficha', $$update fichas_p
 select t.aceita('0301: pedagogo edita a ficha', $$update fichas_professores set telefone = '1' where email = 'ficha-teste@exemplo.com'$$);
 reset role;
 
+select t.ok('0301: avisos e painel contam só a rede e seguem sem as turmas de teste',
+  (select bool_and(prosrc like '%t.dono_id is null%' and prosrc like '%not ilike ''%teste%''%') from pg_proc where proname in ('inconsistencias', 'painel_rede')));
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
