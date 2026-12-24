@@ -37,7 +37,7 @@ export default function Habilidades({ componente, ano, trimestre, valor, onChang
     <div className="habilidades">
       {!somenteLeitura && (
         <div className="linha">
-          <input placeholder={soPeriodo ? 'Buscar por código ou palavra (habilidades do período)' : 'Buscar por código ou palavra (procura em todo o ano)'} value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder="Buscar por código ou palavra" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <span className="dica">{valor.length} selecionada(s) · {lista.length} na lista</span>
           {filtroTxt && !soPeriodo && <label className="dica"><input type="checkbox" checked={verTodas} onChange={(e) => setVerTodas(e.target.checked)} /> mostrar todas do ano (hoje: {filtroTxt})</label>}
         </div>

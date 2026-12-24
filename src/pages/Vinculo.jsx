@@ -21,7 +21,6 @@ export default function Vinculo() {
   async function selecionar(modo, escola) {
     const { error } = await selecionarVinculo(modo, escola)
     if (error) return setMsg('Erro: ' + error.message)
-    sessionStorage.setItem('ducai-vinculo', '1')
     await recarregarPerfil()
     // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
     if (modo === 'autonomo' && !escola) { setMsg('Conta Pessoal ativada. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
