@@ -612,6 +612,13 @@ select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
 select t.aceita('0283: secretaria cria turma', $$insert into turmas(escola_id, ano_letivo, nome) values (t.i('marinalva'), 2025, '6º Z')$$);
 reset role;
 
+insert into fichas_professores(escola_id, nome, email) values (t.i('marinalva'), 'Ficha Teste', 'ficha-teste@exemplo.com');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.recusa('0301: pedagogo não troca a escola da ficha', $$update fichas_professores set escola_id = t.i('outra') where email = 'ficha-teste@exemplo.com'$$, 'secretaria');
+select t.aceita('0301: pedagogo edita a ficha', $$update fichas_professores set telefone = '1' where email = 'ficha-teste@exemplo.com'$$);
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

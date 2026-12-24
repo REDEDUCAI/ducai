@@ -16,6 +16,8 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
   const [comps, setComps] = useState([])
   const [escolas, setEscolas] = useState([])
   const [msg, setMsg] = useState('')
+  // Só a secretaria escolar (ou o admin) troca a escola da ficha
+  const trocaEscola = eu.papel === 'admin' || !!eu.secretaria || !!eu.semedGestao
 
   useEffect(() => {
     supabase.from('componentes').select('codigo,nome').eq(colunaComps(), true).order('nome').then(({ data }) => setComps(data || []))
@@ -23,14 +25,17 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
     const q = fichaId ? supabase.from('fichas_professores').select('*').eq('id', fichaId).maybeSingle()
       : perfil ? supabase.from('fichas_professores').select('*').eq('perfil_id', perfil.id).maybeSingle() : null
     if (!q) return setF({ ...VAZIA, escola_id: eu.escola_id || '' })
-    q.then(({ data }) => setF(data || { ...VAZIA, nome: perfil?.nome || '', email: perfil?.email || '', escola_id: perfil?.escola_id || eu.escola_id || '' }))
+    // Turno já cadastrado no perfil vem marcado quando a ficha ainda não o tem
+    const turnos = perfil?.turnos || []
+    q.then(({ data }) => setF(data ? { ...data, turnos: data.turnos?.length ? data.turnos : turnos }
+      : { ...VAZIA, turnos, nome: perfil?.nome || '', email: perfil?.email || '', escola_id: perfil?.escola_id || eu.escola_id || '' }))
   }, [fichaId, perfil?.id])
 
   async function salvar(e) {
     e.preventDefault()
     if (!(f.turnos || []).length) return setMsg('Escolha o turno de trabalho (Integral ou os turnos).')
     const { id, criado_em, atualizado_em, ...dados } = f
-    if (!dados.escola_id) dados.escola_id = escolas[0]?.id || null
+    if (!dados.escola_id) dados.escola_id = perfil?.escola_id || eu.escola_id || null
     if (perfil) dados.perfil_id = perfil.id
     const r = id ? await supabase.from('fichas_professores').update(dados).eq('id', id).select().single()
       : await supabase.from('fichas_professores').insert({ ...dados, criado_por: eu.id }).select().single()
@@ -65,7 +70,7 @@ export default function FichaProfessor({ fichaId, perfil, comDisciplinas, onSalv
         {campo('pos_graduacao', 'Pós-graduação', { placeholder: 'Especialização, mestrado...' })}
         {escolas.length > 1 && (
           <label className="campo">Escola
-            <select value={f.escola_id || ''} onChange={(e) => setF({ ...f, escola_id: e.target.value })}>{escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+            <select value={f.escola_id || ''} disabled={!trocaEscola} title={trocaEscola ? undefined : 'Só a secretaria escolar troca a escola'} onChange={(e) => setF({ ...f, escola_id: e.target.value })}>{escolas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
           </label>
         )}
       </div>
