@@ -85,7 +85,7 @@ export default function Inicio() {
     const conta = (q) => q.then((r) => r.count ?? 0)
     Promise.all([
       conta(autonomo ? (perfil.escola_ativa_id ? supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id).eq('arquivada', false).eq('escola_id', perfil.escola_ativa_id) : supabase.from('turmas').select('*', { count: 'exact', head: true }).eq('dono_id', perfil.id).eq('arquivada', false)) : perfil.papel === 'professor' ? supabase.from('vinculos').select('turma_id, turmas!inner(dono_id)').eq('professor_id', perfil.id).is('turmas.dono_id', null).then((r) => ({ count: new Set((r.data || []).map((x) => x.turma_id)).size })) : supabase.from('turmas').select('*', { count: 'exact', head: true }).is('dono_id', null)),
-      conta(supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true)),
+      conta(autonomo ? supabase.from('alunos').select('*', { count: 'exact', head: true }).eq('ativo', true) : supabase.from('alunos').select('id, turmas!alunos_turma_id_fkey!inner(dono_id)', { count: 'exact', head: true }).eq('ativo', true).is('turmas.dono_id', null)),
       admin ? conta(supabase.from('perfis').select('*', { count: 'exact', head: true }).eq('papel', 'pendente')) : 0,
     ]).then(([turmas, alunos, pendentes]) => setN({ turmas, alunos, pendentes }))
   }, [])
