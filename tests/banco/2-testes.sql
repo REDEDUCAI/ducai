@@ -289,7 +289,7 @@ select t.recusa('planos: professor não muda o próprio plano', $$insert into as
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select ligar_limites(true) \g /dev/null
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
-select t.ok('planos: ligados, Grátis tem limite', limite_plano('turmas') = 6 and limite_plano('mapa_aprendizagem') = 0);
+select t.ok('planos: ligados, Grátis tem limite', limite_plano('turmas') = 5 and limite_plano('mapa_aprendizagem') = 0);
 select t.recusa('planos: Grátis não cria conquista', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('tauto'), 'conquista', 'X')$$, 'não faz parte');
 select t.ok('planos: o que já existe continua visível', t.conta($$turma_atividades where turma_id = t.i('tauto')$$) = 1);
 select t.recusa('planos: 3ª prova no trimestre barrada no Grátis', $$select vincular_prova(t.i('pauto'), array[t.i('tauto')])$$, 'Limite do seu plano: 2');

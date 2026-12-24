@@ -4,6 +4,8 @@
 alter table public.planos_limites add column if not exists rede boolean not null default true;
 alter table public.planos_limites add column if not exists quantidade boolean not null default false;
 update public.planos_limites set quantidade = recurso in ('escolas', 'turmas', 'provas_turma_trimestre', 'sala_atividades');
+-- Pedido do usuário, 24/12: Grátis com 5 turmas ativas
+update public.planos_limites set gratis = 5 where recurso = 'turmas';
 
 -- Mesma regra da tela (src/lib/modo.js): quem está trabalhando pela escola ou pela rede
 create or replace function public.em_rede() returns boolean language sql stable security definer set search_path = public as $$
