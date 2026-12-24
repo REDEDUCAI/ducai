@@ -49,7 +49,8 @@ export default function PainelEscola() {
         {card(d.turmas.length, 'turmas', '/turmas')}
         {card(alunos, 'alunos ativos', '/alunos')}
         {card(d.profs, d.profs === 1 ? 'professor com turma' : 'professores com turma', '/professores')}
-        {card(d.turmas.filter((x) => !x.supervisor).length, 'turmas sem pedagogo supervisor', '/turmas', d.turmas.some((x) => !x.supervisor) ? 'alerta' : 'ok')}
+        {/* Definir o supervisor é tarefa da secretaria: o quadro só aparece para ela e para o admin */}
+        {(perfil.secretaria || perfil.papel === 'admin') && card(d.turmas.filter((x) => !x.supervisor).length, 'turmas sem pedagogo supervisor', '/turmas', d.turmas.some((x) => !x.supervisor) ? 'alerta' : 'ok')}
       </div>
       <h3>Aprendizagem e frequência</h3>
       <div className="pe-grade">

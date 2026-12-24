@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ANO_LETIVO } from '../lib/ano'
+import { useSessao } from '../lib/sessao'
 
 // Resumo da escola na página Início (pedido do usuário, 21/12/2026): turmas, alunos, alunos por turma e turno.
 export default function ResumoEscola({ escolaId }) {
+  const { perfil } = useSessao()
   const [d, setD] = useState(null)
   useEffect(() => {
     if (!escolaId) return
@@ -34,7 +36,7 @@ export default function ResumoEscola({ escolaId }) {
         <div className="pe-card"><b>{media}</b><span>alunos por turma (média das turmas com alunos)</span></div>
         <div className="pe-card"><b>{d.profs}</b><span>{d.profs === 1 ? 'professor' : 'professores'} com turma</span></div>
         <div className={'pe-card ' + (d.turmas.some((x) => !x.n) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.n).length}</b><span>{d.turmas.filter((x) => !x.n).length === 1 ? 'turma' : 'turmas'} sem aluno</span></div>
-        <div className={'pe-card ' + (d.turmas.some((x) => !x.pedagogo_id) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.pedagogo_id).length}</b><span>turmas sem pedagogo supervisor</span></div>
+        {(perfil.secretaria || perfil.papel === 'admin') && <div className={'pe-card ' + (d.turmas.some((x) => !x.pedagogo_id) ? 'alerta' : 'ok')}><b>{d.turmas.filter((x) => !x.pedagogo_id).length}</b><span>turmas sem pedagogo supervisor</span></div>}
       </div>
       {turnos.length > 0 && <p className="dica">Por turno: {turnos.map(([k, v]) => `${k}: ${v.t} ${v.t === 1 ? 'turma' : 'turmas'}, ${v.a} ${v.a === 1 ? 'aluno' : 'alunos'}`).join(' · ')}</p>}
       <div className="barras-turmas">{d.turmas.map((t) => (
