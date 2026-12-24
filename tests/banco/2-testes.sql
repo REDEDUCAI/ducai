@@ -622,6 +622,15 @@ reset role;
 select t.ok('0301: avisos e painel contam só a rede e seguem sem as turmas de teste',
   (select bool_and(prosrc like '%t.dono_id is null%' and prosrc like '%not ilike ''%teste%''%') from pg_proc where proname in ('inconsistencias', 'painel_rede')));
 
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+update turmas set pedagogo_id = t.i('ped') where id = t.i('t6');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.ok('0302: professor da turma vê o nome do supervisor', t.conta('nomes_equipe_turma(t.i(''t6''))') = 1);
+select set_config('request.jwt.claim.sub', t.i('profB')::text, false) \g /dev/null
+select t.ok('0302: professor de outra escola não vê', t.conta('nomes_equipe_turma(t.i(''t6''))') = 0);
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

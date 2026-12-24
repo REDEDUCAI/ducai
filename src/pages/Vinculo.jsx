@@ -23,7 +23,7 @@ export default function Vinculo() {
     if (error) return setMsg('Erro: ' + error.message)
     await recarregarPerfil()
     // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
-    if (modo === 'autonomo' && !escola) { setMsg('Conta Pessoal ativada. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
+    if (modo === 'autonomo' && !escola && !lista.length) { setMsg('Conta Pessoal ativada. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
     ir('/areadetrabalho')
   }
   async function remover(e) {
