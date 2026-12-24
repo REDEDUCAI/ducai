@@ -36,7 +36,7 @@ export default function Turma() {
     ])
     setTurma(t.data); setAlunos(a.data || [])
     const ids = [t.data?.pedagogo_id, t.data?.orientador_id].filter(Boolean)
-    if (ids.length) supabase.from('perfis').select('id,nome').in('id', ids).then(({ data }) => setEquipe(Object.fromEntries((data || []).map((p) => [p.id, p.nome]))))
+    if (ids.length) supabase.rpc('nomes_equipe_turma', { p_turma: id }).then(({ data }) => setEquipe(Object.fromEntries((data || []).map((p) => [p.id, p.nome]))))
     // Intervenções pedagógicas: as da turma toda aparecem aqui; as de cada aluno, na ficha dele (pedido do usuário, 21/12/2026)
     supabase.from('acompanhamentos').select('id,aluno_id,data,objetivo,material,atividade,observacao,perfis!autor_id(nome)').eq('turma_id', id).order('data', { ascending: false }).then(({ data }) => setInterv(data || []))
     supabase.from('provas').select('id,titulo,tipo,data,questoes,componentes(nome),provas_alunos(acertos)').eq('turma_id', id).order('data', { nullsFirst: false }).then(({ data }) => setProvas(data || []))
