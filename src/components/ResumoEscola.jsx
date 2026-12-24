@@ -12,7 +12,7 @@ export default function ResumoEscola({ escolaId }) {
     if (!escolaId) return
     Promise.all([
       supabase.from('turmas').select('id,nome,turno,serie,pedagogo_id,alunos!alunos_turma_id_fkey(id,ativo,estudante_id)').eq('escola_id', escolaId).is('dono_id', null).eq('ano_letivo', ANO_LETIVO).order('nome'),
-      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
+      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId).is('turmas.dono_id', null),
     ]).then(([t, v]) => {
       // Turmas de teste não entram nos números (23/12/2026)
       const turmas = (t.data || []).filter((x) => !/teste/i.test(x.nome)).map((x) => ({ ...x, n: (x.alunos || []).filter((a) => a.ativo).length }))
