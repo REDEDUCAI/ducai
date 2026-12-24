@@ -1,3 +1,4 @@
+import { linhasDaRede } from '../lib/timbre'
 import { Fragment } from 'react'
 import { MISSAO } from '../lib/marca'
 import { SECOES, ASSINATURAS, idade } from '../lib/pei'
@@ -60,7 +61,7 @@ export default function DocumentoPei({ dados: d, cadastro, familia, ano, semestr
       <table className="pei-assina" {...TAB}><tbody>{ASSINATURAS.map((a) => <tr key={a}><td>Assinatura do {a}:</td></tr>)}</tbody></table>
       <p>{rede?.municipio || 'Guarapari'}, __________ de __________________________________ de __________________</p>
       {status !== 'aprovado' && <p className="pdf-aprov">PEI ainda não aprovado pelo pedagogo.</p>}
-      <p className="pei-rodape">SECRETARIA MUNICIPAL DE EDUCAÇÃO – EDUCAÇÃO ESPECIAL {ano}</p>
+      <p className="pei-rodape">{linhasDaRede(rede).at(-1)} – EDUCAÇÃO ESPECIAL {ano}</p>
       <p className="pdf-rodape" style={{ textAlign: 'center' }}>Documento sigiloso: contém dados pessoais sensíveis (LGPD, art. 11). Gerado pela DUCAI em {new Date().toLocaleDateString('pt-BR')} · Uma rede de inteligência humanizada para a educação.<br />Nossa missão: {MISSAO}</p>
     </div>
   )

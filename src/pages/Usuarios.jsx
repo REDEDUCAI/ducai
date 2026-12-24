@@ -15,6 +15,7 @@ export default function Usuarios() {
   const [msg, setMsg] = useState('')
 
   async function turnos(u, t) {
+    if (!window.confirm(`${(u.turnos || []).includes(t) ? 'Retirar' : 'Incluir'} o turno ${t} ${(u.turnos || []).includes(t) ? 'de' : 'para'} ${u.nome}?`)) return
     const lista = (u.turnos || []).includes(t) ? u.turnos.filter((x) => x !== t) : [...(u.turnos || []), t]
     const { error } = await supabase.rpc('definir_turnos', { usuario: u.id, lista })
     setMsg(error ? 'Erro: ' + error.message : 'Turnos salvos.'); if (!error) carregar()
@@ -40,6 +41,8 @@ export default function Usuarios() {
     setMsg(error ? 'Erro: ' + error.message : liberar ? `CPF liberado. Responda a ${c.email} orientando a fazer o cadastro.` : 'Contestação recusada.'); carregar()
   }
   async function definir(u, papel, escola) {
+    const mudancas = [papel !== u.papel && `perfil: ${PAPEIS[papel]}`, (escola || null) !== (u.escola_id || null) && u.papel !== 'pendente' && `escola: ${escola ? nomeEscola(escola) : 'Sem escola'}`].filter(Boolean)
+    if (mudancas.length && !window.confirm(`Alterar o cadastro de ${u.nome}?\n${mudancas.join('\n')}`)) return
     const { error } = await supabase.rpc('definir_perfil', { usuario: u.id, novo_papel: papel, escola: escola || null })
     setMsg(error ? 'Erro: ' + error.message : 'Perfil atualizado.')
     if (!error) carregar()
@@ -55,7 +58,7 @@ export default function Usuarios() {
     {u.ficha && <span className="selo ok">ficha da escola ✓ ({u.ficha})</span>}
   </>
   return (
-    <section>
+    <section className="usuarios">
       {abertas.length > 0 && <div className="bloco b-azul">
         <h3>⚠ Contestações de CPF ({abertas.length})</h3>
         {abertas.map((c) => (
