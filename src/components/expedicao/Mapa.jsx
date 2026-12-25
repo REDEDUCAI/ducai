@@ -14,13 +14,23 @@ const SIMPLES = { version: 8, sources: { es: { type: 'geojson', data: LIMITES, a
 const MUNDO = 'https://tiles.openfreemap.org/styles/liberty'
 
 const marca = (texto, classe) => { const e = document.createElement('div'); e.className = classe; e.textContent = texto; return e }
+// Missões de tocar em um estado do Brasil ou em um país: sem nomes no mapa
+const AREAS = { br: { dados: '/expedicao/brasil-estados.json', centro: [-54, -14], zoom: 2.6, fonte: 'Limites: IBGE' }, mu: { dados: '/expedicao/mundo.json', centro: [10, 15], zoom: 0, fonte: 'Limites: Natural Earth' } }
+const estiloAreas = (a) => ({ version: 8, sources: { a: { type: 'geojson', data: a.dados, attribution: a.fonte } }, layers: [
+  { id: 'mar', type: 'background', paint: { 'background-color': '#a9d6e5' } },
+  { id: 'area', type: 'fill', source: 'a', paint: { 'fill-color': '#d8e8cd' } },
+  { id: 'escolhida', type: 'fill', source: 'a', paint: { 'fill-color': '#f59e0b' }, filter: ['==', ['get', 'c'], ''] },
+  { id: 'linhas', type: 'line', source: 'a', paint: { 'line-color': '#4d6b42', 'line-width': 1 } }] })
+
 const linha = (c) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } })
 
-export default function Mapa({ livre, pontos = [], centro, zoom, grade, escala = livre, toque, marcado, aoIniciar }) {
+export default function Mapa({ livre, camada, escolhido, toqueArea, pontos = [], centro, zoom, grade, escala = livre, toque, marcado, aoIniciar }) {
+  const aoArea = useRef(toqueArea)
+  aoArea.current = toqueArea
   const caixa = useRef(null), ref = useRef(null), aoTocar = useRef(toque)
   aoTocar.current = toque
   useEffect(() => {
-    const m = new maplibregl.Map({ container: caixa.current, style: livre ? MUNDO : SIMPLES, center: centro, zoom, attributionControl: { compact: false }, dragRotate: livre, pitchWithRotate: false })
+    const m = new maplibregl.Map({ container: caixa.current, style: camada ? estiloAreas(AREAS[camada]) : livre ? MUNDO : SIMPLES, center: camada ? AREAS[camada].centro : centro, minZoom: camada === 'mu' ? -1 : 0, zoom: camada ? AREAS[camada].zoom : zoom, attributionControl: { compact: false }, dragRotate: livre, pitchWithRotate: false })
     ref.current = m
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }))
     if (escala) m.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 140 }))
@@ -36,7 +46,11 @@ export default function Mapa({ livre, pontos = [], centro, zoom, grade, escala =
         m.addLayer({ id: 'grade', type: 'line', source: 'grade', paint: { 'line-color': '#12306b', 'line-width': 1, 'line-dasharray': [3, 2] } })
       })
     }
-    m.on('click', (e) => aoTocar.current?.([e.lngLat.lng, e.lngLat.lat]))
+    m.on('click', (e) => {
+      aoTocar.current?.([e.lngLat.lng, e.lngLat.lat])
+      if (camada && aoArea.current) { const c = m.queryRenderedFeatures(e.point, { layers: ['area'] })[0]?.properties.c; if (c) aoArea.current(c) }
+    })
+    if (camada === 'mu') m.fitBounds([[-170, -58], [178, 78]], { padding: 4, duration: 0 })
     aoIniciar?.(m)
     return () => m.remove()
   }, [])
@@ -45,5 +59,10 @@ export default function Mapa({ livre, pontos = [], centro, zoom, grade, escala =
     const p = new maplibregl.Marker({ color: '#c1121f' }).setLngLat(marcado).addTo(ref.current)
     return () => p.remove()
   }, [marcado])
+  useEffect(() => {
+    const m = ref.current
+    if (!camada || !escolhido) return
+    m.setFilter('escolhida', ['==', ['get', 'c'], escolhido])
+  }, [escolhido])
   return <div className="ex-mapa" ref={caixa} />
 }

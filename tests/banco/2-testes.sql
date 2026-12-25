@@ -1217,12 +1217,12 @@ select t.ok('expedição: entra sem acento e sem o nome do meio', expedicao_entr
 reset role;
 insert into t.id select 'etk', token from expedicao_participantes where sessao_id = t.i('exq');
 set role anon;
-select t.ok('expedição: máximo 600', (expedicao_salvar(t.i('etk'), (select jsonb_object_agg(g, '{"a":true}'::jsonb) from generate_series(1, 9) g))->>'pontos')::int = 600);
-select t.ok('expedição: não refaz missão', expedicao_salvar(t.i('etk'), '{"1":{"a":false}}')->>'pontos' = '600');
+select t.ok('expedição: máximo 1000', (expedicao_salvar(t.i('etk'), (select jsonb_object_agg(g, '{"a":true}'::jsonb) from generate_series(1, 12) g))->>'pontos')::int = 1000);
+select t.ok('expedição: não refaz missão', expedicao_salvar(t.i('etk'), '{"1":{"a":false}}')->>'pontos' = '1000');
 reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
 select t.aceita('expedição: professor gera link individual', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$);
-select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 600') = 1);
+select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 1000') = 1);
 select t.aceita('expedição: professor encerra', $$update expedicao_sessoes set situacao = 'encerrada' where id = t.i('exq')$$);
 select t.sou('profB') \g /dev/null
 select t.ok('expedição: outro professor não vê', t.conta('expedicao_participantes') = 0 and t.conta('expedicao_sessoes') = 0);
