@@ -42,7 +42,7 @@ export default function Planos() {
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
         <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>
-        <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/termos">Ver a minuta dos Termos de Uso</Link>
+        <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/termos">Ver os Termos de Uso</Link>
       </div>
       {msg && <p className="aviso">{msg}</p>}
       <div className="rolagem"><table><thead><tr><th>Recurso</th>{PLANOS.map((p) => <th key={p}>{NOMES[p]}<br /><small>{PRECOS[p]}</small></th>)}<th>Redes</th></tr></thead>
