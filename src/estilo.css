@@ -1476,5 +1476,11 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 .ret-atalho strong { color: #12306b; font-size: 1.05rem; } .ret-painel .retaguarda-cartoes + table, .ret-painel .cartao { margin-top: 1rem; }
 @media (min-width: 821px) { .ret-painel .retaguarda-cartoes { grid-template-columns: repeat(3, 1fr); } }
 .ret-divisoes { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-details.cartao > summary { cursor: pointer; font-weight: 600; color: #12306b; } details.cartao .ret-config { margin-top: 1rem; }
 .usuarios > h3 { margin: 1.2rem 0 .5rem; }
+/* Contas da rede por escola: as tabelas ficam todas com as mesmas colunas */
+.usuarios h4 { margin: .8rem 0 .4rem; color: #12306b; } .ret-contas .linha { gap: .4rem; flex-wrap: wrap; align-items: center; }
+@media (min-width: 821px) { table.ret-contas { table-layout: fixed; width: 100%; } .ret-contas th:nth-child(1) { width: 17%; } .ret-contas th:nth-child(2) { width: 21%; } .ret-contas th:nth-child(3) { width: 12%; } .ret-contas th:nth-child(4) { width: 11%; } .ret-contas th:nth-child(5) { width: 11%; } .ret-contas td { overflow-wrap: anywhere; } }
+.filtros-contas { flex-wrap: wrap; }
+.ret-contas td .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ret-contas td .linha > * { margin: 0; padding: .25rem .3rem; font-size: .85rem; text-align: center; justify-content: center; }
+.usuarios h3 { margin: 1.2rem 0 .5rem; }
+@media (min-width: 821px) { .ret-filtros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; } .ret-filtros .campo:first-child { grid-column: 1 / -1; } .ret-filtros .campo select { width: 100%; } .ret-filtros .limpar { justify-self: start; align-self: end; } .ret-contas th:nth-child(6) { width: 28%; } .ret-contas th:nth-child(2) { width: 20%; } .ret-contas th:nth-child(1) { width: 16%; } .ret-contas th:nth-child(3) { width: 13%; } .ret-contas th:nth-child(4) { width: 11%; } .ret-contas th:nth-child(5) { width: 12%; } }

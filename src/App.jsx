@@ -33,7 +33,7 @@ const SETORES = [
   ['/planos', 'Financeiro', ['/planos']],
   ['/administrativo', 'Administrativo', ['/administrativo', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']],
   ['/redes', 'Redes', ['/redes', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede']],
-  ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/usuarios']],
+  ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/config-planos', '/usuarios']],
   ['/sistema', 'Sistema', ['/sistema']],
 ]
 const ROTAS_RETAGUARDA = ['/retaguarda', ...SETORES.flatMap((s) => s[2])]
@@ -71,6 +71,7 @@ const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Atividades = carregar(() => import('./pages/Atividades'))
 const Indicadores = carregar(() => import('./pages/Indicadores'))
 const Planos = carregar(() => import('./pages/Planos'))
+const PaginaPlanos = carregar(() => import('./pages/Planos').then((m) => ({ default: m.PaginaPlanos })))
 const TermosUso = carregar(() => import('./pages/TermosUso'))
 const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
@@ -137,6 +138,7 @@ export default function App() {
     return () => document.removeEventListener('pointerover', solta)
   }, [rota])
   const [menu, setMenu] = useState(false)
+  const [recarga, setRecarga] = useState(0) // clicar na logo ou no item da tela já aberta busca os dados de novo
   if (rota === '/sala-offline') return <SalaOffline />
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
@@ -210,7 +212,10 @@ export default function App() {
       {admin && perfil.nivelRede && <div className="faixa-demo">🏫 Você está administrando <b>{perfil.escolas?.nome}</b>. Para sair, use ← Retaguarda.</div>}
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
-      <header className={perfil.nivelRede && !autonomo ? 'menu-rede' : undefined}>
+      <header className={perfil.nivelRede && !autonomo ? 'menu-rede' : undefined} onClick={(e) => {
+        const a = e.target.closest('a')
+        if (a && a.getAttribute('href') !== '#' && a.pathname === location.pathname) { setRecarga((n) => n + 1); window.scrollTo(0, 0) }
+      }}>
         <NavLink to={inicio} className="logo-link" title={retaguarda ? 'Retaguarda' : 'Área de trabalho'}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
@@ -219,6 +224,7 @@ export default function App() {
             {SETORES.map(([para, nome, rotas]) => nome === 'Contas' ? <Fragment key={para}>{sub('Contas', rotas, <>
               <NavLink to="/contas-rede">Rede</NavLink>
               <NavLink to="/assinaturas">Assinaturas</NavLink>
+              <NavLink to="/config-planos">Configuração dos planos</NavLink>
             </>)}</Fragment> : <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
@@ -311,7 +317,7 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main>
+      <main key={recarga}>
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           {admin && <Route path="/retaguarda" element={<Retaguarda />} />}
@@ -358,6 +364,7 @@ export default function App() {
           {autonomo ? <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />
             : perfil.papel === 'professor' && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
           {admin && <Route path="/planos" element={<Planos />} />}
+          {admin && <Route path="/config-planos" element={<PaginaPlanos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
           {admin && <Route path="/avisos-gerais" element={<AvisosGerais />} />}
           {admin && <Route path="/revisar-questoes" element={<RevisarQuestoes />} />}

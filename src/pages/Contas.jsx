@@ -5,12 +5,14 @@ import { TURNOS } from '../lib/turnos'
 import { administrarEscola } from '../lib/modo'
 import { convidar } from '../lib/convite'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
-import { ConfigPlanos } from './Planos'
 
 // Retaguarda › Contas: lista única (Conta Pessoal e rede) e ficha da conta. Só dados da conta, nunca dados de alunos.
 const PAPEIS = { pendente: 'Aguardando autorização', professor: 'Professor', pedagogo: 'Pedagogo', admin: 'Administrador' }
 const PLANOS = { gratis: 'Grátis', pago: 'Básico', premium: 'Premium' }
 const FILTROS = { todas: 'Todas as situações', novas: 'Novas (7 dias)', pendente: 'Aguardando autorização', confirmar: 'E-mail não confirmado', bloqueada: 'Bloqueadas' }
+const ACESSOS = { todos: 'Qualquer data', recente: 'Nos últimos 30 dias', antigo: 'Há mais de 30 dias', nunca: 'Nunca entrou' }
+const semAcento = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const acessou = (c, k) => k === 'todos' || (k === 'nunca' ? !c.ultimo_acesso : !!c.ultimo_acesso && (k === 'recente') === (Date.now() - new Date(c.ultimo_acesso) <= 30 * 864e5))
 const dia = (v) => (v ? new Date(v.length === 10 ? v + 'T12:00' : v).toLocaleDateString('pt-BR') : '—')
 export const seteDias = () => new Date(Date.now() - 7 * 864e5).toISOString()
 const selos = (c) => <>
@@ -21,6 +23,27 @@ const selos = (c) => <>
 </>
 
 // vista: 'rede' (contas das redes, por função), 'assinaturas' (Contas Pessoais, por plano) ou nada (todas)
+const pedirNovaSenha = 'de redefinição de senha', pedirConfirmacao = 'de confirmação'
+// Envia o e-mail e registra. Devolve null se a pessoa desistiu, ou { error } como as outras ações
+async function enviarEmail(c, tipo, token) {
+  if (temCaptcha && !token) return { error: { message: 'Aguarde a verificação "não sou robô" nesta página e tente de novo.' } }
+  if (!window.confirm(`Enviar para ${c.email} o e-mail ${tipo === 'senha' ? pedirNovaSenha : pedirConfirmacao}?`)) return null
+  const destino = location.origin + (tipo === 'senha' ? '/nova-senha' : '/entrar')
+  const r = tipo === 'senha'
+    ? await supabase.auth.resetPasswordForEmail(c.email, { redirectTo: destino, captchaToken: token || undefined })
+    : await supabase.auth.resend({ type: 'signup', email: c.email, options: { emailRedirectTo: destino, captchaToken: token || undefined } })
+  return r.error ? r : supabase.rpc('registrar_envio', { p_alvo: c.id, p_tipo: tipo })
+}
+async function bloquear(c) {
+  if (!window.confirm(c.bloqueado ? `Desbloquear ${c.email}?` : `Bloquear ${c.email}? A pessoa não consegue mais entrar. Nada é apagado.`)) return null
+  return supabase.rpc('bloquear_conta', { p_alvo: c.id, p_bloquear: !c.bloqueado })
+}
+async function excluirConta(c) {
+  const email = window.prompt(`Excluir a conta de ${c.nome || c.email} e os materiais pessoais dela? Não dá para desfazer.\nPara confirmar, digite o e-mail da conta:`)
+  if (!email) return null
+  return supabase.rpc('excluir_conta', { p_alvo: c.id, p_email: email })
+}
+
 export default function Contas({ vista }) {
   const pessoais = vista === 'assinaturas'
   const { id } = useParams()
@@ -28,8 +51,11 @@ export default function Contas({ vista }) {
   const [lista, setLista] = useState(null)
   const [contest, setContest] = useState([])
   const [params] = useSearchParams()
-  const [f, setF] = useState({ busca: '', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
+  const [f, setF] = useState({ busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
   const [novas, setNovas] = useState(new Set())
+  const [vinc, setVinc] = useState(null)
+  const [token, setToken] = useState('')
+  const [giro, setGiro] = useState(0)
   const [msg, setMsg] = useState('')
 
   async function carregar() {
@@ -39,6 +65,24 @@ export default function Contas({ vista }) {
     setLista(l.data || []); setContest((c.data || []).filter((x) => x.status === 'aberta'))
   }
   useEffect(() => { carregar() }, [])
+  useEffect(() => { if (vista === 'rede') carregarVinculos() }, [])
+  async function carregarVinculos() {
+    const r = await Promise.all([supabase.from('redes').select('id,nome').order('nome'), supabase.from('escolas').select('id,nome,rede_id,modo').not('rede_id', 'is', null).order('nome'),
+      supabase.from('perfis').select('id,escola_id'), supabase.from('lotacoes').select('perfil_id,escola_id'), supabase.from('semed_membros').select('perfil_id,rede_id')])
+    if (r.some((x) => x.error)) setMsg('Erro ao carregar redes e escolas. Atualize a página.')
+    const [redes, escolas, perfis, lotacoes, equipe] = r.map((x) => x.data || [])
+    setVinc({ redes, escolas, perfis, lotacoes, equipe })
+  }
+  async function comando(acao, ok) {
+    const r = await acao()
+    if (!r) return
+    setMsg(r.error ? 'Erro: ' + r.error.message : ok)
+    if (!r.error) { await carregar(); if (vista === 'rede') await carregarVinculos() }
+  }
+  async function email(c, tipo) {
+    await comando(() => enviarEmail(c, tipo, token), 'E-mail enviado.')
+    setToken(''); setGiro((g) => g + 1)
+  }
   async function resolver(c, liberar) {
     const { error } = await supabase.rpc('resolver_contestacao', { p_id: c.id, p_liberar: liberar })
     setMsg(error ? 'Erro: ' + error.message : liberar ? `CPF liberado. Responda a ${c.email} orientando a fazer o cadastro.` : 'Contestação recusada.'); carregar()
@@ -48,22 +92,29 @@ export default function Contas({ vista }) {
     const c = lista.find((x) => x.id === id)
     return c ? <Ficha key={id} c={c} recarregar={carregar} /> : <p>Conta não encontrada. <Link to="/usuarios">Voltar</Link></p>
   }
-  const q = f.busca.trim().toLowerCase()
+  const q = semAcento(f.busca.trim())
+  // Rede e escola escolhidas: contas ligadas a elas por escola, lotação ou equipe da rede
+  const escolasDaRede = (vinc?.escolas || []).filter((e) => !f.rede || e.rede_id === f.rede)
+  const ids = f.escola ? new Set([f.escola]) : f.rede ? new Set(escolasDaRede.map((e) => e.id)) : null
+  const noLocal = ids && new Set([...vinc.perfis.filter((p) => ids.has(p.escola_id)).map((p) => p.id), ...vinc.lotacoes.filter((l) => ids.has(l.escola_id)).map((l) => l.perfil_id),
+    ...(f.escola ? [] : vinc.equipe.filter((m) => m.rede_id === f.rede).map((m) => m.perfil_id))])
+  const limpo = { busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: 'todas' }
   // Divisões: por plano em Contas pessoais, por função em Usuários. O cartão filtra a lista.
-  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente') : lista
+  const comVinculo = new Set([...(vinc?.lotacoes || []), ...(vinc?.equipe || [])].map((x) => x.perfil_id))
+  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente' || comVinculo.has(c.id)) : lista
   const campo = pessoais ? 'plano' : 'funcao'
   const divisoes = pessoais
     ? [['todos', 'Contas Pessoais'], ...Object.entries(PLANOS).map(([k, n]) => [k, 'plano ' + n])]
     : [['todas', 'todas as contas'], ['admin', 'administradores'], ['pedagogo', 'pedagogos'], ['professor', 'professores'], ['pendente', 'aguardando autorização']]
   const contar = (k) => base.filter((c) => k === 'todos' || k === 'todas' || (pessoais ? c.plano : c.papel) === k).length
-  const vistas = base.filter((c) => (f.plano === 'todos' || c.plano === f.plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || `${c.nome} ${c.email} ${c.escola || ''}`.toLowerCase().includes(q))
+  const vistas = base.filter((c) => (f.plano === 'todos' || c.plano === f.plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || semAcento(`${c.nome || ''} ${c.email} ${c.escola || ''}`).includes(q))
+    && (!noLocal || noLocal.has(c.id)) && acessou(c, f.acesso)
     && (f.tipo === 'todas' || (f.tipo === 'pessoal') === c.pessoal)
     && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
+    .sort((a, b) => f.ordem === 'acesso' ? String(b.ultimo_acesso || '').localeCompare(String(a.ultimo_acesso || '')) : String(a.nome || a.email).localeCompare(String(b.nome || b.email), 'pt-BR'))
   return (
     <section className="usuarios">
       <div className="topo-pagina"><h2>{pessoais ? 'Contas · Assinaturas' : vista === 'rede' ? 'Contas · Rede' : 'Todas as contas'}</h2></div>
-      {pessoais && <details className="cartao"><summary>Configuração dos planos (limites, preços e recursos)</summary><ConfigPlanos aoMudar={carregar} /></details>}
-      {pessoais && <h3>Usuários por plano</h3>}
       <div className="retaguarda-cartoes ret-divisoes">
         {divisoes.map(([k, texto]) => <button key={k} type="button" className={'pe-card ok' + (f[campo] === k ? ' marcado' : '')} onClick={() => setF({ ...f, [campo]: k })}><b>{contar(k)}</b><span>{texto}</span></button>)}
       </div>
@@ -77,13 +128,24 @@ export default function Contas({ vista }) {
         ))}
       </div>}
       <Convidar recarregar={carregar} />
-      <div className="linha filtros-contas">
+      <div className="linha filtros-contas ret-filtros">
         <label className="campo">Buscar<input type="search" placeholder="Nome, e-mail ou escola" value={f.busca} onChange={(e) => setF({ ...f, busca: e.target.value })} /></label>
+        {vista === 'rede' && <>
+          <label className="campo">Rede<select value={f.rede} onChange={(e) => setF({ ...f, rede: e.target.value, escola: '' })}><option value="">Todas as redes</option>{vinc?.redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}</select></label>
+          <label className="campo">Escola<select value={f.escola} onChange={(e) => setF({ ...f, escola: e.target.value })}><option value="">Todas as escolas</option>{escolasDaRede.filter((e) => e.modo === 'institucional').map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
+        </>}
         {!vista && <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>}
         <label className="campo">Situação<select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })}>{Object.entries(FILTROS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+        <label className="campo">Último acesso<select value={f.acesso} onChange={(e) => setF({ ...f, acesso: e.target.value })}>{Object.entries(ACESSOS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+        <label className="campo">Ordenar por<select value={f.ordem} onChange={(e) => setF({ ...f, ordem: e.target.value })}><option value="nome">Nome (A a Z)</option><option value="acesso">Acesso mais recente</option></select></label>
+        <button type="button" className="link limpar" onClick={() => setF(limpo)}>Limpar filtros</button>
       </div>
       {msg && <p className="aviso">{msg}</p>}
       <p className="dica">{vistas.length} de {base.length} contas</p>
+      {vista === 'rede' ? <>
+        <PorEscola contas={vistas} vinc={f.rede ? { ...vinc, redes: vinc.redes.filter((r) => r.id === f.rede) } : vinc} filtrando={!!q || !!f.escola || f.funcao !== 'todas' || f.situacao !== 'todas' || f.acesso !== 'todos'} comando={comando} email={email} />
+        <Turnstile onToken={setToken} reinicio={giro} />
+      </> : <>
       <table className="em-cartoes">
         <thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Escola</th><th>Plano</th><th>Situação</th><th>Último acesso</th></tr></thead>
         <tbody>{vistas.map((c) => (
@@ -93,8 +155,47 @@ export default function Contas({ vista }) {
           </tr>
         ))}</tbody>
       </table>
+      </>}
     </section>
   )
+}
+
+// Contas da rede separadas por rede e, dentro dela, por escola
+function PorEscola({ contas, vinc, filtrando, comando, email }) {
+  if (!vinc) return <p>Carregando...</p>
+  const usados = new Set()
+  const das = (ids) => contas.filter((c) => ids.has(c.id)).map((c) => { usados.add(c.id); return c })
+  const redes = vinc.redes.map((r) => {
+    const escolas = vinc.escolas.filter((e) => e.rede_id === r.id).map((e) => ({ e, contas: das(new Set([...vinc.perfis.filter((p) => p.escola_id === e.id), ...vinc.lotacoes.filter((l) => l.escola_id === e.id).map((l) => ({ id: l.perfil_id }))].map((p) => p.id))) }))
+      .filter((x) => x.contas.length || (!filtrando && x.e.modo === 'institucional'))
+    return { r, escolas, equipe: das(new Set(vinc.equipe.filter((m) => m.rede_id === r.id).map((m) => m.perfil_id))) }
+  })
+  const fora = contas.filter((c) => !usados.has(c.id))
+  const tabela = (lista) => !lista.length ? <p className="dica">Nenhuma conta nesta escola.</p> : (
+    <table className="em-cartoes ret-contas">
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Situação</th><th>Último acesso</th><th>Comandos</th></tr></thead>
+      <tbody>{lista.map((c) => <tr key={c.id}>
+        <td><Link to={'/usuarios/' + c.id}>{c.nome || c.email}</Link></td><td>{c.email}</td><td>{PAPEIS[c.papel]}</td><td>{selos(c)}</td><td>{dia(c.ultimo_acesso)}</td>
+        <td><div className="linha">
+          <Link className="botao link" to={'/usuarios/' + c.id}>Editar</Link>
+          <button type="button" className="link" onClick={() => email(c, 'senha')}>Nova senha</button>
+          {!c.confirmado && <button type="button" className="link" onClick={() => email(c, 'confirmacao')}>Reenviar e-mail</button>}
+          {c.papel !== 'admin' && <>
+            <button type="button" className="link" onClick={() => comando(() => bloquear(c), c.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada. Se estiver usando agora, sai em até 1 hora.')}>{c.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
+            <button type="button" className="link" onClick={() => comando(() => excluirConta(c), 'Conta excluída.')}>Excluir</button>
+          </>}
+        </div></td>
+      </tr>)}</tbody>
+    </table>
+  )
+  return <>
+    {redes.filter((x) => x.escolas.length || x.equipe.length).map(({ r, escolas, equipe }) => <div key={r.id}>
+      <h3>{r.nome}</h3>
+      {equipe.length > 0 && <><h4>Equipe da rede</h4>{tabela(equipe)}</>}
+      {escolas.map((x) => <div key={x.e.id}><h4>{x.e.nome} <small>({x.contas.length})</small></h4>{tabela(x.contas)}</div>)}
+    </div>)}
+    {fora.length > 0 && <><h3>Sem escola</h3>{tabela(fora)}</>}
+  </>
 }
 
 function Convidar({ recarregar }) {
@@ -152,14 +253,10 @@ function Ficha({ c, recarregar }) {
     fazer(`${tem ? 'Retirar' : 'Incluir'} o turno ${t} ${tem ? 'de' : 'para'} ${u.nome}?`, () => supabase.rpc('definir_turnos', { usuario: u.id, lista: tem ? u.turnos.filter((x) => x !== t) : [...(u.turnos || []), t] }), 'Turnos salvos.')
   }
   async function enviar(tipo) {
-    if (temCaptcha && !token) return setMsg('Aguarde a verificação "não sou robô" abaixo e tente de novo.')
-    const destino = location.origin + (tipo === 'senha' ? '/nova-senha' : '/entrar')
-    await fazer(`Enviar para ${c.email} o e-mail ${tipo === 'senha' ? 'de redefinição de senha' : 'de confirmação'}?`, async () => {
-      const r = tipo === 'senha'
-        ? await supabase.auth.resetPasswordForEmail(c.email, { redirectTo: destino, captchaToken: token || undefined })
-        : await supabase.auth.resend({ type: 'signup', email: c.email, options: { emailRedirectTo: destino, captchaToken: token || undefined } })
-      return r.error ? r : supabase.rpc('registrar_envio', { p_alvo: c.id, p_tipo: tipo })
-    }, 'E-mail enviado.')
+    const r = await enviarEmail(c, tipo, token)
+    if (!r) return
+    setMsg(r.error ? 'Erro: ' + r.error.message : 'E-mail enviado.')
+    if (!r.error) await carregar()
     setToken(''); setGiro((g) => g + 1)
   }
   function exportar() {
@@ -167,24 +264,28 @@ function Ficha({ c, recarregar }) {
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ gerado_em: new Date().toISOString(), nome: c.nome, email: c.email, funcao: u.papel, plano: c.plano, ...d }, null, 2)], { type: 'application/json' }))
     a.download = 'conta-ducai.json'; a.click(); URL.revokeObjectURL(a.href)
   }
+  const voltar = c.pessoal ? '/assinaturas' : '/contas-rede'
   async function excluir() {
-    const email = window.prompt(`Excluir a conta de ${c.nome || c.email} e os materiais pessoais dela? Não dá para desfazer.\nPara confirmar, digite o e-mail da conta:`)
-    if (!email) return
-    const { error } = await supabase.rpc('excluir_conta', { p_alvo: c.id, p_email: email })
-    if (error) return setMsg('Erro: ' + error.message)
-    await recarregar(); irPara('/usuarios')
+    const r = await excluirConta(c)
+    if (!r) return
+    if (r.error) return setMsg('Erro: ' + r.error.message)
+    await recarregar(); irPara(voltar)
   }
   if (!d || !u) return <p>{msg || 'Carregando...'}</p>
   const admin = u.papel === 'admin'
   const vinculos = [...d.lotacoes, ...d.redes]
   return (
     <section className="usuarios">
-      <p><Link to="/usuarios">← Voltar para as contas</Link></p>
+      <p><Link to={voltar}>← Voltar para as contas</Link></p>
       <div className="topo-pagina"><h2>{c.nome || c.email}</h2><div>{selos(c)}</div></div>
       {msg && <p className="aviso">{msg}</p>}
       <div className="duas-colunas">
         <div className="cartao">
           <h3>Dados da conta</h3>
+          <form className="linha" onSubmit={(e) => { e.preventDefault(); const nome = e.target.nome.value.trim(); fazer(`Mudar o nome desta conta para ${nome}?`, () => supabase.rpc('definir_nome', { p_alvo: c.id, p_nome: nome }), 'Nome salvo.') }}>
+            <label className="campo">Nome<input name="nome" required minLength={3} maxLength={120} defaultValue={u.nome} /></label>
+            <button>Salvar nome</button>
+          </form>
           <p><b>E-mail:</b> {c.email}<br /><b>Tipo:</b> {c.pessoal ? 'Conta Pessoal' : 'Rede'}<br /><b>CPF:</b> {u.cpf_mascara || 'não informado'}<br /><b>Criada em:</b> {dia(d.criado_em)}<br /><b>Último acesso:</b> {dia(c.ultimo_acesso)}<br />
             <b>Turmas próprias:</b> {d.turmas_proprias}<br /><b>Mensagens no Fale conosco:</b> {d.mensagens}{vinculos.length > 0 && <><br /><b>Vínculos:</b> {vinculos.join('; ')}</>}</p>
         </div>
@@ -213,9 +314,8 @@ function Ficha({ c, recarregar }) {
           <h3>Acesso</h3>
           <div className="linha">
             <button onClick={() => enviar('senha')}>Enviar nova senha</button>
-            {!c.confirmado && <button onClick={() => enviar('confirmacao')}>Reenviar confirmação</button>}
-            {!admin && <button className={c.bloqueado ? '' : 'link'} onClick={() => fazer(c.bloqueado ? `Desbloquear ${c.email}?` : `Bloquear ${c.email}? A pessoa não consegue mais entrar. Nada é apagado.`,
-              () => supabase.rpc('bloquear_conta', { p_alvo: c.id, p_bloquear: !c.bloqueado }), c.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada. Se estiver usando agora, sai em até 1 hora.')}>{c.bloqueado ? 'Desbloquear conta' : 'Bloquear conta'}</button>}
+            {!c.confirmado && <button onClick={() => enviar('confirmacao')}>Reenviar e-mail de confirmação</button>}
+            {!admin && <button className={c.bloqueado ? '' : 'link'} onClick={async () => { const r = await bloquear(c); if (r) fazer(null, async () => r, c.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada. Se estiver usando agora, sai em até 1 hora.') }}>{c.bloqueado ? 'Desbloquear conta' : 'Bloquear conta'}</button>}
           </div>
           <Turnstile onToken={setToken} reinicio={giro} />
         </div>
