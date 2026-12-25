@@ -14,8 +14,8 @@ export function useTurmaEscolhida() {
   const [turma, setTurma] = useState(sessionStorage.getItem('ducai-sala-turma') || '')
   return [turma, (t) => { sessionStorage.setItem('ducai-sala-turma', t); setTurma(t) }]
 }
-export const SeletorTurma = ({ turmas, turma, onChange }) => (
-  <label className="campo-rotulo">Turma<select value={turma} onChange={(e) => onChange(e.target.value)}><option value="">Sem turma</option>{(turmas || []).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
+export const SeletorTurma = ({ turmas, turma, onChange, vazio = 'Sem turma' }) => (
+  <label className="campo-rotulo">Turma<select value={turma} onChange={(e) => onChange(e.target.value)}><option value="">{vazio}</option>{(turmas || []).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
 )
 
 // Equipes e pontos: salvam sozinhos, separados por turma

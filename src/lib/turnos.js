@@ -25,4 +25,4 @@ export const trimestresDaTurma = (perfil, turma) => (!turma?.dono_id ? trimestre
 
 // Trimestres do calendário da rede do usuário (configurado em Configuração da rede)
 export const trimestresDaRede = (perfil, ano = ANO_LETIVO) =>
-  supabase.from('trimestres').select('*').eq('rede_id', redeDoContexto(perfil)).eq('ano_letivo', ano).order('numero')
+  (redeDoContexto(perfil) ? supabase.from('trimestres').select('*').eq('rede_id', redeDoContexto(perfil)).eq('ano_letivo', ano).order('numero') : Promise.resolve({ data: [] }))

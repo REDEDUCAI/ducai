@@ -46,7 +46,7 @@ export default function Cidade() {
       <div className="cartao">
         <h3>Nova sessão</h3>
         <div className="linha cc-nova">
-          <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} />
+          <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
           <label className="campo-rotulo">Ranking<select value={ranking} onChange={(e) => setRanking(e.target.value)}>{Object.entries(RANKING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
           <Link to="/cidade/teste">Testar o jogo (não grava)</Link>
