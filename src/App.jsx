@@ -119,6 +119,8 @@ const Sala = carregar(() => import('./pages/Sala'))
 const SalaAtividade = carregar(() => import('./pages/SalaAtividade'))
 const SalaJogo = carregar(() => import('./pages/SalaJogo'))
 const SalaTurma = carregar(() => import('./pages/SalaTurma'))
+const Cidade = carregar(() => import('./pages/Cidade'))
+const CidadeJogo = carregar(() => import('./pages/CidadeJogo'))
 const Documentos = carregar(() => import('./pages/Documentos'))
 const Documento = carregar(() => import('./pages/Documento'))
 const Jornada = carregar(() => import('./pages/Jornada'))
@@ -149,6 +151,8 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [recarga, setRecarga] = useState(0) // clicar na logo ou no item da tela já aberta busca os dados de novo
   if (rota === '/sala-offline') return <SalaOffline />
+  // Jogo do aluno: público, entra só com o código da sessão
+  if (rota.startsWith('/cidade/')) return <Suspense fallback={<p className="centro">Carregando a cidade...</p>}><CidadeJogo /></Suspense>
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
   if (sessao && precisaCodigo(sessao)) return <PedirCodigo usuario={sessao.user} />
@@ -414,6 +418,7 @@ export default function App() {
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           {temSala(perfil) && <Route path="/sala" element={<Sala />} />}
           {temSala(perfil) && <Route path="/sala/turma" element={<SalaTurma />} />}
+          {temSala(perfil) && <Route path="/sala/cidade" element={<Cidade />} />}
           {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
           {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}
           <Route path="/biblioteca" element={<Biblioteca />} />

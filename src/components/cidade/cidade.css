@@ -1,0 +1,34 @@
+.cc-jogo { position: fixed; inset: 0; z-index: 1000; background: #9fd3f5; color: #1a202c; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.cc-tela { position: absolute; inset: 0; } .cc-tela canvas { display: block; }
+.cc-topo { position: absolute; top: .6rem; left: .6rem; right: .6rem; display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+.cc-topo > * { pointer-events: auto; }
+.cc-placar { background: rgba(14,28,64,.85); color: #fff; border-radius: 12px; padding: .5rem .8rem; max-width: 34rem; }
+.cc-placar small { display: block; opacity: .9; }
+.cc-jogo button { font: inherit; background: #12306b; color: #fff; border: 2px solid transparent; border-radius: 10px; padding: .65rem 1rem; cursor: pointer; }
+.cc-topo button { white-space: nowrap; flex: none; }
+.cc-jogo button:focus-visible { outline: 3px solid #ffb000; }
+.cc-mapa { position: absolute; right: .6rem; top: 4.6rem; width: 130px; height: 130px; border-radius: 12px; border: 2px solid #fff; }
+.cc-jogo .cc-agir { position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #ffb000; color: #1a202c; font-weight: 700; white-space: nowrap; }
+.cc-agir kbd { background: #1a202c; color: #fff; border-radius: 4px; padding: 0 .35rem; margin-left: .3rem; }
+.cc-aviso { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: min(90%, 30rem); margin: 0; background: #fff4ce; border-left: 6px solid #d97706; border-radius: 10px; padding: .7rem 1rem; }
+.cc-alavanca { position: absolute; left: 1rem; bottom: 1rem; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid #fff; display: none; place-items: center; touch-action: none; }
+.cc-alavanca i { width: 48px; height: 48px; border-radius: 50%; background: #12306b; pointer-events: none; }
+@media (pointer: coarse) { .cc-alavanca { display: grid; } .cc-agir kbd { display: none; } .cc-jogo .cc-agir { left: auto; right: 1rem; transform: none; white-space: normal; max-width: calc(100% - 160px); bottom: 2.4rem; } }
+@media (max-width: 600px) { .cc-mapa { width: 100px; height: 100px; top: 6rem; } .cc-placar { font-size: .9rem; } }
+.cc-fundo { position: absolute; inset: 0; background: rgba(10,20,45,.55); display: grid; place-items: center; padding: .8rem; overflow: auto; }
+.cc-janela { background: #fff; border-radius: 16px; padding: 1.2rem 1.3rem; width: min(100%, 36rem); max-height: calc(100dvh - 1.6rem); overflow: auto; display: flex; flex-direction: column; gap: .6rem; box-sizing: border-box; }
+.cc-janela h2, .cc-janela h3, .cc-janela p { margin: 0; }
+.cc-opcoes { display: grid; gap: .5rem; }
+.cc-jogo .cc-opcoes button { text-align: left; background: #eef3ff; color: #12306b; border-color: #c3d2f5; }
+.cc-jogo .cc-sec { background: #fff; color: #12306b; border-color: #12306b; }
+.cc-botoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.cc-certo { background: #dcfce7; border-radius: 8px; padding: .6rem; } .cc-errado { background: #fef3c7; border-radius: 8px; padding: .6rem; }
+.cc-dica { background: #e0f2fe; border-radius: 8px; padding: .6rem; } .cc-fonte, .cc-controles { font-size: .85rem; color: #4a5568; }
+.cc-resumo, .cc-ranking { margin: 0; padding-left: 1.2rem; }
+.cc-entrada { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; box-sizing: border-box; background: linear-gradient(#7cc0f0, #dff1ff 60%, #7fae5f 60%); position: relative; overflow: hidden; }
+.cc-entrada svg { position: absolute; left: 0; bottom: 40%; width: 100%; height: 40%; }
+.cc-entrada form, .cc-entrada .cc-cartao { position: relative; background: #fff; border-radius: 18px; padding: 1.4rem; width: min(100%, 24rem); display: flex; flex-direction: column; gap: .7rem; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.25); box-sizing: border-box; }
+.cc-entrada h1 { margin: 0; font-size: 1.5rem; color: #12306b; } .cc-entrada p { margin: 0; }
+.cc-entrada input { font: inherit; padding: .7rem; border: 2px solid #c3d2f5; border-radius: 10px; }
+.cc-entrada button { font: inherit; font-weight: 700; background: #12306b; color: #fff; border: 0; border-radius: 10px; padding: .8rem; cursor: pointer; }
+.cc-tabela { width: 100%; }
