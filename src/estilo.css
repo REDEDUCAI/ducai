@@ -1410,3 +1410,9 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .lp2-periodos { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
 .lp2-periodos button { cursor: pointer; font: inherit; font-weight: 600; margin: 0; }
 .lp2-periodos button.contorno { color: var(--azul); }
+.lp2-pagar { margin-top: auto; display: grid; gap: .5rem; }
+.lp2-pagar button, .lp2-pix button { cursor: pointer; font: inherit; font-weight: 600; margin: 0; }
+.lp2-pagar .contorno { color: var(--azul); }
+.lp2-pix { max-width: 22rem; margin: 1.5rem auto 0; display: grid; gap: .6rem; justify-items: center; text-align: center; }
+.lp2 .lp2-pix img { width: 200px; }
+.lp2-pix textarea { width: 100%; font-size: .75rem; }

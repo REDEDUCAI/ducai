@@ -1,0 +1,89 @@
+// Pagamentos dos planos (pedido do usuário, 25/12): Pix pelo AbacatePay e cartão pelo Mercado Pago.
+// Publicar SEM "Verify JWT" (os avisos dos dois serviços chegam sem login; o login é conferido aqui).
+// Nenhum aviso é aceito pelo que diz: o pagamento é sempre consultado de novo, com a nossa chave.
+// Segredos no Supabase: ABACATEPAY_KEY, MP_ACCESS_TOKEN e, só em teste, MP_PAGADOR_TESTE.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const URL_ = Deno.env.get('SUPABASE_URL')!
+const ANON = Deno.env.get('SUPABASE_ANON_KEY')!
+const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const cors = { 'Access-Control-Allow-Origin': 'https://ducai.com.br', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
+const resp = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } })
+const adm = createClient(URL_, SERVICE)
+const NOME: Record<string, string> = { pago: 'Básico', premium: 'Premium' }
+const MESES: Record<string, number> = { mes: 1, tri: 3, ano: 12 }
+
+async function api(base: string, segredo: string, caminho: string, corpo?: unknown) {
+  const chave = Deno.env.get(segredo)
+  if (!chave) throw new Error('Pagamento ainda não configurado.')
+  const r = await fetch(base + caminho, { method: corpo ? 'POST' : 'GET', headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !j || j.success === false) { console.error(caminho, r.status, JSON.stringify(j)); throw new Error('O serviço de pagamento recusou o pedido.') }
+  return j
+}
+const abacate = (c: string, b?: unknown) => api('https://api.abacatepay.com/v2', 'ABACATEPAY_KEY', c, b)
+const mp = (c: string, b?: unknown) => api('https://api.mercadopago.com', 'MP_ACCESS_TOKEN', c, b)
+
+async function liberar(pedido: string, chave: string) {
+  const { data, error } = await adm.rpc('liberar_plano', { p_pedido: pedido, p_chave: chave })
+  if (error) throw new Error(error.message)
+  return data
+}
+async function conferirPix(p: { id: string; id_externo: string }) {
+  const { data } = await abacate('/transparents/check?id=' + encodeURIComponent(p.id_externo))
+  if (data.status !== 'PAID') return { pago: false, status: data.status }
+  return { pago: true, ate: await liberar(p.id, p.id_externo) }
+}
+// Cada cobrança mensal, trimestral ou anual do cartão
+async function cobrancaCartao(id: string) {
+  const f = await mp('/authorized_payments/' + encodeURIComponent(id))
+  if (f.payment?.status !== 'approved') return
+  const a = await mp('/preapproval/' + encodeURIComponent(f.preapproval_id))
+  const { data: p } = await adm.from('pagamentos').select('id, valor').eq('id', a.external_reference).eq('meio', 'cartao').maybeSingle()
+  if (p && Number(f.transaction_amount) === Number(p.valor)) await liberar(p.id, 'mp:' + id)
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  try {
+    const q = new URL(req.url).searchParams
+    const texto = await req.text()
+    const corpo = texto ? JSON.parse(texto) : {}
+    if (!corpo.acao) {
+      // Aviso automático de um dos serviços
+      const tipo = corpo.type ?? q.get('type') ?? q.get('topic')
+      const idMp = corpo.data?.id ?? q.get('data.id')
+      if (tipo === 'subscription_authorized_payment' && idMp) await cobrancaCartao(String(idMp))
+      const pix = texto.match(/pix_char_[A-Za-z0-9]+/)?.[0]
+      if (pix) {
+        const { data: p } = await adm.from('pagamentos').select('id, id_externo').eq('meio', 'pix').eq('id_externo', pix).maybeSingle()
+        if (p) await conferirPix(p)
+      }
+      return resp({ ok: true })
+    }
+    const quem = createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
+    const { data: eu } = await quem.auth.getUser()
+    if (!eu?.user) return resp({ erro: 'Entre na sua conta.' }, 401)
+    if (corpo.acao === 'conferir') {
+      const { data: p } = await quem.from('pagamentos').select('id, id_externo, meio, perfil_id').eq('id', corpo.pedido).maybeSingle()
+      if (!p || p.perfil_id !== eu.user.id || p.meio !== 'pix' || !p.id_externo) return resp({ erro: 'Pedido não encontrado.' }, 404)
+      return resp(await conferirPix(p))
+    }
+    if (corpo.acao !== 'criar') return resp({ erro: 'Ação inválida.' }, 400)
+    const { data: p, error } = await quem.rpc('novo_pedido', { p_plano: corpo.plano, p_periodo: corpo.periodo, p_meio: corpo.meio })
+    if (error) return resp({ erro: error.message }, 400)
+    const nome = `DUCAI ${NOME[p.plano]}`
+    if (p.meio === 'pix') {
+      const { data } = await abacate('/transparents/create', { method: 'PIX', data: { amount: Math.round(Number(p.valor) * 100), description: nome, expiresIn: 3600, metadata: { pedido: p.id } } })
+      await adm.from('pagamentos').update({ id_externo: data.id }).eq('id', p.id)
+      return resp({ pedido: p.id, codigo: data.brCode, imagem: data.brCodeBase64 })
+    }
+    const a = await mp('/preapproval', { reason: nome, external_reference: p.id, payer_email: Deno.env.get('MP_PAGADOR_TESTE') || eu.user.email, back_url: 'https://ducai.com.br/precos', status: 'pending',
+      auto_recurring: { frequency: MESES[p.periodo], frequency_type: 'months', transaction_amount: Number(p.valor), currency_id: 'BRL' } })
+    await adm.from('pagamentos').update({ id_externo: a.id }).eq('id', p.id)
+    return resp({ pedido: p.id, endereco: a.init_point })
+  } catch (e) {
+    console.error(e)
+    return resp({ erro: e instanceof Error ? e.message : 'Erro no pagamento.' }, 500)
+  }
+})
