@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IC, Icone } from './Inicial'
+import { supabase } from '../lib/supabase'
 
 // Página pública de planos e preços. Os itens seguem a tabela de Administração › Planos e acessos.
 const PLANOS = [
   { nome: 'Grátis', preco: 'R$ 0', frase: 'Para começar.', itens: ['Até 2 escolas e 5 turmas ativas', '2 provas por turma em cada trimestre', 'Correção das provas pelo celular', 'Plano trimestral e semanal', 'Frequência, conteúdos e notas', '1 atividade salva na DUCAI Sala'] },
-  { nome: 'Básico', preco: 'R$ 9,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
-  { nome: 'Premium', preco: 'R$ 19,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
+  { chave: 'pago', nome: 'Básico', preco: 'R$ 9,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
+  { chave: 'premium', nome: 'Premium', preco: 'R$ 19,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
 ]
 
 // Trimestral com 5% e anual com 10% de desconto sobre o mensal
@@ -19,6 +20,32 @@ const VALORES = { Básico: { mes: 'R$ 9,70', tri: 'R$ 27,65', ano: 'R$ 104,76' }
 
 export default function Precos() {
   const [per, setPer] = useState(PERIODOS[0])
+  // Botões de pagamento só com a venda aberta (ou para a administração testar)
+  const [aberta, setAberta] = useState(false)
+  const [pix, setPix] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { supabase.rpc('vendas_abertas').then(({ data }) => setAberta(data === true)) }, [])
+  async function chamar(body) {
+    const { data, error } = await supabase.functions.invoke('pagamentos', { body })
+    if (!error) return data
+    const erro = await error.context?.json?.().catch(() => null)
+    setMsg(erro?.erro || 'Não foi possível falar com o serviço de pagamento.')
+  }
+  async function pagar(plano, meio) {
+    setMsg(''); setPix(null)
+    const d = await chamar({ acao: 'criar', plano, periodo: per.k, meio })
+    if (d?.endereco) location.assign(d.endereco)
+    else if (d?.codigo) setPix(d)
+  }
+  // Enquanto o Pix está na tela, confere o pagamento a cada 5 segundos
+  useEffect(() => {
+    if (!pix) return
+    const t = setInterval(async () => {
+      const d = await chamar({ acao: 'conferir', pedido: pix.pedido })
+      if (d?.pago) { setPix(null); setMsg('Pagamento confirmado. O seu plano está liberado.') }
+    }, 5000)
+    return () => clearInterval(t)
+  }, [pix])
   return (
     <div className="lp2">
       <header className="lp2-topo">
@@ -31,6 +58,14 @@ export default function Precos() {
         <div className="lp2-periodos" role="group" aria-label="Período de pagamento">
           {PERIODOS.map((x) => <button key={x.k} className={'lp2-btn' + (x.k === per.k ? '' : ' contorno')} aria-pressed={x.k === per.k} onClick={() => setPer(x)}>{x.nome}</button>)}
         </div>
+        {msg && <p className="fc-intro" role="status"><b>{msg}</b></p>}
+        {pix && <div className="lp2-perfil lp2-pix">
+          <h3>Pague com Pix</h3>
+          <img src={pix.imagem.startsWith('data:') ? pix.imagem : 'data:image/png;base64,' + pix.imagem} alt="QR Code do Pix" />
+          <textarea readOnly rows={3} value={pix.codigo} aria-label="Pix copia e cola" onFocus={(e) => e.target.select()} />
+          <button className="lp2-btn" onClick={() => navigator.clipboard.writeText(pix.codigo)}>Copiar código</button>
+          <p>O plano é liberado assim que o pagamento for confirmado. O código vale por 1 hora.</p>
+        </div>}
         <div className="lp2-perfis lp2-precos">
           {PLANOS.map((p) => <div key={p.nome} className="lp2-perfil">
             <h3>{p.nome}</h3>
@@ -38,7 +73,10 @@ export default function Precos() {
             <p>{p.frase}</p>
             {p.antes && <p><b>{p.antes}</b></p>}
             <ul>{p.itens.map((i) => <li key={i}><Icone d={IC.check} t={16} /> {i}</li>)}</ul>
-            {p.preco === 'R$ 0' ? <Link to="/entrar?cadastro" className="lp2-btn">Criar minha conta</Link> : <span className="lp2-btn contorno">Em breve</span>}
+            {p.preco === 'R$ 0' ? <Link to="/entrar?cadastro" className="lp2-btn">Criar minha conta</Link> : !aberta ? <span className="lp2-btn contorno">Em breve</span> : <div className="lp2-pagar">
+              <button className="lp2-btn" onClick={() => pagar(p.chave, 'pix')}>Pagar com Pix</button>
+              <button className="lp2-btn contorno" onClick={() => pagar(p.chave, 'cartao')}>Cartão de crédito</button>
+            </div>}
           </div>)}
         </div>
         <p className="fc-intro">Pagamento por Pix ou cartão de crédito. No cartão, a renovação é automática; no Pix, você paga quando quiser renovar. Cancele quando quiser, sem multa. Desistência em até 7 dias da contratação, com devolução do valor (Lei nº 8.078/1990, art. 49). Leia os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>

@@ -645,6 +645,20 @@ select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/nu
 select t.ok('0302: professor da turma vê o nome do supervisor', t.conta('nomes_equipe_turma(t.i(''t6''))') = 1);
 select set_config('request.jwt.claim.sub', t.i('profB')::text, false) \g /dev/null
 select t.ok('0302: professor de outra escola não vê', t.conta('nomes_equipe_turma(t.i(''t6''))') = 0);
+-- ===== Pagamentos (0321) =====
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('pagamentos: venda fechada', $$select novo_pedido('pago', 'mes', 'pix')$$, 'ainda não estão');
+select t.recusa('pagamentos: professor não libera plano', $$select liberar_plano(gen_random_uuid(), 'x')$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('pagamentos: administração testa com o preço do servidor', (novo_pedido('premium', 'ano', 'pix')).valor = 212.76);
+reset role;
+select liberar_plano((select id from pagamentos limit 1), 'k1') \g /dev/null
+select liberar_plano((select id from pagamentos limit 1), 'k1') \g /dev/null
+select t.ok('pagamentos: libera um período e a mesma cobrança não soma', (select a.ate = ((now() at time zone 'America/Sao_Paulo')::date + interval '1 year')::date from assinaturas a join pagamentos p using (perfil_id) limit 1) and (select count(*) = 1 from pagamentos_confirmados));
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('pagamentos: um não vê o do outro', t.conta('pagamentos') = 0);
+
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
