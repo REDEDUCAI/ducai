@@ -861,6 +861,14 @@ select t.aceita('0330: administrador salva regras', $$select definir_regras_rede
 select t.aceita('0330: administrador vê o registro de ações', $$select * from acoes_admin()$$);
 select t.recusa('0330: administrador não é excluído', $$select excluir_conta(t.i('admin'), 'x@x')$$, 'administrador');
 reset role;
+-- Migration 0332: o que o profissional fez na rede não some quando ele sai
+select t.ok('0332: professor da rede fica marcado', foi_da_rede) from perfis where id = t.i('profA');
+delete from vinculos where professor_id = t.i('profA');
+delete from lotacoes where perfil_id = t.i('profA');
+update perfis set escola_id = null, foi_da_rede = false where id = t.i('profA');
+select t.ok('0332: a marca permanece depois de sair da rede', foi_da_rede) from perfis where id = t.i('profA');
+select t.recusa('0332: conta que foi da rede não é apagada, nem direto no banco', $$delete from auth.users where id = t.i('profA')$$, 'fez parte de uma rede');
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
