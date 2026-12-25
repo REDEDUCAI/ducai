@@ -5,6 +5,7 @@ import { resultado as resultadoFeira } from './feira.js'
 import { resultado as resultadoJornal } from './jornal.js'
 import { resultado as resultadoMaquina } from './maquina.js'
 import { resultado as resultadoLaboratorio } from './laboratorio.js'
+import { resultado as resultadoMuseu } from './museu.js'
 
 const codigo = (ano, h) => (h.startsWith('EF') ? h : `EF0${ano}${h}`)
 
@@ -54,7 +55,7 @@ export function registrosDaFeira(sessoes = []) {
   for (const s of sessoes) for (const p of s.feira_participantes || []) {
     const data = (p.visto_em || p.entrou_em || s.criado_em).slice(0, 10)
     // Redação do Jornal Máquina do Tempo e Laboratório de Ciências usam as mesmas tabelas da Feira
-    const [nome, calcular] = { jornal: ['Redação do Jornal', resultadoJornal], maquina: ['Máquina do Tempo', resultadoMaquina], laboratorio: ['Laboratório de Ciências', resultadoLaboratorio] }[s.jogo] || ['Feira da Cidade']
+    const [nome, calcular] = { jornal: ['Redação do Jornal', resultadoJornal], maquina: ['Máquina do Tempo', resultadoMaquina], laboratorio: ['Laboratório de Ciências', resultadoLaboratorio], museu: ['Museu Virtual', resultadoMuseu] }[s.jogo] || ['Feira da Cidade']
     for (const [registro, retomada] of [[p.feitas, false], [p.retomada || '', true]]) {
       if (!/[01]/.test(registro)) continue
       const feitas = Object.fromEntries([...registro].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]))

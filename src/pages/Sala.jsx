@@ -50,6 +50,7 @@ export default function Sala() {
         <Link to="/sala/jornal"><span>🗞️</span><b>Redação do Jornal</b><small>Pautas de Língua Portuguesa</small></Link>
         <Link to="/sala/maquina"><span>⏳</span><b>Máquina do Tempo</b><small>Viagens de História</small></Link>
         <Link to="/sala/laboratorio"><span>🔬</span><b>Laboratório de Ciências</b><small>Experiências de Ciências</small></Link>
+        <Link to="/sala/museu"><span>🏛️</span><b>Museu Virtual</b><small>Arte em 3D: entre nos quadros</small></Link>
         <Link to="/sala/expedicao"><span>🧭</span><b>DUCAI Expedição</b><small>Mapas e missões de Geografia</small></Link>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
