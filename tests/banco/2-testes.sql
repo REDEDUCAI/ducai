@@ -1236,6 +1236,16 @@ select t.aceita('expedição: professor encerra', $$update expedicao_sessoes set
 select t.sou('profB') \g /dev/null
 select t.ok('expedição: outro professor não vê', t.conta('expedicao_participantes') = 0 and t.conta('expedicao_sessoes') = 0);
 select t.recusa('expedição: outro professor não gera link', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$, 'não encontrada');
+reset role;
+update expedicao_sessoes set tri = 4 where id = t.i('exq');
+set session_replication_role = replica;
+insert into vinculos(professor_id, turma_id, componente_id) select t.i('profB'), t.i('t6'), id from componentes where codigo <> 'MA' and not exists (select 1 from vinculos v where v.turma_id = t.i('t6') and v.componente_id = componentes.id) limit 1;
+reset session_replication_role;
+set role authenticated;
+select t.sou('profB') \g /dev/null
+select t.ok('expedição: outra disciplina da turma lê as Conexões', t.conta('expedicao_participantes') > 0);
+select t.recusa('expedição: código do aluno não é lido', 'select token from expedicao_participantes', 'permission');
+reset role;
 reset role; set role anon;
 select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar('exp123', 'José', 'Conceição')$$, 'não está aberta');
 reset role;
