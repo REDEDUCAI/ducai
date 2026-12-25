@@ -31,7 +31,7 @@ export default function FichaAluno() {
   // Cadastro, histórico e registros: direção, secretaria, pedagogo e coordenação. Professor vê só as notas (usuário, 21/12/2026).
   const equipe = perfil.papel === 'admin' || perfil.papel === 'pedagogo' || perfil.secretaria || perfil.coordenacao
   useEffect(() => {
-    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em,nascimento,turma_id,estudante_id,turmas!alunos_turma_id_fkey(nome,turno,escola_id,dono_id)').eq('id', id).maybeSingle().then(async ({ data }) => {
+    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em,entrada_como,entrada_em,nascimento,turma_id,estudante_id,turmas!alunos_turma_id_fkey(nome,turno,escola_id,dono_id)').eq('id', id).maybeSingle().then(async ({ data }) => {
       setAl(data || false)
       if (!data) return
       const [c, t, x, i, r, e, b] = await Promise.all([
@@ -86,7 +86,7 @@ export default function FichaAluno() {
       <div className="topo-pagina">
         <Link className="voltar" to={'/turmas/' + al.turma_id}>‹ Turma {al.turmas?.nome}</Link>
         <h2>{al.nome}</h2>
-        <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {situacaoAluno(al)}{al.matriculado_em ? ' · ' + matriculaTardia(al) : ''}{al.nascimento && (equipe || al.turmas?.dono_id) ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
+        <p className="dica">Nº {al.numero || '—'} · Turma {al.turmas?.nome} · {al.turmas?.turno || '—'} · {situacaoAluno(al)}{matriculaTardia(al) && !al.situacao ? ' · ' + matriculaTardia(al) : ''}{al.nascimento && (equipe || al.turmas?.dono_id) ? ' · Nascimento ' + fmtData(al.nascimento) : ''}</p>
       </div>
       <div className="linha">
         <button onClick={() => window.open(`/relatorios/imprimir?tipo=boletim&turma=${al.turma_id}&aluno=${al.id}`, '_blank')}>🖨 Emitir boletim</button>

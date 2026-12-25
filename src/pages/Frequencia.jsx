@@ -138,7 +138,7 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
           return (
             <tr key={a.id} className={a.situacao ? 'saiu' : f ? 'falta' : ''}>
               <td>{a.numero}</td>
-              <td><NomeAluno id={a.id} nome={a.nome} />{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}{a.situacao && <small> · {situacaoAluno(a)}</small>}{a.matriculado_em && <small> · {matriculaTardia(a)}</small>}</td>
+              <td><NomeAluno id={a.id} nome={a.nome} />{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}{a.situacao && <small> · {situacaoAluno(a)}</small>}{matriculaTardia(a) && !a.situacao && <small> · {matriculaTardia(a)}</small>}</td>
               <td>
                 {fora ? <span>{a.situacao_em && data >= a.situacao_em ? situacaoAluno(a) : matriculaTardia(a)}</span> : <><button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
                 {f && aula.aulas > 1 && <select value={f} onChange={(e) => { setFaltas({ ...faltas, [a.id]: Number(e.target.value) }); auto.agendar() }} title="Quantas aulas faltou">

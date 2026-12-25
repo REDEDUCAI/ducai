@@ -3,10 +3,10 @@ import { REGRAS } from './modelo.js'
 // Frequência = aulas assistidas / aulas dadas. Faltas em período de exercícios domiciliares são compensadas.
 // Faltas externas (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
 // Situação do aluno, sempre com a data do fato
-const SITUACOES = { transferido: 'Transferido', desistente: 'Desistente', avancado: 'Avançado' }
+const SITUACOES = { transferido: 'Transferido', desistente: 'Desistente', abandono: 'Abandono', avancado: 'Avançado', classificado: 'Classificado', reclassificado: 'Reclassificado', reposicionado: 'Reposicionado' }
 const br = (s) => s.split('-').reverse().join('/')
 export const situacaoAluno = (a) => (a.situacao ? `${SITUACOES[a.situacao]} em ${br(a.situacao_em)}` : a.ativo === false ? 'Inativo' : 'Ativo')
-export const matriculaTardia = (a) => (a.matriculado_em ? `Matriculado em ${br(a.matriculado_em)}` : '')
+export const matriculaTardia = (a) => (a.entrada_como ? `${SITUACOES[a.entrada_como]} em ${br(a.entrada_em)}` : a.matriculado_em ? `Matriculado em ${br(a.matriculado_em)}` : '')
 export const foraDaTurma = (a, data) => (!!a.matriculado_em && data < a.matriculado_em) || (!!a.situacao_em && data >= a.situacao_em)
 
 export function calcularFrequencia(aulas, alunos, atestados, ini = []) {

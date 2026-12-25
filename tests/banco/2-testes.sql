@@ -930,6 +930,28 @@ select t.ok('0335: desistente com data', not ativo and situacao = 'desistente' a
 select t.ok('0335: avançado na origem e ativo na série seguinte com a nota', n.nota = 12 and n.faltas = 2) from alunos a join alunos o on o.id = a.origem_id join notas_iniciais n on n.aluno_id = a.id
   where o.nome = 'BRUNO DA LISTA' and o.situacao = 'avancado' and a.ativo and a.turma_id = '88888888-8888-8888-8888-888888888888';
 
+-- Cada rede com o seu regimento
+update redes set movimento = '{"reposicionado":{"ativo":false},"avancado":{"ate_trimestre":1,"um_por_ano":true}}'
+ where id = (select rede_id from escolas where id = '66666666-6666-6666-6666-666666666666');
+set role authenticated;
+select t.ok('0335: rede que não usa um tipo não oferece turma', not exists (select 1 from turmas_para_avancar(a.id, 'reposicionado'))) from alunos a where a.nome = 'ANA QUE CHEGOU';
+reset role;
+update turmas set data_simulada = '2027-06-10' where id = '77777777-7777-7777-7777-777777777777';
+set role authenticated;
+select t.recusa('0335: avanço depois do 1º trimestre recusado na rede que limita', $$select avancar_aluno((select id from alunos where nome = 'ANA QUE CHEGOU'), '88888888-8888-8888-8888-888888888888', '2027-06-01')$$, 'trimestre');
+reset role;
+update turmas set data_simulada = '2027-03-10' where id = '77777777-7777-7777-7777-777777777777';
+update redes set movimento = null where id = (select rede_id from escolas where id = '66666666-6666-6666-6666-666666666666');
+
+-- Classificação, reclassificação e reposicionamento
+set role authenticated;
+select t.aceita('0335: registra abandono separado da desistência', $$select marcar_desistente((select id from alunos where nome = 'BRUNO DA LISTA' and ativo), '2027-03-10', 'abandono')$$);
+select t.aceita('0335: classificação confirma a turma atual', $$select avancar_aluno((select id from alunos where nome = 'ANA QUE CHEGOU'), '77777777-7777-7777-7777-777777777777', '2027-03-10', '[]', 'classificado')$$);
+select t.recusa('0335: reclassificação na mesma turma recusada', $$select avancar_aluno((select id from alunos where nome = 'ANA QUE CHEGOU'), '77777777-7777-7777-7777-777777777777', null, '[]', 'reclassificado')$$, 'não permitida');
+select t.aceita('0335: reposiciona em série acima', $$select avancar_aluno((select id from alunos where nome = 'ANA QUE CHEGOU'), '88888888-8888-8888-8888-888888888888', '2027-03-10', '[]', 'reposicionado')$$);
+reset role;
+select t.ok('0335: reposicionado na origem e registrado no destino', o.situacao = 'reposicionado' and a.entrada_como = 'reposicionado' and a.ativo) from alunos a join alunos o on o.id = a.origem_id where o.nome = 'ANA QUE CHEGOU';
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

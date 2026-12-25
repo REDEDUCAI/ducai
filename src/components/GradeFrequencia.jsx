@@ -118,7 +118,7 @@ export default function GradeFrequencia({ h, atual, alunos, atestados, trimestre
             title={fmtData(d) + (d > h ? ' · dia futuro' : aulaDo(d) ? ` · chamada registrada (${aulaDo(d).aulas} aula(s))` : ' · chamada ainda não registrada: clique aqui para confirmar todos presentes')}>{d.slice(8)}<small>{SEMANA[dataDe(d).getDay()]}</small>{d <= h && <small>{aulaDo(d) ? '✓' : '○'}</small>}</th>)}
           <th>Faltas{tri ? ' no tri' : ' no ano'}</th></tr></thead>
         <tbody>{alunos.map((al) => <tr key={al.id} className={al.situacao ? 'saiu' : ''}>
-          <td className="fixa">{al.numero}</td><td className="fixa nome"><NomeAluno id={al.id} nome={al.nome} />{al.situacao && <small>{situacaoAluno(al)}</small>}{al.matriculado_em && <small>{matriculaTardia(al)}</small>}</td>
+          <td className="fixa">{al.numero}</td><td className="fixa nome"><NomeAluno id={al.id} nome={al.nome} />{al.situacao && <small>{situacaoAluno(al)}</small>}{matriculaTardia(al) && !al.situacao && <small>{matriculaTardia(al)}</small>}</td>
           {dias.map((d) => {
             if (foraDaTurma(al, d)) return <td key={d} className="fq fq-fut" title={al.situacao_em && d >= al.situacao_em ? situacaoAluno(al) : matriculaTardia(al)}>–</td>
             const a = aulaDo(d), f = a?.diario_faltas.find((x) => x.aluno_id === al.id)

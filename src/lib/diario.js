@@ -12,7 +12,7 @@ export function useAlunos(turmaId, comSaida) {
   const [alunos, setAlunos] = useState([])
   useEffect(() => {
     if (!turmaId) return setAlunos([])
-    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em').eq('turma_id', turmaId).order('numero').order('nome').then(({ data }) => setAlunos((data || []).filter((a) => a.ativo || (comSaida && a.situacao))))
+    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em,entrada_como,entrada_em').eq('turma_id', turmaId).order('numero').order('nome').then(({ data }) => setAlunos((data || []).filter((a) => a.ativo || (comSaida && a.situacao))))
   }, [turmaId])
   return alunos
 }

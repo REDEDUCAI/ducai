@@ -9,6 +9,13 @@ import { carregarTurma } from '../lib/relatorios'
 import { trimestresDaTurma } from '../lib/turnos'
 import { hoje, fmtData, arred, notaTrimestreAluno, situacaoAluno, matriculaTardia } from '../lib/diario'
 
+// Os textos e limites de cada registro vêm do regimento da rede (Configuração da rede)
+const SAIDAS = { desistente: { nome: 'Desistência' }, abandono: { nome: 'Abandono' } }
+const MUDANCAS = {
+  avancado: { nome: 'Avanço', feito: 'avançado' }, classificado: { nome: 'Classificação', feito: 'classificado' },
+  reclassificado: { nome: 'Reclassificação', feito: 'reclassificado' }, reposicionado: { nome: 'Reposicionamento', feito: 'reposicionado' },
+}
+
 export default function Turma() {
   const { id } = useParams()
   const { perfil } = useSessao()
@@ -32,6 +39,12 @@ export default function Turma() {
   const [interv, setInterv] = useState([])
   const [fichaAluno, setFichaAluno] = useState(null)
   const [saida, setSaida] = useState(null)
+  const [regras, setRegras] = useState({})
+  useEffect(() => {
+    if (turma?.escola_id && !turma.dono_id) supabase.from('escolas').select('redes(movimento)').eq('id', turma.escola_id).maybeSingle().then(({ data }) => setRegras(data?.redes?.movimento || {}))
+  }, [turma?.escola_id])
+  const usa = (k) => regras[k]?.ativo !== false
+  const tipos = Object.keys(MUDANCAS).filter(usa)
 
   async function carregar() {
     const [t, a] = await Promise.all([
@@ -104,8 +117,8 @@ export default function Turma() {
   // Transferir, desistência e avanço: a secretaria escolhe a data do fato (e a turma, quando há destino)
   async function abrirSaida(tipo, a) {
     let turmas = []
-    if (tipo !== 'desistente') {
-      const { data, error } = await supabase.rpc(tipo === 'transferido' ? 'turmas_para_transferir' : 'turmas_para_avancar', { p_aluno: a.id })
+    if (!SAIDAS[tipo]) {
+      const { data, error } = tipo === 'transferido' ? await supabase.rpc('turmas_para_transferir', { p_aluno: a.id }) : await supabase.rpc('turmas_para_avancar', { p_aluno: a.id, p_tipo: tipo })
       if (error) return fim(error)
       turmas = data || []
     }
@@ -128,16 +141,17 @@ export default function Turma() {
   async function confirmarSaida() {
     const { tipo, aluno, data } = saida
     const d = saida.turmas.find((x) => x.turma_id === saida.destino)
-    const frase = tipo === 'desistente' ? `Registrar ${aluno.nome} como desistente em ${fmtData(data)}?`
+    const frase = SAIDAS[tipo] ? `Registrar ${SAIDAS[tipo].nome.toLowerCase()} de ${aluno.nome} em ${fmtData(data)}?`
       : tipo === 'transferido' ? `Transferir ${aluno.nome} para ${d.escola}, turma ${d.turma}, em ${fmtData(data)}? O histórico vai junto.`
-      : `Avançar ${aluno.nome} para a turma ${d.turma} em ${fmtData(data)}? As notas e faltas vão junto.`
+      : d.turma_id === id ? `Registrar ${aluno.nome} como ${MUDANCAS[tipo].feito} nesta turma em ${fmtData(data)}?`
+      : `${MUDANCAS[tipo].nome} de ${aluno.nome} para a turma ${d.turma} em ${fmtData(data)}? As notas e faltas vão junto.`
     if (!window.confirm(frase)) return
     const p = { p_aluno: aluno.id, p_data: data }
-    const { error } = tipo === 'desistente' ? await supabase.rpc('marcar_desistente', p)
+    const { error } = SAIDAS[tipo] ? await supabase.rpc('marcar_desistente', { ...p, p_tipo: tipo })
       : tipo === 'transferido' ? await supabase.rpc('transferir_aluno', { ...p, p_turma: d.turma_id })
-      : await supabase.rpc('avancar_aluno', { ...p, p_turma: d.turma_id, p_notas: await notasParaLevar(aluno.id) })
+      : await supabase.rpc('avancar_aluno', { ...p, p_turma: d.turma_id, p_tipo: tipo, p_notas: d.turma_id === id ? [] : await notasParaLevar(aluno.id) })
     setSaida(null)
-    fim(error, { desistente: 'Desistência registrada.', transferido: 'Aluno transferido.', avancado: 'Avanço registrado.' }[tipo])
+    fim(error, { desistente: 'Desistência registrada.', abandono: 'Abandono registrado.', transferido: 'Aluno transferido.' }[tipo] || `${MUDANCAS[tipo].nome}: registrado.`)
   }
 
   // Só na Conta Pessoal: cadastro de aluno da rede nunca é apagado.
@@ -224,12 +238,12 @@ export default function Turma() {
               <td>{gestor
                 ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
                 : <NomeAluno id={a.id} nome={a.nome} />}{gestor && !propria && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}</td>
-              <td>{situacaoAluno(a)}{a.matriculado_em && <><br /><small>{matriculaTardia(a)}</small></>}</td>
+              <td>{situacaoAluno(a)}{matriculaTardia(a) && !a.situacao && <><br /><small>{matriculaTardia(a)}</small></>}</td>
               {!propria && <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>}
               {gestor && (
                 <td>
                   <button className="link" onClick={() => alterar(a, { ativo: !a.ativo })}>{a.ativo ? 'Inativar' : 'Reativar'}</button>
-                  {!propria && a.ativo && (perfil.secretaria || perfil.papel === 'admin') && [['transferido', 'Transferir'], ['desistente', 'Desistente'], ['avancado', 'Avançado']].map(([k, t]) => <span key={k}> <button className="link" onClick={() => abrirSaida(k, a)}>{t}</button></span>)}
+                  {!propria && a.ativo && (perfil.secretaria || perfil.papel === 'admin') && [['transferido', 'Transferir'], usa('desistente') && ['desistente', 'Desistente'], usa('abandono') && ['abandono', 'Abandono'], tipos.length && [tipos[0], 'Avanço e classificação']].filter(Boolean).map(([k, t]) => <span key={k}> <button className="link" onClick={() => abrirSaida(k, a)}>{t}</button></span>)}
                   {propria && <> <button className="link" onClick={() => excluir(a)}>Excluir</button></>}
                 </td>
               )}
@@ -239,11 +253,13 @@ export default function Turma() {
       </table>
       {!alunos.length && <p>Nenhum aluno cadastrado nesta turma.</p>}
       {saida && <div className="modal" onClick={(e) => e.target === e.currentTarget && setSaida(null)}><div className="modal-caixa">
-        <div className="modal-barra"><b>{{ transferido: 'Transferir', desistente: 'Desistente', avancado: 'Avançado' }[saida.tipo]} · {saida.aluno.nome}</b><button className="link" onClick={() => setSaida(null)}>Fechar</button></div>
-        {saida.tipo !== 'desistente' && !saida.turmas.length ? <p className="dica">{saida.tipo === 'transferido' ? 'Nenhuma outra escola da rede tem turma desta série neste ano.' : 'Não há turma da série seguinte nesta escola. O 9º ano não avança (Regimento, art. 183).'}</p> : <div className="linha">
+        <div className="modal-barra"><b>{{ transferido: 'Transferir', desistente: 'Desistente', abandono: 'Abandono' }[saida.tipo] || 'Avanço e classificação'} · {saida.aluno.nome}</b><button className="link" onClick={() => setSaida(null)}>Fechar</button></div>
+        {MUDANCAS[saida.tipo] && <div className="linha"><label className="campo">Tipo<select value={saida.tipo} onChange={(e) => abrirSaida(e.target.value, saida.aluno)}>{tipos.map((k) => <option key={k} value={k}>{MUDANCAS[k].nome}</option>)}</select></label></div>}
+        {saida.tipo !== 'transferido' && <p className="dica">{regras[saida.tipo]?.regra || 'Siga o regimento da sua rede.'}</p>}
+        {!SAIDAS[saida.tipo] && !saida.turmas.length ? <p className="dica">{saida.tipo === 'transferido' ? 'Nenhuma outra escola da rede tem turma desta série neste ano.' : 'Não há turma permitida para este tipo nesta escola.'}</p> : <div className="linha">
           <label className="campo">Data do fato<input type="date" value={saida.data} max={turma.data_simulada || hoje()} onChange={(e) => setSaida({ ...saida, data: e.target.value })} /></label>
-          {saida.tipo !== 'desistente' && <label className="campo">Turma de destino<select value={saida.destino} onChange={(e) => setSaida({ ...saida, destino: e.target.value })}><option value="">escolha</option>{saida.turmas.map((x) => <option key={x.turma_id} value={x.turma_id}>{x.escola ? x.escola + ' · ' : ''}{x.turma} · {x.turno}</option>)}</select></label>}
-          <button disabled={!saida.data || (saida.tipo !== 'desistente' && !saida.destino)} onClick={confirmarSaida}>Confirmar</button>
+          {!SAIDAS[saida.tipo] && <label className="campo">Turma de destino<select value={saida.destino} onChange={(e) => setSaida({ ...saida, destino: e.target.value })}><option value="">escolha</option>{saida.turmas.map((x) => <option key={x.turma_id} value={x.turma_id}>{x.escola ? x.escola + ' · ' : ''}{x.turma} · {x.turno}</option>)}</select></label>}
+          <button disabled={!saida.data || (!SAIDAS[saida.tipo] && !saida.destino)} onClick={confirmarSaida}>Confirmar</button>
         </div>}
       </div></div>}
       {fichaAluno && <div className="modal" onClick={(e) => e.target === e.currentTarget && setFichaAluno(null)}><div className="modal-caixa">

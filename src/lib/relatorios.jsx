@@ -11,7 +11,7 @@ const ORDEM = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
 export async function carregarTurma(turmaId) {
   const [t, al, co, av, rec, rf, au, at, fe, vi, ni, no] = await Promise.all([
     supabase.from('turmas').select('id,nome,serie,turno,pedagogo_id,dono_id,timbre_rede,escolas(nome,rede_id,logo,endereco,telefone,email_contato,redes(nome,tipo,uf,municipio,logo)),supervisor:perfis!pedagogo_id(nome)').eq('id', turmaId).single(),
-    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em').eq('turma_id', turmaId).order('numero').order('nome'),
+    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em,entrada_como,entrada_em').eq('turma_id', turmaId).order('numero').order('nome'),
     supabase.from('componentes').select('id,codigo,nome'),
     supabase.from('notas_avaliacoes').select('id,componente_id,trimestre,ordem,nome,tipo,data,valor,sem_paralela,notas_lancamentos(aluno_id,nota),notas_paralela(aluno_id,nota,nao_fez)').eq('turma_id', turmaId).eq('ano_letivo', ANO).order('ordem'),
     supabase.from('notas_recuperacao').select('*').eq('turma_id', turmaId).eq('ano_letivo', ANO),
@@ -146,12 +146,12 @@ export function DocDiario({ d, comp, tri, trimestres }) {
       {meses.map((m) => { const am = aulas.filter((a) => a.data.startsWith(m)); return (
         <div key={m} className="bloco-mes"><h3>{MESES[Number(m.slice(5)) - 1]} de {m.slice(0, 4)}</h3>
           <table className="diario-freq"><thead><tr><th>Nº</th><th>Aluno</th>{am.map((a) => <th key={a.id}>{a.data.slice(8)}{a.aulas > 1 ? <small><br />{a.aulas} aulas</small> : ''}</th>)}<th>Faltas no mês</th></tr></thead>
-            <tbody>{d.chamada.map((al) => <tr key={al.id} className={al.situacao ? 'saiu' : ''}><td>{al.numero}</td><td className="nome">{al.nome}{(al.situacao || al.matriculado_em) && <small><br />{al.situacao ? situacaoAluno(al) : matriculaTardia(al)}</small>}</td>
+            <tbody>{d.chamada.map((al) => <tr key={al.id} className={al.situacao ? 'saiu' : ''}><td>{al.numero}</td><td className="nome">{al.nome}{(al.situacao || matriculaTardia(al)) && <small><br />{al.situacao ? situacaoAluno(al) : matriculaTardia(al)}</small>}</td>
               {am.map((a) => { if (foraDaTurma(al, a.data)) return <td key={a.id}>–</td>; const f = a.diario_faltas.find((x) => x.aluno_id === al.id), j = f && atest(al.id, a.data); return <td key={a.id} className={f ? (j ? 'fq-j' : 'fq-f') : ''}>{f ? (j ? 'FJ' : 'F') + (f.faltas > 1 ? f.faltas : '') : '•'}</td> })}
               <td>{am.reduce((s, a) => s + (a.diario_faltas.find((x) => x.aluno_id === al.id)?.faltas || 0), 0)}</td></tr>)}</tbody></table></div>) })}
       <h3>Resumo do trimestre</h3>
       <table className="diario-freq"><thead><tr><th>Nº</th><th>Aluno</th><th>Aulas dadas</th><th>Faltas</th><th>Frequência</th></tr></thead>
-        <tbody>{d.chamada.map((al) => <tr key={al.id} className={al.situacao ? 'saiu' : ''}><td>{al.numero}</td><td className="nome">{al.nome}{(al.situacao || al.matriculado_em) && <small><br />{al.situacao ? situacaoAluno(al) : matriculaTardia(al)}</small>}</td><td>{dadas}</td><td>{freq[al.id].faltas}</td><td className={freq[al.id].pct !== null && freq[al.id].pct < 75 ? 'baixa' : ''}>{freq[al.id].pct === null ? '--' : String(freq[al.id].pct).replace('.', ',')}{freq[al.id].pct !== null && '%'}</td></tr>)}</tbody></table>
+        <tbody>{d.chamada.map((al) => <tr key={al.id} className={al.situacao ? 'saiu' : ''}><td>{al.numero}</td><td className="nome">{al.nome}{(al.situacao || matriculaTardia(al)) && <small><br />{al.situacao ? situacaoAluno(al) : matriculaTardia(al)}</small>}</td><td>{dadas}</td><td>{freq[al.id].faltas}</td><td className={freq[al.id].pct !== null && freq[al.id].pct < 75 ? 'baixa' : ''}>{freq[al.id].pct === null ? '--' : String(freq[al.id].pct).replace('.', ',')}{freq[al.id].pct !== null && '%'}</td></tr>)}</tbody></table>
       <p className="legenda-pan">• presente · <b>F</b> falta (com número, quando mais de uma aula no dia) · <b>FJ</b> falta com atestado médico · frequência mínima de 75% (LDB, art. 24, VI)</p>
       <h2>Conteúdos registrados</h2>
       <table><thead><tr><th>Data</th><th>Aulas</th><th>Conteúdo</th></tr></thead>
