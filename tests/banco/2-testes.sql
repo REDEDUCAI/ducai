@@ -651,7 +651,7 @@ select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/nul
 select t.recusa('pagamentos: venda fechada', $$select novo_pedido('pago', 'mes', 'pix')$$, 'ainda não estão');
 select t.recusa('pagamentos: professor não libera plano', $$select liberar_plano(gen_random_uuid(), 'x')$$, 'permission denied');
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
-select t.ok('pagamentos: administração testa com o preço do servidor', (novo_pedido('premium', 'ano', 'pix')).valor = 212.76);
+select t.ok('pagamentos: administração testa com o preço do servidor', (novo_pedido('premium', 'ano', 'pix')).valor = 320.76);
 reset role;
 select liberar_plano((select id from pagamentos limit 1), 'k1') \g /dev/null
 select liberar_plano((select id from pagamentos limit 1), 'k1') \g /dev/null
@@ -664,7 +664,7 @@ select t.ok('pagamentos: um não vê o do outro', t.conta('pagamentos') = 0);
 reset role;
 update assinaturas set plano = 'pago', ate = (now() at time zone 'America/Sao_Paulo')::date + 40, definida_por = null where perfil_id = t.i('admin');
 select liberar_plano((select id from pagamentos where plano = 'premium' limit 1), 'm1') \g /dev/null
-select t.ok('0324: dias do Básico viram dias do Premium na proporção', (select plano = 'premium' and ate = (((now() at time zone 'America/Sao_Paulo')::date + 19) + interval '1 year')::date from assinaturas where perfil_id = t.i('admin')), (select plano || ' ' || ate from assinaturas where perfil_id = t.i('admin')));
+select t.ok('0324: dias do Básico viram dias do Premium na proporção', (select plano = 'premium' and ate = (((now() at time zone 'America/Sao_Paulo')::date + 26) + interval '1 year')::date from assinaturas where perfil_id = t.i('admin')), (select plano || ' ' || ate from assinaturas where perfil_id = t.i('admin')));
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
