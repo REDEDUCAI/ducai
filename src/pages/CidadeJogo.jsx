@@ -43,8 +43,9 @@ export default function CidadeJogo() {
     guardar(chave, data.token); setAluno(data)
   }
 
-  if (teste) return <Jogo aoSair={() => nav('/sala/cidade')} />
-  if (aluno) return <Jogo inicial={aluno} salvar={salvar} aoSair={() => { guardar(chave, null); setAluno(null); if (individual) history.replaceState(null, '', location.pathname) }} />
+  const n = Number(new URLSearchParams(useLocation().search).get('nivel')) || 1
+  if (teste) return <Jogo nivel={n} aoSair={() => nav('/sala/cidade')} />
+  if (aluno) return <Jogo nivel={aluno.nivel || sessao?.nivel || 1} inicial={aluno} salvar={salvar} aoSair={() => { guardar(chave, null); setAluno(null); if (individual) history.replaceState(null, '', location.pathname) }} />
   return (
     <main className="cc-entrada">
       <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -55,7 +56,7 @@ export default function CidadeJogo() {
       : <form onSubmit={entrar}>
         <h1>DUCAI<br />Missão Cidadania</h1>
         <p>Explore. Escolha. Aprenda. Transforme sua cidade.</p>
-        <p><b>{sessao.turma} · Nível 1</b></p>
+        <p><b>{sessao.turma} · Nível {sessao.nivel || 1}</b></p>
         <input placeholder="Primeiro nome" aria-label="Primeiro nome" autoComplete="off" required value={nome.primeiro} onChange={(e) => setNome({ ...nome, primeiro: e.target.value })} />
         <input placeholder="Último nome" aria-label="Último nome" autoComplete="off" required value={nome.ultimo} onChange={(e) => setNome({ ...nome, ultimo: e.target.value })} />
         <button disabled={indo}>{indo ? 'Entrando...' : 'Entrar na cidade'}</button>

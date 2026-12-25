@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ordenarRanking, pontuar } from '../lib/cidade'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
+import { NIVEIS } from '../lib/cidadeNiveis'
 import '../components/cidade/cidade.css'
 
 const RANKING = { professor: 'Só o professor vê', individual: 'Cada aluno vê só a própria posição', publico: 'Ranking visível para a turma' }
@@ -14,12 +15,13 @@ const SITUACAO = { ativa: 'Aberta', pausada: 'Pausada', encerrada: 'Encerrada' }
 export default function Cidade() {
   const turmas = useTurmas(useSessao().perfil)
   const [turma, setTurma] = useTurmaEscolhida()
+  const [nivel, setNivel] = useState(1)
   const [ranking, setRanking] = useState('professor')
   const [lista, setLista] = useState(null)
   const [id, setId] = useState('')
   const [msg, setMsg] = useState('')
   const sessao = lista?.find((s) => s.id === id)
-  const carregar = () => supabase.from('cidade_sessoes').select('id,codigo,turma_id,situacao,ranking,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(20)
+  const carregar = () => supabase.from('cidade_sessoes').select('id,codigo,turma_id,nivel,situacao,ranking,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(20)
     .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as sessões. Atualize a página.') })
   useEffect(() => { carregar() }, [])
 
@@ -28,7 +30,7 @@ export default function Cidade() {
     if (!turma) return setMsg('Escolha a turma.')
     const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
     if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
-    const { data, error } = await supabase.from('cidade_sessoes').insert({ turma_id: turma, ranking }).select('id').single()
+    const { data, error } = await supabase.from('cidade_sessoes').insert({ turma_id: turma, ranking, nivel }).select('id').single()
     if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
     await carregar(); setId(data.id)
   }
@@ -42,18 +44,19 @@ export default function Cidade() {
     <section>
       <p><Link to="/sala">← DUCAI Sala</Link></p>
       <h2>Cidade Cidadã</h2>
-      <p className="dica">Jogo 3D de cidadania. Nível 1: Meu lugar na cidade (10 missões, até 1.000 pontos, cerca de 15 a 20 minutos). A pontuação não vira nota.</p>
+      <p className="dica">Jogo 3D de cidadania em 5 níveis. Cada nível tem 10 missões, vale até 1.000 pontos (jornada de 5.000) e leva cerca de 15 a 20 minutos. A pontuação não vira nota.</p>
       <div className="cartao">
         <h3>Nova sessão</h3>
         <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
+          <label className="campo-rotulo">Nível<select value={nivel} onChange={(e) => setNivel(Number(e.target.value))}>{Object.entries(NIVEIS).map(([k, v]) => <option key={k} value={k}>{k}. {v.nome}</option>)}</select></label>
           <label className="campo-rotulo">Ranking<select value={ranking} onChange={(e) => setRanking(e.target.value)}>{Object.entries(RANKING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
-          <Link to="/cidade/teste">Testar o jogo (não grava)</Link>
+          <Link to={`/cidade/teste?nivel=${nivel}`}>Testar o jogo (não grava)</Link>
         </div>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
-      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
+      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · Nível {s.nivel} · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
       {sessao && <Painel key={sessao.id} s={sessao} mudar={mudar} />}
     </section>)
 }
@@ -84,7 +87,7 @@ function Painel({ s, mudar }) {
   const fora = alunos.filter((a) => !jogando.some((p) => p.aluno_id === a.id))
   return (
     <div className="cartao">
-      <h3>{s.turmas?.nome} · {aberta ? SITUACAO[s.situacao] : 'Encerrada'}</h3>
+      <h3>{s.turmas?.nome} · Nível {s.nivel}: {NIVEIS[s.nivel]?.nome} · {aberta ? SITUACAO[s.situacao] : 'Encerrada'}</h3>
       {aberta && <>
         <p><a href={link} target="_blank" rel="noreferrer">{link}</a></p>
         {qr && <img src={qr} width="220" height="220" alt="QR Code do link da sessão" />}

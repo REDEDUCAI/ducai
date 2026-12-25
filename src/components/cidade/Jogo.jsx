@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { MISSOES, PLACAS, pontuar } from '../../lib/cidade'
+import { pontuar } from '../../lib/cidade'
+import { NIVEIS } from '../../lib/cidadeNiveis'
 import { criarMundo } from './mundo'
 import { criarSom } from './som'
 import './cidade.css'
 
-// Jogo do nível 1. "salvar" grava o avanço (aluno) e devolve o estado; sem ele é o teste do professor.
-export default function Jogo({ inicial, salvar, aoSair }) {
+// Jogo de um nível. "salvar" grava o avanço (aluno) e devolve o estado; sem ele é o teste do professor.
+export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
+  const N = NIVEIS[nivel] || NIVEIS[1], MISSOES = N.missoes, PLACAS = N.placas
   const caixa = useRef(null), mapa = useRef(null), mundo = useRef(null), som = useRef(null)
   const [prog, setProg] = useState(() => ({ missoes: inicial?.missoes || {}, descobertas: inicial?.descobertas || [], lixo: inicial?.lixo || [] }))
   const [perto, setPerto] = useState(null)
@@ -26,9 +28,9 @@ export default function Jogo({ inicial, salvar, aoSair }) {
   useEffect(() => {
     try {
       mundo.current = criarMundo(caixa.current, {
-        qualidade,
+        qualidade, missoes: MISSOES, placas: PLACAS, travessia: nivel > 1,
         aoAproximar: setPerto,
-        aoAlertar: () => { som.current.erro(); setAviso('Atenção! Você está na rua com um veículo se aproximando. Ele parou a tempo. Atravesse pela faixa, olhando o semáforo.') },
+        aoAlertar: (tipo) => { som.current.erro(); setAviso(tipo === 'faixa' ? 'Atenção! Atravesse pela faixa de pedestres (Código de Trânsito, art. 69).' : tipo === 'sinal' ? 'Atenção! O sinal está aberto para os carros. Espere eles pararem e atravesse pela faixa.' : 'Atenção! Você está na rua com um veículo se aproximando. Ele parou a tempo. Atravesse pela faixa, olhando o semáforo.') },
         aoQuadro: desenharMapa,
       })
     } catch { setErro('Este aparelho não conseguiu abrir o jogo em 3D. Tente outro navegador ou computador.') }
@@ -98,12 +100,14 @@ export default function Jogo({ inicial, salvar, aoSair }) {
   const m = janela?.tipo === 'missao' && MISSOES[janela.id - 1]
   const proxima = MISSOES.find((x) => !prog.missoes[x.id])
   const nomeAlvo = perto && (perto.tipo === 'missao' ? MISSOES[perto.id - 1].nome : perto.tipo === 'placa' ? 'Ler a placa' : 'Recolher o lixo')
-  const conquistas = [pontos.concluidas > 0 && 'Primeira Missão', prog.lixo.length === 5 && 'Guardião da Limpeza', prog.descobertas.length === 10 && 'Explorador da Cidade', pontos.concluidas === 10 && 'Amigo da Cidade'].filter(Boolean)
+  const conquistas = [pontos.concluidas > 0 && 'Primeira Missão', prog.lixo.length === 5 && 'Guardião da Limpeza', prog.descobertas.length === 10 && 'Explorador da Cidade', pontos.concluidas === 10 && N.titulo].filter(Boolean)
   const resumo = (
     <ul className="cc-resumo">
       <li>Decisões: <b>{pontos.decisoes}</b> de 600</li><li>Missões: <b>{pontos.feitas}</b> de 250</li>
       <li>Placas descobertas: <b>{pontos.exp}</b> de 100</li><li>Lixo recolhido: <b>{pontos.extra}</b> de 50</li>
     </ul>)
+  const jornada = estado?.jornada && { ...estado.jornada, [nivel]: Math.max(estado.jornada[nivel] || 0, pontos.total) }
+  const trilha = jornada && <><h3>Minha jornada: {Object.values(jornada).reduce((s, v) => s + v, 0)} de 5000</h3><ul className="cc-resumo">{[1, 2, 3, 4, 5].map((n) => <li key={n}>Nível {n}, {NIVEIS[n].nome}: <b>{jornada[n] ?? '—'}</b>{n === nivel && ' (atual)'}</li>)}</ul></>
   const ranking = estado?.ranking?.length > 0 && <><h3>Ranking da turma</h3><ol className="cc-ranking">{estado.ranking.map((r, i) => <li key={i}>{r.nome} <b>{r.pontos}</b></li>)}</ol></>
 
   return (
@@ -120,15 +124,16 @@ export default function Jogo({ inicial, salvar, aoSair }) {
       <div className="cc-alavanca" aria-label="Andar" onPointerDown={(e) => { alavanca.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); mover(e) }} onPointerMove={(e) => alavanca.current === e.pointerId && mover(e)} onPointerUp={soltar} onPointerCancel={soltar}><i /></div>
       {(erro || janela || pausado || fim) && <div className="cc-fundo"><div className="cc-janela" role="dialog" aria-modal="true">
         {erro ? <><h2>Ops</h2><p>{erro}</p>{aoSair && <button onClick={aoSair}>Voltar</button>}</>
-        : fim ? <><h2>Sessão encerrada</h2><p>Você fez <b>{pontos.total}</b> pontos. Obrigado por cuidar da cidade!</p>{resumo}{ranking}</>
+        : fim ? <><h2>Sessão encerrada</h2><p>Você fez <b>{pontos.total}</b> pontos. Obrigado por cuidar da cidade!</p>{resumo}{trilha}{ranking}</>
         : pausado ? <><h2>⏸️ Jogo pausado</h2><p>Aguarde o professor continuar.</p></>
         : janela.tipo === 'inicio' ? <>
-          <h2>Nível 1: Meu lugar na cidade</h2>
+          <h2>Nível {nivel}: {N.nome}</h2>
+          <p>Tema: {N.tema}.</p>
           <p>Explore a cidade, encontre as <b>10 missões</b> (pontos laranja) e escolha o que fazer. Leia as placas <b>i</b> e recolha o lixo para somar mais pontos.</p>
           <p className="cc-controles">💻 Andar: <b>W A S D</b> ou setas · Olhar: arraste com o mouse · Interagir: <b>E</b><br />📱 Andar: círculo à esquerda · Olhar: arraste a tela · Interagir: toque no botão</p>
           <button autoFocus onClick={() => { som.current.iniciar(); setJanela(null) }}>Entrar na cidade</button></>
         : janela.tipo === 'menu' ? <>
-          <h2>Menu</h2>{resumo}{ranking}
+          <h2>Menu</h2>{resumo}{trilha}{ranking}
           {estado?.posicao && <p>Sua posição na turma: <b>{estado.posicao}º</b></p>}
           {conquistas.length > 0 && <p>🏅 {conquistas.join(' · ')}</p>}
           <label><input type="checkbox" checked={comSom} onChange={(e) => { setComSom(e.target.checked); som.current.ligar(e.target.checked) }} /> Som</label>
@@ -138,8 +143,8 @@ export default function Jogo({ inicial, salvar, aoSair }) {
           <h2>ℹ️ Você sabia?</h2><p>{PLACAS[janela.id - 1][2]}</p>{janela.nova && <p><b>+10 pontos</b></p>}
           <button autoFocus onClick={continuar}>Continuar</button></>
         : janela.tipo === 'fim' ? <>
-          <h2>🏆 Nível 1 concluído!</h2><p><b>{pontos.total}</b> de 1000 pontos · {pontos.certas} decisões certas.</p>{resumo}
-          <p>🏅 {conquistas.join(' · ')}</p>{ranking}<button autoFocus onClick={continuar}>Continuar explorando</button></>
+          <h2>🏆 Nível {nivel} concluído!</h2>{nivel === 5 && <p><b>Você é Guardião da Cidade!</b></p>}<p><b>{pontos.total}</b> de 1000 pontos · {pontos.certas} decisões certas.</p>{resumo}
+          <p>🏅 {conquistas.join(' · ')}</p>{trilha}{ranking}<button autoFocus onClick={continuar}>Continuar explorando</button></>
         : <>
           <h2>{m.icone} {m.id}. {m.nome}</h2><p>{m.texto}</p>
           {janela.escolha == null ? <>
