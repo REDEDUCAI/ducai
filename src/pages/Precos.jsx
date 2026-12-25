@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IC, Icone } from './Inicial'
 import { supabase } from '../lib/supabase'
+import { usePrecos, reais } from '../lib/precos'
 import CompararPlanos from '../components/CompararPlanos'
 
 // Página pública de planos e preços. Os itens seguem a tabela de Administração › Planos e acessos.
@@ -17,9 +18,11 @@ const PERIODOS = [
   { k: 'tri', nome: 'Trimestral (5% de desconto)', por: 'a cada 3 meses' },
   { k: 'ano', nome: 'Anual (10% de desconto)', por: 'por ano' },
 ]
-const VALORES = { Básico: { mes: 'R$ 9,70', tri: 'R$ 27,65', ano: 'R$ 104,76' }, Premium: { mes: 'R$ 19,70', tri: 'R$ 56,15', ano: 'R$ 212,76' } }
 
 export default function Precos({ logado }) {
+  const precos = usePrecos()
+  const de = (chave) => ({ mes: reais(precos[chave + '/mes']), tri: reais(precos[chave + '/tri']), ano: reais(precos[chave + '/ano']) })
+  const VALORES = { Básico: de('pago'), Premium: de('premium') }
   const [per, setPer] = useState(PERIODOS[0])
   // Botões de pagamento só com a venda aberta (ou para a administração testar)
   const [aberta, setAberta] = useState(false)

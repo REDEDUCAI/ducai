@@ -37,11 +37,11 @@ export default function Rede() {
     const { error } = await supabase.from('redes').update({ nome: r.nome, municipio: r.municipio, uf: r.uf, tipo: r.tipo || 'municipal' }).eq('id', r.id)
     setMsg(error ? 'Erro: ' + error.message : 'Dados da rede salvos.'); if (!error) carregarRedes()
   }
-  async function novaRede() {
-    if (!window.confirm('Criar uma rede nova, vazia? Ela não pode ser excluída por esta tela.')) return
-    const { data, error } = await supabase.from('redes').insert({ nome: 'Nova rede', municipio: '', uf: 'ES' }).select().single()
+  async function excluirRede() {
+    if (!window.confirm(`Excluir a rede ${r.nome}? Só é possível se ela não tiver escolas nem equipe.`)) return
+    const { error } = await supabase.rpc('excluir_rede', { p_rede: r.id })
     if (error) return setMsg('Erro: ' + error.message)
-    await carregarRedes(); setId(data.id)
+    location.reload()
   }
   async function subirLogo(arquivo) {
     if (!arquivo?.type.startsWith('image/')) return setMsg('Escolha um arquivo de imagem (PNG ou JPG).')
@@ -77,7 +77,8 @@ export default function Rede() {
           <h2>Configuração da rede</h2>
           <div className="linha">
             {redes.length > 1 && <select value={id} onChange={(e) => setId(e.target.value)}>{redes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>}
-            <button className="btn-verde" onClick={novaRede}>+ Nova rede</button>
+            <a className="botao" href="/ativacao">+ Nova rede</a>
+            {r && <button type="button" className="link" onClick={excluirRede}>Excluir esta rede</button>}
           </div>
         </div>
       </div>

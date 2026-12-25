@@ -1,3 +1,4 @@
+import { REGRAS } from '../lib/modelo'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -217,7 +218,7 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
   const iniP = ini.filter((x) => !tri || x.trimestre === tri)
   const comp = calcularFrequencia(doPeriodo.filter((a) => a.componente_id === atual.comp.id), alunos, atestados, iniP.filter((x) => x.componente_id === atual.comp.id))
   const geral = calcularFrequencia(doPeriodo, alunos, atestados, iniP)
-  const cor = (p) => (p === null ? '' : p < 75 ? 'st-devolvido' : p < 92.5 ? 'st-enviado' : '')
+  const cor = (p) => (p === null ? '' : p < REGRAS.freq ? 'st-devolvido' : p < 92.5 ? 'st-enviado' : '')
   return (
     <>
       <div className="abas">{[[0, 'Ano todo'], ...trimestres.map((x) => [x.numero, x.numero + 'º tri'])].map(([n, v]) => <button key={n} className={tri === n ? '' : 'link'} onClick={() => setTri(n)}>{v}</button>)}</div>
@@ -229,7 +230,7 @@ function Resumo({ atual, alunos, atestados, trimestres }) {
             <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td>
               <td>{c.faltas}{c.compensadas > 0 && <small> ({c.compensadas} comp.)</small>}</td><td className={cor(c.pct)}>{c.pct === null ? '—' : c.pct + '%'}</td>
               {!propria && <><td>{g.faltas}{g.compensadas > 0 && <small> ({g.compensadas} comp.)</small>}</td><td className={cor(g.pct)}>{g.pct === null ? '—' : String(g.pct).replace('.', ',') + '%'}</td></>}
-              <td>{propria ? (c.pct !== null && c.pct < 75 ? 'Abaixo de 75%' : '') : g.pct !== null && g.pct < 75 ? 'Abaixo de 75%' : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
+              <td>{propria ? (c.pct !== null && c.pct < REGRAS.freq ? `Abaixo de ${REGRAS.freq}%` : '') : g.pct !== null && g.pct < REGRAS.freq ? `Abaixo de ${REGRAS.freq}%` : g.pct !== null && g.pct < 92.5 ? 'Notificar Conselho Tutelar' : ''}</td></tr>
           )
         })}</tbody>
       </table></div>

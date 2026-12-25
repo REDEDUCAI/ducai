@@ -1,3 +1,4 @@
+import { REGRAS } from '../lib/modelo'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -57,7 +58,7 @@ export default function AcompanhamentoAvaliacoes() {
             par = d.sem_paralela ? ['Sem paralela (todos acima da média)', '#57606a']
               : d.notas_paralela?.length ? [`Aplicada · ${d.notas_paralela.length} nota(s)`, '#1a7f37']
               : noPlano ? ['Prevista no plano semanal' + (d.paralela_data ? ' · ' + fmt(d.paralela_data) : ''), '#1f6feb']
-              : dias > 15 ? [`Não aplicada (${dias} dias)`, '#cf222e'] : [`Aguardando (${dias} de 15 dias)`, '#bf8700']
+              : dias > REGRAS.paralela ? [`Não aplicada (${dias} dias)`, '#cf222e'] : [`Aguardando (${dias} de ${REGRAS.paralela} dias)`, '#bf8700']
           }
           linhas.push({ o, par, nome: [prev?.tipo || d?.tipo, prev?.nome || d?.nome].filter(Boolean).join(': '), valor, data, s, lancadas: notas.length, total, media, acima, foraDoPlano: !prev, plano })
         }

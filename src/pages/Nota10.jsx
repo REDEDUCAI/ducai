@@ -1,3 +1,4 @@
+import { REGRAS } from '../lib/modelo'
 import { QrRanking } from './Ranking'
 import SemTurma from '../components/SemTurma'
 import { ANO_LETIVO as ANO } from '../lib/ano'
@@ -19,6 +20,11 @@ const ACOES = [
   { tipo: 'ocorrencia', gravidade: 'grave', pontos: -8, rot: 'Ocorrência grave (−8)', cls: 'vermelho', aluno: true },
   { tipo: 'ocorrencia', gravidade: 'gravissima', pontos: -10, rot: 'Ocorrência gravíssima (−10)', cls: 'vermelho-escuro', aluno: true },
 ]
+// Pontos das condutas ajustados pela rede (o banco decide o valor gravado)
+const ajustadas = (lista) => lista.map((a) => {
+  const p = a.conduta && REGRAS.conduta?.[a.conduta]
+  return p ? { ...a, pontos: p, rot: a.rot.replace(/\([+−-]\d+\)$/, p > 0 ? `(+${p})` : `(−${-p})`) } : a
+})
 export const GRAV = { leve: 'leve', grave: 'grave', gravissima: 'gravíssima' }
 export const DISCRIM = { bullying: 'Bullying', racismo: 'Racismo', discriminacao: 'Discriminação', lgbtfobia: 'Homofobia/LGBTfobia', outra: 'Outra discriminação' }
 const ACAO_CONSC = { tipo: 'conscientizacao', pontos: 5, rot: '🌍 Ação de conscientização da turma (+5)', turma: true }
@@ -108,7 +114,7 @@ export function RegistroRapido() {
           <p className="dica">3. Toque na ação: o registro é salvo na hora.</p>
           <input className="rr-desc" placeholder="Motivo (opcional; recomendado em ocorrência)" value={desc} onChange={(e) => setDesc(e.target.value)} />
           {[['positivo', 'Condutas positivas'], ['negativo', 'Condutas negativas'], ['ocorrencia', 'Ocorrências (só aluno)']].map(([t, nome]) => <div key={t}><p className="dica"><b>{nome}</b></p>
-            <div className="rr-acoes rr-condutas">{ACOES.filter((a) => a.tipo === t).map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div></div>)}
+            <div className="rr-acoes rr-condutas">{ajustadas(ACOES).filter((a) => a.tipo === t).map((a, i) => <button key={i} className={'rr-' + a.cls} onClick={() => registrar(a)}>{a.rot}</button>)}</div></div>)}
           <p className="dica">Os pontos de cada conduta são definidos automaticamente pelo sistema.</p>
           <p className="dica"><b>Combate à discriminação</b> (só aluno; avisa pedagogo e direção):</p>
           <div className="rr-acoes rr-disc">{ACOES_DISC.map((a, i) => <button key={i} className="rr-roxo" onClick={() => registrar(a)}>{a.rot}</button>)}</div>

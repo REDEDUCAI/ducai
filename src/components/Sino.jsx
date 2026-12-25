@@ -1,3 +1,4 @@
+import { REGRAS, num } from '../lib/modelo'
 import { Link } from 'react-router-dom'
 import { hora } from '../lib/planner'
 import { supabase } from '../lib/supabase'
@@ -27,7 +28,7 @@ export default function Sino() {
         {paralelas.map((x) => <Link key={x.avaliacao_id} to="/acompanhamento-avaliacoes">🎯 Paralela não aplicada: {x.avaliacao} · {x.componente} · {x.turma} ({x.dias} dias)</Link>)}
         {encPendentes > 0 && <Link to="/encaminhamentos">📨 {encPendentes} aluno(s) encaminhado(s) a você aguardando atendimento</Link>}
         {encDevolutivas > 0 && <Link to="/encaminhamentos">📨 {encDevolutivas} devolutiva(s) sobre alunos que você encaminhou</Link>}
-        {buscaAtiva > 0 && <Link to="/busca-ativa">🚸 Busca Ativa: {buscaAtiva} aluno(s) acima de 7,5% de faltas sem acompanhamento</Link>}
+        {buscaAtiva > 0 && <Link to="/busca-ativa">🚸 Busca Ativa: {buscaAtiva} aluno(s) acima de {num(REGRAS.busca)}% de faltas sem acompanhamento</Link>}
         {inconsistencias.map((x) => <Link key={x.tipo} to={x.onde}>🧩 {x.tipo}: {x.quantidade}</Link>)}
         {relatorio && <Link to="/relatorio-ocorrencias">📋 Relatório semanal de ocorrências ({relatorio.map((s) => s.slice(8, 10) + '/' + s.slice(5, 7)).join(' a ')})</Link>}
       </div>

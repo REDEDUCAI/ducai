@@ -2,6 +2,7 @@ import { redePadrao } from '../lib/redes'
 import { useSessao } from '../lib/sessao'
 import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { administrarEscola } from '../lib/modo'
 
 const MODOS = { institucional: 'Institucional', avulsa: 'Avulsa' }
 
@@ -45,6 +46,14 @@ export default function Escolas() {
     setCenso(data?.censo || {})
   }
 
+  async function salvarDados(ev, e) {
+    ev.preventDefault()
+    const d = Object.fromEntries(new FormData(ev.currentTarget))
+    if (!window.confirm(`Salvar os dados de ${e.nome}?`)) return
+    const { error } = await supabase.from('escolas').update(d).eq('id', e.id)
+    setMsg(error ? 'Erro: ' + error.message : 'Dados da escola salvos.'); if (!error) carregar()
+  }
+
   const f = busca.toLowerCase()
   const vis = lista.filter((e) => !redeF || e.rede_id === redeF).filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
   const daRede = lista.filter((e) => !redeF || e.rede_id === redeF)
@@ -84,6 +93,11 @@ export default function Escolas() {
             </tr>
             {aberta === e.id && (
               <tr><td colSpan={7} className="censo-det">
+                <p>{e.modo === 'institucional' ? <button type="button" onClick={async () => setMsg(await administrarEscola(e.id))}>Administrar esta escola →</button> : <span className="dica">Para administrar, ative a escola em Redes e escolas › Ativar rede e escolas.</span>}</p>
+                <form className="linha" onSubmit={(ev) => salvarDados(ev, e)}>
+                  {[['nome', 'Nome'], ['bairro', 'Bairro'], ['endereco', 'Endereço'], ['cep', 'CEP'], ['telefone', 'Telefone']].map(([k, n]) => <label key={k} className="campo">{n}<input name={k} defaultValue={e[k] || ''} required={k === 'nome'} /></label>)}
+                  <button>Salvar dados</button>
+                </form>
                 <div><b>Endereço:</b> {e.endereco}{e.cep && ` · CEP ${e.cep}`}{e.telefone && ` · Tel. ${e.telefone}`} · Localização: {e.localizacao} · Turmas (Censo): {e.turmas_censo ?? '-'}</div>
                 {!censo ? <p>Carregando...</p> : (
                   <details><summary>Todos os dados do Censo ({Object.keys(censo).length} campos, códigos conforme o Dicionário de Dados do INEP)</summary>

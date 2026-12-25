@@ -41,6 +41,11 @@ export default function PainelAssinaturas() {
     const { error } = await supabase.rpc('definir_plano', { p_email: c.email, p_plano: 'gratis', p_ate: null })
     setMsg(error ? 'Erro: ' + error.message : 'Plano cancelado.'); carregar()
   }
+  async function marcar(p) {
+    if (!window.confirm(p.teste ? 'Voltar a contar este pagamento na receita?' : 'Marcar como teste ou estornado? Sai da receita. O dinheiro e o plano não mudam.')) return
+    const { error } = await supabase.rpc('marcar_pagamento', { p_pedido: p.pedido, p_teste: !p.teste })
+    setMsg(error ? 'Erro: ' + error.message : 'Pagamento atualizado.'); carregar()
+  }
   if (!d) return <p>{msg || 'Carregando...'}</p>
   const hoje = iso(new Date()), limite = iso(new Date(Date.now() + 30 * 864e5))
   const GRUPOS = {
@@ -65,8 +70,8 @@ export default function PainelAssinaturas() {
             <button type="button" className="link" onClick={() => cancelar(c)}>Cancelar</button></div></td></tr>)}</tbody></table>
         : <p className="dica">Nenhuma conta neste grupo.</p>}
       <h3>Pagamentos confirmados</h3>
-      {d.pagamentos.length ? <table className="em-cartoes"><thead><tr><th>Pago em</th><th>Conta</th><th>Plano</th><th>Forma</th><th>Valor</th><th>Libera até</th></tr></thead>
-        <tbody>{d.pagamentos.map((p, i) => <tr key={i}><td>{dia(p.em)}</td><td><Link to={'/usuarios/' + p.id}>{p.nome || p.email}</Link></td><td>{NOMES[p.plano]}</td><td>{MEIOS[p.meio]}</td><td>{reais(p.valor)}</td><td>{dia(p.ate)}</td></tr>)}</tbody></table>
+      {d.pagamentos.length ? <table className="em-cartoes"><thead><tr><th>Pago em</th><th>Conta</th><th>Plano</th><th>Forma</th><th>Valor</th><th>Libera até</th><th>Receita</th></tr></thead>
+        <tbody>{d.pagamentos.map((p, i) => <tr key={i}><td>{dia(p.em)}</td><td><Link to={'/usuarios/' + p.id}>{p.nome || p.email}</Link></td><td>{NOMES[p.plano]}</td><td>{MEIOS[p.meio]}</td><td>{reais(p.valor)}</td><td>{dia(p.ate)}</td><td>{p.teste && <span className="selo">teste ou estornado</span>} <button type="button" className="link" onClick={() => marcar(p)}>{p.teste ? 'Contar' : 'Não contar'}</button></td></tr>)}</tbody></table>
         : <p className="dica">Nenhum pagamento registrado.</p>}
       <h3>Redes</h3>
       <table className="em-cartoes"><thead><tr><th>Rede</th><th>Escolas ativas</th><th>Contas vinculadas</th></tr></thead>

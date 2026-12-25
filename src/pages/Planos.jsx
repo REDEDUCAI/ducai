@@ -1,3 +1,4 @@
+import { usePrecos, reais } from '../lib/precos'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PainelPulso } from '../components/Pulso'
@@ -6,10 +7,33 @@ import PainelAssinaturas from '../components/PainelAssinaturas'
 
 // Administração › Planos: liga ou desliga os limites, marca o que cada plano (e as redes) acessa e define o plano de uma conta. Sem cobrança.
 const NOMES = { gratis: 'Grátis', pago: 'Básico', premium: 'Premium' }
-const PRECOS = { gratis: 'R$ 0', pago: 'R$ 9,70/mês', premium: 'R$ 19,70/mês' }
 const PLANOS = Object.keys(NOMES)
 
+function Precos() {
+  const atuais = usePrecos()
+  const [f, setF] = useState(null)
+  const [msg, setMsg] = useState('')
+  const p = f || atuais
+  async function salvar(e) {
+    e.preventDefault()
+    if (!window.confirm('Mudar os preços? Valem para as novas compras. Os Termos de Uso pedem aviso por e-mail com 30 dias de antecedência a quem já assina.')) return
+    const { error } = await supabase.rpc('salvar_precos', { p })
+    setMsg(error ? 'Erro: ' + error.message : 'Preços salvos.')
+  }
+  return (
+    <form className="cartao" onSubmit={salvar}>
+      <h3>Preços</h3>
+      {[['pago', 'Básico'], ['premium', 'Premium']].map(([k, nome]) => <div key={k} className="linha">{[['mes', 'mês'], ['tri', 'trimestre'], ['ano', 'ano']].map(([per, rot]) =>
+        <label key={per} className="campo">{nome}, por {rot} (R$)<input type="number" step="0.01" min="1" required value={p[k + '/' + per]} onChange={(e) => setF({ ...p, [k + '/' + per]: Number(e.target.value) })} /></label>)}</div>)}
+      <button disabled={!f}>Salvar preços</button>
+      {msg && <p className="aviso">{msg}</p>}
+    </form>
+  )
+}
+
 export default function Planos() {
+  const precos = usePrecos()
+  const PRECOS = { gratis: 'R$ 0', pago: reais(precos['pago/mes']) + '/mês', premium: reais(precos['premium/mes']) + '/mês' }
   const [d, setD] = useState(null)
   const [f, setF] = useState({ email: '', plano: 'pago', ate: '' })
   const [msg, setMsg] = useState('')
@@ -49,11 +73,12 @@ export default function Planos() {
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
         <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>
-        <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/termos">Ver os Termos de Uso</Link>
+        <button className={d.ativo ? 'link' : ''} onClick={alternar}>{d.ativo ? 'Desligar limites' : 'Ligar limites'}</button> <Link className="botao link" to="/editar-termos">Ver ou editar os Termos de Uso</Link>
         <p>Exclusão após 60 dias sem pagamento: <span className={'selo ' + (d.exclusao ? 'ok' : '')}>{d.exclusao ? 'Ligada' : 'Desligada'}</span></p>
         <button className="link" onClick={alternarExclusao}>{d.exclusao ? 'Desligar avisos e exclusão' : 'Ligar avisos e exclusão'}</button>
       </div>
       {msg && <p className="aviso">{msg}</p>}
+      <Precos />
       <h3>Tabela de planos</h3>
       <div className="rolagem"><table><thead><tr><th>Recurso</th>{PLANOS.map((p) => <th key={p}>{NOMES[p]}<br /><small>{PRECOS[p]}</small></th>)}<th>Redes</th></tr></thead>
         <tbody>{d.limites.map((x) => <tr key={x.recurso}><td>{x.nome}</td>

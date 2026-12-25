@@ -1,3 +1,4 @@
+import { REGRAS, num } from '../lib/modelo'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePendencias, soSecretaria, marcarAprovadosVistos } from '../lib/pendencias'
@@ -19,9 +20,9 @@ export default function Avisos({ perfil }) {
     paraAprovar.length > 0 && { cor: 'amarelo', txt: `${paraAprovar.length} ${paraAprovar.length === 1 ? 'plano aguardando' : 'planos aguardando'} sua aprovação.`, rota: '/para-aprovar' },
     devolvidos.length > 0 && { cor: 'vermelho', txt: `${devolvidos.length} ${devolvidos.length === 1 ? 'plano devolvido' : 'planos devolvidos'} para ajuste.`, rota: '/plano-trimestral' },
     ...aprovados.map((x) => ({ cor: 'verde', txt: `Plano aprovado: ${x.componentes?.nome} · ${x.turmas?.nome} · ${x.trimestre}º trimestre.`, rota: '/plano-trimestral', id: x.id })),
-    alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} ${alertas.length === 1 ? 'turma' : 'turmas'} com alunos abaixo de 75% de frequência ou de 60% na nota.`, rota: '/panorama' },
-    paralelas.length > 0 && { cor: 'vermelho', txt: `${paralelas.length} ${paralelas.length === 1 ? 'paralela não aplicada' : 'paralelas não aplicadas'} em até 15 dias após a avaliação principal.`, rota: '/acompanhamento-avaliacoes' },
-    buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} ${buscaAtiva === 1 ? 'aluno' : 'alunos'} com faltas acima de 7,5% sem acompanhamento.`, rota: '/busca-ativa' },
+    alertas.length > 0 && { cor: 'vermelho', txt: `${alertas.length} ${alertas.length === 1 ? 'turma' : 'turmas'} com alunos abaixo de ${REGRAS.freq}% de frequência ou de ${REGRAS.media}% na nota.`, rota: '/panorama' },
+    paralelas.length > 0 && { cor: 'vermelho', txt: `${paralelas.length} ${paralelas.length === 1 ? 'paralela não aplicada' : 'paralelas não aplicadas'} em até ${REGRAS.paralela} dias após a avaliação principal.`, rota: '/acompanhamento-avaliacoes' },
+    buscaAtiva > 0 && { cor: 'vermelho', txt: `Busca Ativa: ${buscaAtiva} ${buscaAtiva === 1 ? 'aluno' : 'alunos'} com faltas acima de ${num(REGRAS.busca)}% sem acompanhamento.`, rota: '/busca-ativa' },
     ocorrencias.length > 0 && { cor: 'vermelho', txt: `${ocorrencias.length} ${ocorrencias.length === 1 ? 'ocorrência aguardando' : 'ocorrências aguardando'} ciência.`, rota: '/nota10' },
     ...inconsistencias.map((x) => ({ cor: soSecretaria(x.tipo) ? 'amarelo' : 'verde', txt: `${x.tipo}: ${x.quantidade}.`, rota: x.onde })),
   ].filter(Boolean).sort((a, b) => ORDEM[a.cor] - ORDEM[b.cor])

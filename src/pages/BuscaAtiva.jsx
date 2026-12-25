@@ -1,3 +1,4 @@
+import { REGRAS } from '../lib/modelo'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { usePendencias } from '../lib/pendencias'
@@ -19,7 +20,6 @@ const TIPOS = {
   providencia: 'Providência tomada',
   encaminhamento: 'Encaminhamento a órgão competente',
 }
-const LIMITE = 7.5
 const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 const fmt = (d) => d.split('-').reverse().join('/')
 
@@ -37,7 +37,7 @@ export default function BuscaAtiva() {
   useEffect(() => { ler() }, [])
   const turmas = useMemo(() => [...new Map((lista || []).map((x) => [x.turma_id, x.turma])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [lista])
   const vis = (lista || [])
-    .filter((x) => (!turma || x.turma_id === turma) && (todos || x.pct_faltas > LIMITE || x.caso_id))
+    .filter((x) => (!turma || x.turma_id === turma) && (todos || x.pct_faltas > REGRAS.busca || x.caso_id))
     .sort((a, b) => b.pct_faltas - a.pct_faltas)
 
   async function sinalizar(x, nivel) {
@@ -76,7 +76,7 @@ export default function BuscaAtiva() {
           <h2>🚸 Busca Ativa</h2>
           <button type="button" className="nao-imprimir" onClick={() => window.print()}>🖨️ Emitir relatório</button>
         </div>
-        <p className="dica nao-imprimir">Alunos com faltas acima de {String(LIMITE).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar (redação da Lei 13.803/2019). O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
+        <p className="dica nao-imprimir">Alunos com faltas acima de {String(REGRAS.busca).replace('.', ',')}% das aulas dadas (frequência geral, todas as disciplinas). Esse é o limite da LDB, art. 12, VIII, para notificar o Conselho Tutelar (redação da Lei 13.803/2019). O ECA, art. 56, II, manda comunicar ao Conselho Tutelar a reiteração de faltas injustificadas e a evasão escolar. Sinalize cada aluno e registre as ações.</p>
       </div>
       <div className="ba-legenda">{Object.values(NIVEIS).map((n) => <span key={n.cor}><i className={n.cor} />{n.nome}</span>)}</div>
       <div className="linha nao-imprimir">

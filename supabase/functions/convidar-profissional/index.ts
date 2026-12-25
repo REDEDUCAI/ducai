@@ -15,10 +15,18 @@ const FUNCAO: Record<string, string> = { professor: 'Professor(a)', pedagogo: 'P
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const { ficha_id } = await req.json()
+    const { ficha_id, email, nome } = await req.json()
     const quem = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: eu } = await quem.auth.getUser()
     if (!eu?.user) return resp({ erro: 'Sessão inválida.' }, 401)
+    // Convite direto da retaguarda: só o administrador (eh_admin considera a segunda etapa do login)
+    if (email) {
+      const { data: admin } = await quem.rpc('eh_admin')
+      if (admin !== true) return resp({ erro: 'Somente a administração.' }, 403)
+      const r = await createClient(URL, SERVICE).auth.admin.inviteUserByEmail(String(email), { data: { nome: String(nome ?? '').slice(0, 120) }, redirectTo: SITE + '/nova-senha' })
+      if (r.error) return resp({ erro: /already|registered|exists/i.test(r.error.message) ? 'Este e-mail já tem conta na DUCAI.' : r.error.message }, 400)
+      return resp({ ok: true, tipo: 'convite' })
+    }
     // A ficha só é lida se a pessoa tem permissão (RLS)
     const { data: f } = await quem.from('fichas_professores').select('nome, email, escola_id, escolas(nome, redes(nome))').eq('id', ficha_id).maybeSingle()
     if (!f?.email) return resp({ erro: 'Ficha não encontrada ou sem permissão.' }, 403)

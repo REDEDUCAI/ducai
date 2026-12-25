@@ -24,9 +24,10 @@ export default function Retaguarda() {
       contar('assinaturas').neq('plano', 'gratis').gte('ate', data(new Date())).lte('ate', data(new Date(Date.now() + 30 * 864e5))),
       contar('perfis'),
       supabase.rpc('uso_banco'),
+      supabase.from('backup_registro').select('em').order('em', { ascending: false }).limit(1),
     ]).then((r) => {
-      const [n, p, c, m, v, t, u] = r
-      setD({ erro: r.some((x) => x.error), novas: n.count, pendentes: p.count, contestacoes: c.data?.filter((x) => x.status === 'aberta').length, mensagens: m.count, vencendo: v.count, contas: t.count, uso: u.data })
+      const [n, p, c, m, v, t, u, b] = r
+      setD({ erro: r.some((x) => x.error), novas: n.count, pendentes: p.count, contestacoes: c.data?.filter((x) => x.status === 'aberta').length, mensagens: m.count, vencendo: v.count, contas: t.count, uso: u.data, backup: b.data?.[0]?.em })
     })
   }, [])
   if (!d) return <p>Carregando...</p>
@@ -45,6 +46,7 @@ export default function Retaguarda() {
         {card(d.contas, 'contas cadastradas', '/usuarios')}
         <a href="#uso" className={'pe-card ' + (cheio >= 70 ? 'alerta' : 'ok')} onClick={(e) => { e.preventDefault(); setVerUso(!verUso) }}><b>{u ? cheio + '%' : '—'}</b><span>do plano gratuito do banco em uso</span></a>
       </div>
+      <p className="dica">{d.backup ? `Último backup conferido: ${new Date(d.backup).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : 'Backup diário: ainda sem registro no Painel.'}{d.backup && Date.now() - new Date(d.backup) > 2 * 864e5 && <span className="selo alerta">atrasado</span>}</p>
       {verUso && u && <div className="cartao">
         <h3>Uso do banco</h3>
         <table className="em-cartoes"><thead><tr><th>Item</th><th>Em uso</th><th>Limite gratuito</th><th>Ocupado</th></tr></thead>

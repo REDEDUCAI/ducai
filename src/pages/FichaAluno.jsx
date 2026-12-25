@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { trimestresDaRede } from '../lib/turnos'
 import { carregarTurma, linhasAluno, fmtNota, clsNota } from '../lib/relatorios'
-import { PONTOS_TRIMESTRE } from '../lib/modelo'
+import { PONTOS_TRIMESTRE, REGRAS } from '../lib/modelo'
 import { fmtData, ANO } from '../lib/diario'
 
 // Cadastro e ficha do aluno (pedido do usuário, 21/12/2026). O cadastro completo (dados pessoais, responsáveis,
@@ -107,7 +107,7 @@ export default function FichaAluno() {
               <td className={clsNota(l.total, 100)}>{fmtNota(l.total)}</td><td className={clsNota(l.recf, 100)}>{l.r ? (l.r.nao_fez ? 'Não fez' : fmtNota(l.recf)) : '--'}</td><td className={clsNota(l.noa, 100)}>{l.o ? (l.o.nao_fez ? 'Não fez' : fmtNota(l.noa)) : '--'}</td>
               <td className={clsNota(l.final, 100)}><b>{fmtNota(l.final)}</b></td><td>{l.fa}</td><td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td></tr>)}</tbody>
           </table></div>
-          <p>Frequência geral: <b className={b.g.pct !== null && b.g.pct < 75 ? 'baixa' : ''}>{b.g.pct === null ? '--' : String(b.g.pct).replace('.', ',') + '%'}</b> · Resultado no ano: <b>{b.resultado}</b>{ba ? <> · <Link to="/busca-ativa">Busca Ativa: caso aberto</Link></> : ''}</p>
+          <p>Frequência geral: <b className={b.g.pct !== null && b.g.pct < REGRAS.freq ? 'baixa' : ''}>{b.g.pct === null ? '--' : String(b.g.pct).replace('.', ',') + '%'}</b> · Resultado no ano: <b>{b.resultado}</b>{ba ? <> · <Link to="/busca-ativa">Busca Ativa: caso aberto</Link></> : ''}</p>
         </>}
       </div>}
 

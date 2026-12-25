@@ -1,3 +1,4 @@
+import { usePrecos, reais } from '../lib/precos'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FaleConosco from '../components/FaleConosco'
@@ -104,6 +105,7 @@ const TODAS = GALERIA
 // Ilustrações dos banners, feitas em HTML/CSS (dados fictícios)
 const RESPOSTAS = [1, 3, 0, 2, 1]
 function Arte({ tipo }) {
+  const precos = usePrecos()
   if (tipo === 'marca') return (
     <div className="bn-marca">
       <span className="bn-simbolo"><img src="/icone-512.png" alt="" width="512" height="512" /></span>
@@ -114,7 +116,7 @@ function Arte({ tipo }) {
   )
   if (tipo === 'planos') return (
     <div className="bn-planos">
-      {[['Grátis', 'R$ 0', 'Para começar'], ['Básico', 'R$ 9,70', 'Para o dia a dia'], ['Premium', 'R$ 19,70', 'Para acompanhar cada estudante']].map(([n, v, f]) => <div key={n} className={n === 'Básico' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>{v === 'R$ 0' ? 'sempre' : 'por mês'}</small><span>{f}</span></div>)}
+      {[['Grátis', 'R$ 0', 'Para começar'], ['Básico', reais(precos['pago/mes']), 'Para o dia a dia'], ['Premium', reais(precos['premium/mes']), 'Para acompanhar cada estudante']].map(([n, v, f]) => <div key={n} className={n === 'Básico' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>{v === 'R$ 0' ? 'sempre' : 'por mês'}</small><span>{f}</span></div>)}
     </div>
   )
   if (tipo === 'prova') return (

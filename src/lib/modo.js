@@ -11,6 +11,14 @@ export const podeRede = (perfil) => !!perfil?.semed?.length || (!!perfil?.escola
 // Equipe da rede: entra em uma escola por vez; nivelRede só existe enquanto ela está em uma escola (migration 0327)
 export const semEscola = (perfil) => perfil?.papel !== 'admin' && modoDe(perfil) === 'rede' && !!perfil?.semed?.length && !perfil.escola_id
 export const entrarEscolaRede = (escola) => supabase.rpc('entrar_escola_rede', { p_escola: escola || null })
+// Administrador abre qualquer escola institucional com as funções de Gestão (migration 0330)
+export async function administrarEscola(escola, destino = '/areadetrabalho') {
+  const { error } = await entrarEscolaRede(escola)
+  if (error) return 'Erro: ' + error.message
+  localStorage.removeItem('ducai-ano'); sessionStorage.setItem('ducai-escola', '1')
+  location.assign(destino)
+  return ''
+}
 export const NIVEL_REDE = { gestao: 'Gestão', pedagogico: 'Pedagógico' }
 // Faz o papel de supervisor da turma: o pedagogo definido nela ou a equipe da rede que está na escola
 export const supervisiona = (perfil, turma) => !!turma && (turma.pedagogo_id === perfil.id || !!perfil.nivelRede)

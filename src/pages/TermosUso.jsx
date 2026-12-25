@@ -1,7 +1,22 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { usePrecos, reais } from '../lib/precos'
 import { AUTORIZACAO_QUESTAO, REGRAS_AUTORIZACAO } from '../lib/compartilhar'
 
 // Termos de Uso da Conta Pessoal (página pública).
+const linhas = (t) => t.split('\n').filter((l) => l.trim()).map((l, i) => l.startsWith('## ') ? <h2 key={i}>{l.slice(3)}</h2> : l.startsWith('- ') ? <ul key={i}><li>{l.slice(2)}</li></ul> : <p key={i}>{l}</p>)
+
 export default function TermosUso() {
+  const precos = usePrecos()
+  const [salvo, setSalvo] = useState(undefined)
+  useEffect(() => { supabase.from('textos').select('conteudo,atualizado_em').eq('chave', 'termos').maybeSingle().then(({ data }) => setSalvo(data)) }, [])
+  if (salvo) return (
+    <section className="privacidade">
+      <h1>Termos de Uso da Conta Pessoal</h1>
+      <p><em>Versão de {new Date(salvo.atualizado_em).toLocaleDateString('pt-BR')}.</em></p>
+      {linhas(salvo.conteudo)}
+    </section>
+  )
   return (
     <section className="privacidade">
       <h1>Termos de Uso da Conta Pessoal</h1>
@@ -16,7 +31,7 @@ export default function TermosUso() {
       </ul>
       <h2>3. Planos</h2>
       <ul>
-        <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês, R$ 27,65 por trimestre ou R$ 104,76 por ano) e Premium (R$ 19,70 por mês, R$ 56,15 por trimestre ou R$ 212,76 por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
+        <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico ({reais(precos['pago/mes'])} por mês, {reais(precos['pago/tri'])} por trimestre ou {reais(precos['pago/ano'])} por ano) e Premium ({reais(precos['premium/mes'])} por mês, {reais(precos['premium/tri'])} por trimestre ou {reais(precos['premium/ano'])} por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
         <li>Você pode mudar de plano em Meu perfil, em “Mudar de plano”. Na troca entre planos pagos, os dias que sobraram do plano atual viram dias do novo, na proporção do preço mensal.</li>
         <li>Se você mudar para um plano menor, não será possível criar itens acima do novo limite. Se deixar de pagar, vale a regra dos 60 dias do item 4.</li>
