@@ -20,6 +20,8 @@ const ParaAprovar = carregar(() => import('./pages/ParaAprovar'))
 const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
+const Retaguarda = carregar(() => import('./pages/Retaguarda'))
+const ROTAS_RETAGUARDA = ['/retaguarda', '/usuarios', '/planos', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/termos']
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
 const SalaOffline = carregar(() => import('./pages/SalaOffline'))
@@ -163,6 +165,10 @@ export default function App() {
   const semG = !autonomo && perfil.semedGestao
   const secr = !autonomo && perfil.secretaria
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
+  // Retaguarda (manutenção da plataforma): o administrador entra por ela; "Ir para a escola" abre a área de trabalho de sempre
+  if (admin && rota === '/areadetrabalho' && !sessionStorage.getItem('ducai-escola')) return <Navigate to="/retaguarda" replace />
+  const retaguarda = admin && ROTAS_RETAGUARDA.some((r) => rota === r || rota.startsWith(r + '/'))
+  const inicio = retaguarda ? '/retaguarda' : '/areadetrabalho'
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
   if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<SoPlano recurso="boletim_pdf"><ImprimirRelatorio /></SoPlano>} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
@@ -179,9 +185,27 @@ export default function App() {
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header>
-        <NavLink to="/areadetrabalho" className="logo-link" title="Área de trabalho"><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
+        <NavLink to={inicio} className="logo-link" title={retaguarda ? 'Retaguarda' : 'Área de trabalho'}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
+          {retaguarda ? <>
+            <NavLink to="/retaguarda" end>Painel</NavLink>
+            <NavLink to="/usuarios">Contas</NavLink>
+            <NavLink to="/planos">Assinaturas</NavLink>
+            {sub('Redes e escolas', ['/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
+              <NavLink to="/rede">Rede</NavLink>
+              <NavLink to="/escolas">Escolas</NavLink>
+              <NavLink to="/semed">Equipe da rede</NavLink>
+              <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
+              <NavLink to="/ano-letivo">Ano letivo</NavLink>
+              <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
+            </>)}
+            {sub('Sistema', ['/mensagens', '/termos'], <>
+              <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>
+              <NavLink to="/termos">Termos de Uso</NavLink>
+            </>)}
+            <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
+          </> : <>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
           {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas', '/boletim', '/relatorios'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
@@ -248,17 +272,14 @@ export default function App() {
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
           {(autonomo || podeAutonomo(perfil) || admin) && <NavLink to="/precos">Planos</NavLink>}
-          {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/planos', '/termos'], <>
-            {admin && <NavLink to="/rede">Rede</NavLink>}
-            {admin && <NavLink to="/escolas">Escolas</NavLink>}
-            {admin && <NavLink to="/usuarios">Usuários</NavLink>}
-            {admin && <NavLink to="/planos">Planos e acessos</NavLink>}
-            {admin && <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>}
+          {admin && <NavLink to="/retaguarda" className="botao ir-escola" onClick={() => sessionStorage.removeItem('ducai-escola')}>← Retaguarda</NavLink>}
+          {!admin && semG && sub('Administração', ['/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             <NavLink to="/semed">Equipe da rede</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
             <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
           </>)}
+          </>}
         </nav>
         <Sino />
         {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
@@ -275,6 +296,7 @@ export default function App() {
       <main>
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
+          {admin && <Route path="/retaguarda" element={<Retaguarda />} />}
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr || perfil.coordenacao) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           {admin && <Route path="/mensagens" element={<Mensagens />} />}

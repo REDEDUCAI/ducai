@@ -1444,3 +1444,8 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .lp2-secao p.fc-intro.lp2-sub { text-align: center; }
 .lp2-precos + .lp2-centro { display: flex; justify-content: center; margin: 1.25rem 0 .75rem; }
 .lp2 .lp2-btn.lp2-comparar { background: var(--dourado); border-color: var(--dourado); color: var(--azul); font-weight: 700; }
+
+/* Retaguarda do administrador */
+.retaguarda-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+header nav a.ir-escola { border: 1px solid #12306b; border-radius: 8px; padding: .3rem .8rem; color: #12306b; background: #fff; white-space: nowrap; }
+header nav:has(a.ir-escola) { align-items: center; }
