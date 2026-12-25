@@ -46,6 +46,7 @@ const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAv
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
 const SalaOffline = carregar(() => import('./pages/SalaOffline'))
 const Planner = carregar(() => import('./pages/Planner'))
+const Agendamentos = carregar(() => import('./pages/Agendamentos'))
 const Alunos = carregar(() => import('./pages/Alunos'))
 const MeuPerfil = carregar(() => import('./pages/MeuPerfil'))
 const IniciarTrimestre = carregar(() => import('./pages/IniciarTrimestre'))
@@ -308,11 +309,12 @@ export default function App() {
             <NavLink to="/atividades">Atividades e conquistas</NavLink>
             <NavLink to="/indicadores">Indicadores da escola</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/atividades', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/requerimento-avanco', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
+          </>) : sub('Escola', ['/turmas', '/atividades', '/horario', '/agendamentos', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/requerimento-avanco', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {perfil.papel === 'professor' && <NavLink to="/atividades">Atividades e conquistas</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
             <NavLink to="/horario">Horários</NavLink>
+            <NavLink to="/agendamentos">Agendamentos</NavLink>
             {gestor && <NavLink to="/professores">Professores</NavLink>}
             {(gestor || secr) && <NavLink to="/pedagogos">Pedagogos</NavLink>}
             {(gestor || secr) && <NavLink to="/coordenadores">Coordenadores</NavLink>}
@@ -361,6 +363,7 @@ export default function App() {
           {admin && <Route path="/mensagens" element={<Mensagens />} />}
           {!autonomo && gestor && <Route path="/acompanhamento-avaliacoes" element={<AcompanhamentoAvaliacoes />} />}
           <Route path="/turmas/:id" element={<Turma />} />
+          {!autonomo && <Route path="/agendamentos" element={<Agendamentos />} />}
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
           {!autonomo && <Route path="/estrutura" element={<Estrutura />} />}
