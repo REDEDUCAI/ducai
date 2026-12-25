@@ -93,6 +93,7 @@ const Notas = carregar(() => import('./pages/Notas'))
 const Relatorios = carregar(() => import('./pages/Relatorios'))
 const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
+const RequerimentoAvanco = carregar(() => import('./pages/RequerimentoAvanco'))
 const BuscaAtiva = carregar(() => import('./pages/BuscaAtiva'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
@@ -196,6 +197,7 @@ export default function App() {
   const retaguarda = admin && ROTAS_RETAGUARDA.some((r) => rota === r || rota.startsWith(r + '/'))
   const inicio = retaguarda ? '/retaguarda' : '/areadetrabalho'
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
+  if (location.pathname === '/requerimento-avanco') return <Suspense fallback={<p className="centro">Carregando...</p>}><RequerimentoAvanco /></Suspense>
   if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<SoPlano recurso="boletim_pdf"><ImprimirRelatorio /></SoPlano>} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
