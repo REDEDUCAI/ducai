@@ -23,7 +23,7 @@ export default function Agendamentos() {
   const [busca, setBusca] = useSearchParams()
   const hoje = iso(new Date())
   const [ref, setRef] = useState(hojeData())
-  const [vista, setVista] = useState('semana')
+  const [vista, setVista] = useState(gestor ? 'mes' : 'semana') // pedagogo: todos os locais, por mês
   const [local, setLocal] = useState('informatica')
   const [itens, setItens] = useState(null)
   const [pendentes, setPendentes] = useState([])
@@ -71,7 +71,7 @@ export default function Agendamentos() {
     setNovo(null); setMsg('Pedido enviado ao Pedagogo Supervisor.'); setLocal(novo.espaco); if (iso(periodo(vista, deIso(novo.data))[0]) === iso(de)) carregar(); else setRef(deIso(novo.data))
   }
 
-  function dia(d, i) {
+  function dia(local, d, i) {
     const data = iso(d)
     const lista = (itens || []).filter((a) => a.espaco === local && a.data === data).sort((a, b) => (a.criado_em || '').localeCompare(b.criado_em || ''))
     const ativo = lista.some((a) => !['recusado', 'cancelado'].includes(a.situacao))
@@ -105,19 +105,22 @@ export default function Agendamentos() {
             : <small className="dica">Aguarda o supervisor da turma</small>}
         </div>)}
       </div>}
-      <div className="pl-nav ag-locais">
+      {!gestor && <div className="pl-nav ag-locais">
         <div className="pl-vistas">{Object.entries(ESPACOS).map(([k, n]) => <button key={k} className={local === k ? 'ativo' : ''} onClick={() => setLocal(k)}>{n}</button>)}</div>
-      </div>
+      </div>}
       <div className="pl-nav">
         <button onClick={() => mover(-1)}>‹ Anterior</button>
         <button onClick={() => setRef(hojeData())}>Hoje</button>
         <button onClick={() => mover(1)}>Próximo ›</button>
         <div className="pl-vistas">{[['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => <button key={v} className={vista === v ? 'ativo' : ''} onClick={() => setVista(v)}>{n}</button>)}</div>
       </div>
-      <h3 className="pl-titulo">{ESPACOS[local]} · {titulo}</h3>
       {!itens && <p className="dica">Carregando...</p>}
-      {vista === 'semana' ? <div className="pl-semana">{dias.map(dia)}</div>
-        : <div className="pl-mes ag-mes">{DIAS.map((d) => <div key={d} className="pl-mes-cab">{d}</div>)}{dias.map(dia)}</div>}
+      {/* Pedagogo: todos os locais na mesma página, um abaixo do outro. Professor: o local escolhido. */}
+      {(gestor ? Object.keys(ESPACOS) : [local]).map((k) => <div key={k} className="ag-local">
+        <h3 className="pl-titulo">{ESPACOS[k]} · {titulo}</h3>
+        {vista === 'semana' ? <div className="pl-semana">{dias.map((d, i) => dia(k, d, i))}</div>
+          : <div className="pl-mes ag-mes">{DIAS.map((d) => <div key={d} className="pl-mes-cab">{d}</div>)}{dias.map((d, i) => dia(k, d, i))}</div>}
+      </div>)}
 
       {novo && <div className="modal" onClick={(e) => e.target === e.currentTarget && setNovo(null)}>
         <form className="modal-caixa janela-escola" onSubmit={enviar}>

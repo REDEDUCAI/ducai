@@ -1614,3 +1614,4 @@ div.ag-pendente small { display: block; }
   .planner .pl-semana:not(.dia) { grid-template-columns: repeat(7, minmax(110px, 1fr)); }
   .ag-mes { grid-template-columns: repeat(7, minmax(84px, 1fr)); overflow-x: auto; }
 }
+.ag-local { margin-bottom: 1.5rem; }
