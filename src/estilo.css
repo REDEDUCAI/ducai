@@ -1449,3 +1449,6 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .retaguarda-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 header nav a.ir-escola { border: 1px solid #12306b; border-radius: 8px; padding: .3rem .8rem; color: #12306b; background: #fff; white-space: nowrap; }
 header nav:has(a.ir-escola) { align-items: center; }
+.filtros-contas { align-items: flex-end; } .filtros-contas .campo:first-child { flex: 1 1 260px; }
+tr.clicavel { cursor: pointer; }
+.usuarios .duas-colunas { margin-bottom: 1rem; }
