@@ -121,6 +121,8 @@ const SalaJogo = carregar(() => import('./pages/SalaJogo'))
 const SalaTurma = carregar(() => import('./pages/SalaTurma'))
 const Cidade = carregar(() => import('./pages/Cidade'))
 const CidadeJogo = carregar(() => import('./pages/CidadeJogo'))
+const Feira = carregar(() => import('./pages/Feira'))
+const FeiraJogo = carregar(() => import('./pages/FeiraJogo'))
 const Expedicao = carregar(() => import('./pages/Expedicao'))
 const ExpedicaoJogo = carregar(() => import('./pages/ExpedicaoJogo'))
 const Documentos = carregar(() => import('./pages/Documentos'))
@@ -155,6 +157,7 @@ export default function App() {
   if (rota === '/sala-offline') return <SalaOffline />
   // Jogo do aluno: público, entra só com o código da sessão
   if (rota.startsWith('/cidade/')) return <Suspense fallback={<p className="centro">Carregando a cidade...</p>}><CidadeJogo /></Suspense>
+  if (rota.startsWith('/feira/')) return <Suspense fallback={<p className="centro">Carregando a feira...</p>}><FeiraJogo /></Suspense>
   if (rota.startsWith('/expedicao/')) return <Suspense fallback={<p className="centro">Carregando o mapa...</p>}><ExpedicaoJogo /></Suspense>
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
@@ -422,6 +425,7 @@ export default function App() {
           {temSala(perfil) && <Route path="/sala" element={<Sala />} />}
           {temSala(perfil) && <Route path="/sala/turma" element={<SalaTurma />} />}
           {temSala(perfil) && <Route path="/sala/cidade" element={<Cidade />} />}
+          {temSala(perfil) && <Route path="/sala/feira" element={<Feira />} />}
           {temSala(perfil) && <Route path="/sala/expedicao" element={<Expedicao />} />}
           {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
           {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}
