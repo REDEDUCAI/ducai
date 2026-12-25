@@ -44,6 +44,7 @@ export default function PlanoSemanal() {
   const [anoSel, setAnoSel] = useState(null)
   const [horario, setHorario] = useState([])
   const [eventos, setEventos] = useState([])
+  const [origem, setOrigem] = useState('')
   const atual = opcoes?.find((o) => chave(o) === sel)
   // Salvamento automático: fila única (um salvamento por vez) e versão já gravada, para só salvar o que mudou
   const contexto = sel + '|' + semana
@@ -68,7 +69,7 @@ export default function PlanoSemanal() {
   useEffect(() => {
     const gravado = gravarPendente()
     if (!atual) { setPlano(null); return }
-    setMsg(''); setAuto({ estado: '', erro: '' })
+    setMsg(''); setOrigem(''); setAuto({ estado: '', erro: '' })
     let vivo = true
     // Espera o salvamento em andamento antes de ler, para não abrir uma versão antiga
     gravado.then(() => supabase.from('planos_semanais').select('*').eq('turma_id', atual.turma.id).eq('componente_id', atual.comp.id).eq('semana_inicio', semana).maybeSingle())
@@ -163,6 +164,33 @@ export default function PlanoSemanal() {
       <textarea rows={3} placeholder={dica} value={plano[k] || ''} disabled={!podeEditar} onChange={(e) => setPlano({ ...plano, [k]: e.target.value })} />
     </label>
   )
+
+  // Reaproveitar um plano anterior da mesma turma e disciplina: datas vêm do horário desta semana; destaques, avaliações marcadas e confirmações não são copiados
+  const anteriores = semanas.filter((s) => s.semana_inicio < semana).reverse().slice(0, 12)
+  async function reaproveitar() {
+    const id = origem || anteriores[0]?.id
+    const cheio = plano.habilidades.length || (plano.quadro || []).some((q) => q.conteudo) || (plano.aulas || []).some((a) => a.conteudo)
+    if (cheio && !confirm('Substituir o que já está preenchido nesta semana pelo plano escolhido?')) return
+    const { data: a, error } = await supabase.from('planos_semanais').select('*').eq('id', id).single()
+    if (error) return setMsg('Erro: ' + error.message)
+    // Só entram habilidades previstas no plano deste trimestre
+    const cabe = (c) => !doTrimestre?.habilidades?.length || doTrimestre.habilidades.includes(c)
+    const habilidades = (a.habilidades || []).filter(cabe)
+    const fora = (a.habilidades || []).length - habilidades.length
+    const nivelamento = a.nivelamento || []
+    const usadas = [...habilidades, ...nivelamento]
+    const quadro = (a.quadro || []).filter((q) => usadas.includes(q.c)).map((q) => ({ c: q.c, metodologia: q.metodologia || '', conteudo: q.conteudo || '', observacao: '' }))
+    const velhas = a.aulas || []
+    const copia = (v) => ({ habilidades: (v?.habilidades || []).filter((c) => usadas.includes(c)), conteudo: v?.conteudo || '', metodologia: v?.metodologia || '', avaliacao: v?.marca ? '' : v?.avaliacao || '' })
+    const dias = Math.round((new Date(semana) - new Date(a.semana_inicio)) / 864e5)
+    const andar = (d) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + dias); return iso(x) }
+    const doHorario = slots(atual.turma.id)
+    const aulas = doHorario.length
+      ? doHorario.map((x, i) => ({ ...copia(velhas[i] || velhas[velhas.length - 1]), data: x.data, n: x.n }))
+      : velhas.filter((v) => v.data).map((v) => ({ ...copia(v), data: andar(v.data), n: v.n }))
+    setPlano({ ...plano, habilidades, nivelamento, quadro, aulas, conteudos: a.conteudos || '', atividades: a.atividades || '', recursos: a.recursos || '', avaliacao: a.avaliacao || '', aulas_previstas: a.aulas_previstas ?? '' })
+    setMsg(`Plano da semana de ${fmt(a.semana_inicio)} reaproveitado, com as datas desta semana. Confira e ajuste o que mudou.${fora ? ` ${fora} habilidade(s) que não estão no plano deste trimestre ficaram de fora.` : ''}`)
+  }
 
   const ERRO_DESTAQUE = 'informe a data de cada avaliação, trabalho, atividade avaliativa ou recuperação paralela marcada nos destaques.'
   const montar = (status) => ({
@@ -269,6 +297,13 @@ export default function PlanoSemanal() {
           {!plano.novo && <p className="dica">Situação: <b>{plano.status === 'enviado' ? 'Enviado' : 'Rascunho'}</b> · atualizado em {new Date(plano.atualizado_em).toLocaleString('pt-BR')}</p>}
           {!(gestor && !admin && plano.novo) && (
             <>
+              {podeEditar && anteriores.length > 0 && (
+                <div className="cartao linha reaproveitar">
+                  <label className="campo">Reaproveitar o plano de<select value={origem || anteriores[0].id} onChange={(e) => setOrigem(e.target.value)}>{anteriores.map((s) => <option key={s.id} value={s.id}>{fmt(s.semana_inicio)} a {fmt(sexta(s.semana_inicio))}</option>)}</select></label>
+                  <button onClick={reaproveitar}>⧉ Usar nesta semana</button>
+                </div>
+              )}
+              {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
               <h3>Habilidades da semana</h3>
               {!liberado && !gestor && <p className="aviso">O plano semanal fica liberado depois que o pedagogo aprovar o plano trimestral deste trimestre{doTrimestre ? '' : ' (ainda não criado)'}.</p>}
               <Habilidades componente={atual.comp.codigo} ano={anoDaTurma(atual.turma)} trimestre={tri?.numero} valor={plano.habilidades} limitar={doTrimestre?.habilidades} soPeriodo

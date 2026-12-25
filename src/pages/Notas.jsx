@@ -77,6 +77,8 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const [par, setPar] = useState({})
   const [recInfo, setRecInfo] = useState({ data: '', conteudos: '' })
   const [msg, setMsg] = useState('')
+  // Coluna em lançamento ('' = todas as colunas). No celular abre em uma avaliação por vez
+  const [so, setSo] = useState(null)
 
   async function ler() {
     const { data: a } = await supabase.from('notas_avaliacoes').select('*').eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).eq('trimestre', tri).order('ordem')
@@ -153,6 +155,14 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   if (!avs) return <p>Carregando...</p>
   if (editar && !travado) return <EditorAvaliacoes atual={atual} tri={tri} periodo={periodo} atuais={avs} onFim={(ok) => { setEditar(false); if (ok) ler() }} />
 
+  const celular = window.matchMedia('(max-width: 600px)').matches
+  const falta = avs.find((a) => alunos.some((al) => num(notas[a.id + al.id]) === null))
+  const col = so ?? (celular ? (falta || avs[avs.length - 1])?.id || '' : '')
+  const um = col && col !== 'rec' ? avs.filter((a) => a.id === col) : null
+  const colunas = col === 'rec' ? [] : um?.length ? um : avs
+  const todas = !col || (col !== 'rec' && !um.length)
+  // Enter (ou "avançar" no teclado do celular) leva ao próximo aluno na mesma avaliação
+  const proximo = (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const l = [...e.target.closest('tbody').querySelectorAll(`input[data-av="${e.target.dataset.av}"]`)]; const p = l[l.indexOf(e.target) + 1]; if (p) p.focus(); else e.target.blur() }
   const algumaRec = alunos.some((al) => soma(al.id) < minimo(tri))
   return (
     <>
@@ -160,22 +170,25 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       {!avs.length && <p className="aviso">Nenhuma avaliação criada neste trimestre.</p>}
       <div className="linha"><span>Avaliações do {tri}º trimestre: <b>{arred(avs.reduce((s, a) => s + Number(a.valor), 0))}</b> de {lim} pontos distribuídos · mínimo para aprovação no trimestre: {minimo(tri)}</span>
         {!travado && <button className="link" onClick={() => setEditar(true)}>Editar avaliações</button>}</div>
-      <div className="rolagem"><table className="notas">
+      {avs.length > 0 && <label className="campo lancar-so">Lançar<select value={col} onChange={(e) => setSo(e.target.value)}>
+        <option value="">Todas as colunas</option>{avs.map((a) => <option key={a.id} value={a.id}>{a.nome} (vale {Number(a.valor)})</option>)}<option value="rec">Recuperação do trimestre</option>
+      </select></label>}
+      <div className="rolagem"><table className={'notas' + (todas ? '' : ' uma')}>
         <thead><tr><th>Nº</th><th>Aluno</th>
-          {avs.map((a) => [<th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>,
+          {colunas.map((a) => [<th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>,
             <th key={a.id + 'p'} className="th-par" title="Paralela desta avaliação: só para quem ficou abaixo da média da avaliação">🎯 Paralela<small>{a.sem_paralela ? 'sem paralela' : 'até ' + Number(a.valor)}</small></th>])}
-          {!propria && <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th>}<th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
+          {!propria && todas && <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th>}{todas && <th>Soma</th>}{(todas || col === 'rec') && <th>Recuperação<small>até {minimo(tri)}</small></th>}<th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? numR(rec[al.id]) : null, final = notaTri(s, r)
           // Sem nenhum lançamento, não mostra zero (nem vermelho) para o estudante
           const lancado = inicial(al.id) !== null || r !== null || avs.some((a) => num(notas[a.id + al.id]) !== null)
           return (
             <tr key={al.id}><td>{al.numero}</td><td><NomeAluno id={al.id} nome={al.nome} /></td>
-              {avs.map((a) => [<td key={a.id}><input className="nota" inputMode="decimal" disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>,
+              {colunas.map((a) => [<td key={a.id}><input className="nota" inputMode="decimal" enterKeyHint="next" data-av={a.id} onKeyDown={proximo} disabled={travado} value={notas[a.id + al.id] ?? ''} onChange={(e) => { setNotas({ ...notas, [a.id + al.id]: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></td>,
                 <td key={a.id + 'p'} className="td-par">{abaixo(a, al.id) && !a.sem_paralela ? <Rec v={par[a.id + al.id]} set={(x) => setPar((o) => ({ ...o, [a.id + al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>])}
-              {!propria && <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>}
-              <td>{lancado ? <b>{arred(s)}</b> : <small>—</small>}</td>
-              <td>{podeRec ? <Rec v={rec[al.id]} set={(x) => setRec((o) => ({ ...o, [al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>
+              {!propria && todas && <td>{inicial(al.id) === null ? <small>—</small> : arred(inicial(al.id))}</td>}
+              {todas && <td>{lancado ? <b>{arred(s)}</b> : <small>—</small>}</td>}
+              {(todas || col === 'rec') && <td>{podeRec ? <Rec v={rec[al.id]} set={(x) => setRec((o) => ({ ...o, [al.id]: x }))} disabled={travado} auto={auto} /> : <small>—</small>}</td>}
               {lancado ? <td className={final < minimo(tri) ? 'st-devolvido' : 'st-aprovado'}><b>{arred(final)}</b></td> : <td><small>—</small></td>}</tr>
           )
         })}</tbody>
