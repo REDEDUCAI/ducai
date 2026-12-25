@@ -2,6 +2,7 @@ import { usePrecos, reais } from '../lib/precos'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FaleConosco from '../components/FaleConosco'
+import ProgramasConvite from '../components/ProgramasConvite'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 export const IC = {
@@ -66,10 +67,11 @@ const TELAS = [
   ['/telas/planner.jpg?v=4', 'Planner semanal do professor'],
 ]
 // Banners do topo: divulgam a plataforma (pedido do usuário, 22/12/2026). Só o que já está no ar,
-// sem logomarca institucional e com dados fictícios. destino: conta | recursos | professor | contato
+// sem logomarca institucional e com dados fictícios. destino: convite | planos | conta | recursos | contato
 const BANNERS = [
-  { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
+  { cor: 'verde', selo: 'Programas por convite · Em breve', titulo: 'CoCriador, Tester\ne Fundador.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Conhecer os programas', destino: 'convite', arte: 'programas' },
   { cor: 'azul', selo: 'Planos da Conta Pessoal', titulo: 'Comece grátis.\nCresça no seu ritmo.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Ver os planos', destino: 'planos', arte: 'planos' },
+  { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
   { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp?v=1', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
   { cor: 'dourado', selo: 'Novo · DUCAI Sala', titulo: 'A aula vira jogo,\ne a turma inteira participa.', texto: 'Roleta para sortear alunos, equipes com placar, quiz, forca e cruzadinha. Projete na TV ou na lousa e comece a jogar.', botao: 'Quero usar na minha aula', destino: 'conta', tela: ['/telas/banner-sala.webp?v=1', 'Roleta da turma projetada na aula'], nota: 'Sorteio sem repetir aluno' },
   { cor: 'verde', selo: 'No celular', titulo: 'Leve a DUCAI para\na sala de aula.', texto: 'A plataforma se adapta à tela do seu celular: faça a chamada, consulte o plano e jogue com a turma, com navegação simples e tudo na palma da mão.', botao: 'Criar minha conta grátis', destino: 'conta', arte: 'celular' },
@@ -117,6 +119,11 @@ function Arte({ tipo }) {
   if (tipo === 'planos') return (
     <div className="bn-planos">
       {[['Grátis', 'R$ 0', 'Para começar'], ['Básico', reais(precos['pago/mes']), 'Para o dia a dia'], ['Premium', reais(precos['premium/mes']), 'Para acompanhar cada estudante']].map(([n, v, f]) => <div key={n} className={n === 'Básico' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>{v === 'R$ 0' ? 'sempre' : 'por mês'}</small><span>{f}</span></div>)}
+    </div>
+  )
+  if (tipo === 'programas') return (
+    <div className="bn-planos">
+      {[['CoCriador', '50', 'Premium grátis por 24 meses'], ['Tester', '500', 'Básico grátis por 30 dias e Passes para convidar'], ['Fundador', '7.500', 'Básico grátis por 30 dias e preço especial']].map(([n, v, f]) => <div key={n} className={n === 'Tester' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>vagas</small><span>{f}</span></div>)}
     </div>
   )
   if (tipo === 'prova') return (
@@ -171,6 +178,7 @@ function Banners({ logado, entrar }) {
   const botao = (b) => {
     const cls = 'lp2-btn grande claro'
     if (b.destino === 'conta') return <Link to={logado ? entrar : '/entrar?cadastro'} className={cls}>{logado ? 'Acessar plataforma' : b.botao}</Link>
+    if (b.destino === 'convite') return <Link to="/convite" className={cls}>{b.botao}</Link>
     if (b.destino === 'planos') return <Link to="/precos" className={cls}>{b.botao}</Link>
     return <a href={'#' + b.destino} className={cls}>{b.botao}</a>
   }
@@ -258,11 +266,11 @@ export default function Inicial({ logado }) {
   }, [amplia])
   return (
     <div className="lp2">
-      <header className="lp2-topo">
+      <header className="lp2-topo cheio">
         <a href="/" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></a>
         <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
-          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><Link to="/professor">Sou professor(a)</Link><Link to="/precos">Planos</Link><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
+          <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#programas">Programas</a><Link to="/professor">Sou professor(a)</Link><Link to="/precos">Planos</Link><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
           <Link to={entrar} className="lp2-btn contorno">{rotulo}</Link>
           {!logado && <Link to="/entrar?cadastro" className="lp2-btn">Comece grátis</Link>}
         </nav>
@@ -279,6 +287,8 @@ export default function Inicial({ logado }) {
         <small>Nossa missão</small>
         <p>Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</p>
       </section>
+
+      <ProgramasConvite />
 
       <section id="conta-professor" className="lp2-secao lp2-conta">
         <div>

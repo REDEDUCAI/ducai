@@ -652,6 +652,12 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .lp2-topo nav.aberto { display: flex; }
   .lp2-acoes .lp2-btn { width: 100%; }
 }
+/* Página inicial: menu com mais itens vira botão antes de quebrar em duas linhas */
+@media (max-width: 1150px) {
+  .lp2-topo.cheio .lp2-hamb { display: block; }
+  .lp2-topo.cheio nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #eaf1f9; padding: 1rem; border-bottom: 1px solid #e6ebf2; gap: .9rem; }
+  .lp2-topo.cheio nav.aberto { display: flex; }
+}
 /* Atalho rápido no topo e atalhos do dia na Início */
 .btn-rapido { background: #f5b000; color: #12306b; font-weight: 700; font-size: .8rem; padding: .4rem .75rem; border-radius: 6px; white-space: nowrap; text-decoration: none; }
 .btn-rapido:hover, .btn-rapido.active { background: #12306b; color: #fff; }
