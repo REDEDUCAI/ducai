@@ -24,8 +24,9 @@ const CARTOGRAFIA = [
 ]
 export const ANOS = [6, 7, 8, 9]
 export const rotuloHab = (ano, h) => (h.startsWith('EF') ? h : `EF0${ano}${h}`)
-// tri 4 = Conexões com outras disciplinas
-export const nomeTri = (t) => (t === 4 ? 'Conexões' : `${t}º trimestre`)
+// tri 4 = Conexões com outras disciplinas; 5 a 7 = Reforço do 1º ao 3º trimestre
+export const CONTEUDOS = [1, 2, 3, 5, 6, 7, 4]
+export const nomeTri = (t) => (t === 4 ? 'Conexões' : t > 4 ? `Reforço do ${t - 4}º trimestre` : `${t}º trimestre`)
 // As 10 missões de um ano e trimestre. No 6º ano, 2º trimestre, entram as 6 de cartografia e mais 4.
 export function missoesDe(ano, tri) {
   const banco = (BANCO[`${ano}-${tri}`] || []).map(([hab, texto, ...r]) => {
@@ -34,7 +35,7 @@ export function missoesDe(ano, tri) {
     return { hab, texto, toque: { camada, codigo }, porque: r[1] }
   })
   const base = ano === 6 && tri === 2 ? [...CARTOGRAFIA, ...banco, ...EXTRAS] : banco
-  return base.slice(0, 10).map((m, i) => ({ ...m, id: i + 1, nome: m.nome || (m.toque ? 'No mapa' : 'Desafio') }))
+  return (tri > 4 ? base : base.slice(0, 10)).map((m, i) => ({ ...m, id: i + 1, nome: m.nome || (m.toque ? 'No mapa' : 'Desafio') }))
 }
 const EXTRAS = [
   { hab: 'GE06', texto: 'Que atividade transforma a paisagem ao retirar minério do subsolo?', opcoes: ['Mineração', 'Pesca', 'Turismo de observação', 'Apicultura'], ok: 'Mineração', porque: 'A mineração abre cavas e altera o relevo.' },
@@ -56,7 +57,7 @@ export const JOGOS = [
   { chave: 'rev3', icone: '🎲', nome: 'Trilha dos mapas', sobre: 'Acertou, anda duas casas.' },
 ]
 export function revisaoDe(ano, tri, chave) {
-  let tudo = embaralhar((tri === 4 ? [4] : [1, 2, 3].filter((t) => t <= tri)).flatMap((t) => missoesDe(ano, t)))
+  let tudo = embaralhar((tri === 4 ? [4] : [1, 2, 3].filter((t) => t <= (tri > 4 ? tri - 4 : tri)).concat(tri > 4 ? [tri] : [])).flatMap((t) => missoesDe(ano, t)))
   if (chave === 'rev2') tudo = tudo.filter((m) => m.opcoes && !m.relevo && !m.mapa)
   if (chave === 'rev3') tudo.sort((a, b) => Boolean(b.toque || b.mapa) - Boolean(a.toque || a.mapa))
   return embaralhar(tudo.slice(0, 10))

@@ -76,7 +76,7 @@ function Painel({ s, mudar }) {
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
     buscar()
     if (!aberta) return
-    const t = setInterval(buscar, 10000); return () => clearInterval(t)
+    const t = setInterval(() => document.hidden || buscar(), 30000); return () => clearInterval(t) // poupa servidor e tráfego
   }, [s.id, aberta])
   const copiar = (t) => navigator.clipboard.writeText(t).then(() => setMsg('Link copiado.'), () => setMsg(t))
   async function individual(aluno) {

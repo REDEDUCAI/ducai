@@ -1,4 +1,4 @@
--- DUCAI 0352 (pedido do usuário, 25/12/2026): atividades online identificam aluno e turma por código individual,
+-- DUCAI 0353 (pedido do usuário, 25/12/2026): atividades online identificam aluno e turma por código individual,
 -- no mesmo formato do código das provas (ex.: M12S-K7). Um código fixo por matrícula na turma. O aluno não digita mais o nome.
 alter table public.alunos add column if not exists codigo_acesso text;
 create unique index if not exists alunos_codigo_acesso on public.alunos (codigo_acesso);

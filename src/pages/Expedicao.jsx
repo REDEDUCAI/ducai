@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { ANOS, JOGOS, missoesDe, nomeTri, resultado, rotuloHab } from '../lib/expedicao'
+import { ANOS, CONTEUDOS, JOGOS, missoesDe, nomeTri, resultado, rotuloHab } from '../lib/expedicao'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
@@ -34,7 +34,7 @@ export default function Expedicao() {
     if (!turma) return setMsg('Escolha a turma.')
     const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
     if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
-    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma, ano, tri, caca }).select('id').single()
+    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma, ano, tri, caca, total: missoesDe(ano, tri).length }).select('id').single()
     if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
     await carregar(); setId(data.id)
   }
@@ -47,13 +47,13 @@ export default function Expedicao() {
     <section>
       <p><Link to="/sala">← DUCAI Sala</Link></p>
       <h2>DUCAI Expedição</h2>
-      <p className="dica">Mapas para Geografia: 10 missões por trimestre e 10 de conexões com outras disciplinas, do 6º ao 9º ano, e um mapa para explorar. A pontuação não vira nota.</p>
+      <p className="dica">Mapas para Geografia: 10 missões por trimestre, reforço por habilidade e conexões com outras disciplinas, do 6º ao 9º ano, e um mapa para explorar. A pontuação não vira nota.</p>
       <div className="cartao">
         <h3>Nova sessão</h3>
         <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
           <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
-          <label className="campo-rotulo">Conteúdo<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{[1, 2, 3].map((t) => <option key={t} value={t}>{nomeTri(t)}</option>)}<option value={4}>Conexões: História, Matemática e Ciências</option></select></label>
+          <label className="campo-rotulo">Conteúdo<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{CONTEUDOS.map((t) => <option key={t} value={t}>{t === 4 ? 'Conexões: História, Matemática e Ciências' : nomeTri(t)}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/expedicao/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
@@ -85,7 +85,7 @@ function Painel({ s, mudar }) {
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
     buscar()
     if (!aberta) return
-    const t = setInterval(buscar, 10000); return () => clearInterval(t)
+    const t = setInterval(() => document.hidden || buscar(), 30000); return () => clearInterval(t) // poupa servidor e tráfego
   }, [s.id, aberta])
   const copiar = (t) => navigator.clipboard.writeText(t).then(() => setMsg('Link copiado.'), () => setMsg(t))
   async function individual(aluno) {

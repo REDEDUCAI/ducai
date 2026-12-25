@@ -29,10 +29,10 @@ export default function ExpedicaoJogo() {
       setSessao(data)
     })()
   }, [])
-  // A cada 10 s: reenvia o que ainda não chegou e vê se o professor pausou
+  // A cada 30 s: reenvia o que ainda não chegou e vê se o professor pausou
   useEffect(() => {
     if (teste || !aluno?.token) return
-    const t = setInterval(() => enviar(aluno.token, aluno.missoes).then(({ data }) => data && setAluno((a) => ({ ...data, missoes: { ...a.missoes, ...data.missoes }, extras: { ...data.extras, ...a.extras } }))), 10000)
+    const t = setInterval(() => enviar(aluno.token, aluno.missoes).then(({ data }) => data && setAluno((a) => ({ ...data, missoes: { ...a.missoes, ...data.missoes }, extras: { ...data.extras, ...a.extras } }))), 30000)
     return () => clearInterval(t)
   }, [aluno])
 
