@@ -34,14 +34,27 @@ async function enviarEmail(c, tipo, token) {
     : await supabase.auth.resend({ type: 'signup', email: c.email, options: { emailRedirectTo: destino, captchaToken: token || undefined } })
   return r.error ? r : supabase.rpc('registrar_envio', { p_alvo: c.id, p_tipo: tipo })
 }
+const chamarPagamentos = async (body) => {
+  const { data, error } = await supabase.functions.invoke('pagamentos', { body })
+  if (!error) return { data }
+  const j = await error.context?.json?.().catch(() => null)
+  return { error: { message: j?.erro || 'Não foi possível falar com o serviço de pagamento.' } }
+}
 async function bloquear(c) {
-  if (!window.confirm(c.bloqueado ? `Desbloquear ${c.email}?` : `Bloquear ${c.email}? A pessoa não consegue mais entrar. Nada é apagado.`)) return null
-  return supabase.rpc('bloquear_conta', { p_alvo: c.id, p_bloquear: !c.bloqueado })
+  if (!window.confirm(c.bloqueado ? `Desbloquear ${c.email}? Uma cobrança no cartão que foi cancelada não volta sozinha.` : `Bloquear ${c.email}? A pessoa não consegue mais entrar e a cobrança no cartão, se houver, é cancelada. Nada é apagado.`)) return null
+  const r = await supabase.rpc('bloquear_conta', { p_alvo: c.id, p_bloquear: !c.bloqueado })
+  if (r.error || c.bloqueado) return r
+  // O bloqueio vale mesmo que o Mercado Pago não responda
+  const p = await chamarPagamentos({ acao: 'cancelar_conta', perfil: c.id })
+  return p.error || p.data.falhas ? { aviso: 'Conta bloqueada, mas NÃO foi possível cancelar a cobrança no cartão. Cancele direto no Mercado Pago.' } : r
 }
 async function excluirConta(c) {
   const email = window.prompt(`Excluir a conta de ${c.nome || c.email} e os materiais pessoais dela? Não dá para desfazer.\nPara confirmar, digite o e-mail da conta:`)
   if (!email) return null
-  return supabase.rpc('excluir_conta', { p_alvo: c.id, p_email: email })
+  // O servidor exclui e cancela a cobrança no cartão
+  const r = await chamarPagamentos({ acao: 'excluir_conta', perfil: c.id, email })
+  if (r.data?.falhas) window.alert(`Conta excluída, mas NÃO foi possível cancelar a cobrança no cartão. Cancele no Mercado Pago a(s) assinatura(s): ${r.data.pendentes.join(', ')}`)
+  return r
 }
 
 export default function Contas({ vista }) {
@@ -76,7 +89,7 @@ export default function Contas({ vista }) {
   async function comando(acao, ok) {
     const r = await acao()
     if (!r) return
-    setMsg(r.error ? 'Erro: ' + r.error.message : ok)
+    setMsg(r.error ? 'Erro: ' + r.error.message : r.aviso || ok)
     if (!r.error) { await carregar(); if (vista === 'rede') await carregarVinculos() }
   }
   async function email(c, tipo) {
@@ -315,7 +328,7 @@ function Ficha({ c, recarregar }) {
           <div className="linha">
             <button onClick={() => enviar('senha')}>Enviar nova senha</button>
             {!c.confirmado && <button onClick={() => enviar('confirmacao')}>Reenviar e-mail de confirmação</button>}
-            {!admin && <button className={c.bloqueado ? '' : 'link'} onClick={async () => { const r = await bloquear(c); if (r) fazer(null, async () => r, c.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada. Se estiver usando agora, sai em até 1 hora.') }}>{c.bloqueado ? 'Desbloquear conta' : 'Bloquear conta'}</button>}
+            {!admin && <button className={c.bloqueado ? '' : 'link'} onClick={async () => { const r = await bloquear(c); if (r) fazer(null, async () => r, r.aviso || (c.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada. Se estiver usando agora, sai em até 1 hora.')) }}>{c.bloqueado ? 'Desbloquear conta' : 'Bloquear conta'}</button>}
           </div>
           <Turnstile onToken={setToken} reinicio={giro} />
         </div>
