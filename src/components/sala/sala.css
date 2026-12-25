@@ -1,7 +1,7 @@
 /* DUCAI Sala: botões grandes, leitura a distância e projeção em tela cheia */
 .sl-ferramentas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; margin: 1rem 0 1.5rem; }
 .sl-ferramentas a { background: #12306b; color: #fff; text-decoration: none; border-radius: 12px; padding: 1rem 1.1rem; display: grid; grid-template-columns: auto 1fr; column-gap: .8rem; align-items: center; }
-.sl-ferramentas a:nth-child(2) { background: #0e6e6b; } .sl-ferramentas a:nth-child(3) { background: #2e7d4f; }
+.sl-ferramentas a:nth-child(2) { background: #0e6e6b; } .sl-ferramentas a:nth-child(3) { background: #2e7d4f; } .sl-ferramentas a:nth-child(4) { background: #5b3a8e; }
 .sl-ferramentas span { font-size: 2rem; grid-row: span 2; } .sl-ferramentas b { font-size: 1.1rem; } .sl-ferramentas small { opacity: .92; }
 .sl-cartoes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .8rem; }
 .sl-cartoes li { padding: 1rem; display: flex; flex-direction: column; gap: .6rem; }
