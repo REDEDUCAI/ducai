@@ -8,6 +8,7 @@ import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/f
 import * as jornal from '../lib/jornal'
 import * as maquina from '../lib/maquina'
 import * as laboratorio from '../lib/laboratorio'
+import * as museu from '../lib/museu'
 import AntesDepois from '../components/AntesDepois'
 import { temOutra } from '../lib/retomada'
 import AvisoCodigos from '../components/AvisoCodigos'
@@ -17,6 +18,13 @@ import '../components/cidade/cidade.css'
 
 // As atividades usam o mesmo painel; aqui fica só o que muda entre elas
 const JOGOS = {
+  museu: {
+    nome: 'Museu Virtual', curriculo: 'AR',
+    sobre: 'Arte do 6º ao 9º ano: um museu em 3D por trimestre, com 5 obras e 10 missões, pelas Orientações Curriculares 2026 da SEDU-ES. O estudante caminha, entra nos quadros e responde lá dentro. A pontuação não vira nota.',
+    habs: (ano, tri) => [...new Set(museu.habilidadesDe(ano, tri))], habsPorPosicao: museu.habilidadesDe,
+    descs: () => [],
+    calcular: (_, ano, tri, feitas) => ({ r: museu.resultado(ano, tri, feitas).habilidades, porDesc: {} }),
+  },
   feira: {
     nome: 'Feira da Cidade', curriculo: 'MA',
     sobre: 'Matemática do 6º ao 9º ano: 10 missões por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. Cada estudante recebe números diferentes. A pontuação não vira nota.',
@@ -173,7 +181,7 @@ function Painel({ jogo, s, encerrar }) {
         {descs.length ? tabela(j.rotuloDesc || 'Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
         {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\b.*?(?=\\s*(D\\d{3}_|E\\d[A-C]\\d)|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
         <AntesDepois titulo="Trilha de Retomada: antes → depois, por habilidade" colunas={habs} linhas={antesDepois((p) => porHab(p.r), (p) => porHab(p.volta.r))} rotulo={(h) => (repetida(h) ? `${h} *` : h)} />
-        <AntesDepois titulo="Trilha de Retomada: antes → depois, por descritor" colunas={descs} linhas={antesDepois((p) => p.porDesc, (p) => p.volta.porDesc)} />
+        {descs.length > 0 && <AntesDepois titulo="Trilha de Retomada: antes → depois, por descritor" colunas={descs} linhas={antesDepois((p) => p.porDesc, (p) => p.volta.porDesc)} />}
         {jogando.some((p) => /[01]/.test(p.retomada || '')) && habs.some(repetida) && <p className="dica">* Sem outra questão dessa habilidade no banco: a retomada pode repetir a mesma.</p>}
       </> : <p className="dica">Ninguém respondeu ainda.</p>}
       <AvisoCodigos tipo="feira" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />

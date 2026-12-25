@@ -4,10 +4,11 @@ import { sorteio, missoesDe, habilidadesDe } from './feira.js'
 import { PAUTAS } from './jornalPautas.js'
 import { VIAGENS } from './maquinaViagens.js'
 import { EXPERIENCIAS } from './laboratorioExperiencias.js'
+import { BANCO as MUSEU } from './museu.js'
 import { CONTEUDOS, missoesDe as missoesExpedicao } from './expedicao.js'
 
 export const MAXIMO = 5
-const BANCOS = { jornal: PAUTAS, maquina: VIAGENS, laboratorio: EXPERIENCIAS }
+const BANCOS = { jornal: PAUTAS, maquina: VIAGENS, laboratorio: EXPERIENCIAS, museu: MUSEU }
 
 // Das posições erradas: primeiro uma de cada habilidade, depois as outras, até o máximo
 const escolher = (erradas, hab) => {
@@ -34,8 +35,8 @@ export function itens(jogo, ano, tri, semente, feitas) {
     const opcoes = outras(banco, chave, original).filter((p) => !usadas.has(p))
     const p = opcoes.length ? r.de(opcoes) : original
     usadas.add(p)
-    const [hab, , texto, pergunta, ok, e1, e2, e3, porque] = p
-    return { id: i + 1, hab, texto, pergunta, ok, opcoes: r.mistura([ok, e1, e2, e3]), porque }
+    const [hab, , texto, pergunta, ok, e1, e2, e3, porque, obra, dica] = p
+    return { id: i + 1, hab, texto, pergunta, ok, opcoes: r.mistura([ok, e1, e2, e3]), porque, ...(obra && { obra, dica }) }
   })
 }
 
