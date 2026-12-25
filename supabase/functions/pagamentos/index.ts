@@ -130,6 +130,14 @@ Deno.serve(async (req) => {
     const quem = createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: eu } = await quem.auth.getUser()
     if (!eu?.user) return resp({ erro: 'Entre na sua conta.' }, 401)
+    // Retaguarda: a administração cancela a cobrança no cartão de outra conta
+    if (corpo.acao === 'cancelar_conta') {
+      const { data: admin } = await quem.rpc('eh_admin')
+      if (!admin || typeof corpo.perfil !== 'string') return resp({ erro: 'Somente a administração.' }, 403)
+      const { ativas, falhas } = await assinaturasCartao(corpo.perfil)
+      const r = await cancelar(ativas)
+      return resp({ canceladas: r.canceladas, falhas: r.falhas + falhas })
+    }
     if (corpo.acao === 'cancelar') {
       const { ativas, falhas } = await assinaturasCartao(eu.user.id)
       const r = await cancelar(ativas)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PainelPulso } from '../components/Pulso'
 import { supabase } from '../lib/supabase'
+import PainelAssinaturas from '../components/PainelAssinaturas'
 
 // Administração › Planos: liga ou desliga os limites, marca o que cada plano (e as redes) acessa e define o plano de uma conta. Sem cobrança.
 const NOMES = { gratis: 'Grátis', pago: 'Básico', premium: 'Premium' }
@@ -12,9 +13,10 @@ export default function Planos() {
   const [d, setD] = useState(null)
   const [f, setF] = useState({ email: '', plano: 'pago', ate: '' })
   const [msg, setMsg] = useState('')
+  const [versao, setVersao] = useState(0)
   async function carregar() {
-    const [c, l, a] = await Promise.all([supabase.from('planos_config').select('*').single(), supabase.from('planos_limites').select('*'), supabase.from('assinaturas').select('perfil_id,plano,ate,perfis!perfil_id(nome,email)').order('criada_em')])
-    setD({ ativo: !!c.data?.ativo, exclusao: !!c.data?.exclusao, limites: (l.data || []).sort((x, y) => (x.gratis === 0) - (y.gratis === 0) || (x.pago === 0) - (y.pago === 0) || x.nome.localeCompare(y.nome)), contas: a.data || [] })
+    const [c, l] = await Promise.all([supabase.from('planos_config').select('*').single(), supabase.from('planos_limites').select('*')])
+    setD({ ativo: !!c.data?.ativo, exclusao: !!c.data?.exclusao, limites: (l.data || []).sort((x, y) => (x.gratis === 0) - (y.gratis === 0) || (x.pago === 0) - (y.pago === 0) || x.nome.localeCompare(y.nome)) })
   }
   useEffect(() => { carregar() }, [])
   async function alternar() {
@@ -35,14 +37,15 @@ export default function Planos() {
   }
   async function definir(email, plano, ate) {
     const { data, error } = await supabase.rpc('definir_plano', { p_email: email, p_plano: plano, p_ate: ate || null })
-    setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); carregar() }
+    setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); setVersao((v) => v + 1); carregar() }
   }
   if (!d) return <p>Carregando...</p>
   return (
-    <section>
+    <section className="assinaturas">
       <div className="topo-pagina">
-        <h2>Planos e acessos</h2>
+        <h2>Assinaturas</h2>
       </div>
+      <PainelAssinaturas key={versao} />
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
         <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>
@@ -51,6 +54,7 @@ export default function Planos() {
         <button className="link" onClick={alternarExclusao}>{d.exclusao ? 'Desligar avisos e exclusão' : 'Ligar avisos e exclusão'}</button>
       </div>
       {msg && <p className="aviso">{msg}</p>}
+      <h3>Tabela de planos</h3>
       <div className="rolagem"><table><thead><tr><th>Recurso</th>{PLANOS.map((p) => <th key={p}>{NOMES[p]}<br /><small>{PRECOS[p]}</small></th>)}<th>Redes</th></tr></thead>
         <tbody>{d.limites.map((x) => <tr key={x.recurso}><td>{x.nome}</td>
           {PLANOS.map((p) => <td key={p}>{x.quantidade
@@ -68,8 +72,6 @@ export default function Planos() {
         </div>
         <button>Salvar plano</button>
       </form>
-      {d.contas.length > 0 && <table className="em-cartoes"><thead><tr><th>Conta</th><th>Plano</th><th>Válido até</th><th /></tr></thead>
-        <tbody>{d.contas.map((x) => <tr key={x.perfil_id}><td>{x.perfis?.nome}<br /><small>{x.perfis?.email}</small></td><td>{NOMES[x.plano]}</td><td>{x.ate ? x.ate.split('-').reverse().join('/') : 'sem prazo'}</td><td><button className="link" onClick={() => definir(x.perfis?.email, 'gratis')}>Voltar ao Grátis</button></td></tr>)}</tbody></table>}
       <PainelPulso />
     </section>
   )
