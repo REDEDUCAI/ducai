@@ -18,7 +18,7 @@ const PERIODOS = [
 ]
 const VALORES = { Básico: { mes: 'R$ 9,70', tri: 'R$ 27,65', ano: 'R$ 104,76' }, Premium: { mes: 'R$ 19,70', tri: 'R$ 56,15', ano: 'R$ 212,76' } }
 
-export default function Precos() {
+export default function Precos({ logado }) {
   const [per, setPer] = useState(PERIODOS[0])
   // Botões de pagamento só com a venda aberta (ou para a administração testar)
   const [aberta, setAberta] = useState(false)
@@ -50,7 +50,7 @@ export default function Precos() {
     <div className="lp2">
       <header className="lp2-topo">
         <Link to="/" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></Link>
-        <div style={{ marginLeft: 'auto' }}><Link to="/entrar" className="lp2-btn contorno">Entrar</Link></div>
+        <div style={{ marginLeft: 'auto' }}><Link to="/entrar" className="lp2-btn contorno">{logado ? 'Voltar à plataforma' : 'Entrar'}</Link></div>
       </header>
       <section className="lp2-secao">
         <h2>Planos da Conta Pessoal</h2>
@@ -83,7 +83,7 @@ export default function Precos() {
       </section>
       <footer className="lp2-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
-        <div>IFECAB · CNPJ 59.513.910/0001-10 · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · © {new Date().getFullYear()} DUCAI</div>
+        <div>Instituto Filosófico de Estudos e Práticas da Cultura Afro-Ameríndio Brasileira (IFECAB) · CNPJ 59.513.910/0001-10<br />Rua Meteoro, 395, Santa Mônica, Guarapari-ES, CEP 29.221-560 · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
     </div>
   )

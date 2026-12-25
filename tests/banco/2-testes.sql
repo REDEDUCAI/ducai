@@ -659,6 +659,39 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
 select t.ok('pagamentos: um não vê o do outro', t.conta('pagamentos') = 0);
 
+-- ===== Meus dados e exclusão após 60 dias (0322) =====
+reset role;
+insert into t.id(k) values ('tx0'), ('tx1'), ('tx2'), ('tx3'), ('tx4'), ('tx5'), ('tx6'), ('dx');
+insert into turmas(id, escola_id, ano_letivo, nome, dono_id, criado_em)
+  select t.i('tx' || g), (select id from escolas limit 1), 2027, 'X' || g, t.i('admin'), now() - (10 - g) * interval '1 day' from generate_series(0, 6) g;
+insert into alunos(turma_id, nome) values (t.i('tx0'), 'Aluno antigo');
+insert into documentos(id, dono_id, titulo) values (t.i('dx'), t.i('admin'), 'Meu documento');
+select set_config('t.outras', (select count(*) from turmas where dono_id is distinct from t.i('admin') and not arquivada)::text, false) \g /dev/null
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('0322: baixa as próprias turmas, alunos e documentos', jsonb_array_length(meus_dados() -> 'turmas') >= 7 and meus_dados() -> 'alunos' @> '[{"nome":"Aluno antigo"}]' and meus_dados() -> 'documentos' @> '[{"titulo":"Meu documento"}]');
+select t.recusa('0322: pessoa não roda a rotina', $$select rotina_planos()$$, 'permission denied');
+select t.recusa('0322: pessoa não apaga dados de outra', $$select excluir_excedente(gen_random_uuid())$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('0322: outra pessoa não recebe os meus dados', not coalesce(meus_dados() -> 'alunos', '[]') @> '[{"nome":"Aluno antigo"}]');
+select t.recusa('0322: só a administração liga a exclusão', $$select ligar_exclusao(true)$$, 'Só a administração');
+reset role;
+update assinaturas set ate = current_date - 100 where perfil_id = t.i('admin');
+select t.ok('0322: desligada, não avisa nem apaga', t.conta('rotina_planos()') = 0);
+update planos_config set exclusao = true where id;
+select t.ok('0322: primeiro o aviso de 30 dias, sem apagar', (select count(*) = 1 and min(tipo) = '30' and min(excluir_em) >= current_date + 29 from rotina_planos()) and exists (select 1 from documentos where id = t.i('dx')));
+select t.ok('0322: cada aviso é marcado uma vez', marcar_aviso(t.i('admin'), current_date - 100, '30') and not marcar_aviso(t.i('admin'), current_date - 100, '30'));
+update avisos_exclusao set em = now() - interval '24 days';
+select t.ok('0322: depois o aviso de 7 dias', (select min(tipo) = '7' from rotina_planos()));
+select marcar_aviso(t.i('admin'), current_date - 100, '7') \g /dev/null
+select t.ok('0322: não apaga antes de 7 dias do último aviso', t.conta('rotina_planos()') = 0 and exists (select 1 from documentos where id = t.i('dx')));
+update avisos_exclusao set em = now() - interval '8 days' where tipo = '7';
+select t.conta('rotina_planos()') \g /dev/null
+select t.ok('0322: apaga o que passa do Grátis', not exists (select 1 from documentos where dono_id = t.i('admin')));
+select t.ok('0322: ficam 5 turmas ativas, as demais arquivadas com os alunos', (select count(*) filter (where not arquivada) = 5 from turmas where dono_id = t.i('admin')) and exists (select 1 from alunos a join turmas u on u.id = a.turma_id where u.id = t.i('tx0') and u.arquivada));
+select t.ok('0322: turmas de outras pessoas não mudam', (select count(*) from turmas where dono_id is distinct from t.i('admin') and not arquivada)::text = current_setting('t.outras'));
+update planos_config set exclusao = false where id;
+
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

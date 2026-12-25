@@ -7,7 +7,7 @@ export default function TermosUso() {
       <h1>Termos de Uso da Conta Pessoal</h1>
       <p><em>Versão de dezembro de 2026.</em></p>
       <h2>1. O que é a DUCAI</h2>
-      <p>Responsável pela plataforma: IFECAB, CNPJ 59.513.910/0001-10.</p>
+      <p>Responsável pela plataforma: Instituto Filosófico de Estudos e Práticas da Cultura Afro-Ameríndio Brasileira (IFECAB), CNPJ 59.513.910/0001-10, Rua Meteoro, 395, Santa Mônica, Guarapari-ES, CEP 29.221-560.</p>
       <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento. A Conta Pessoal é de uso individual do(a) professor(a). Ela não substitui o diário, o boletim nem outros documentos oficiais da escola ou da rede.</p>
       <h2>2. Cadastro</h2>
       <ul>
@@ -23,11 +23,11 @@ export default function TermosUso() {
       <h2>4. Pagamento, arrependimento e cancelamento</h2>
       <ul>
         <li>O pagamento por cartão de crédito é processado pelo Mercado Pago e o pagamento por Pix, pela AbacatePay. A DUCAI não guarda dados de cartão.</li>
-        <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
+        <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar, o que pode ser feito em Meu perfil, no botão “Cancelar renovação no cartão”. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
         <li>O plano é liberado após a confirmação do pagamento e vale pelo período pago.</li>
         <li>Sem novo pagamento, a conta volta ao Grátis no fim do período pago, e os dados ficam guardados por mais 60 dias.</li>
-        <li>Você será avisado(a) por e-mail 30 e 7 dias antes do fim desse prazo e poderá baixar os seus dados.</li>
-        <li>Passados os 60 dias, o que ultrapassar os limites do plano Grátis é excluído definitivamente, sem possibilidade de recuperação. O que couber no Grátis continua na conta. As cópias de segurança são apagadas em até 90 dias.</li>
+        <li>Você será avisado(a) por e-mail 30 e 7 dias antes do fim desse prazo e poderá baixar os seus dados, a qualquer momento, em Meu perfil.</li>
+        <li>Passados os 60 dias, o que ultrapassar os limites do plano Grátis é excluído definitivamente, sem possibilidade de recuperação. As turmas acima do limite não são excluídas: ficam arquivadas, ficando ativas as mais recentes. O que couber no Grátis continua na conta. As cópias de segurança são apagadas em até 90 dias.</li>
         <li>A eliminação segue os arts. 15 e 16 da Lei nº 13.709/2018 (LGPD). A qualquer momento você pode pedir acesso, correção ou exclusão dos seus dados (art. 18).</li>
         <li>Você pode desistir em até 7 dias da contratação e receber de volta o valor pago (Código de Defesa do Consumidor, Lei nº 8.078/1990, art. 49).</li>
         <li>Você pode cancelar quando quiser, sem multa. O plano vale até o fim do período já pago e depois a conta volta ao Grátis.</li>

@@ -126,7 +126,7 @@ export default function App() {
   if (rota.startsWith('/ranking/')) return <Ranking />
   if (rota === '/professor') return <ProfessorAutonomo logado={!!sessao} />
   if (rota === '/privacidade') return <Privacidade />
-  if (rota === '/precos') return <Precos />
+  if (rota === '/precos') return <Precos logado={!!sessao} />
   if (rota === '/termos') return <TermosUso />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
@@ -247,6 +247,7 @@ export default function App() {
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
+          {(autonomo || podeAutonomo(perfil)) && <NavLink to="/precos">Planos</NavLink>}
           {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/planos', '/termos'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
