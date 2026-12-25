@@ -1161,6 +1161,41 @@ select t.sou('profA2') \g /dev/null
 select t.ok('material: colega vê e recebe a cópia', com_abrir(t.i('m1'))->'anexo'->'palavras'->0->>'palavra' = 'metade' and com_feed('todas', 'material')->0->'material'->>'tipo' = 'atividade' and com_feed('todas', 'material')->0->'anexo' is null);
 reset role;
 
+-- ===== Cidade Cidadã =====
+reset role;
+set session_replication_role = replica;
+insert into alunos(turma_id, numero, nome) values (t.i('t6'), 20, 'José Antônio da Conceição');
+insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('t6'), t.i('MA')) on conflict do nothing;
+reset session_replication_role;
+insert into t.id(k) values ('cid');
+set role authenticated;
+select t.sou('profB') \g /dev/null
+select t.recusa('cidade: não abre sessão em turma de outro', $$insert into cidade_sessoes(turma_id) values (t.i('t6'))$$);
+select t.sou('profA') \g /dev/null
+select t.aceita('cidade: professor abre sessão', $$insert into cidade_sessoes(id, turma_id, codigo) values (t.i('cid'), t.i('t6'), 'abc123')$$);
+reset role; set role anon;
+select t.recusa('cidade: visitante não lê participantes', $$select * from cidade_participantes$$, 'permission');
+select t.recusa('cidade: visitante não lê alunos da sessão', $$select * from cidade_sessoes$$, 'permission');
+select t.recusa('cidade: nome fora da turma', $$select cidade_entrar('abc123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
+select t.recusa('cidade: nomes iguais pedem link individual', $$select cidade_entrar('abc123', 'Aluno', 'Aluno')$$, 'dois colegas');
+select t.ok('cidade: entra sem acento e sem o nome do meio', cidade_entrar('ABC123', 'jose', 'conceicao')->>'aluno' = 'José');
+reset role;
+insert into t.id select 'tk', token from cidade_participantes where sessao_id = t.i('cid');
+set role anon;
+select t.ok('cidade: máximo 1000', (cidade_salvar(t.i('tk'), (select jsonb_object_agg(n, '{"a":true}'::jsonb) from generate_series(1, 12) n), array(select generate_series(1, 30)), array(select generate_series(1, 30)))->>'pontos')::int = 1000);
+select t.ok('cidade: não refaz missão', cidade_salvar(t.i('tk'), '{"1":{"a":false,"d":true}}')->>'pontos' = '1000');
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('cidade: professor gera link individual', $$select cidade_link_individual(t.i('cid'), t.i('a1'))$$);
+select t.ok('cidade: professor vê os pontos', t.conta('cidade_participantes where pontos = 1000') = 1);
+select t.aceita('cidade: professor encerra', $$update cidade_sessoes set situacao = 'encerrada' where id = t.i('cid')$$);
+select t.sou('profB') \g /dev/null
+select t.ok('cidade: outro professor não vê', t.conta('cidade_participantes') = 0 and t.conta('cidade_sessoes') = 0);
+select t.recusa('cidade: outro professor não gera link', $$select cidade_link_individual(t.i('cid'), t.i('a1'))$$, 'não encontrada');
+reset role; set role anon;
+select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar('abc123', 'José', 'Conceição')$$, 'não está aberta');
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
