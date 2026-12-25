@@ -327,7 +327,7 @@ function Ficha({ c, recarregar }) {
           <button onClick={exportar}>Baixar os dados da conta</button>
           {!admin && <button className="link" onClick={excluir}>Excluir conta</button>}
         </div>
-        <p className="dica">O arquivo traz só os dados da conta, sem dados de alunos. Os materiais pessoais a própria pessoa baixa em Meu perfil. Conta com vínculo de escola ou rede não é excluída: use Bloquear.</p>
+        <p className="dica">O arquivo traz só os dados da conta, sem dados de alunos. Os materiais pessoais a própria pessoa baixa em Meu perfil. Conta que tem ou já teve vínculo com escola ou rede não é excluída, para os registros nunca sumirem: use Bloquear.</p>
       </div>
       <div className="cartao">
         <h3>Registro de ações da administração</h3>
