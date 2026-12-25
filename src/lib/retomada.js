@@ -5,10 +5,11 @@ import { PAUTAS } from './jornalPautas.js'
 import { VIAGENS } from './maquinaViagens.js'
 import { EXPERIENCIAS } from './laboratorioExperiencias.js'
 import { BANCO as MUSEU } from './museu.js'
+import { brasil, roteiro } from './galerias.js'
 import { CONTEUDOS, missoesDe as missoesExpedicao } from './expedicao.js'
 
 export const MAXIMO = 5
-const BANCOS = { jornal: PAUTAS, maquina: VIAGENS, laboratorio: EXPERIENCIAS, museu: MUSEU }
+const BANCOS = { jornal: PAUTAS, maquina: VIAGENS, laboratorio: EXPERIENCIAS, museu: MUSEU, brasil: brasil.BANCO, roteiro: roteiro.BANCO }
 
 // Das posições erradas: primeiro uma de cada habilidade, depois as outras, até o máximo
 const escolher = (erradas, hab) => {

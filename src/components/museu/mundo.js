@@ -139,7 +139,7 @@ export function criarMundo(tela, sala, obras, avisar) {
     if (!vivo) return
     requestAnimationFrame(quadro)
     const dt = Math.min(.05, (agora - anterior) / 1000); anterior = agora; t += dt
-    if (obra < 0) {
+    if (obra === -1) {
       if (voo) {
         const k = Math.min(1, (voo.k += dt / 1.1)), s = k * k * (3 - 2 * k)
         eu.x = voo.de.x + (voo.para.x - voo.de.x) * s; eu.z = voo.de.z + (voo.para.z - voo.de.z) * s
@@ -180,7 +180,7 @@ export function criarMundo(tela, sala, obras, avisar) {
   return {
     mover(tecla, ligado) { if (ligado) { teclas.add(tecla); voo = null } else teclas.delete(tecla) },
     olhar(dx, dy) {
-      if (obra < 0) { voo = null; eu.giro += dx * .004; eu.olhar = Math.max(-.4, Math.min(.5, eu.olhar + dy * .003)) }
+      if (obra === -1) { voo = null; eu.giro += dx * .004; eu.olhar = Math.max(-.4, Math.min(.5, eu.olhar + dy * .003)) }
       else { pan.x = Math.max(-1, Math.min(1, pan.x - dx * .004)); pan.y = Math.max(-1, Math.min(1, pan.y + dy * .004)) }
     },
     zoom(f) { zoom = Math.max(1, Math.min(3.5, zoom * f)); if (zoom === 1) pan = { x: 0, y: 0 } },
@@ -190,7 +190,7 @@ export function criarMundo(tela, sala, obras, avisar) {
       voo = { k: 0, de: { ...eu }, para: { x: p.x * .66, z: p.z * .66, giro } }
     },
     tocarEm(x, y) { // clique em um quadro do salão
-      if (obra >= 0) return
+      if (obra !== -1) return
       const r = tela.getBoundingClientRect(), raio = new THREE.Raycaster()
       raio.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera)
       const i = quadros.findIndex((q) => raio.intersectObjects([q.userData.moldura, q.userData.pintura]).length)

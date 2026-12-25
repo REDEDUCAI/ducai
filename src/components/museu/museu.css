@@ -41,3 +41,6 @@
 @keyframes mu-pulsa { 50% { box-shadow: 0 0 28px #f9a8d4; } }
 @keyframes mu-flutua { 50% { transform: translateY(-.7rem) scale(1.1); box-shadow: 0 0 22px #fde68a; } }
 @media (prefers-reduced-motion: reduce) { .mu-pista, .mu-entrar { animation: none; } }
+
+.mu-homenagem ul { list-style: none; padding: 0; }
+.mu-homenagem a { color: #fde68a; }
