@@ -158,7 +158,7 @@ export default function App() {
   if (rota === '/sala-offline') return <SalaOffline />
   // Jogo do aluno: público, entra só com o código da sessão
   if (rota.startsWith('/cidade/')) return <Suspense fallback={<p className="centro">Carregando a cidade...</p>}><CidadeJogo /></Suspense>
-  if (rota.startsWith('/feira/') || rota.startsWith('/jornal/') || rota.startsWith('/maquina/') || rota.startsWith('/laboratorio/') || rota.startsWith('/museu/') || rota.startsWith('/brasil/') || rota.startsWith('/roteiro/')) return <Suspense fallback={<p className="centro">Carregando...</p>}><FeiraJogo /></Suspense>
+  if (rota.startsWith('/feira/') || rota.startsWith('/jornal/') || rota.startsWith('/maquina/') || rota.startsWith('/laboratorio/') || rota.startsWith('/museu/') || rota.startsWith('/brasil/') || rota.startsWith('/roteiro/') || rota.startsWith('/tipos/')) return <Suspense fallback={<p className="centro">Carregando...</p>}><FeiraJogo /></Suspense>
   if (rota.startsWith('/expedicao/')) return <Suspense fallback={<p className="centro">Carregando o mapa...</p>}><ExpedicaoJogo /></Suspense>
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
@@ -435,6 +435,7 @@ export default function App() {
           {temSala(perfil) && <Route path="/sala/museu" element={<Feira key="museu" jogo="museu" />} />}
           {temSala(perfil) && <Route path="/sala/brasil" element={<Feira key="brasil" jogo="brasil" />} />}
           {temSala(perfil) && <Route path="/sala/roteiro" element={<Feira key="roteiro" jogo="roteiro" />} />}
+          {temSala(perfil) && <Route path="/sala/tipos" element={<Feira key="tipos" jogo="tipos" />} />}
           {temSala(perfil) && <Route path="/sala/expedicao" element={<Expedicao />} />}
           {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
           {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}

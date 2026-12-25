@@ -1,0 +1,53 @@
+// Textos curtos "Aprender": o que é cada linguagem ou estilo, e obras só para apreciar.
+export const SOBRE = {
+  // Linguagens
+  436535: 'PINTURA: imagem feita com tintas sobre uma superfície, como tela, madeira ou parede. Aqui, repare nas pinceladas grossas e nas cores.',
+  255275: 'ESCULTURA: obra com volume (altura, largura e profundidade), que ocupa o espaço. Pode ser esculpida, modelada ou fundida.',
+  45434: 'GRAVURA: o artista prepara uma matriz (madeira, metal ou pedra) e imprime várias cópias. Esta é uma xilogravura japonesa.',
+  fer0: 'FOTOGRAFIA: imagem registrada pela luz. Também é arte: o fotógrafo escolhe pose, luz e enquadramento.',
+  got22: 'ARQUITETURA: a arte de projetar e construir espaços. Une beleza, técnica e uso.',
+  436944: 'MÚSICA: a arte de organizar sons e silêncios. Tem ritmo, melodia, altura, intensidade e timbre.',
+  438817: 'DANÇA: o corpo em movimento no tempo e no espaço. Pode ser popular, clássica, moderna ou de rua.',
+  vit0: 'TEATRO: atores representam uma história para o público, com voz, corpo, figurino, cenário e luz.',
+  503530: 'ARTES INTEGRADAS: quando linguagens se juntam. Este relógio une escultura, mecânica, movimento e som.',
+  con1: 'MANIFESTAÇÃO CULTURAL: o Congo capixaba une música, dança, canto, fé e tradição.',
+  // Estilos e movimentos
+  rup1: 'ARTE RUPESTRE (Pré-história): desenhos e pinturas em rochas, com pigmentos naturais. No Piauí, a Serra da Capivara guarda um grande conjunto.',
+  egi0: 'ARTE EGÍPCIA: ligada à religião e à vida após a morte. Rosto e pernas aparecem de lado; olho e tronco, de frente.',
+  gre0: 'ARTE GREGA: buscava equilíbrio, proporção e movimento do corpo humano.',
+  rom1: 'ARTE ROMANA: destacou-se na arquitetura e nos mosaicos, imagens feitas com pequenas peças de pedra ou vidro.',
+  got1: 'GÓTICO (séculos XII a XV): catedrais muito altas, arcos pontiagudos e vitrais coloridos, que enchem o interior de luz.',
+  438754: 'PINTURA DO FIM DA IDADE MÉDIA: fundo dourado e tema religioso. Duccio já dá mais delicadeza e volume às figuras.',
+  ren0: 'RENASCIMENTO (séculos XIV a XVI): estuda o ser humano e a natureza, com perspectiva e proporção. Leonardo suaviza os contornos (esfumato).',
+  437881: 'BARROCO (séculos XVII e XVIII): contraste de luz e sombra e cenas cheias de emoção. Vermeer pinta a calma do cotidiano.',
+  436105: 'NEOCLASSICISMO (séculos XVIII e XIX): volta aos modelos gregos e romanos, com desenho firme e temas de dever e virtude.',
+  437853: 'ROMANTISMO (século XIX): valoriza a emoção, a imaginação e a força da natureza.',
+  437097: 'REALISMO (século XIX): mostra a vida como ela é, com trabalhadores e cenas comuns.',
+  436575: 'MANEIRISMO: entre o Renascimento e o Barroco, com formas alongadas e céu dramático, como em El Greco.',
+  436453: 'BARROCO: Artemisia Gentileschi foi uma grande pintora, com cenas fortes protagonizadas por mulheres.',
+  437133: 'IMPRESSIONISMO (século XIX): pintura ao ar livre, pinceladas soltas e atenção à luz do momento.',
+  437654: 'PONTILHISMO: pequenos pontos de cor lado a lado; o olho de quem vê mistura as cores. Seurat foi o principal nome.',
+  exp1: 'EXPRESSIONISMO: cores e formas distorcidas de propósito para expressar sentimentos, como a angústia.',
+  cub0: 'CUBISMO: decompõe as formas em planos geométricos e mostra vários pontos de vista ao mesmo tempo.',
+  abs1: 'ABSTRACIONISMO: não representa coisas do mundo; usa formas, linhas e cores.',
+  437980: 'PÓS-IMPRESSIONISMO: parte do Impressionismo e reforça a expressão pessoal, como nas pinceladas em movimento de Van Gogh.',
+  438821: 'PÓS-IMPRESSIONISMO: Gauguin usa áreas de cor forte e contornos marcados.',
+  // Só para apreciar
+  br111: 'Eliseu Visconti (1866–1944) pintou, no fim da vida, este retrato cheio de luz e afeto.',
+  br10: 'Victor Meirelles pintou a batalha do século XVII. Pergunte: quem aparece como herói?',
+  br51: 'Marc Ferrez usou a linha das palmeiras para criar profundidade na fotografia.',
+  br80: 'Um dos marcos do Barroco mineiro. Procure as curvas da fachada e os relevos sobre a porta.',
+  est0: 'Estêvão Silva retrata o colega pintor Castagneto.',
+  br101: 'Parreiras foi um grande pintor de paisagens e de cenas históricas.',
+  cal0: 'Calixto imaginou o 15 de novembro de 1889. Pergunte: onde está o povo?',
+  ros1: 'Igreja tombada pelo IPHAN em 1950, em Vila Velha.',
+  gon0: 'Igreja tombada pelo IPHAN em 1946, no Centro de Vitória.',
+  spi2: 'Casarão do sítio histórico de São Pedro do Itabapoana, protegido pelo Estado.',
+  cat0: 'Catedral de Vitória, com torres altas e janelas de inspiração gótica.',
+}
+// obras extras (só apreciar) de cada sala
+export const EXTRAS = {
+  brasil: { 1: ['br111', 'br10'], 3: ['br51'], 4: ['est0'], 5: ['br80'], 6: ['br101', 'cal0'] },
+  roteiro: { 1: ['ros1', 'gon0'], 3: ['spi2'], 4: ['cat0'] },
+  tipos: { 3: ['got22', 438754], 4: [436575, 436453], 5: [437980, 438821] },
+}

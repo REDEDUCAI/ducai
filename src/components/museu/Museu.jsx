@@ -37,6 +37,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
   const [som, setSom] = useState(true)
   const [lanterna, setLanterna] = useState(null)
   const [balao, setBalao] = useState('')
+  const [aprender, setAprender] = useState(false)
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
   const falta = trilha.filter((m) => aluno.retomada[m.id - 1] === '-')
 
@@ -53,7 +54,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
 
   function comecar() { ligarSom(); tocar(CENARIOS[sala.cenario][6]); setComecou(true) }
   function entrar(o) {
-    ligarSom(); setDentro(o); setBalao(''); setLanterna(null); setPergunta(null)
+    ligarSom(); setDentro(o); setBalao(''); setAprender(!!o.sobre); setLanterna(null); setPergunta(null)
     mundo.current?.entrar(o); tocar(o.som)
   }
   function voltar() {
@@ -129,7 +130,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         <nav className="mu-obras" aria-label="Obras do salão">{obras.map((o, i) => {
           const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
           return <button key={o.id} onClick={() => (sem3d ? entrar(o) : mundo.current?.irPara(i))} title={o.titulo}>
-            <img crossOrigin="anonymous" src={o.src} alt="" /><span>{i + 1} {r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
+            <img crossOrigin="anonymous" src={o.src} alt="" /><span>{i + 1} {!r.length ? '🖼️' : r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
         })}</nav>
       </>}
 
@@ -137,11 +138,13 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         {!pergunta && <>
           {[[22, 34], [68, 27], [45, 62]].map(([x, y], i) => <button key={dentro.id + '-' + i} className="mu-pista" style={{ left: x + '%', top: y + '%', animationDelay: i + 's' }} aria-label="Pista para observar"
             onClick={() => setBalao(OLHARES[(sala.obras.indexOf(dentro.id) * 3 + i) % OLHARES.length])}>✨</button>)}
-          {balao && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}<small>Só observe, não precisa responder. Toque aqui para fechar.</small></p>}
+          {aprender && dentro.sobre && <p className="mu-balao mu-aprender" role="status" onClick={() => setAprender(false)}>📖 {dentro.sobre}<small>Toque aqui para fechar e ver a obra.</small></p>}
+          {balao && !aprender && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}<small>Só observe, não precisa responder. Toque aqui para fechar.</small></p>}
           <div className="mu-barra">
-            <p className="mu-guia" role="status">{doQuadro.some((m) => feitas[m.id - 1] === '-') && aluno.aberta ? '👇 Observe a obra e toque em uma Missão para responder.' : '👇 Toque em ⬅ Salão e escolha outra obra.'}</p>
+            <p className="mu-guia" role="status">{!doQuadro.length ? '🖼️ Obra para apreciar, sem missão.' : doQuadro.some((m) => feitas[m.id - 1] === '-') && aluno.aberta ? '👇 Observe a obra e toque em uma Missão para responder.' : '👇 Toque em ⬅ Salão e escolha outra obra.'}</p>
             <button onClick={voltar}>⬅ Salão</button>
             {doQuadro.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'mu-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => setPergunta(m)}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
+            {dentro.sobre && <button onClick={() => setAprender(!aprender)}>📖 Aprender</button>}
             <button onClick={() => setLanterna(lanterna ? null : { x: innerWidth / 2, y: innerHeight / 2 })} aria-pressed={!!lanterna}>🔦 Lanterna</button>
             <button onClick={() => mundo.current?.zoom(1.35)} aria-label="Aproximar">🔍＋</button>
             <button onClick={() => mundo.current?.zoom(1 / 1.35)} aria-label="Afastar">🔍－</button>

@@ -15,7 +15,7 @@ export const CENARIOS = {
   aurora: ['#020617', '#0f766e', '#0b1f2a', '#c4b5fd', ['#a7f3d0', .1, -.2], 'ilhas', 'sinos'],
   mar: ['#0c4a6e', '#fdba74', '#075985', '#fef3c7', ['#ffffff', .07, -.1], 'arcos', 'mar'],
 }
-export const POSICOES = [-2, -1, 0, 1, 2].map((i) => { const a = i * .62; return { a, x: Math.sin(a) * 9, z: -Math.cos(a) * 9 } })
+export const posicoesDe = (n) => Array.from({ length: n }, (_, i) => { const a = (i - (n - 1) / 2) * .62; return { a, x: Math.sin(a) * 9, z: -Math.cos(a) * 9 } })
 
 const BRANCO = new THREE.Color('#ffffff')
 const acaso = (a, b) => a + Math.random() * (b - a)
@@ -76,6 +76,7 @@ export function criarMundo(tela, sala, obras, avisar) {
   renderer.outputColorSpace = THREE.SRGBColorSpace
   const camera = new THREE.PerspectiveCamera(65, 1, .1, 100)
   const carregador = new THREE.TextureLoader()
+  const POSICOES = posicoesDe(obras.length)
 
   // ----- salão -----
   const salao = new THREE.Scene()
