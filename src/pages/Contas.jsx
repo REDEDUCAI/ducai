@@ -63,8 +63,8 @@ export default function Contas({ vista }) {
   const irPara = useNavigate()
   const [lista, setLista] = useState(null)
   const [contest, setContest] = useState([])
-  const [params] = useSearchParams()
-  const [f, setF] = useState({ busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
+  const [params, setParams] = useSearchParams()
+  const [f, setF] = useState({ busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
   const [novas, setNovas] = useState(new Set())
   const [vinc, setVinc] = useState(null)
   const [token, setToken] = useState('')
@@ -111,25 +111,26 @@ export default function Contas({ vista }) {
   const ids = f.escola ? new Set([f.escola]) : f.rede ? new Set(escolasDaRede.map((e) => e.id)) : null
   const noLocal = ids && new Set([...vinc.perfis.filter((p) => ids.has(p.escola_id)).map((p) => p.id), ...vinc.lotacoes.filter((l) => ids.has(l.escola_id)).map((l) => l.perfil_id),
     ...(f.escola ? [] : vinc.equipe.filter((m) => m.rede_id === f.rede).map((m) => m.perfil_id))])
-  const limpo = { busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: 'todas' }
+  const limpo = { busca: '', rede: '', escola: '', acesso: 'todos', ordem: 'nome', tipo: 'todas', funcao: 'todas', situacao: 'todas' }
+  // Em Contas Pessoais o plano vem do endereço, para o menu abrir cada divisão como uma página
+  const plano = pessoais && PLANOS[params.get('plano')] ? params.get('plano') : 'todos'
   // Divisões: por plano em Contas pessoais, por função em Usuários. O cartão filtra a lista.
   const comVinculo = new Set([...(vinc?.lotacoes || []), ...(vinc?.equipe || [])].map((x) => x.perfil_id))
   const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente' || comVinculo.has(c.id)) : lista
-  const campo = pessoais ? 'plano' : 'funcao'
   const divisoes = pessoais
     ? [['todos', 'Contas Pessoais'], ...Object.entries(PLANOS).map(([k, n]) => [k, 'plano ' + n])]
     : [['todas', 'todas as contas'], ['admin', 'administradores'], ['pedagogo', 'pedagogos'], ['professor', 'professores'], ['pendente', 'aguardando autorização']]
   const contar = (k) => base.filter((c) => k === 'todos' || k === 'todas' || (pessoais ? c.plano : c.papel) === k).length
-  const vistas = base.filter((c) => (f.plano === 'todos' || c.plano === f.plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || semAcento(`${c.nome || ''} ${c.email} ${c.escola || ''}`).includes(q))
+  const vistas = base.filter((c) => (plano === 'todos' || c.plano === plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || semAcento(`${c.nome || ''} ${c.email} ${c.escola || ''}`).includes(q))
     && (!noLocal || noLocal.has(c.id)) && acessou(c, f.acesso)
     && (f.tipo === 'todas' || (f.tipo === 'pessoal') === c.pessoal)
     && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
     .sort((a, b) => f.ordem === 'acesso' ? String(b.ultimo_acesso || '').localeCompare(String(a.ultimo_acesso || '')) : String(a.nome || a.email).localeCompare(String(b.nome || b.email), 'pt-BR'))
   return (
     <section className="usuarios">
-      <div className="topo-pagina"><h2>{pessoais ? 'Contas · Assinaturas' : vista === 'rede' ? 'Contas · Rede' : 'Todas as contas'}</h2></div>
+      <div className="topo-pagina"><h2>{pessoais ? 'Contas · Assinaturas' + (plano === 'todos' ? '' : ' · Plano ' + PLANOS[plano]) : vista === 'rede' ? 'Contas · Rede' : 'Todas as contas'}</h2></div>
       <div className="retaguarda-cartoes ret-divisoes">
-        {divisoes.map(([k, texto]) => <button key={k} type="button" className={'pe-card ok' + (f[campo] === k ? ' marcado' : '')} onClick={() => setF({ ...f, [campo]: k })}><b>{contar(k)}</b><span>{texto}</span></button>)}
+        {divisoes.map(([k, texto]) => <button key={k} type="button" className={'pe-card ok' + ((pessoais ? plano : f.funcao) === k ? ' marcado' : '')} onClick={() => pessoais ? setParams(k === 'todos' ? {} : { plano: k }) : setF({ ...f, funcao: k })}><b>{contar(k)}</b><span>{texto}</span></button>)}
       </div>
       {contest.length > 0 && <div className="bloco b-azul">
         <h3>⚠ Contestações de CPF ({contest.length})</h3>
@@ -151,7 +152,7 @@ export default function Contas({ vista }) {
         <label className="campo">Situação<select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })}>{Object.entries(FILTROS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
         <label className="campo">Último acesso<select value={f.acesso} onChange={(e) => setF({ ...f, acesso: e.target.value })}>{Object.entries(ACESSOS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
         <label className="campo">Ordenar por<select value={f.ordem} onChange={(e) => setF({ ...f, ordem: e.target.value })}><option value="nome">Nome (A a Z)</option><option value="acesso">Acesso mais recente</option></select></label>
-        <button type="button" className="link limpar" onClick={() => setF(limpo)}>Limpar filtros</button>
+        <button type="button" className="link limpar" onClick={() => { setF(limpo); if (pessoais) setParams({}) }}>Limpar filtros</button>
       </div>
       {msg && <p className="aviso">{msg}</p>}
       <p className="dica">{vistas.length} de {base.length} contas</p>

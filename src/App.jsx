@@ -5,7 +5,7 @@ import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
 import { modoDe, podeAutonomo, temSala, semEscola, NIVEL_REDE, entrarEscolaRede } from './lib/modo'
 import { SoPlano } from './lib/planos'
-import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Link, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
 import AvisosDoTopo from './components/AvisosGerais'
 import { supabase } from './lib/supabase'
@@ -227,7 +227,9 @@ export default function App() {
             <NavLink to="/retaguarda" end>Painel</NavLink>
             {SETORES.map(([para, nome, rotas]) => nome === 'Contas' ? <Fragment key={para}>{sub('Contas', rotas, <>
               <NavLink to="/contas-rede">Rede</NavLink>
-              <NavLink to="/assinaturas">Assinaturas</NavLink>
+              <NavLink to="/assinaturas" className={rota === '/assinaturas' && !location.search ? 'active' : undefined}>Assinaturas</NavLink>
+              {[['gratis', 'Plano Grátis'], ['pago', 'Plano Básico'], ['premium', 'Plano Premium']].map(([k, n]) =>
+                <Link key={k} to={'/assinaturas?plano=' + k} className={'menu-filho' + (location.search === '?plano=' + k ? ' active' : '')}>{n}</Link>)}
               <NavLink to="/config-planos">Configuração dos planos</NavLink>
             </>)}</Fragment> : <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
