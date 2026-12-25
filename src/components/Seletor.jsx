@@ -20,7 +20,7 @@ export default function Seletor({ opcoes, onChange, multiplo, inicial }) {
   const achadas = doAno.filter((o) => letras.includes(o.turma.id))
   const chaves = achadas.map(chave)
 
-  useEffect(() => { onChange(multiplo ? chaves : chaves[0] || '') }, [chaves.join()])
+  useEffect(() => { onChange(multiplo ? chaves : chaves[0] || ''); if (!multiplo && chaves[0]) localStorage.setItem('ducai-ultima-turma', chaves[0]) }, [chaves.join()])
   // Poupa cliques: lembra a última disciplina e escolhe sozinho quando só há um ano ou uma turma
   useEffect(() => {
     if (comp) return
@@ -28,6 +28,9 @@ export default function Seletor({ opcoes, onChange, multiplo, inicial }) {
     const veio = inicial?.turma && opcoes.find((o) => o.turma.id === inicial.turma && (!inicial.comp || o.comp.id === inicial.comp))
     if (veio) { setComp(veio.comp.id); setAno(anoDe(veio.turma)); return setLetras([veio.turma.id]) }
     const ultima = localStorage.getItem('ducai-ultima-disciplina')
+    // Volta direto na última turma usada (chamada, notas e plano sem escolher tudo de novo)
+    const t = !multiplo && opcoes.find((o) => chave(o) === localStorage.getItem('ducai-ultima-turma'))
+    if (t) { setComp(t.comp.id); setAno(anoDe(t.turma)); return setLetras([t.turma.id]) }
     if (comps.length === 1) setComp(comps[0].id)
     else if (ultima && comps.some((c) => c.id === ultima)) setComp(ultima)
   }, [opcoes])

@@ -6,6 +6,7 @@ import { carregarBncc } from '../lib/bncc'
 import { TIPOS, letrasDe, gabaritoDe, pontosDe, pct, corPct, lerCartao, mapaDe, tempoDe, notaDe, valeDe, num } from '../lib/provas'
 import { SoPlano } from '../lib/planos'
 import NomeAluno from '../components/NomeAluno'
+import LancarNotas from '../components/LancarNotas'
 
 // Prova vinculada a uma turma: impressão, correção (manual e câmera) e resultados
 export default function ProvaTurma() {
@@ -56,6 +57,8 @@ export default function ProvaTurma() {
       </div>
       {msg && <p className="aviso">{msg}</p>}
       {abertasPend > 0 && <p className="aviso">✍️ {abertasPend} aluno(s) com questão aberta ainda sem a sua marcação (Certa, Parcial ou Errada). Marque na aba Correção manual: até lá, ela conta como zero.</p>}
+
+      {(aba === 'alunos' || aba === 'resultados') && corrigidos > 0 && <LancarNotas p={p} linhas={linhas} abertas={abertasPend} />}
 
       {aba === 'alunos' && <>
         <div className="linha">
@@ -136,6 +139,39 @@ function CorrecaoCamera({ linhas, q, p, onSalvo }) {
   const [msg, setMsg] = useState('Aponte a câmera para o cartão-resposta, com os 4 quadrados pretos visíveis e boa luz.')
   const lidoRef = useRef(null)
 
+  // Lê um quadro da câmera ou uma foto
+  function processar(fonte, W, H, jsQR, maximo) {
+    const esc = Math.min(1, maximo / Math.max(W, H))
+    const c = canvas.current; c.width = W * esc; c.height = H * esc
+    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(fonte, 0, 0, c.width, c.height)
+    const img = ctx.getImageData(0, 0, c.width, c.height)
+    const cod = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })
+    if (!cod) return false
+    // Folha de teste: mostra o que foi lido, sem gravar nada
+    if (cod.data === 'DUCAI-TESTE') {
+      const r = lerCartao(img, jsQR, Array(10).fill(4))
+      if (r?.erro) setMsg(r.erro)
+      else if (r) { setMsg(`Folha de teste lida: ${r.respostas.map((v, i) => `${i + 1}${v == null ? '–' : 'ABCD'[v]}`).join(' ')}. Compare com o que você pintou (nada é gravado).`); if (navigator.vibrate) navigator.vibrate(150) }
+      return true
+    }
+    const x = linhas.find((l) => 'DUCAI-' + l.codigo === cod.data)
+    if (!x) { setMsg(cod.data.startsWith('DUCAI-') ? 'Este cartão é de outra prova ou turma.' : 'QR Code não é da DUCAI.'); return true }
+    const r = lerCartao(img, jsQR, x.ordem.map((_, i) => questaoDo(x, q, i)?.alternativas.length || 4))
+    if (r?.erro) setMsg(r.erro)
+    else if (r) { lidoRef.current = x; setLido({ x, duvidas: r.duvidas }); setResp(r.respostas); setMsg(`Lido: ${x.aluno.nome}. Confira e salve.`); if (navigator.vibrate) navigator.vibrate(150) }
+    return true
+  }
+  async function lerFoto(e) {
+    const arq = e.target.files?.[0]; e.target.value = ''
+    if (!arq) return
+    setAtiva(false); lidoRef.current = null; setLido(null)
+    try {
+      const jsQR = (await import('jsqr')).default
+      const foto = await createImageBitmap(arq)
+      if (!processar(foto, foto.width, foto.height, jsQR, 2000)) setMsg('Não achei o QR Code na foto. Fotografe o cartão inteiro, de cima e com boa luz.')
+    } catch (er) { setMsg('Não foi possível ler a foto: ' + er.message) }
+  }
+
   useEffect(() => {
     if (!ativa) return
     let parar = false; let stream; let jsQR
@@ -147,20 +183,7 @@ function CorrecaoCamera({ linhas, q, p, onSalvo }) {
       } catch (e) { setMsg('Não foi possível abrir a câmera: ' + e.message); setAtiva(false); return }
       const passo = () => {
         if (parar) return
-        if (!lidoRef.current && video.current?.videoWidth) {
-          const v = video.current; const esc = Math.min(1, 1600 / v.videoWidth)
-          const c = canvas.current; c.width = v.videoWidth * esc; c.height = v.videoHeight * esc
-          const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(v, 0, 0, c.width, c.height)
-          const img = ctx.getImageData(0, 0, c.width, c.height)
-          const cod = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })
-          const x = cod && linhas.find((l) => 'DUCAI-' + l.codigo === cod.data)
-          if (cod && !x) setMsg(cod.data.startsWith('DUCAI-') ? 'Este cartão é de outra prova ou turma.' : 'QR Code não é da DUCAI.')
-          if (x) {
-            const r = lerCartao(img, jsQR, x.ordem.map((_, i) => questaoDo(x, q, i)?.alternativas.length || 4))
-            if (r?.erro) setMsg(r.erro)
-            else if (r) { lidoRef.current = x; setLido({ x, duvidas: r.duvidas }); setResp(r.respostas); setMsg(`Lido: ${x.aluno.nome}. Confira e salve.`); if (navigator.vibrate) navigator.vibrate(150) }
-          }
-        }
+        if (!lidoRef.current && video.current?.videoWidth) processar(video.current, video.current.videoWidth, video.current.videoHeight, jsQR, 1600)
         setTimeout(passo, 350)
       }
       passo()
@@ -180,7 +203,11 @@ function CorrecaoCamera({ linhas, q, p, onSalvo }) {
   return (
     <div>
       <p className="dica">Funciona no navegador do celular, sem aplicativo e sem custo. A leitura é feita no próprio aparelho. Faltam {faltam} aluno(s).</p>
-      {!ativa ? <button className="verde" onClick={() => setAtiva(true)}>📷 Abrir câmera</button> : <button className="link" onClick={() => setAtiva(false)}>Fechar câmera</button>}
+      <div className="linha">
+        {!ativa ? <button className="verde" onClick={() => setAtiva(true)}>📷 Abrir câmera</button> : <button className="link" onClick={() => setAtiva(false)}>Fechar câmera</button>}
+        <label className="botao-arquivo">🖼 Ler de uma foto<input type="file" accept="image/*" capture="environment" hidden onChange={lerFoto} /></label>
+        <a className="botao" href="/folha-teste-camera.pdf" target="_blank" rel="noreferrer">🖨 Folha de teste</a>
+      </div>
       <p className="aviso">{msg}</p>
       <div className="camera"><video ref={video} playsInline muted style={{ display: ativa && !lido ? 'block' : 'none' }} /><canvas ref={canvas} style={{ display: lido ? 'block' : 'none' }} /></div>
       {lido && <div className="cartao">
