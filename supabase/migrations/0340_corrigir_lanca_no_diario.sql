@@ -1,5 +1,5 @@
 -- DUCAI 0340 (pedido do usuário, 25/12/2026): corrigir a prova (manual, câmera ou online) já lança a nota no diário.
--- A diagnóstica não entra na nota. Diário fechado ou ano encerrado não impedem a correção: a tela avisa o motivo.
+-- A diagnóstica só vale nota se o professor escolher a avaliação (nunca pelo nome). Diário fechado ou ano encerrado não impedem a correção: a tela avisa o motivo.
 alter table public.provas add column if not exists diario_av uuid references public.notas_avaliacoes(id) on delete set null;
 alter table public.provas add column if not exists diario_fora boolean not null default false;
 
@@ -7,7 +7,7 @@ alter table public.provas add column if not exists diario_fora boolean not null 
 create or replace function public.prova_av(p public.provas) returns public.notas_avaliacoes language sql stable security definer set search_path = public as $$
   select a.* from notas_avaliacoes a join turmas t on t.id = p.turma_id
    where a.turma_id = p.turma_id and a.componente_id = p.componente_id and a.ano_letivo = t.ano_letivo
-     and (a.id = p.diario_av or (p.diario_av is null and a.trimestre = coalesce(p.trimestre, tri_da_data(p.turma_id, p.data)) and lower(trim(a.nome)) = lower(trim(p.titulo))))
+     and (a.id = p.diario_av or (p.diario_av is null and p.tipo <> 'diagnostica' and a.trimestre = coalesce(p.trimestre, tri_da_data(p.turma_id, p.data)) and lower(trim(a.nome)) = lower(trim(p.titulo))))
    limit 1
 $$;
 
@@ -17,7 +17,7 @@ declare pa provas_alunos; p provas; av notas_avaliacoes; n numeric; ano int;
 begin
   select * into pa from provas_alunos where id = p_id;
   select * into p from provas where id = pa.prova_id;
-  if pa.corrigido_em is null or p.turma_id is null or p.diario_fora or p.tipo = 'diagnostica' then return ''; end if;
+  if pa.corrigido_em is null or p.turma_id is null or p.diario_fora or (p.tipo = 'diagnostica' and p.diario_av is null) then return ''; end if;
   -- Questão aberta ainda sem marcação: a nota está incompleta
   if exists (select 1 from unnest(pa.ordem) with ordinality o(i, k) join questoes q on q.id = p.questoes[o.i]
               where q.formato = 'aberta' and pa.respostas[o.k] is null) then return 'Há questões abertas sem marcação.'; end if;
@@ -80,7 +80,7 @@ begin
     when 'noa' then exists (select 1 from notas_noa where turma_id = p.turma_id and componente_id = p.componente_id and ano_letivo = ano and aluno_id = y.aluno_id)
     when 'paralela' then exists (select 1 from notas_paralela where avaliacao_id = av.id and aluno_id = y.aluno_id)
     else exists (select 1 from notas_lancamentos where avaliacao_id = av.id and aluno_id = y.aluno_id) end;
-  if motivo = '' and not p.diario_fora and p.tipo <> 'diagnostica' then
+  if motivo = '' and not p.diario_fora and (p.tipo <> 'diagnostica' or av.id is not null) then
     if p.tipo not in ('final', 'noa') and av.id is null then motivo := 'Escolha em qual avaliação do diário entra esta prova.';
     elsif p.tipo not in ('final', 'noa') and diario_travado(p.turma_id, p.componente_id, ano, tri) then motivo := format('O diário do %sº trimestre está fechado. Peça ao pedagogo para desbloquear.', tri);
     end if;

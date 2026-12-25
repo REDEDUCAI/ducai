@@ -102,6 +102,14 @@ select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/nu
 select corrigir_prova(id, array[(select correta from questoes where id = (select questoes[1] from provas where id = '34000000-0000-0000-0000-000000000001'))]) from provas_alunos where prova_id = '34000000-0000-0000-0000-000000000001' \g /dev/null
 reset role;
 select t.ok('0340: corrigir lança no diário, convertido para o valor da avaliação', (select l.nota = 10 from notas_lancamentos l join notas_avaliacoes a on a.id = l.avaliacao_id where a.turma_id = t.i('t6') and a.nome = 'Prova' and l.aluno_id = t.i('a5')));
+update provas set tipo = 'diagnostica', titulo = 'Prova' where id = '34000000-0000-0000-0000-000000000001';
+delete from notas_lancamentos where aluno_id = t.i('a5');
+update provas_alunos set corrigido_em = now() where prova_id = '34000000-0000-0000-0000-000000000001';
+select t.ok('0340: diagnóstica não vale nota sem escolha', not exists (select 1 from notas_lancamentos where aluno_id = t.i('a5')));
+update provas set diario_av = (select id from notas_avaliacoes where turma_id = t.i('t6') and nome = 'Prova') where id = '34000000-0000-0000-0000-000000000001';
+update provas_alunos set corrigido_em = now() where prova_id = '34000000-0000-0000-0000-000000000001';
+select t.ok('0340: diagnóstica vale nota quando o professor escolhe', (select nota = 10 from notas_lancamentos where aluno_id = t.i('a5')));
+update provas set tipo = 'avaliacao', diario_av = null where id = '34000000-0000-0000-0000-000000000001';
 update trimestres set trava = 'bloqueado' where ano_letivo = 2025;
 set role authenticated;
 select t.aceita('0340: diário fechado não impede a correção', $$select corrigir_prova(id, array[null]::int[]) from provas_alunos where prova_id = '34000000-0000-0000-0000-000000000001'$$);
