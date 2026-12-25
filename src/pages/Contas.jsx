@@ -19,13 +19,13 @@ const selos = (c) => <>
   {!c.bloqueado && c.confirmado && c.papel !== 'pendente' && <span className="selo ok">ativa</span>}
 </>
 
-export default function Contas() {
+export default function Contas({ pessoais }) {
   const { id } = useParams()
   const irPara = useNavigate()
   const [lista, setLista] = useState(null)
   const [contest, setContest] = useState([])
   const [params] = useSearchParams()
-  const [f, setF] = useState({ busca: '', tipo: 'todas', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
+  const [f, setF] = useState({ busca: '', tipo: 'todas', funcao: 'todas', plano: 'todos', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
   const [novas, setNovas] = useState(new Set())
   const [msg, setMsg] = useState('')
 
@@ -46,12 +46,22 @@ export default function Contas() {
     return c ? <Ficha key={id} c={c} recarregar={carregar} /> : <p>Conta não encontrada. <Link to="/usuarios">Voltar</Link></p>
   }
   const q = f.busca.trim().toLowerCase()
-  const vistas = lista.filter((c) => (!q || `${c.nome} ${c.email} ${c.escola || ''}`.toLowerCase().includes(q))
+  // Divisões: por plano em Contas pessoais, por função em Usuários. O cartão filtra a lista.
+  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : lista
+  const campo = pessoais ? 'plano' : 'funcao'
+  const divisoes = pessoais
+    ? [['todos', 'Contas Pessoais'], ...Object.entries(PLANOS).map(([k, n]) => [k, 'plano ' + n])]
+    : [['todas', 'todas as contas'], ['admin', 'administradores'], ['pedagogo', 'pedagogos'], ['professor', 'professores'], ['pendente', 'aguardando autorização']]
+  const contar = (k) => base.filter((c) => k === 'todos' || k === 'todas' || (pessoais ? c.plano : c.papel) === k).length
+  const vistas = base.filter((c) => (f.plano === 'todos' || c.plano === f.plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || `${c.nome} ${c.email} ${c.escola || ''}`.toLowerCase().includes(q))
     && (f.tipo === 'todas' || (f.tipo === 'pessoal') === c.pessoal)
     && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
   return (
     <section className="usuarios">
-      <div className="topo-pagina"><h2>Contas</h2></div>
+      <div className="topo-pagina"><h2>{pessoais ? 'Contas pessoais' : 'Usuários'}</h2></div>
+      <div className="retaguarda-cartoes ret-divisoes">
+        {divisoes.map(([k, texto]) => <button key={k} type="button" className={'pe-card ok' + (f[campo] === k ? ' marcado' : '')} onClick={() => setF({ ...f, [campo]: k })}><b>{contar(k)}</b><span>{texto}</span></button>)}
+      </div>
       {contest.length > 0 && <div className="bloco b-azul">
         <h3>⚠ Contestações de CPF ({contest.length})</h3>
         {contest.map((c) => (
@@ -64,11 +74,11 @@ export default function Contas() {
       <Convidar recarregar={carregar} />
       <div className="linha filtros-contas">
         <label className="campo">Buscar<input type="search" placeholder="Nome, e-mail ou escola" value={f.busca} onChange={(e) => setF({ ...f, busca: e.target.value })} /></label>
-        <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>
+        {!pessoais && <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>}
         <label className="campo">Situação<select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })}>{Object.entries(FILTROS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
       </div>
       {msg && <p className="aviso">{msg}</p>}
-      <p className="dica">{vistas.length} de {lista.length} contas</p>
+      <p className="dica">{vistas.length} de {base.length} contas</p>
       <table className="em-cartoes">
         <thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Escola</th><th>Plano</th><th>Situação</th><th>Último acesso</th></tr></thead>
         <tbody>{vistas.map((c) => (
