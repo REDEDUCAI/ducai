@@ -57,6 +57,13 @@ async function excluirConta(c) {
   return r
 }
 
+// "usaPessoal": usa a Conta Pessoal, mesmo que também tenha vínculo com escola ou rede
+export async function listaDeContas() {
+  const [l, u] = await Promise.all([supabase.rpc('contas_lista'), supabase.rpc('contas_uso_pessoal')])
+  const usa = new Set(u.data || [])
+  return { error: l.error || u.error, data: l.data?.map((c) => ({ ...c, usaPessoal: c.pessoal || usa.has(c.id) })) }
+}
+
 export default function Contas({ vista }) {
   const pessoais = vista === 'assinaturas'
   const { id } = useParams()
@@ -72,7 +79,7 @@ export default function Contas({ vista }) {
   const [msg, setMsg] = useState('')
 
   async function carregar() {
-    const [l, c, n] = await Promise.all([supabase.rpc('contas_lista'), supabase.rpc('contestacoes_detalhe'), supabase.from('perfis').select('id').gte('criado_em', seteDias())])
+    const [l, c, n] = await Promise.all([listaDeContas(), supabase.rpc('contestacoes_detalhe'), supabase.from('perfis').select('id').gte('criado_em', seteDias())])
     setNovas(new Set((n.data || []).map((x) => x.id)))
     if (l.error) setMsg('Erro: ' + l.error.message)
     setLista(l.data || []); setContest((c.data || []).filter((x) => x.status === 'aberta'))
@@ -116,14 +123,14 @@ export default function Contas({ vista }) {
   const plano = pessoais && PLANOS[params.get('plano')] ? params.get('plano') : 'todos'
   // Divisões: por plano em Contas pessoais, por função em Usuários. O cartão filtra a lista.
   const comVinculo = new Set([...(vinc?.lotacoes || []), ...(vinc?.equipe || [])].map((x) => x.perfil_id))
-  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente' || comVinculo.has(c.id)) : lista
+  const base = pessoais ? lista.filter((c) => c.usaPessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente' || comVinculo.has(c.id)) : lista
   const divisoes = pessoais
     ? [['todos', 'Contas Pessoais'], ...Object.entries(PLANOS).map(([k, n]) => [k, 'plano ' + n])]
     : [['todas', 'todas as contas'], ['admin', 'administradores'], ['pedagogo', 'pedagogos'], ['professor', 'professores'], ['pendente', 'aguardando autorização']]
   const contar = (k) => base.filter((c) => k === 'todos' || k === 'todas' || (pessoais ? c.plano : c.papel) === k).length
   const vistas = base.filter((c) => (plano === 'todos' || c.plano === plano) && (f.funcao === 'todas' || c.papel === f.funcao) && (!q || semAcento(`${c.nome || ''} ${c.email} ${c.escola || ''}`).includes(q))
     && (!noLocal || noLocal.has(c.id)) && acessou(c, f.acesso)
-    && (f.tipo === 'todas' || (f.tipo === 'pessoal') === c.pessoal)
+    && (f.tipo === 'todas' || (f.tipo === 'pessoal' ? c.usaPessoal : !c.pessoal))
     && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
     .sort((a, b) => f.ordem === 'acesso' ? String(b.ultimo_acesso || '').localeCompare(String(a.ultimo_acesso || '')) : String(a.nome || a.email).localeCompare(String(b.nome || b.email), 'pt-BR'))
   return (
@@ -165,7 +172,7 @@ export default function Contas({ vista }) {
         <tbody>{vistas.map((c) => (
           <tr key={c.id} className="clicavel" onClick={() => irPara('/usuarios/' + c.id)}>
             <td><Link to={'/usuarios/' + c.id}>{c.nome || c.email}</Link></td><td>{c.email}</td><td>{PAPEIS[c.papel]}</td>
-            <td>{c.pessoal ? 'Conta Pessoal' : c.escola || '—'}</td><td>{PLANOS[c.plano]}</td><td>{selos(c)}</td><td>{dia(c.ultimo_acesso)}</td>
+            <td>{pessoais || c.pessoal ? 'Conta Pessoal' : c.escola || '—'}</td><td>{PLANOS[c.plano]}</td><td>{selos(c)}</td><td>{dia(c.ultimo_acesso)}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -278,7 +285,7 @@ function Ficha({ c, recarregar }) {
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ gerado_em: new Date().toISOString(), nome: c.nome, email: c.email, funcao: u.papel, plano: c.plano, ...d }, null, 2)], { type: 'application/json' }))
     a.download = 'conta-ducai.json'; a.click(); URL.revokeObjectURL(a.href)
   }
-  const voltar = c.pessoal ? '/assinaturas' : '/contas-rede'
+  const voltar = c.usaPessoal ? '/assinaturas' : '/contas-rede'
   async function excluir() {
     const r = await excluirConta(c)
     if (!r) return
@@ -300,7 +307,7 @@ function Ficha({ c, recarregar }) {
             <label className="campo">Nome<input name="nome" required minLength={3} maxLength={120} defaultValue={u.nome} /></label>
             <button>Salvar nome</button>
           </form>
-          <p><b>E-mail:</b> {c.email}<br /><b>Tipo:</b> {c.pessoal ? 'Conta Pessoal' : 'Rede'}<br /><b>CPF:</b> {u.cpf_mascara || 'não informado'}<br /><b>Criada em:</b> {dia(d.criado_em)}<br /><b>Último acesso:</b> {dia(c.ultimo_acesso)}<br />
+          <p><b>E-mail:</b> {c.email}<br /><b>Tipo:</b> {c.pessoal ? 'Conta Pessoal' : c.usaPessoal ? 'Rede e Conta Pessoal' : 'Rede'}<br /><b>CPF:</b> {u.cpf_mascara || 'não informado'}<br /><b>Criada em:</b> {dia(d.criado_em)}<br /><b>Último acesso:</b> {dia(c.ultimo_acesso)}<br />
             <b>Turmas próprias:</b> {d.turmas_proprias}<br /><b>Mensagens no Fale conosco:</b> {d.mensagens}{vinculos.length > 0 && <><br /><b>Vínculos:</b> {vinculos.join('; ')}</>}</p>
         </div>
         <div className="cartao">

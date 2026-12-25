@@ -36,6 +36,11 @@ const SETORES = [
   ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/config-planos', '/usuarios']],
   ['/sistema', 'Sistema', ['/sistema']],
 ]
+// Páginas de cada setor: viram sublinks no menu e o "voltar" no alto da página
+const PAGINAS = {
+  Administrativo: [['/mensagens', 'Fale conosco'], ['/avisos-gerais', 'Aviso geral'], ['/revisar-questoes', 'Questões para revisar'], ['/registro-acoes', 'Registro de ações'], ['/editar-termos', 'Termos de Uso']],
+  Redes: [['/rede', 'Cadastro de redes'], ['/escolas', 'Escolas'], ['/semed', 'Equipe da rede'], ['/ativacao', 'Ativar rede e escolas'], ['/ano-letivo', 'Ano letivo'], ['/regras-rede', 'Regras da rede']],
+}
 const ROTAS_RETAGUARDA = ['/retaguarda', ...SETORES.flatMap((s) => s[2])]
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
@@ -229,10 +234,13 @@ export default function App() {
             <NavLink to="/retaguarda" end>Painel</NavLink>
             {SETORES.map(([para, nome, rotas]) => nome === 'Contas' ? <Fragment key={para}>{sub('Contas', rotas, <>
               <NavLink to="/contas-rede">Rede</NavLink>
-              <NavLink to="/assinaturas" className={rota === '/assinaturas' && !location.search ? 'active' : undefined}>Assinaturas</NavLink>
+              <NavLink to="/assinaturas" className={rota === '/assinaturas' && !location.search ? 'active' : ''}>Assinaturas</NavLink>
               {[['gratis', 'Plano Grátis'], ['pago', 'Plano Básico'], ['premium', 'Plano Premium']].map(([k, n]) =>
                 <Link key={k} to={'/assinaturas?plano=' + k} className={'menu-filho' + (location.search === '?plano=' + k ? ' active' : '')}>{n}</Link>)}
               <NavLink to="/config-planos">Configuração dos planos</NavLink>
+            </>)}</Fragment> : PAGINAS[nome] ? <Fragment key={para}>{sub(nome, rotas, <>
+              <NavLink to={para}>Visão geral</NavLink>
+              {PAGINAS[nome].map(([p, n]) => <NavLink key={p} to={p}>{n}</NavLink>)}
             </>)}</Fragment> : <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
@@ -329,6 +337,7 @@ export default function App() {
         </div>
       </header>
       <main key={recarga}>
+        {retaguarda && SETORES.filter(([, nome]) => PAGINAS[nome]?.some(([p]) => p === rota)).map(([para, nome]) => <p key={para} className="voltar-setor"><Link to={para}>← {nome}</Link></p>)}
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           {admin && <Route path="/retaguarda" element={<Retaguarda />} />}
