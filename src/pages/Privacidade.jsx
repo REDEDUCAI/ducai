@@ -24,6 +24,8 @@ export default function Privacidade() {
       </ul>
       <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>
 
+      <p><b>Inscrição de Tester.</b> São pedidos nome, e-mail e, uma única vez, a localização do aparelho, usada só para confirmar o município da vaga. A localização é conferida no banco de dados e não é guardada: fica registrado apenas o nome do município. A base legal é o consentimento (art. 7º, I, da LGPD), que pode ser retirado pelo e-mail de contato.</p>
+
       <h2>3. Para que os dados são usados</h2>
       <ul>
         <li>Identificar cada usuário e liberar só o que a sua função permite.</li>

@@ -118,8 +118,8 @@ function Inscricoes() {
       <h3>Inscrições de Tester pelo site <span className={'selo ' + (d.abertas ? 'ok' : '')}>{d.abertas ? 'Recebendo' : 'Encerradas'}</span></h3>
       <p><a href="/convite" target="_blank" rel="noreferrer">Ver a página pública</a></p>
       <button onClick={() => rpc('receber_inscricoes', { p_abertas: !d.abertas })}>{d.abertas ? 'Parar de receber' : 'Voltar a receber'}</button>
-      {d.lista.length === 0 ? <p className="dica">Nenhuma inscrição ainda.</p> : <div className="rolagem"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Data</th><th>Ações</th></tr></thead>
-        <tbody>{d.lista.map((i) => <tr key={i.id}><td>{i.nome}</td><td>{i.email}</td><td>{i.municipio}/{i.uf}</td><td>{dia(i.aceite_em)}</td>
+      {d.lista.length === 0 ? <p className="dica">Nenhuma inscrição ainda.</p> : <div className="rolagem"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Fila</th><th>Data</th><th>Ações</th></tr></thead>
+        <tbody>{d.lista.map((i) => <tr key={i.id}><td>{i.nome}</td><td>{i.email}</td><td>{i.municipio}/{i.uf}</td><td>{i.espera ? 'Espera' : 'Na cota'}</td><td>{dia(i.aceite_em)}</td>
           <td><button className="link" onClick={() => window.confirm('Excluir esta inscrição?') && rpc('excluir_inscricao', { p_id: i.id })}>Excluir</button></td></tr>)}</tbody></table></div>}
     </div>
   )
