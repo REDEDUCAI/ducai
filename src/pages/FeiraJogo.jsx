@@ -3,10 +3,13 @@ import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { BARRACAS, TOTAL, acertou, lerNumero, missoesDe } from '../lib/feira'
 import { pautasDe } from '../lib/jornal'
-import { aparelho } from '../lib/aparelho'
+import Verificacao from '../components/Verificacao'
+import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import '../components/feira/feira.css'
 
 const guardar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) } catch { return null } }
+// Quem está jogando vale só para esta aba: em aparelho da escola, o próximo aluno não cai no jogo do anterior
+const quem = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k) } catch { return null } }
 const juntar = (a, b = '') => Array.from({ length: TOTAL }, (_, i) => (a[i] && a[i] !== '-' ? a[i] : b[i] || '-')).join('')
 const VAZIO = '-'.repeat(TOTAL)
 
@@ -26,6 +29,7 @@ export default function FeiraJogo() {
   const [aluno, setAluno] = useState(teste ? { semente: String(Date.now()), ano: Number(q.get('ano')) || 6, tri: Number(q.get('tri')) || 1, aberta: true, feitas: VAZIO } : null)
   const [carregando, setCarregando] = useState(!teste)
   const [codAluno, setCodAluno] = useState('')
+  const [verif, setVerif] = useState(null)
   const [msg, setMsg] = useState('')
   const [aberta, setAberta] = useState(null)
   const enviado = useRef(VAZIO)
@@ -41,13 +45,13 @@ export default function FeiraJogo() {
   }
   function entrou(data) {
     if (data.jogo && data.jogo !== jogo) return location.replace(`/${data.jogo}/${codigo}${location.hash}`)
-    guardar(chave, data.token); enviado.current = data.feitas
+    quem(chave, data.token); enviado.current = data.feitas
     setAluno({ ...data, feitas: juntar(data.feitas, guardar(chave + data.token) || '') })
   }
   useEffect(() => {
     document.title = j.nome
     if (teste) return
-    const token = location.hash.slice(1) || guardar(chave)
+    const token = location.hash.slice(1) || quem(chave)
     if (!token) return setCarregando(false)
     supabase.rpc('feira_salvar', { p_token: token }).then(({ data }) => { if (data) entrou(data); setCarregando(false) })
   }, [])
@@ -59,9 +63,15 @@ export default function FeiraJogo() {
 
   const missoes = useMemo(() => (aluno ? j.lista(aluno.ano, aluno.tri, aluno.semente) : []), [aluno?.semente])
 
-  async function entrar(e) {
-    e.preventDefault(); setMsg('')
-    const { data, error } = await supabase.rpc('feira_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
+  async function sair() {
+    await enviar()
+    sairDaAtividade('feira', aluno.token, [chave, chave + aluno.token], atual.current.feitas !== enviado.current)
+  }
+  async function entrar(e, respostas = null) {
+    e?.preventDefault(); setMsg('')
+    const { data, error } = await supabase.rpc('feira_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho(), p_respostas: respostas })
+    if (data?.perguntas) return setVerif({ perguntas: data.perguntas, erro: data.erro })
+    setVerif(null)
     if (error || data.erro) return setMsg(error?.message || data.erro)
     entrou(data)
   }
@@ -74,10 +84,11 @@ export default function FeiraJogo() {
 
   if (!aluno) return (
     <div className={'fr-pagina' + j.classe}>
+      {verif && <Verificacao key={verif.erro} perguntas={verif.perguntas} erro={verif.erro} enviar={(r) => entrar(null, r)} voltar={() => { setVerif(null); setCodAluno('') }} />}
       <form className="fr-cartao fr-entrada" onSubmit={entrar}>
         <h1>{j.icone} {j.nome}</h1>
         {carregando ? <p>Carregando...</p> : <>
-          <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
+          <input placeholder="Seu código (ex.: M12S-K7)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
           <button>{j.entrar}</button>
         </>}
         {msg && <p className="fr-erro" role="status">{msg}</p>}
@@ -87,7 +98,7 @@ export default function FeiraJogo() {
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
   return (
     <div className={'fr-pagina' + j.classe}>
-      <header className="fr-topo"><h1>{j.icone} {j.nome}</h1><span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano, {aluno.tri}º tri</span><b>{j.pontos(certas)}</b></header>
+      <header className="fr-topo"><h1>{j.icone} {j.nome}</h1><span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano, {aluno.tri}º tri</span><b>{j.pontos(certas)}</b>{!teste && <button className="fr-sec" onClick={sair}>Sair / próximo aluno</button>}</header>
       {msg && <p className="fr-erro" role="status">{msg}</p>}
       {aberta === null ? <>
         {fim && <p className="fr-cartao">🎉 {j.fim} e acertou {certas} de {TOTAL}.</p>}

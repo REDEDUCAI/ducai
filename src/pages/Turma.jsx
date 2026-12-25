@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DadosAluno from '../components/DadosAluno'
 import ProfessoresDaTurma from '../components/ProfessoresDaTurma'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -59,6 +60,11 @@ export default function Turma() {
     supabase.from('provas').select('id,titulo,tipo,data,questoes,componentes(nome),provas_alunos(acertos)').eq('turma_id', id).order('data', { nullsFirst: false }).then(({ data }) => setProvas(data || []))
   }
   useEffect(() => { carregar() }, [id])
+  // Ficha incompleta (nascimento e nome da mãe e do pai são obrigatórios)
+  const [faltam, setFaltam] = useState([])
+  const [dadosDe, setDadosDe] = useState(null)
+  const verFaltam = () => supabase.rpc('faltam_dados', { p_turma: id }).then(({ data }) => setFaltam(data || []))
+  useEffect(() => { setDadosDe(null); verFaltam() }, [id, alunos.length])
 
   const proximo = () => alunos.reduce((m, a) => Math.max(m, a.numero || 0), 0) + 1
   const fim = (error, ok) => { setMsg(error ? 'Erro: ' + error.message : ok); if (!error) carregar() }
@@ -230,6 +236,8 @@ export default function Turma() {
         </div>
       )}
 
+      {faltam.length > 0 && <p className="aviso">⚠️ {faltam.length} aluno(s) sem data de nascimento ou nome da mãe e do pai na ficha.</p>}
+      {dadosDe && <div><p><b>{dadosDe.nome}</b> <button type="button" className="link" onClick={() => { setDadosDe(null); verFaltam() }}>Fechar</button></p><DadosAluno key={dadosDe.id} aluno={dadosDe.id} /></div>}
       <table>
         <thead><tr><th>Nº</th><th>Nome</th><th>Situação</th>{!propria && <th>Ficha do aluno</th>}{gestor && <th />}</tr></thead>
         <tbody>
@@ -240,7 +248,7 @@ export default function Turma() {
                 : a.numero}</td>
               <td>{gestor
                 ? <input defaultValue={a.nome} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== a.nome && alterar(a, { nome: e.target.value.trim() })} />
-                : <NomeAluno id={a.id} nome={a.nome} />}{gestor && !propria && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}</td>
+                : <NomeAluno id={a.id} nome={a.nome} />}{gestor && !propria && <> <NomeAluno id={a.id}>📄 ficha</NomeAluno></>}{(faltam.includes(a.id) || (propria && gestor)) && <> <button type="button" className="link" onClick={() => setDadosDe(a)}>{faltam.includes(a.id) ? '⚠️ completar ficha' : 'dados'}</button></>}</td>
               <td>{situacaoAluno(a)}{matriculaTardia(a) && !a.situacao && <><br /><small>{matriculaTardia(a)}</small></>}</td>
               {!propria && <td><button className="link" onClick={() => setFichaAluno(a)}>📄 Intervenções ({interv.filter((x) => x.aluno_id === a.id).length})</button></td>}
               {gestor && (
