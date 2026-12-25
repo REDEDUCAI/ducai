@@ -1331,6 +1331,12 @@ select t.sou('profA') \g /dev/null
 select t.aceita('jornal: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'jor123', 6, 1, 'jornal')$$);
 reset role; set role anon;
 select t.ok('jornal: aluno entra pelo código', feira_entrar_codigo('jor123', current_setting('t.cod'), 'ap1')->>'jogo' = 'jornal');
+-- 0359: Máquina do Tempo
+reset role;
+select t.sou('profA') \g /dev/null
+select t.aceita('máquina: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'maq123', 6, 1, 'maquina')$$);
+reset role; set role anon;
+select t.ok('máquina: aluno entra pelo código', feira_entrar_codigo('maq123', current_setting('t.cod'), 'ap1')->>'jogo' = 'maquina');
 reset role;
 reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

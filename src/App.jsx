@@ -157,7 +157,7 @@ export default function App() {
   if (rota === '/sala-offline') return <SalaOffline />
   // Jogo do aluno: público, entra só com o código da sessão
   if (rota.startsWith('/cidade/')) return <Suspense fallback={<p className="centro">Carregando a cidade...</p>}><CidadeJogo /></Suspense>
-  if (rota.startsWith('/feira/') || rota.startsWith('/jornal/')) return <Suspense fallback={<p className="centro">Carregando...</p>}><FeiraJogo /></Suspense>
+  if (rota.startsWith('/feira/') || rota.startsWith('/jornal/') || rota.startsWith('/maquina/')) return <Suspense fallback={<p className="centro">Carregando...</p>}><FeiraJogo /></Suspense>
   if (rota.startsWith('/expedicao/')) return <Suspense fallback={<p className="centro">Carregando o mapa...</p>}><ExpedicaoJogo /></Suspense>
   if (sessao === undefined) return <p className="centro">Carregando...</p>
   // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
@@ -427,6 +427,7 @@ export default function App() {
           {temSala(perfil) && <Route path="/sala/cidade" element={<Cidade />} />}
           {temSala(perfil) && <Route path="/sala/feira" element={<Feira />} />}
           {temSala(perfil) && <Route path="/sala/jornal" element={<Feira key="jornal" jogo="jornal" />} />}
+          {temSala(perfil) && <Route path="/sala/maquina" element={<Feira key="maquina" jogo="maquina" />} />}
           {temSala(perfil) && <Route path="/sala/expedicao" element={<Expedicao />} />}
           {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
           {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}

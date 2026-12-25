@@ -6,6 +6,7 @@ import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
 import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/feira'
 import * as jornal from '../lib/jornal'
+import * as maquina from '../lib/maquina'
 import AvisoCodigos from '../components/AvisoCodigos'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
@@ -31,6 +32,16 @@ const JOGOS = {
     descs: (_, ano, tri) => jornal.descritoresDe(ano, tri),
     calcular: (_, ano, tri, feitas) => {
       const r = jornal.resultado(ano, tri, feitas)
+      return { r: r.habilidades, porDesc: Object.fromEntries(Object.entries(r.descritores).map(([d, x]) => [d, [x.certas, x.feitas]])) }
+    },
+  },
+  maquina: {
+    nome: 'Máquina do Tempo', curriculo: 'HI', rotuloDesc: 'Acerto por descritor',
+    sobre: 'História do 6º ao 9º ano: 10 viagens por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas viagens, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
+    habs: (ano, tri) => [...new Set(maquina.habilidadesDe(ano, tri))],
+    descs: (_, ano, tri) => maquina.descritoresDe(ano, tri),
+    calcular: (_, ano, tri, feitas) => {
+      const r = maquina.resultado(ano, tri, feitas)
       return { r: r.habilidades, porDesc: Object.fromEntries(Object.entries(r.descritores).map(([d, x]) => [d, [x.certas, x.feitas]])) }
     },
   },
@@ -142,8 +153,8 @@ function Painel({ jogo, s, encerrar }) {
       <div className="linha"><button onClick={buscar}>Atualizar resultados</button>{jogando.length > 0 && <button onClick={() => window.print()}>Imprimir relatório</button>}</div>
       {jogando.length ? <>
         {tabela(`Acerto por habilidade (${jogando.length} estudante(s))`, habs, (p, h) => [p.r[h].certas, p.r[h].feitas])}
-        {descs.length ? tabela('Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
-        {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\s.*?(?=\\s*D\\d{3}_|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
+        {descs.length ? tabela(j.rotuloDesc || 'Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
+        {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\b.*?(?=\\s*(D\\d{3}_|E\\d[A-C]\\d)|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
       </> : <p className="dica">Ninguém respondeu ainda.</p>}
       <AvisoCodigos tipo="feira" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}

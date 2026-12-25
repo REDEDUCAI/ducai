@@ -32,3 +32,8 @@
 .jr-pagina .fr-topo h1, .jr-pagina .fr-entrada h1 { font-family: Georgia, serif; }
 .jr-pagina button.fr-barraca { border: 0; border-top: .4rem double #1c1917; border-image: none; box-shadow: 0 3px 0 #a8a29e; }
 .jr-texto { margin: 0; padding: .8rem; background: #fafaf9; border-left: 4px solid #1c1917; font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.5; white-space: pre-line; }
+/* Máquina do Tempo: mesma estrutura, com tons de pergaminho */
+.fr-pagina.mt-pagina { background: #f1e6cf; }
+.mt-pagina .fr-topo h1, .mt-pagina .fr-entrada h1 { font-family: Georgia, serif; }
+.mt-pagina button.fr-barraca { border: .2rem solid #92400e; border-radius: 1rem; box-shadow: 0 3px 0 #b45309; }
+.mt-pagina .jr-texto { border-left-color: #92400e; }
