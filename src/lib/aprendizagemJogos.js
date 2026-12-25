@@ -2,6 +2,7 @@
 // Calculado dos dados que já existem. Jogo não vira nota nem "consistente": 60% ou mais = em desenvolvimento; menos = retomar.
 import { missoesDe } from './expedicao.js'
 import { resultado as resultadoFeira } from './feira.js'
+import { resultado as resultadoJornal } from './jornal.js'
 
 const codigo = (ano, h) => (h.startsWith('EF') ? h : `EF0${ano}${h}`)
 
@@ -42,13 +43,14 @@ export function registrosDaFeira(sessoes = []) {
   const grupos = new Map()
   for (const s of sessoes) for (const p of s.feira_participantes || []) {
     const data = (p.visto_em || p.entrou_em || s.criado_em).slice(0, 10)
+    const jornal = s.jogo === 'jornal' // Redação do Jornal usa as mesmas tabelas da Feira
     const feitas = Object.fromEntries([...p.feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]))
-    for (const [h, r] of Object.entries(resultadoFeira(s.ano, s.tri, feitas))) {
+    for (const [h, r] of Object.entries(jornal ? resultadoJornal(s.ano, s.tri, p.feitas).habilidades : resultadoFeira(s.ano, s.tri, feitas))) {
       if (!r.feitas) continue
       const nivel = r.certas / r.feitas >= 0.6 ? 'parcial' : 'retomar'
       const chave = [s.id, h, nivel].join('|')
       const g = grupos.get(chave) || { id: 'jogo|feira|' + chave, habilidade: h, data, nivel, alunos: [],
-        texto: `Feira da Cidade: ${nivel === 'parcial' ? '60% ou mais' : 'menos de 60%'} de acerto` }
+        texto: `${jornal ? 'Redação do Jornal' : 'Feira da Cidade'}: ${nivel === 'parcial' ? '60% ou mais' : 'menos de 60%'} de acerto` }
       g.alunos.push(p.aluno_id); if (data > g.data) g.data = data
       grupos.set(chave, g)
     }

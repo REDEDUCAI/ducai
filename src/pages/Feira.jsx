@@ -5,13 +5,40 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
 import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/feira'
+import * as jornal from '../lib/jornal'
 import AvisoCodigos from '../components/AvisoCodigos'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 
+// As duas atividades usam o mesmo painel; aqui fica só o que muda entre elas
+const JOGOS = {
+  feira: {
+    nome: 'Feira da Cidade', curriculo: 'MA',
+    sobre: 'Matemática do 6º ao 9º ano: 10 missões por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. Cada estudante recebe números diferentes. A pontuação não vira nota.',
+    habs: (ano, tri) => [...new Set(habilidadesDe(ano, tri))],
+    descs: (curriculo, ano, tri) => [...new Set(habilidadesDe(ano, tri).flatMap((h) => descritoresDe(curriculo, ano, h)))].sort(),
+    calcular: (curriculo, ano, tri, feitas) => {
+      const r = resultado(ano, tri, Object.fromEntries([...feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]).filter((x) => x[1])))
+      const porDesc = Object.fromEntries(JOGOS.feira.descs(curriculo, ano, tri).map((d) => [d, Object.keys(r).filter((h) => descritoresDe(curriculo, ano, h).includes(d)).reduce((t, h) => [t[0] + r[h].certas, t[1] + r[h].feitas], [0, 0])]))
+      return { r, porDesc }
+    },
+  },
+  jornal: {
+    nome: 'Redação do Jornal', curriculo: 'LP',
+    sobre: 'Língua Portuguesa do 6º ao 9º ano: 10 pautas por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas pautas, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
+    habs: (ano, tri) => [...new Set(jornal.habilidadesDe(ano, tri))],
+    descs: (_, ano, tri) => jornal.descritoresDe(ano, tri),
+    calcular: (_, ano, tri, feitas) => {
+      const r = jornal.resultado(ano, tri, feitas)
+      return { r: r.habilidades, porDesc: Object.fromEntries(Object.entries(r.descritores).map(([d, x]) => [d, [x.certas, x.feitas]])) }
+    },
+  },
+}
+
 // Painel do professor: criar a sessão, compartilhar o código e ver os índices por habilidade e descritor
-export default function Feira() {
+export default function Feira({ jogo = 'feira' }) {
+  const j = JOGOS[jogo]
   const turmas = useTurmas(useSessao().perfil)
   const [turma, setTurma] = useTurmaEscolhida()
   const [lista, setLista] = useState(null)
@@ -21,7 +48,7 @@ export default function Feira() {
   const [tri, setTri] = useState(1)
   const ano = escolhaAno || Number(turmas?.find((t) => t.id === turma)?.nome?.match(/^[6-9]/)?.[0]) || 6
   const sessao = lista?.find((s) => s.id === id)
-  const carregar = () => supabase.from('feira_sessoes').select('id,codigo,turma_id,ano,tri,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(20)
+  const carregar = () => supabase.from('feira_sessoes').select('id,codigo,turma_id,ano,tri,situacao,criado_em,expira_em,turmas(nome)').eq('jogo', jogo).order('criado_em', { ascending: false }).limit(20)
     .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as sessões. Atualize a página.') })
   useEffect(() => { carregar() }, [])
   async function criar() {
@@ -29,7 +56,7 @@ export default function Feira() {
     if (!turma) return setMsg('Escolha a turma.')
     const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
     if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
-    const { data, error } = await supabase.from('feira_sessoes').insert({ turma_id: turma, ano, tri }).select('id').single()
+    const { data, error } = await supabase.from('feira_sessoes').insert({ turma_id: turma, ano, tri, jogo }).select('id').single()
     if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
     await carregar(); setId(data.id)
   }
@@ -42,8 +69,8 @@ export default function Feira() {
   return (
     <section>
       <p><Link to="/sala">← DUCAI Sala</Link></p>
-      <h2>Feira da Cidade</h2>
-      <p className="dica">Matemática do 6º ao 9º ano: 10 missões por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. Cada estudante recebe números diferentes. A pontuação não vira nota.</p>
+      <h2>{j.nome}</h2>
+      <p className="dica">{j.sobre}</p>
       <div className="cartao">
         <h3>Nova sessão</h3>
         <div className="linha cc-nova">
@@ -51,31 +78,32 @@ export default function Feira() {
           <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
           <label className="campo-rotulo">Conteúdo<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{[1, 2, 3].map((t) => <option key={t} value={t}>{nomeTri(t)}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
-          <Link to={`/feira/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
+          <Link to={`/${jogo}/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
         <CodigosTurma turma={turma} nomeTurma={turmas?.find((t) => t.id === turma)?.nome} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {new Date(s.criado_em).toLocaleDateString('pt-BR')}{s.situacao === 'ativa' ? '' : ' · Encerrada'}</option>)}</select></label>}
-      {sessao && <Painel key={sessao.id} s={sessao} encerrar={encerrar} />}
+      {sessao && <Painel key={sessao.id} jogo={jogo} s={sessao} encerrar={encerrar} />}
     </section>)
 }
 
 const pct = (c, f) => (f ? `${Math.round((100 * c) / f)}%` : '—')
 
-function Painel({ s, encerrar }) {
+function Painel({ jogo, s, encerrar }) {
+  const j = JOGOS[jogo]
   const [alunos, setAlunos] = useState([])
   const [parts, setParts] = useState([])
   const [qr, setQr] = useState('')
   const [msg, setMsg] = useState('')
   const [curriculo, setCurriculo] = useState([])
   const [noPlano, setNoPlano] = useState(null)
-  const link = `${location.origin}/feira/${s.codigo}`
+  const link = `${location.origin}/${jogo}/${s.codigo}`
   const aberta = s.situacao === 'ativa' && new Date(s.expira_em) > new Date()
   const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
-    carregarBncc('MA').then(setCurriculo)
+    carregarBncc(j.curriculo).then(setCurriculo)
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
     supabase.from('planos_trimestrais').select('habilidades').contains('turmas_ids', [s.turma_id])
       .then(({ data }) => setNoPlano(new Set((data || []).flatMap((p) => p.habilidades || []).map((c) => c.split('/')[0]))))
@@ -87,11 +115,10 @@ function Painel({ s, encerrar }) {
     if (error) return setMsg('Não foi possível gerar o link: ' + error.message)
     copiar(link + '#' + data)
   }
-  const habs = [...new Set(habilidadesDe(s.ano, s.tri))]
-  const descs = [...new Set(habs.flatMap((h) => descritoresDe(curriculo, s.ano, h)))].sort()
+  const habs = j.habs(s.ano, s.tri)
+  const descs = j.descs(curriculo, s.ano, s.tri)
   const jogando = parts.filter((p) => p.entrou_em).map((p) => {
-    const r = resultado(s.ano, s.tri, Object.fromEntries([...p.feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]).filter((x) => x[1])))
-    const porDesc = Object.fromEntries(descs.map((d) => [d, habs.filter((h) => descritoresDe(curriculo, s.ano, h).includes(d)).reduce((t, h) => [t[0] + r[h].certas, t[1] + r[h].feitas], [0, 0])]))
+    const { r, porDesc } = j.calcular(curriculo, s.ano, s.tri, p.feitas)
     return { ...p, a: alunos.find((x) => x.id === p.aluno_id), r, porDesc, certas: p.feitas.split('1').length - 1 }
   }).sort((x, y) => (x.a?.numero || 0) - (y.a?.numero || 0))
   const fora = alunos.filter((a) => !jogando.some((p) => p.aluno_id === a.id))
@@ -116,7 +143,7 @@ function Painel({ s, encerrar }) {
       {jogando.length ? <>
         {tabela(`Acerto por habilidade (${jogando.length} estudante(s))`, habs, (p, h) => [p.r[h].certas, p.r[h].feitas])}
         {descs.length ? tabela('Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
-        {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}[^.]*\\.`))?.[0]).find(Boolean) || d}</li>)}</ul>}
+        {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\s.*?(?=\\s*D\\d{3}_|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
       </> : <p className="dica">Ninguém respondeu ainda.</p>}
       <AvisoCodigos tipo="feira" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}

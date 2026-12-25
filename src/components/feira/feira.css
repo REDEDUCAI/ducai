@@ -27,3 +27,8 @@
 .fr-setores { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; } .fr-setores > div { width: 9rem; height: 9rem; border-radius: 50%; }
 .fr-setores ul { list-style: none; padding: 0; } .fr-setores li i { display: inline-block; width: .9rem; height: .9rem; margin-right: .4rem; border-radius: 3px; }
 .fr-tabela { border-collapse: collapse; } .fr-tabela th, .fr-tabela td { border: 1px solid #9ca3af; padding: .35rem .8rem; text-align: left; }
+/* Redação do Jornal: mesma estrutura da Feira, com cara de jornal */
+.fr-pagina.jr-pagina { background: #e7e5e4; }
+.jr-pagina .fr-topo h1, .jr-pagina .fr-entrada h1 { font-family: Georgia, serif; }
+.jr-pagina button.fr-barraca { border: 0; border-top: .4rem double #1c1917; border-image: none; box-shadow: 0 3px 0 #a8a29e; }
+.jr-texto { margin: 0; padding: .8rem; background: #fafaf9; border-left: 4px solid #1c1917; font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.5; white-space: pre-line; }
