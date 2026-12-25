@@ -1,10 +1,10 @@
 // Cidade 3D da Cidade Cidadã, toda desenhada por código (sem arquivos de modelos ou texturas de terceiros).
 // Carregada só quando o jogo abre. Ruas: faixa central em x (|x| < 5) e em z (|z| < 5) a partir da praça central.
 import * as THREE from 'three'
-import { MISSOES, PLACAS, LIXO } from '../../lib/cidade'
+import { LIXO } from '../../lib/cidade'
 
 const LIMITE = 42
-export function criarMundo(el, { qualidade = 'auto', aoAproximar, aoAlertar, aoQuadro }) {
+export function criarMundo(el, { qualidade = 'auto', missoes, placas, travessia, aoAproximar, aoAlertar, aoQuadro }) {
   const fraco = qualidade === 'baixa' || (qualidade === 'auto' && ((navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 4) <= 4))
   const renderer = new THREE.WebGLRenderer({ antialias: !fraco, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, fraco ? 1 : 1.75))
@@ -135,14 +135,14 @@ export function criarMundo(el, { qualidade = 'auto', aoAproximar, aoAlertar, aoQ
 
   // Marcadores das missões, placas de informação e lixo recolhível
   const alvos = []
-  MISSOES.forEach((m) => {
+  missoes.forEach((m) => {
     const g = new THREE.Group(); g.position.set(m.x, 0, m.z); cena.add(g)
     const anel = por(new THREE.Mesh(geo('anel', () => new THREE.TorusGeometry(1, 0.08, 8, 28).rotateX(Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ffb000' })), 0, 0.1, 0, g)
     const gema = por(new THREE.Mesh(geo('gema', () => new THREE.OctahedronGeometry(0.4)), new THREE.MeshBasicMaterial({ color: '#ffb000' })), 0, 3, 0, g)
     const rotulo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texto(`${m.id}. ${m.nome}`, 4, 0.6).material.map })); rotulo.scale.set(3.2, 0.48, 1); rotulo.position.y = 3.8; g.add(rotulo)
     alvos.push({ tipo: 'missao', id: m.id, x: m.x, z: m.z, g, anel, gema, feito: false })
   })
-  PLACAS.forEach(([x, z], i) => {
+  placas.forEach(([x, z], i) => {
     const g = new THREE.Group(); g.position.set(x, 0, z); cena.add(g); cil(0.07, 1.4, '#555', 0, 0.7, 0, g)
     const f = texto('i', 0.8, 0.8, '#0e7c86'); f.material.side = THREE.DoubleSide; f.position.y = 1.7; g.add(f)
     alvos.push({ tipo: 'placa', id: i + 1, x, z, g, giro: f, feito: false })
@@ -153,7 +153,7 @@ export function criarMundo(el, { qualidade = 'auto', aoAproximar, aoAlertar, aoQ
   // Jogador: começa na praça central, olhando para o norte
   const eu = { x: -9, z: -10, yaw: 0.9, pitch: 0, mx: 0, mz: 0 }
   const teclas = new Set()
-  let parado = false, perto = null, raf, antes = performance.now(), t = 0, alertou = 0
+  let parado = false, perto = null, raf, antes = performance.now(), t = 0, alertou = 0, naPista = false
   const livre = (x, z) => Math.abs(x) < LIMITE && Math.abs(z) < LIMITE && !solidos.some(([a, b, c, d]) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < d + 0.4)
   const naRua = () => Math.abs(eu.x) < 5 || Math.abs(eu.z) < 5
   const CODIGOS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
@@ -183,6 +183,16 @@ export function criarMundo(el, { qualidade = 'auto', aoAproximar, aoAlertar, aoQ
       const dx = (-Math.sin(eu.yaw) * f + Math.cos(eu.yaw) * l) * vel, dz = (-Math.cos(eu.yaw) * f - Math.sin(eu.yaw) * l) * vel
       if (livre(eu.x + dx, eu.z)) eu.x += dx
       if (livre(eu.x, eu.z + dz)) eu.z += dz
+      // Níveis de trânsito: ao pisar na pista, avisa se foi fora da faixa ou com o sinal aberto para os carros (sem tirar pontos)
+      if (travessia) {
+        const emX = Math.abs(eu.z) < 5 && Math.abs(eu.x) >= 5, emZ = Math.abs(eu.x) < 5 && Math.abs(eu.z) >= 5, pista = emX || emZ || naRua()
+        if (pista && !naPista) {
+          const longe = emX ? Math.abs(eu.x) : Math.abs(eu.z), naFaixa = longe > 5.4 && longe < 8.6
+          const tipo = !(emX || emZ) || !naFaixa ? 'faixa' : (emX ? verde : !verde) ? 'sinal' : null
+          if (tipo && t - alertou > 8) { alertou = t; aoAlertar?.(tipo) }
+        }
+        naPista = pista
+      }
     }
     for (const c of carros) {
       const antesP = c.p, aberto = c.eixo === 'x' ? verde : !verde
