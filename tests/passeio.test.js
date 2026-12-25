@@ -1,0 +1,30 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { passeio } from '../src/lib/passeio.js'
+import { itens } from '../src/lib/retomada.js'
+import { registrosDaFeira } from '../src/lib/aprendizagemJogos.js'
+
+const ler = (f) => JSON.parse(fs.readFileSync(new URL(`../public/${f}`, import.meta.url)))
+const curriculo = ler('curriculo/AR.json')
+
+test('Passeio: 10 missões, habilidades no currículo e alternativas equilibradas', () => {
+  for (const ano of [6, 7, 8, 9]) {
+    const banco = passeio.BANCO[`${ano}-1`]
+    assert.equal(banco.length, 10)
+    for (const p of banco) {
+      assert.ok(curriculo.some((x) => x.c === p[0] + '/ES' && x.a.includes(ano)), p[0])
+      assert.equal(new Set(p.slice(4, 8)).size, 4, p[3])
+      assert.ok(p[4].length <= Math.max(...p.slice(5, 8).map((x) => x.length)) + 6, p[3])
+    }
+  }
+})
+
+test('Passeio: mapa, pontos, retomada e Aprendizagem', () => {
+  const cidade = ler('passeio/guarapari.json')
+  assert.equal(cidade.poi.length, passeio.salaDe(6, 1).obras.length)
+  assert.equal(cidade.rota.length, cidade.poi.length - 1)
+  assert.equal(itens('passeio', 7, 1, 'x', '0'.repeat(10)).length, 5)
+  const r = registrosDaFeira([{ id: 's', jogo: 'passeio', ano: 7, tri: 1, criado_em: '2027-03-01', feira_participantes: [{ aluno_id: 'a', feitas: '1'.repeat(10) }] }])
+  assert.ok(r.length > 0 && r.every((x) => x.texto.startsWith('Passeio Capixaba')))
+})

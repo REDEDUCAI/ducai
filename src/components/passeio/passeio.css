@@ -1,0 +1,16 @@
+.ps{min-height:100dvh;background:#3b2a1c;padding:8px;display:flex;flex-direction:column;gap:6px;font-family:Georgia,serif;color:#f3e2b8}
+.ps-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.ps button{font:700 14px Georgia,serif;background:#f3e2b8;color:#4a3320;border:2px solid #6b4a2a;border-radius:20px;padding:8px 14px;cursor:pointer;width:auto;margin:0}
+.ps button:disabled{opacity:.6;cursor:default}
+.ps-pau{height:24px;flex:none;border-radius:12px;background:linear-gradient(#8a6238,#f0dcae 30%,#d9bd85 60%,#7c5630);box-shadow:0 4px 10px #0008;position:relative;z-index:2}
+.ps-papel{position:relative;margin:-6px 8px;height:0;overflow:hidden;background:#e9d6a5;transition:height 1.8s cubic-bezier(.4,.1,.2,1)}
+.ps-aberto .ps-papel{height:calc(100dvh - 210px);min-height:380px}
+.ps-moldura{position:absolute;left:0;right:0;top:0;height:calc(100dvh - 210px);min-height:380px;border:8px solid #e3cc93;outline:2px solid #6b4a2a;outline-offset:-5px}
+.ps-moldura canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ps-bar{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;justify-content:flex-end}.ps-bar button:first-child{margin-right:auto}
+.ps-ficha{position:absolute;left:8px;right:8px;bottom:8px;max-height:75%;overflow:auto;background:#fbf0d2;color:#3b2a1c;border:2px solid #6b4a2a;border-radius:10px;padding:10px 14px}
+.ps-ficha img{width:100%;max-height:200px;object-fit:contain;background:#3b2a1c;border-radius:6px}
+.ps-ficha p{margin:6px 0}.ps-linha{display:flex;flex-wrap:wrap;gap:6px}
+.ps-pontos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ps small{font-size:.75rem;opacity:.85}
+.ps .mu-cartao{color:#f5efe6}

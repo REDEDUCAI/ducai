@@ -10,6 +10,7 @@ import * as maquina from '../lib/maquina'
 import * as laboratorio from '../lib/laboratorio'
 import * as museu from '../lib/museu'
 import { brasil, roteiro, tipos } from '../lib/galerias'
+import { passeio } from '../lib/passeio'
 import AntesDepois from '../components/AntesDepois'
 import { temOutra } from '../lib/retomada'
 import AvisoCodigos from '../components/AvisoCodigos'
@@ -27,6 +28,7 @@ const deGalerias = (nome, a, sobre) => ({
 })
 const conteudo = (j, t) => (j.galerias ? j.galerias.find((g) => g[0] === t)?.[1] : nomeTri(t))
 const JOGOS = {
+  passeio: { ...deGalerias('Passeio Capixaba', passeio, 'Arte do 6º ao 9º ano: um passeio pelo mapa em pergaminho. O estudante anda pelas ruas reais de Guarapari, conhece o patrimônio tombado e responde 10 missões. Outras cidades virão. A pontuação não vira nota.'), rotulo: 'Cidade' },
   tipos: deGalerias('Tipos de Arte', tipos, 'Arte do 6º ao 9º ano: 5 salas em 3D sobre as linguagens da arte e os estilos, da Pré-história ao Abstracionismo, com explicação em cada obra e 10 missões por sala, ligadas às habilidades do ano (Orientações Curriculares 2026 da SEDU-ES). A pontuação não vira nota.'),
   brasil: deGalerias('Museu Brasileiro', brasil, 'Arte do 6º ao 9º ano: 6 galerias em 3D de artistas e do patrimônio brasileiro, com 5 obras e 10 missões cada, ligadas às habilidades do ano (Orientações Curriculares 2026 da SEDU-ES). A pontuação não vira nota.'),
   roteiro: deGalerias('Roteiro Cultural do ES', roteiro, 'Arte do 6º ao 9º ano: 4 percursos em 3D pelo patrimônio material e imaterial, sítios históricos e espaços culturais do Espírito Santo, com 10 missões cada, ligadas às habilidades do ano. A pontuação não vira nota.'),
@@ -120,7 +122,7 @@ export default function Feira({ jogo = 'feira' }) {
         <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
           <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
-          <label className="campo-rotulo">{j.galerias ? 'Galeria' : 'Conteúdo'}<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{(j.galerias || [1, 2, 3].map((t) => [t, nomeTri(t)])).map(([t, nome]) => <option key={t} value={t}>{nome}</option>)}</select></label>
+          <label className="campo-rotulo">{j.rotulo || (j.galerias ? 'Galeria' : 'Conteúdo')}<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{(j.galerias || [1, 2, 3].map((t) => [t, nomeTri(t)])).map(([t, nome]) => <option key={t} value={t}>{nome}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/${jogo}/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
