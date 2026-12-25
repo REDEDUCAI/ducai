@@ -91,12 +91,19 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         <span>🎨 {certas} de 10</span>
         <button onClick={() => { volume(!som); setSom(!som) }} aria-label={som ? 'Desligar o som' : 'Ligar o som'}>{som ? '🔊' : '🔇'}</button>
         {sair && <button onClick={sair}>Sair / próximo aluno</button>}
+        {dentro && !pergunta && <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>}
       </header>
       {msg && <p className="mu-msg" role="status">{msg}</p>}
 
       {!comecou && <div className="mu-cartao mu-meio">
         <h1>{sala.nome}</h1>
-        <p>Caminhe pelo salão, chegue perto de um quadro e <b>entre nele</b>. Lá dentro há duas missões, pistas e uma lanterna.</p>
+        <ol className="mu-passos">
+          <li>Toque em um dos números, embaixo, para ir até a obra.</li>
+          <li>Toque em <b>✨ Entrar no quadro</b>.</li>
+          <li>Observe a obra. Os <b>✨</b> dão ideias do que olhar (não precisa responder).</li>
+          <li>Toque em <b>❓ Missão 1</b> e <b>❓ Missão 2</b> e escolha a resposta.</li>
+          <li>Volte ao salão e siga para a próxima. São 10 missões.</li>
+        </ol>
         <p><small>Arraste para olhar. Use as setas para andar, ou toque nos números para voar até a obra.</small></p>
         {homenagem && <details className="mu-homenagem"><summary>🕊️ Homenagem a artistas que não estão nas paredes</summary>
           <p><small>As obras deles ainda são protegidas por direito autoral (Lei 9.610/98, art. 41), por isso não são reproduzidas aqui. Conheça em fontes oficiais:</small></p>
@@ -130,9 +137,9 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         {!pergunta && <>
           {[[22, 34], [68, 27], [45, 62]].map(([x, y], i) => <button key={dentro.id + '-' + i} className="mu-pista" style={{ left: x + '%', top: y + '%', animationDelay: i + 's' }} aria-label="Pista para observar"
             onClick={() => setBalao(OLHARES[(sala.obras.indexOf(dentro.id) * 3 + i) % OLHARES.length])}>✨</button>)}
-          {balao && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}</p>}
-          <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>
+          {balao && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}<small>Só observe, não precisa responder. Toque aqui para fechar.</small></p>}
           <div className="mu-barra">
+            <p className="mu-guia" role="status">{doQuadro.some((m) => feitas[m.id - 1] === '-') && aluno.aberta ? '👇 Observe a obra e toque em uma Missão para responder.' : '👇 Toque em ⬅ Salão e escolha outra obra.'}</p>
             <button onClick={voltar}>⬅ Salão</button>
             {doQuadro.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'mu-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => setPergunta(m)}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
             <button onClick={() => setLanterna(lanterna ? null : { x: innerWidth / 2, y: innerHeight / 2 })} aria-pressed={!!lanterna}>🔦 Lanterna</button>

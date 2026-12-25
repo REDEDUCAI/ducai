@@ -76,7 +76,7 @@ vec3 c = texture2D(mapa, q).rgb; gl_FragColor = vec4(c * brilho, 1.0); }`
 export function alturaEm(u, v, relevo) { // u, v a partir do alto à esquerda
   let h = .25 * v // o que está embaixo costuma estar mais perto
   for (const [x, y, rx, ry, d] of relevo) {
-    const r = Math.hypot((u - x) / rx, (v - y) / ry), s = Math.min(1, Math.max(0, (1.35 - r) / .7))
+    const r = Math.hypot((u - x) / rx, (v - y) / ry), s = Math.min(1, Math.max(0, (1.9 - r) / 1.7))
     h = Math.max(h, d * s * s * (3 - 2 * s))
   }
   return h
@@ -164,7 +164,7 @@ export function criarMundo(tela, sala, obras, avisar) {
       renderer.render(salao, camera)
     } else if (tela3d) {
       const u = tela3d.material.uniforms
-      u.t.value = t; u.relevo.value += (.95 - u.relevo.value) * Math.min(1, dt * 1.2); u.brilho.value += (1 - u.brilho.value) * Math.min(1, dt * 2)
+      u.t.value = t; u.relevo.value += (.35 - u.relevo.value) * Math.min(1, dt * 1.2); u.brilho.value += (1 - u.brilho.value) * Math.min(1, dt * 2)
       mira.x += (pan.x - mira.x) * .08; mira.y += (pan.y - mira.y) * .08
       const { w, h } = tela3d.userData, meio = Math.tan((camera.fov * Math.PI) / 360)
       const longe = Math.max(h / 2 / meio, (w / 2 / meio / camera.aspect) * (camera.aspect < 1 ? .86 : 1)) * 1.03 + .7
