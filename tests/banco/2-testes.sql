@@ -1297,3 +1297,24 @@ reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
+
+-- 0355: Feira da Cidade
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('feira: professor abre sessão', $$insert into feira_sessoes(id, turma_id, codigo, ano, tri) values (t.i('exq') , t.i('t6'), 'fei123', 6, 1)$$);
+reset role; set role anon;
+select t.recusa('feira: visitante não lê participantes', $$select * from feira_participantes$$, 'permission');
+select t.recusa('feira: nome fora da turma', $$select feira_entrar('fei123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
+select t.ok('feira: entra sem acento', feira_entrar('FEI123', 'jose', 'conceicao')->>'aluno' = 'José');
+reset role;
+insert into t.id select 'ftk', token from feira_participantes where sessao_id = t.i('exq');
+set role anon;
+select t.ok('feira: grava', feira_salvar(t.i('ftk'), '10--------')->>'feitas' = '10--------');
+select t.ok('feira: não refaz missão', feira_salvar(t.i('ftk'), '011-------')->>'feitas' = '101-------');
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.ok('feira: professor vê o resultado', t.conta($$feira_participantes where feitas = '101-------'$$) = 1);
+select t.recusa('feira: código do aluno não é lido', 'select token from feira_participantes', 'permission');
+select t.recusa('feira: ninguém apaga sessão', $$delete from feira_sessoes$$, 'permission');
+select t.sou('profB') \g /dev/null
+reset role;
