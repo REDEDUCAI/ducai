@@ -1452,3 +1452,5 @@ header nav:has(a.ir-escola) { align-items: center; }
 .filtros-contas { align-items: flex-end; } .filtros-contas .campo:first-child { flex: 1 1 260px; }
 tr.clicavel { cursor: pointer; }
 .usuarios .duas-colunas { margin-bottom: 1rem; }
+button.pe-card { font: inherit; text-align: left; align-items: flex-start; cursor: pointer; } button.pe-card.marcado { background: #eef3fb; } .retaguarda-cartoes { margin-bottom: 1rem; }
+.ret-assin h3 { margin: 1.4rem 0 .5rem; } .ret-assin .cartao h3 { margin-top: 0; } .ret-assin .retaguarda-cartoes { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-top: 0; } .ret-assin > .cartao { margin-top: 1.4rem; }

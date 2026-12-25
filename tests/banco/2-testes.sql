@@ -723,6 +723,16 @@ select t.ok('retaguarda: ações ficam registradas', jsonb_array_length(conta_fi
 
 reset role;
 
+-- ===== 0326: retaguarda, assinaturas =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('assinaturas: professor não vê o painel', $$select assinaturas_painel()$$, 'administração');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select definir_plano('profB@teste.local', 'pago', current_date + 10) \g /dev/null
+select t.ok('assinaturas: conta com plano aparece', exists (select 1 from jsonb_array_elements(assinaturas_painel()->'contas') c where c->>'email' = 'profB@teste.local'), assinaturas_painel()::text);
+select definir_plano('profB@teste.local', 'gratis', null) \g /dev/null
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
