@@ -160,6 +160,8 @@ function RegimentoRede({ rede, salvo }) {
       <div className="linha">
         <label className="campo">Avanço permitido até<select value={m.avancado?.ate_trimestre || ''} onChange={(e) => mudar('avancado', 'ate_trimestre', Number(e.target.value) || null)}><option value="">sem limite</option>{[1, 2, 3].map((n) => <option key={n} value={n}>o fim do {n}º trimestre</option>)}</select></label>
         <label><input type="checkbox" checked={!!m.avancado?.um_por_ano} onChange={(e) => mudar('avancado', 'um_por_ano', e.target.checked)} /> Só um avanço por ano</label>
+        <label><input type="checkbox" checked={!!m.reclassificado?.so_transferido} onChange={(e) => mudar('reclassificado', 'so_transferido', e.target.checked)} /> Reclassificação só para quem veio por transferência</label>
+        <label className="campo">Atraso para reposicionar<select value={m.reposicionado?.atraso_minimo || ''} onChange={(e) => mudar('reposicionado', 'atraso_minimo', Number(e.target.value) || null)}><option value="">sem exigência</option>{[1, 2, 3].map((n) => <option key={n} value={n}>{n} ano{n > 1 ? 's' : ''} ou mais</option>)}</select></label>
         <button onClick={salvar}>Salvar regras</button>
         {msg && <span className={msg.startsWith('Erro') ? 'erro' : 'ok'}>{msg}</span>}
       </div>

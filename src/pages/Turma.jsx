@@ -115,6 +115,9 @@ export default function Turma() {
   }
 
   // Transferir, desistência e avanço: a secretaria escolhe a data do fato (e a turma, quando há destino)
+  // Data do fato: hoje ou, se o ano letivo já acabou, o último dia dele
+  const ultimoDia = () => [turma.data_simulada || hoje(), turma.ano_letivo + '-12-31'].sort()[0]
+
   async function abrirSaida(tipo, a) {
     let turmas = []
     if (!SAIDAS[tipo]) {
@@ -122,7 +125,7 @@ export default function Turma() {
       if (error) return fim(error)
       turmas = data || []
     }
-    setSaida({ tipo, aluno: a, turmas, destino: '', data: turma.data_simulada || hoje() })
+    setSaida({ tipo, aluno: a, turmas, destino: '', data: ultimoDia() })
   }
 
   // Avanço: as notas e faltas já lançadas vão para a turma nova, no mesmo trimestre e disciplina
@@ -258,7 +261,7 @@ export default function Turma() {
         {saida.tipo === 'avancado' && <p><Link className="botao link" target="_blank" to={`/requerimento-avanco?aluno=${saida.aluno.id}`}>🖨 Emitir solicitação de avanço</Link></p>}
         {saida.tipo !== 'transferido' && <p className="dica">{regras[saida.tipo]?.regra || 'Siga o regimento da sua rede.'}</p>}
         {!SAIDAS[saida.tipo] && !saida.turmas.length ? <p className="dica">{saida.tipo === 'transferido' ? 'Nenhuma outra escola da rede tem turma desta série neste ano.' : 'Não há turma permitida para este tipo nesta escola.'}</p> : <div className="linha">
-          <label className="campo">Data do fato<input type="date" value={saida.data} max={turma.data_simulada || hoje()} onChange={(e) => setSaida({ ...saida, data: e.target.value })} /></label>
+          <label className="campo">Data do fato<input type="date" value={saida.data} min={[turma.ano_letivo + '-01-01', turma.data_simulada || hoje()].sort()[0]} max={ultimoDia()} onChange={(e) => setSaida({ ...saida, data: e.target.value })} /></label>
           {!SAIDAS[saida.tipo] && <label className="campo">Turma de destino<select value={saida.destino} onChange={(e) => setSaida({ ...saida, destino: e.target.value })}><option value="">escolha</option>{saida.turmas.map((x) => <option key={x.turma_id} value={x.turma_id}>{x.escola ? x.escola + ' · ' : ''}{x.turma} · {x.turno}</option>)}</select></label>}
           <button disabled={!saida.data || (!SAIDAS[saida.tipo] && !saida.destino)} onClick={confirmarSaida}>Confirmar</button>
         </div>}

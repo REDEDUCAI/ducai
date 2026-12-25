@@ -952,6 +952,31 @@ select t.aceita('0335: reposiciona em série acima', $$select avancar_aluno((sel
 reset role;
 select t.ok('0335: reposicionado na origem e registrado no destino', o.situacao = 'reposicionado' and a.entrada_como = 'reposicionado' and a.ativo) from alunos a join alunos o on o.id = a.origem_id where o.nome = 'ANA QUE CHEGOU';
 
+-- Migration 0336: cadeia de matrículas, data dentro do ano letivo e travas por rede
+reset role;
+insert into alunos (turma_id, nome) values ('77777777-7777-7777-7777-777777777777','DUDA DA CADEIA'), ('77777777-7777-7777-7777-777777777777','EVA DAS TRAVAS');
+update redes set movimento = '{"reclassificado":{"so_transferido":true},"reposicionado":{"atraso_minimo":2}}'
+ where id = (select rede_id from escolas where id = '66666666-6666-6666-6666-666666666666');
+set role authenticated;
+select t.recusa('0336: data antes do ano letivo recusada', $$select marcar_desistente((select id from alunos where nome = 'EVA DAS TRAVAS'), '2026-12-31')$$, 'ano letivo');
+select t.recusa('0336: reclassificação sem transferência recusada', $$select avancar_aluno((select id from alunos where nome = 'EVA DAS TRAVAS'), '88888888-8888-8888-8888-888888888888', null, '[]', 'reclassificado')$$, 'veio por transferência');
+select t.recusa('0336: reposicionamento sem data de nascimento recusado', $$select avancar_aluno((select id from alunos where nome = 'EVA DAS TRAVAS'), '88888888-8888-8888-8888-888888888888', null, '[]', 'reposicionado')$$, 'nascimento');
+reset role;
+update alunos set nascimento = '2015-01-01' where nome = 'EVA DAS TRAVAS';
+set role authenticated;
+select t.recusa('0336: reposicionamento com atraso menor que 2 anos recusado', $$select avancar_aluno((select id from alunos where nome = 'EVA DAS TRAVAS'), '88888888-8888-8888-8888-888888888888', null, '[]', 'reposicionado')$$, 'atraso');
+reset role;
+update alunos set nascimento = '2014-01-01' where nome = 'EVA DAS TRAVAS';
+set role authenticated;
+select t.aceita('0336: reposicionamento com 2 anos de atraso', $$select avancar_aluno((select id from alunos where nome = 'EVA DAS TRAVAS'), '88888888-8888-8888-8888-888888888888', null, '[]', 'reposicionado')$$);
+select t.aceita('0336: classifica o aluno', $$select avancar_aluno((select id from alunos where nome = 'DUDA DA CADEIA'), '88888888-8888-8888-8888-888888888888', null, '[]', 'classificado')$$);
+reset role;
+update redes set movimento = null where id = (select rede_id from escolas where id = '66666666-6666-6666-6666-666666666666');
+set role authenticated;
+select t.aceita('0336: segunda mudança, rede sem trava', $$select avancar_aluno((select id from alunos where nome = 'DUDA DA CADEIA' and ativo), '77777777-7777-7777-7777-777777777777', null, '[]', 'reclassificado')$$);
+select t.recusa('0336: primeira matrícula não reativa após duas mudanças', $$update alunos set ativo = true where nome = 'DUDA DA CADEIA' and turma_id = '77777777-7777-7777-7777-777777777777' and situacao = 'classificado'$$, 'outra turma');
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
