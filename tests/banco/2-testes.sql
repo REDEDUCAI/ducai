@@ -1225,9 +1225,12 @@ select t.aceita('expedição: professor gera link individual', $$select expedica
 select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 1000') = 1);
 reset role; set role anon;
 select t.aceita('expedição: aluno salva a cidade', $$select expedicao_extra(t.i('etk'), 'cidade', '{"texto":"ok"}')$$);
+select t.aceita('expedição: aluno grava a revisão', $$select expedicao_extra(t.i('etk'), 'rev1', '{"certas":8,"total":10}')$$);
+select t.aceita('expedição: segunda jogada', $$select expedicao_extra(t.i('etk'), 'rev1', '{"certas":10,"total":10}')$$);
 select t.recusa('expedição: extra com chave estranha', $$select expedicao_extra(t.i('etk'), 'pontos', '1')$$, 'inválidos');
 reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
+select t.ok('expedição: vale o primeiro resultado da revisão', t.conta($$expedicao_participantes where extras->'rev1'->>'certas' = '8'$$) = 1);
 select t.ok('expedição: professor vê a cidade', t.conta($$expedicao_participantes where extras->'cidade'->>'texto' = 'ok'$$) = 1);
 select t.aceita('expedição: professor encerra', $$update expedicao_sessoes set situacao = 'encerrada' where id = t.i('exq')$$);
 select t.sou('profB') \g /dev/null

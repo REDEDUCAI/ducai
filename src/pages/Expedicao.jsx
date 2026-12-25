@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { ANOS, missoesDe, resultado, rotuloHab } from '../lib/expedicao'
+import { ANOS, JOGOS, missoesDe, resultado, rotuloHab } from '../lib/expedicao'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 import Mapa from '../components/expedicao/Mapa'
@@ -102,8 +102,8 @@ function Painel({ s, mudar }) {
       </>}
       {msg && <p className="aviso" role="status">{msg}</p>}
       <h4>Relatório por aluno e habilidade ({jogando.length})</h4>
-      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Tesouros</th><th>Pontos</th></tr></thead>
-        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td>{p.extras?.caca ? `${p.extras.caca} de ${s.caca?.length || CACA_PADRAO.length}` : '—'}</td><td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
+      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Tesouros</th>{JOGOS.map((j) => <th key={j.chave}><small>Revisão: {j.nome}</small></th>)}<th>Pontos</th></tr></thead>
+        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td>{p.extras?.caca ? `${p.extras.caca} de ${s.caca?.length || CACA_PADRAO.length}` : '—'}</td>{JOGOS.map((j) => <td key={j.chave}>{p.extras?.[j.chave] ? `${p.extras[j.chave].certas} de ${p.extras[j.chave].total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
         : <p className="dica">Ninguém entrou ainda.</p>}
       {jogando.length > 0 && <p><button onClick={() => window.print()}>Imprimir relatório</button></p>}
       {jogando.filter((p) => p.extras?.cidade).map((p) => <details key={p.aluno_id}><summary>Cidade de {p.a?.nome}</summary><div style={{ maxWidth: '20rem' }}><Desenho grade={p.extras.cidade.grade} /></div><p>{p.extras.cidade.texto}</p></details>)}
