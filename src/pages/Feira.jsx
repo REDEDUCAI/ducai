@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { carregarBncc } from '../lib/bncc'
 import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/feira'
+import AvisoCodigos from '../components/AvisoCodigos'
+import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 
@@ -51,6 +53,7 @@ export default function Feira() {
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/feira/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
+        <CodigosTurma turma={turma} nomeTurma={turmas?.find((t) => t.id === turma)?.nome} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {new Date(s.criado_em).toLocaleDateString('pt-BR')}{s.situacao === 'ativa' ? '' : ' · Encerrada'}</option>)}</select></label>}
@@ -69,7 +72,7 @@ function Painel({ s, encerrar }) {
   const [noPlano, setNoPlano] = useState(null)
   const link = `${location.origin}/feira/${s.codigo}`
   const aberta = s.situacao === 'ativa' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('feira_participantes').select('aluno_id,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     carregarBncc('MA').then(setCurriculo)
@@ -115,7 +118,8 @@ function Painel({ s, encerrar }) {
         {descs.length ? tabela('Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
         {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}[^.]*\\.`))?.[0]).find(Boolean) || d}</li>)}</ul>}
       </> : <p className="dica">Ninguém respondeu ainda.</p>}
+      <AvisoCodigos tipo="feira" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
-      <p className="dica">O aluno entra com o primeiro e o último nome, sem login. A sessão vale por 7 dias. As respostas chegam na 5ª missão, na última e quando o aluno sai da tela.</p>
+      <p className="dica">O aluno entra com o código dele, sem login (lista em “Códigos dos alunos desta turma”) ou pelo link individual. A sessão vale por 7 dias. As respostas chegam na 5ª missão, na última e quando o aluno sai da tela.</p>
     </div>)
 }
