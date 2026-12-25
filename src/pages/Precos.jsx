@@ -8,8 +8,8 @@ import CompararPlanos from '../components/CompararPlanos'
 // Página pública de planos e preços. Os itens seguem a tabela de Administração › Planos e acessos.
 const PLANOS = [
   { nome: 'Grátis', preco: 'R$ 0', frase: 'Para começar.', itens: ['Até 2 escolas e 5 turmas ativas', '2 provas por turma em cada trimestre', 'Correção das provas pelo celular', 'Plano trimestral e semanal', 'Frequência, conteúdos e notas', '1 atividade salva na DUCAI Sala'] },
-  { chave: 'pago', nome: 'Básico', preco: 'R$ 9,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
-  { chave: 'premium', nome: 'Premium', preco: 'R$ 19,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
+  { chave: 'pago', nome: 'Básico', preco: 'R$ 19,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
+  { chave: 'premium', nome: 'Premium', preco: 'R$ 29,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
 ]
 
 // Trimestral com 5% e anual com 10% de desconto sobre o mensal
@@ -20,7 +20,7 @@ const PERIODOS = [
 ]
 
 export default function Precos({ logado }) {
-  const precos = usePrecos()
+  const precos = usePrecos(logado)
   const de = (chave) => ({ mes: reais(precos[chave + '/mes']), tri: reais(precos[chave + '/tri']), ano: reais(precos[chave + '/ano']) })
   const VALORES = { Básico: de('pago'), Premium: de('premium') }
   const [per, setPer] = useState(PERIODOS[0])

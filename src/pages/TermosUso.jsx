@@ -1,3 +1,4 @@
+import { CONDICOES } from '../components/Programa'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { usePrecos, reais } from '../lib/precos'
@@ -32,6 +33,7 @@ export default function TermosUso() {
       <h2>3. Planos</h2>
       <ul>
         <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico ({reais(precos['pago/mes'])} por mês, {reais(precos['pago/tri'])} por trimestre ou {reais(precos['pago/ano'])} por ano) e Premium ({reais(precos['premium/mes'])} por mês, {reais(precos['premium/tri'])} por trimestre ou {reais(precos['premium/ano'])} por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
+        <li>Programas por convite (Passe de uso único, uma participação por conta), enquanto houver vagas e o programa estiver aberto. CoCriador: {CONDICOES.cocriador} Tester: {CONDICOES.tester} Fundador: {CONDICOES.fundador}</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
         <li>Você pode mudar de plano em Meu perfil, em “Mudar de plano”. Na troca entre planos pagos, os dias que sobraram do plano atual viram dias do novo, na proporção do preço mensal.</li>
         <li>Se você mudar para um plano menor, não será possível criar itens acima do novo limite. Se deixar de pagar, vale a regra dos 60 dias do item 4.</li>

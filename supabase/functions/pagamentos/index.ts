@@ -57,9 +57,12 @@ async function donoDoPedido(id: string) {
   const { data } = await adm.from('pagamentos').select('perfil_id').eq('id', id).eq('meio', 'cartao').maybeSingle()
   return data?.perfil_id as string | undefined
 }
-function preapproval(p: { id: string; plano: string; periodo: string; valor: number }, email: string, inicio?: string) {
+function preapproval(p: { id: string; plano: string; periodo: string; valor: number; desconto_meses?: number }, email: string, inicio?: string) {
+  // Preço com desconto por prazo certo: a cobrança automática termina com ele, e a pessoa assina de novo pelo preço normal
+  const fim = p.desconto_meses ? new Date(inicio ?? Date.now()) : null
+  fim?.setMonth(fim.getMonth() + p.desconto_meses!)
   return mp('/preapproval', { reason: `DUCAI ${NOME[p.plano]}`, external_reference: p.id, payer_email: Deno.env.get('MP_PAGADOR_TESTE') || email, back_url: 'https://ducai.com.br/meu-perfil', status: 'pending',
-    auto_recurring: { frequency: MESES[p.periodo], frequency_type: 'months', transaction_amount: Number(p.valor), currency_id: 'BRL', ...(inicio ? { start_date: inicio } : {}) } })
+    auto_recurring: { frequency: MESES[p.periodo], frequency_type: 'months', transaction_amount: Number(p.valor), currency_id: 'BRL', ...(inicio ? { start_date: inicio } : {}), ...(fim ? { end_date: fim.toISOString() } : {}) } })
 }
 
 const dia = (d: string) => d.split('-').reverse().join('/')
