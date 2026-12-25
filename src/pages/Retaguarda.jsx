@@ -142,6 +142,7 @@ export function SetorSistema() {
   return (
     <Pagina titulo="Sistema" d={d}>{d && <>
       <p className="dica">{d.backup ? `Último backup conferido: ${quando(d.backup)}.` : 'Backup diário: ainda sem registro no Painel.'}{d.backup && Date.now() - new Date(d.backup) > 2 * 864e5 && <span className="selo alerta">atrasado</span>}</p>
+      <p><Link to="/comunidade">Rede DUCAI e moderação da comunidade</Link></p>
       {u && <div className="cartao">
         <h3>Uso do banco</h3>
         <table className="em-cartoes"><thead><tr><th>Item</th><th>Em uso</th><th>Limite gratuito</th><th>Ocupado</th></tr></thead>

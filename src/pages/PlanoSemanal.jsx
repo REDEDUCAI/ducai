@@ -1,3 +1,4 @@
+import CompartilharNaRede from '../components/Compartilhar'
 import { ANO_LETIVO, rotuloAno } from '../lib/ano'
 import SemTurma from '../components/SemTurma'
 import { useEffect, useRef, useState } from 'react'
@@ -383,6 +384,7 @@ export default function PlanoSemanal() {
                   {gestor && <button onClick={salvarObs}>Registrar observação</button>}
                 </label>
               )}
+              {!plano.novo && plano.professor_id === perfil.id && <p><CompartilharNaRede key={plano.id} tipo="semanal" id={plano.id} /></p>}
               {hist.length > 0 && <div className="cartao historico"><b>Histórico da avaliação</b><ul>{hist.map((h, i) => <li key={i}>{new Date(h.em).toLocaleString('pt-BR')} · {h.acao}{h.perfis?.nome ? ` · ${h.perfis.nome}` : ''}{h.observacao ? ` · ${h.observacao}` : ''}</li>)}</ul></div>}
               {!plano.novo && (plano.status === 'enviado' || livre) && semana <= segunda(iso(new Date())) && <Aplicacao planoId={plano.id} professor={plano.professor_id === perfil.id} gestor={gestor} />}
             </>

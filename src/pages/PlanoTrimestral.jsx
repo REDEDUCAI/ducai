@@ -1,3 +1,4 @@
+import CompartilharNaRede from '../components/Compartilhar'
 import { ANO_LETIVO } from '../lib/ano'
 import { redeDoContexto, supervisiona } from '../lib/modo'
 import { useLiberado } from '../lib/planos'
@@ -348,6 +349,7 @@ export default function PlanoTrimestral() {
         </div>
       )}
       {msg && <p className="aviso">{msg}</p>}
+      {atual && plano?.id && plano.professor_id === perfil.id && <p><CompartilharNaRede key={plano.id} tipo="trimestral" id={plano.id} /></p>}
       {!podeEditar && atual && plano && !plano.novo && <p><button className="link" onClick={() => setPrevia('ver')}>👁 Visualizar prévia</button></p>}
       {previa && (
         <div className="modal">
