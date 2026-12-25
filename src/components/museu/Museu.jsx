@@ -157,7 +157,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
     </div>)
 }
 
-function Missao({ m, retomada, responder, voltar }) {
+export function Missao({ m, retomada, responder, voltar, ver = '👁️ Ver o quadro' }) {
   const [certa, setCerta] = useState(null)
   const [dica, setDica] = useState(false)
   const [espiar, setEspiar] = useState(false)
@@ -171,7 +171,7 @@ function Missao({ m, retomada, responder, voltar }) {
         {dica && <p className="mu-dica" role="status">💡 {m.dica}</p>}
         <div className="mu-linha">
           <button onClick={() => setDica(true)} disabled={dica}>💡 Dica</button>
-          <button onClick={() => setEspiar(true)}>👁️ Ver o quadro</button>
+          <button onClick={() => setEspiar(true)}>{ver}</button>
           <button onClick={() => voltar(false)}>✖ Depois</button>
         </div>
       </> : <>
