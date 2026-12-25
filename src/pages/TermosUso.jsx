@@ -18,13 +18,17 @@ export default function TermosUso() {
       <ul>
         <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês, R$ 27,65 por trimestre ou R$ 104,76 por ano) e Premium (R$ 19,70 por mês, R$ 56,15 por trimestre ou R$ 212,76 por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
-        <li>Se você mudar para um plano menor, nada do que criou é apagado: só não será possível criar itens acima do novo limite.</li>
+        <li>Se você mudar para um plano menor, não será possível criar itens acima do novo limite. Se deixar de pagar, vale a regra dos 60 dias do item 4.</li>
       </ul>
       <h2>4. Pagamento, arrependimento e cancelamento</h2>
       <ul>
         <li>O pagamento por cartão de crédito é processado pelo Mercado Pago e o pagamento por Pix, pela AbacatePay. A DUCAI não guarda dados de cartão.</li>
         <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
         <li>O plano é liberado após a confirmação do pagamento e vale pelo período pago.</li>
+        <li>Sem novo pagamento, a conta volta ao Grátis no fim do período pago, e os dados ficam guardados por mais 60 dias.</li>
+        <li>Você será avisado(a) por e-mail 30 e 7 dias antes do fim desse prazo e poderá baixar os seus dados.</li>
+        <li>Passados os 60 dias, o que ultrapassar os limites do plano Grátis é excluído definitivamente, sem possibilidade de recuperação. O que couber no Grátis continua na conta.</li>
+        <li>A eliminação segue os arts. 15 e 16 da Lei nº 13.709/2018 (LGPD). A qualquer momento você pode pedir acesso, correção ou exclusão dos seus dados (art. 18).</li>
         <li>Você pode desistir em até 7 dias da contratação e receber de volta o valor pago (Código de Defesa do Consumidor, Lei nº 8.078/1990, art. 49).</li>
         <li>Você pode cancelar quando quiser, sem multa. O plano vale até o fim do período já pago e depois a conta volta ao Grátis.</li>
       </ul>

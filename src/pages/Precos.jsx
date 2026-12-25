@@ -27,7 +27,7 @@ export default function Precos() {
       </header>
       <section className="lp2-secao">
         <h2>Planos da Conta Pessoal</h2>
-        <p className="fc-intro">Para o uso individual do(a) professor(a). Se você mudar para um plano menor, nada do que criou é apagado.</p>
+        <p className="fc-intro">Para o uso individual do(a) professor(a). Se deixar de pagar, os dados ficam guardados por 60 dias antes da exclusão do que passar do plano Grátis.</p>
         <div className="lp2-periodos" role="group" aria-label="Período de pagamento">
           {PERIODOS.map((x) => <button key={x.k} className={'lp2-btn' + (x.k === per.k ? '' : ' contorno')} aria-pressed={x.k === per.k} onClick={() => setPer(x)}>{x.nome}</button>)}
         </div>
