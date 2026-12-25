@@ -1416,3 +1416,13 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .lp2-pix { max-width: 22rem; margin: 1.5rem auto 0; display: grid; gap: .6rem; justify-items: center; text-align: center; }
 .lp2 .lp2-pix img { width: 200px; }
 .lp2-pix textarea { width: 100%; font-size: .75rem; }
+/* Tabela "Comparar Planos": planos lado a lado, também no celular */
+.lp2-compara { max-width: 62rem; margin: 1rem auto 0; }
+.lp2-compara table { border: 1px solid #b7c5da; }
+.lp2-compara th, .lp2-compara td { border: 1px solid #d3ddeb; padding: .55rem .7rem; }
+.lp2-compara thead th { background: #e8eef9; color: #12306b; text-align: center; }
+.lp2-compara thead th:first-child, .lp2-compara tbody th { text-align: left; }
+.lp2-compara tbody th { font-weight: 500; }
+.lp2-compara td { text-align: center; width: 18%; }
+.lp2-compara .sim { color: #13807c; } .lp2-compara .nao { color: #8a96a3; }
+@media (max-width: 600px) { .lp2-compara table { font-size: .82rem; } .lp2-compara th, .lp2-compara td { padding: .4rem .3rem; } }
