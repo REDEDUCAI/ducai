@@ -721,7 +721,84 @@ select definir_plano('profB@teste.local', 'premium', null) \g /dev/null
 select definir_plano('profB@teste.local', 'gratis', null) \g /dev/null
 select t.ok('retaguarda: ações ficam registradas', jsonb_array_length(conta_ficha(t.i('profB'))->'acoes') = 4, (conta_ficha(t.i('profB'))->'acoes')::text);
 
+-- ===== 0327: a equipe da rede entra em cada escola da própria rede =====
 reset role;
+insert into t.id(k) values ('rgest'), ('rped'), ('rmista'), ('autR'), ('rede2'), ('esc2'), ('t2'), ('tpess');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'Convite'), now() from t.id where k in ('rgest', 'rped', 'rmista', 'autR');
+update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok' where nome in ('rgest', 'rped', 'rmista', 'autR');
+update perfis set papel = 'pedagogo', escola_id = null, modo_trabalho = 'rede' where id in (t.i('rgest'), t.i('rped'));
+update perfis set papel = 'pedagogo', escola_id = t.i('marinalva'), modo_trabalho = 'rede' where id = t.i('rmista');
+update perfis set papel = 'professor', escola_id = null, modo_trabalho = 'autonomo' where id = t.i('autR');
+insert into semed_membros(rede_id, perfil_id, setor, nivel) values (t.i('rede'), t.i('rgest'), 'Gestão', 'gestao'), (t.i('rede'), t.i('rped'), 'Ensino', 'pedagogico'), (t.i('rede'), t.i('rmista'), 'Ensino', 'pedagogico');
+update escolas set rede_id = t.i('rede') where id = t.i('outra');
+insert into redes(id, nome, municipio, uf, tipo) values (t.i('rede2'), 'Rede fictícia', 'Outra Cidade', 'ES', 'municipal');
+insert into escolas(id, rede_id, nome, inep, municipio, uf, modo) values (t.i('esc2'), t.i('rede2'), 'Escola de outra rede', '99999999', 'Outra Cidade', 'ES', 'institucional');
+insert into turmas(id, escola_id, ano_letivo, nome, serie, turno) values (t.i('t2'), t.i('esc2'), 2025, '6º Z', '6º ano', 'Matutino');
+insert into alunos(turma_id, numero, nome) values (t.i('t2'), 1, 'Aluno de outra rede');
+insert into atuacoes(perfil_id, escola_id) values (t.i('autR'), t.i('outra'));
+insert into turmas(id, escola_id, ano_letivo, nome, serie, turno, dono_id) values (t.i('tpess'), t.i('outra'), 2025, '6º B', '6º ano', 'Matutino', t.i('autR'));
+insert into alunos(turma_id, numero, nome) values (t.i('tpess'), 1, 'Aluno da Conta Pessoal');
+insert into vinculos(professor_id, turma_id, componente_id) values (t.i('autR'), t.i('tpess'), t.i('MA'));
+insert into estudantes(escola_id, nome, matricula, data_nascimento, responsavel_nome, responsavel_parentesco, telefone_1) values (t.i('outra'), 'Estudante fictício', 'F1', '2013-05-05', 'Resp', 'Mãe', '0');
+set session_replication_role = replica; -- plano já enviado, sem passar pela abertura do trimestre
+insert into planos_trimestrais(professor_id, turma_id, turmas_ids, componente_id, ano_letivo, trimestre, status) values (t.i('profB'), t.i('tb'), array[t.i('tb')], t.i('MA'), 2025, 1, 'enviado');
+insert into aberturas_trimestre(escola_id, ano_letivo, trimestre, turno, iniciado, reaberto_em) values (t.i('outra'), 2025, 1, 'Matutino', true, now()) on conflict do nothing;
+set session_replication_role = default;
+set role authenticated;
+
+select set_config('request.jwt.claim.sub', t.i('rgest')::text, false) \g /dev/null
+select t.ok('rede: sem entrar em uma escola, não vê turmas nem alunos', t.conta('turmas') = 0 and t.conta('alunos') = 0 and t.conta('estudantes') = 0);
+select t.ok('rede: sem entrar em uma escola, continua com o painel da rede', (select count(*) from painel_rede(t.i('rede'), 2025)) >= 2);
+select t.recusa('rede: não entra em escola de outra rede', $$select entrar_escola_rede(t.i('esc2'))$$, 'não está ativa na sua rede');
+select t.recusa('rede: não muda a escola direto no perfil', $$update perfis set rede_escola_id = t.i('esc2') where id = auth.uid()$$, 'permission denied');
+select entrar_escola_rede(t.i('outra')) \g /dev/null
+select t.ok('rede gestão: vê só a escola em que entrou', t.conta($$turmas where escola_id <> t.i('outra')$$) = 0 and t.conta($$alunos where turma_id = t.i('tb')$$) = 1 and t.conta($$alunos where turma_id = t.i('t6')$$) = 0);
+select t.ok('rede gestão: não vê Conta Pessoal da mesma escola', t.conta($$turmas where dono_id is not null$$) = 0 and t.conta($$alunos where turma_id = t.i('tpess')$$) = 0 and t.conta($$vinculos where turma_id = t.i('tpess')$$) = 0);
+select t.ok('rede gestão: não vê outra rede', t.conta($$alunos where turma_id = t.i('t2')$$) = 0);
+select t.ok('rede gestão: acessos informam a escola e o nível', meus_acessos()->>'foco' = t.i('outra')::text and meus_acessos()->>'foco_nivel' = 'gestao');
+select t.ok('rede gestão: vê o cadastro dos estudantes', t.conta('estudantes') = 1);
+select t.aceita('rede gestão: matricula', $$insert into estudantes(escola_id, nome, matricula, data_nascimento, responsavel_nome, responsavel_parentesco, telefone_1) values (t.i('outra'), 'Novo fictício', 'F2', '2013-05-05', 'Resp', 'Mãe', '0')$$);
+select t.recusa('rede gestão: não matricula na escola em que não entrou', $$insert into estudantes(escola_id, nome, matricula, data_nascimento, responsavel_nome, responsavel_parentesco, telefone_1) values (t.i('marinalva'), 'Intruso', 'F3', '2013-05-05', 'Resp', 'Mãe', '0')$$, 'row-level security');
+select t.aceita('rede gestão: define o supervisor', $$update turmas set pedagogo_id = t.i('ped') where id = t.i('tb')$$);
+select t.aceita('rede gestão: inclui aluno na turma', $$insert into alunos(turma_id, numero, nome) values (t.i('tb'), 2, 'Aluno da rede')$$);
+select t.aceita('rede gestão: edita o timbrado', $$select salvar_timbrado(t.i('outra'), null, 'Rua fictícia', null, null)$$);
+select t.ok('rede gestão: vê o laudo', (abrir_educacao_especial(t.i('ab'), 2025))->'laudo'->>'descricao' = 'laudo fictício B' and ((abrir_educacao_especial(t.i('ab'), 2025))->>'familia')::boolean);
+
+select set_config('request.jwt.claim.sub', t.i('rped')::text, false) \g /dev/null
+select entrar_escola_rede(t.i('outra')) \g /dev/null
+select t.ok('rede pedagógico: vê turmas e alunos da escola', t.conta($$alunos where turma_id = t.i('tb')$$) = 2 and t.conta($$turmas where escola_id <> t.i('outra')$$) = 0);
+select t.aceita('rede pedagógico: aprova o plano da turma', $$update planos_trimestrais set status = 'aprovado' where turma_id = t.i('tb')$$);
+select t.ok('rede pedagógico: atua como pedagogo no PEI', (abrir_educacao_especial(t.i('ab'), 2025)->>'pedagogo')::boolean);
+select t.recusa('rede pedagógico: não matricula', $$insert into estudantes(escola_id, nome, matricula, data_nascimento, responsavel_nome, responsavel_parentesco, telefone_1) values (t.i('outra'), 'X', 'F4', '2013-05-05', 'Resp', 'Mãe', '0')$$, 'row-level security');
+select t.recusa('rede pedagógico: não inclui aluno na turma', $$insert into alunos(turma_id, numero, nome) values (t.i('tb'), 9, 'X')$$, 'row-level security');
+select t.recusa('rede pedagógico: não define supervisor', $$update turmas set pedagogo_id = auth.uid() where id = t.i('tb')$$, 'secretaria escolar');
+select t.ok('rede pedagógico: não vê o cadastro com família e saúde', t.conta('estudantes') = 0);
+select t.ok('rede pedagógico: abre o PEI sem laudo nem família', x->'laudo' = 'null'::jsonb and not (x->>'familia')::boolean and not (x->>'gestor')::boolean) from abrir_educacao_especial(t.i('ab'), 2025) x;
+select t.recusa('rede pedagógico: não grava laudo', $$select salvar_laudo(t.i('ab'), '{"descricao":"x"}')$$, 'equipe gestora');
+select t.recusa('rede pedagógico: não grava dado de saúde no PEI', $$select salvar_pei(t.i('ab'), 2025, 1, '{"medicamentos":"sim"}')$$, 'equipe gestora');
+select entrar_escola_rede(null) \g /dev/null
+select t.ok('rede pedagógico: ao sair da escola, deixa de ver os alunos', t.conta('alunos') = 0);
+
+select set_config('request.jwt.claim.sub', t.i('rmista')::text, false) \g /dev/null
+select t.ok('pedagogo que também é da rede: na própria escola, vê a própria escola e o laudo', t.conta($$alunos where turma_id = t.i('t6')$$) > 0 and (abrir_educacao_especial(t.i('a1'), 2025))->'laudo'->>'descricao' is not null);
+select entrar_escola_rede(t.i('outra')) \g /dev/null
+select t.ok('pedagogo que também é da rede: em outra escola, não mistura turmas', t.conta($$turmas where escola_id = t.i('marinalva')$$) = 0 and t.conta($$alunos where turma_id = t.i('tb')$$) = 2);
+select t.ok('pedagogo que também é da rede: em outra escola, não vê laudo', (abrir_educacao_especial(t.i('ab'), 2025))->'laudo' = 'null'::jsonb);
+select selecionar_vinculo('rede', null) \g /dev/null
+select t.ok('pedagogo que também é da rede: volta à própria escola', t.conta($$turmas where escola_id = t.i('outra')$$) = 0 and t.conta($$alunos where turma_id = t.i('t6')$$) > 0);
+
+select set_config('request.jwt.claim.sub', t.i('ped')::text, false) \g /dev/null
+select t.recusa('pedagogo da escola: não entra em outra escola', $$select entrar_escola_rede(t.i('outra'))$$, 'equipe da rede');
+select t.ok('pedagogo da escola: continua vendo só a dele, com cadastro e laudo', t.conta($$alunos where turma_id = t.i('tb')$$) = 0 and (abrir_educacao_especial(t.i('a1'), 2025))->'laudo'->>'descricao' is not null);
+select set_config('request.jwt.claim.sub', t.i('autR')::text, false) \g /dev/null
+select t.ok('Conta Pessoal: o professor continua vendo os próprios alunos', t.conta('alunos') = 1);
+reset role;
+update escolas set modo = 'avulsa' where id = t.i('outra');
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('rgest')::text, false) \g /dev/null
+select t.ok('rede gestão: escola desativada fecha o acesso', t.conta('alunos') = 0 and foco_rede() is null);
+reset role;
+update escolas set modo = 'institucional' where id = t.i('outra');
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;

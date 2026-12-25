@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { semanaDoRelatorio } from './semana'
 import { ANO_LETIVO } from './ano'
-import { modoDe, escolaDoContexto } from './modo'
+import { modoDe, escolaDoContexto, supervisiona } from './modo'
 import { carregarCompromissos, encerradoSemInfo, iso, soma } from './planner'
 
 // Avisos de montagem da equipe da turma: tarefa da secretaria escolar (e do admin)
@@ -28,19 +28,19 @@ export function PendenciasProvider({ perfil, children }) {
     if (av.error) return // falha de rede: mantém os avisos que já estavam na tela
     // Planos de recomposição: enviados (pedagogo da turma) e devolvidos (professor)
     const rc = autonomo ? {} : await supabase.from('intervencoes').select('id,titulo,habilidade,habilidades,alunos,objetivo,estrategia,atividade,recursos,verificacao,envio,obs_pedagogo,enviado_em,autor_id,turma_id,componente_id,turmas(nome,pedagogo_id),componentes(nome,codigo),perfis!autor_id(nome)').in('envio', ['enviado', 'devolvido']).is('excluida_em', null)
-    const recomposicoes = (rc.data || []).filter((x) => (x.envio === 'enviado' ? x.autor_id !== perfil.id && (admin || x.turmas?.pedagogo_id === perfil.id) : x.autor_id === perfil.id))
+    const recomposicoes = (rc.data || []).filter((x) => (x.envio === 'enviado' ? x.autor_id !== perfil.id && (admin || supervisiona(perfil, x.turmas)) : x.autor_id === perfil.id))
     // Lembretes do pedagogo ainda não vistos (só rede)
     const lb = autonomo ? {} : await supabase.from('lembretes').select('id,texto,turmas(nome),componentes(nome)').eq('professor_id', perfil.id).is('visto_em', null).order('criado_em', { ascending: false })
     const x_ = av.data
     const [c, a, d, o, al, inc, pp, enc, dn] = ['cadastros', 'paraAprovar', 'meusPlanos', 'ocorrencias', 'alertas', 'inconsistencias', 'paralelas', 'encaminhamentos', 'docsNovos'].map((k) => ({ data: x_[k] }))
     const ba = { data: x_.buscaAtiva }, r = { data: x_.orienta ? [1] : [] }
-    const paraAprovar = (a.data || []).filter((x) => admin || x.turmas?.pedagogo_id === perfil.id)
+    const paraAprovar = (a.data || []).filter((x) => admin || supervisiona(perfil, x.turmas))
     const n = { cadastros: c.data || [], paraAprovar, devolvidos: (d.data || []).filter((x) => x.status === 'devolvido'), ocorrencias: (o.data || []).filter((x) => admin || x.turmas?.escola_id === perfil.escola_id) }
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
     // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
     n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !soSecretaria(x.tipo))
     // Pedagogo: os avisos de turma sem aluno ou sem professor contam só as turmas que ele acompanha
-    if (gestor && !admin && !perfil.secretaria && n.inconsistencias.some((x) => POR_TURMA.includes(x.tipo))) {
+    if (gestor && !admin && !perfil.secretaria && !perfil.nivelRede && n.inconsistencias.some((x) => POR_TURMA.includes(x.tipo))) {
       const { data: minhas } = await supabase.from('turmas').select('nome,alunos!alunos_turma_id_fkey(ativo),vinculos(id)')
         .or(`pedagogo_id.eq.${perfil.id},orientador_id.eq.${perfil.id}`).is('dono_id', null).eq('ano_letivo', ANO_LETIVO)
       const ts = (minhas || []).filter((t) => !/teste/i.test(t.nome))

@@ -14,9 +14,8 @@ export default function Virada() {
   useEffect(() => {
     let q = supabase.from('escolas').select('id,nome,rede_id').eq('modo', 'institucional').order('nome')
     if (!admin) {
-      const redes = (perfil.semed || []).filter((s) => s.nivel === 'gestao').map((s) => s.rede_id)
       const ids = perfil.secretariaEscolas || []
-      q = redes.length ? q.or(`rede_id.in.(${redes.join(',')}),id.in.(${(ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).join(',')})`) : q.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])
+      q = q.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])
     }
     q.then(({ data }) => { setEscolas(data || []); if (data?.length) setEscola(data[0].id) })
   }, [])
