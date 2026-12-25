@@ -68,6 +68,7 @@ const TELAS = [
 // sem logomarca institucional e com dados fictícios. destino: conta | recursos | professor | contato
 const BANNERS = [
   { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
+  { cor: 'azul', selo: 'Planos da Conta Pessoal', titulo: 'Comece grátis.\nCresça no seu ritmo.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Ver os planos', destino: 'planos', arte: 'planos' },
   { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp?v=1', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
   { cor: 'dourado', selo: 'Novo · DUCAI Sala', titulo: 'A aula vira jogo,\ne a turma inteira participa.', texto: 'Roleta para sortear alunos, equipes com placar, quiz, forca e cruzadinha. Projete na TV ou na lousa e comece a jogar.', botao: 'Quero usar na minha aula', destino: 'conta', tela: ['/telas/banner-sala.webp?v=1', 'Roleta da turma projetada na aula'], nota: 'Sorteio sem repetir aluno' },
   { cor: 'verde', selo: 'No celular', titulo: 'Leve a DUCAI para\na sala de aula.', texto: 'A plataforma se adapta à tela do seu celular: faça a chamada, consulte o plano e jogue com a turma, com navegação simples e tudo na palma da mão.', botao: 'Criar minha conta grátis', destino: 'conta', arte: 'celular' },
@@ -109,6 +110,11 @@ function Arte({ tipo }) {
       <span className="bn-chip c1"><Icone d={IC.plano} t={20} /> Planejar com intenção</span>
       <span className="bn-chip c2"><Icone d={IC.prova} t={20} /> Avaliar para compreender</span>
       <span className="bn-chip c3"><Icone d={IC.painel} t={20} /> Acompanhar cada estudante</span>
+    </div>
+  )
+  if (tipo === 'planos') return (
+    <div className="bn-planos">
+      {[['Grátis', 'R$ 0', 'Para começar'], ['Básico', 'R$ 9,70', 'Para o dia a dia'], ['Premium', 'R$ 19,70', 'Para acompanhar cada estudante']].map(([n, v, f]) => <div key={n} className={n === 'Básico' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>{v === 'R$ 0' ? 'sempre' : 'por mês'}</small><span>{f}</span></div>)}
     </div>
   )
   if (tipo === 'prova') return (
@@ -163,6 +169,7 @@ function Banners({ logado, entrar }) {
   const botao = (b) => {
     const cls = 'lp2-btn grande claro'
     if (b.destino === 'conta') return <Link to={logado ? entrar : '/entrar?cadastro'} className={cls}>{logado ? 'Acessar plataforma' : b.botao}</Link>
+    if (b.destino === 'planos') return <Link to="/precos" className={cls}>{b.botao}</Link>
     return <a href={'#' + b.destino} className={cls}>{b.botao}</a>
   }
   return (

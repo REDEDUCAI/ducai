@@ -659,6 +659,18 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
 select t.ok('pagamentos: um não vê o do outro', t.conta('pagamentos') = 0);
 
+-- ===== Migrar Plano (0324) =====
+reset role;
+update assinaturas set plano = 'pago', ate = (now() at time zone 'America/Sao_Paulo')::date + 40, definida_por = null where perfil_id = t.i('admin');
+select liberar_plano((select id from pagamentos where plano = 'premium' limit 1), 'm1') \g /dev/null
+select t.ok('0324: dias do Básico viram dias do Premium na proporção', (select plano = 'premium' and ate = (((now() at time zone 'America/Sao_Paulo')::date + 19) + interval '1 year')::date from assinaturas where perfil_id = t.i('admin')), (select plano || ' ' || ate from assinaturas where perfil_id = t.i('admin')));
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('0324: vê o próprio histórico de pagamentos', t.conta('meus_pagamentos()') >= 2);
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.ok('0324: não vê o histórico de outra pessoa', t.conta('meus_pagamentos()') = 0);
+
 -- ===== Meus dados e exclusão após 60 dias (0322) =====
 reset role;
 insert into t.id(k) values ('tx0'), ('tx1'), ('tx2'), ('tx3'), ('tx4'), ('tx5'), ('tx6'), ('dx');
