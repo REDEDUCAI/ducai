@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { embaralhar, km, missoesDe, pontuar } from '../../lib/expedicao'
 import Mapa from './Mapa'
+import Caca, { CACA_PADRAO } from './Caca'
+import MinhaCidade from './MinhaCidade'
 
 const LUGARES = [['Guarapari', [-40.4997, -20.6713], 12], ['Espírito Santo', [-40.6, -19.6], 6.5], ['Brasil', [-53, -14], 3.2], ['Mundo', [0, 10], 1]]
 const PERFIS = { P1: 'M0 60 C30 55 45 10 60 8 C75 10 90 55 120 60', P2: 'M0 60 C8 40 18 8 32 8 C55 10 85 48 120 60', P3: 'M0 60 C35 48 65 10 88 8 C102 8 112 40 120 60', P4: 'M0 60 C15 8 30 8 45 40 C60 55 75 8 90 12 C105 20 112 50 120 60' }
@@ -11,7 +13,7 @@ const Curvas = () => <svg viewBox="0 0 300 180" className="ex-curvas" role="img"
   <path d="M8 90H272" stroke="#c1121f" strokeWidth="2" strokeDasharray="6 4" /><text x="4" y="82">A</text><text x="268" y="82">B</text></svg>
 
 // salvar(id, {a, d}) grava; missoes = o que já foi respondido
-export default function Jogo({ ano, tri, missoes, salvar, pausado }) {
+export default function Jogo({ ano, tri, missoes, salvar, pausado, caca, extras = {}, gravar }) {
   const MISSOES = useMemo(() => missoesDe(ano, tri), [ano, tri])
   const [aba, setAba] = useState('missoes')
   const proxima = MISSOES.find((m) => !missoes[m.id])
@@ -22,9 +24,14 @@ export default function Jogo({ ano, tri, missoes, salvar, pausado }) {
       <nav className="ex-abas">
         <button className={aba === 'missoes' ? 'ativo' : ''} onClick={() => setAba('missoes')}>Missões</button>
         <button className={aba === 'explorar' ? 'ativo' : ''} onClick={() => setAba('explorar')}>Explorar</button>
+        <button className={aba === 'caca' ? 'ativo' : ''} onClick={() => setAba('caca')}>Caça ao tesouro</button>
+        <button className={aba === 'cidade' ? 'ativo' : ''} onClick={() => setAba('cidade')}>Minha cidade</button>
         <b>{pontuar(missoes)} pontos</b>
       </nav>
-      {aba === 'explorar' ? <Explorar /> : m ? <Missao key={m.id} total={MISSOES.length} m={m} feita={missoes[m.id]} salvar={salvar} pausado={pausado} seguir={() => setId(MISSOES.find((x) => !missoes[x.id] && x.id !== m.id)?.id || null)} />
+      {aba === 'explorar' ? <Explorar />
+        : aba === 'caca' ? <Caca pontos={caca?.length ? caca : CACA_PADRAO} achados={extras.caca || 0} achar={(n) => gravar('caca', n)} pausado={pausado} />
+        : aba === 'cidade' ? <MinhaCidade inicial={extras.cidade} gravar={(v) => gravar('cidade', v)} pausado={pausado} />
+        : m ? <Missao key={m.id} total={MISSOES.length} m={m} feita={missoes[m.id]} salvar={salvar} pausado={pausado} seguir={() => setId(MISSOES.find((x) => !missoes[x.id] && x.id !== m.id)?.id || null)} />
         : <div className="ex-cartao"><h2>Expedição concluída! 🏁</h2><p>Você acertou {Object.values(missoes).filter((x) => x.a).length} de {MISSOES.length} missões e fez {pontuar(missoes)} de {MISSOES.length * 100} pontos.</p><p>Use a aba Explorar para continuar viajando pelo mapa.</p></div>}
     </div>)
 }

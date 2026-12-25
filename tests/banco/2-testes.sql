@@ -1223,6 +1223,12 @@ reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
 select t.aceita('expedição: professor gera link individual', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$);
 select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 1000') = 1);
+reset role; set role anon;
+select t.aceita('expedição: aluno salva a cidade', $$select expedicao_extra(t.i('etk'), 'cidade', '{"texto":"ok"}')$$);
+select t.recusa('expedição: extra com chave estranha', $$select expedicao_extra(t.i('etk'), 'pontos', '1')$$, 'inválidos');
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.ok('expedição: professor vê a cidade', t.conta($$expedicao_participantes where extras->'cidade'->>'texto' = 'ok'$$) = 1);
 select t.aceita('expedição: professor encerra', $$update expedicao_sessoes set situacao = 'encerrada' where id = t.i('exq')$$);
 select t.sou('profB') \g /dev/null
 select t.ok('expedição: outro professor não vê', t.conta('expedicao_participantes') = 0 and t.conta('expedicao_sessoes') = 0);

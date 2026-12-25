@@ -32,7 +32,7 @@ export default function ExpedicaoJogo() {
   // A cada 10 s: reenvia o que ainda não chegou e vê se o professor pausou
   useEffect(() => {
     if (teste || !aluno?.token) return
-    const t = setInterval(() => enviar(aluno.token, aluno.missoes).then(({ data }) => data && setAluno((a) => ({ ...data, missoes: { ...a.missoes, ...data.missoes } }))), 10000)
+    const t = setInterval(() => enviar(aluno.token, aluno.missoes).then(({ data }) => data && setAluno((a) => ({ ...data, missoes: { ...a.missoes, ...data.missoes }, extras: { ...data.extras, ...a.extras } }))), 10000)
     return () => clearInterval(t)
   }, [aluno])
 
@@ -48,7 +48,14 @@ export default function ExpedicaoJogo() {
     if (!teste) enviar(aluno.token, { ...aluno.missoes, [id]: r }).then(({ error }) => error && setMsg('Sem conexão. Vamos tentar gravar de novo.'))
   }
 
-  if (aluno) return <div className="ex-pagina">{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo ano={aluno.ano} tri={aluno.tri} missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
+  async function gravar(chave, valor) {
+    setAluno((a) => ({ ...a, extras: { ...a.extras, [chave]: valor } }))
+    if (teste) return
+    const { error } = await supabase.rpc('expedicao_extra', { p_token: aluno.token, p_chave: chave, p_valor: valor })
+    if (error) return 'Não foi possível salvar. Confira a internet e tente de novo.'
+  }
+
+  if (aluno) return <div className="ex-pagina">{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo caca={aluno.caca} extras={aluno.extras} gravar={gravar} ano={aluno.ano} tri={aluno.tri} missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
   return (
     <div className="ex-pagina">
       <form className="ex-entrada" onSubmit={entrar}>
