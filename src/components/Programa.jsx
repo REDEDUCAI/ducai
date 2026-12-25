@@ -11,6 +11,27 @@ export const CONDICOES = {
   fundador: 'Básico grátis por 30 dias. Depois, Básico por R$ 9,80 por mês durante 24 meses pagos (a seguir, o preço normal) e Premium por R$ 19,70, enquanto a assinatura não for interrompida (retorno em até 90 dias).',
 }
 
+const LEGENDAS = {
+  cocriador: 'Esse usuário é CoCriador da DUCAI pois integra a Turma Fundadora, o grupo de até 50 participantes convidados a construir a plataforma desde o começo.',
+  tester: 'Esse usuário é Tester da DUCAI pois está entre os até 500 participantes convidados a testar a plataforma e a apresentá-la aos colegas.',
+  fundador: 'Esse usuário é Fundador da DUCAI pois está entre os primeiros 7.500 a entrar na plataforma por convite.',
+}
+
+// Topo do perfil: foto (fora daqui), nome, selo e legenda
+export function SeloPerfil({ nome }) {
+  const [p, setP] = useState(null)
+  useEffect(() => { supabase.rpc('meu_programa').then(({ data }) => setP(data || null)) }, [])
+  return (
+    <>
+      <h3>{nome}</h3>
+      {p && <>
+        <img className="selo-programa" src={`/selos/${p.programa}.webp`} alt={`Selo ${p.nome} DUCAI`} width="160" height="160" />
+        <p>{LEGENDAS[p.programa]}</p>
+      </>}
+    </>
+  )
+}
+
 export default function Programa({ aoAtivar }) {
   const [p, setP] = useState(undefined)
   const [codigo, setCodigo] = useState(localStorage.getItem('ducai-passe') || '')
@@ -44,7 +65,6 @@ export default function Programa({ aoAtivar }) {
       </form>}
       {oferta && <><p><b>{oferta.nome}.</b> {CONDICOES[oferta.codigo]}</p><button onClick={ativar}>Ativar o Passe</button></>}
       {p && <>
-        <img src={`/selos/${p.programa}.webp`} alt={`Selo ${p.nome} DUCAI`} width="180" height="180" />
         <p><span className="selo ok">{p.nome}{p.programa === 'cocriador' ? ' · Turma Fundadora' : ''}</span> desde {dia(p.entrada)}</p>
         <p className="dica">{CONDICOES[p.programa]}</p>
       </>}
