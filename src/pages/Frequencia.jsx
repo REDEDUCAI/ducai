@@ -9,7 +9,7 @@ import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import GradeFrequencia from '../components/GradeFrequencia'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { useAlunos, useHojeTurma, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO } from '../lib/diario'
+import { useAlunos, useHojeTurma, fmtData, hoje, TIPOS_ATESTADO, calcularFrequencia, ANO, situacaoAluno, matriculaTardia, foraDaTurma } from '../lib/diario'
 import NomeAluno from '../components/NomeAluno'
 import { AvisoDiario, SemAlunos } from '../components/DiarioAutonomo'
 import SemTurma from '../components/SemTurma'
@@ -27,7 +27,8 @@ export default function Frequencia() {
   const atual = opcoes?.find((o) => chave(o) === sel)
   const turma = atual?.turma.id
   const autonomo = modoDe(perfil) === 'autonomo', propria = !!atual?.turma.dono_id
-  const alunos = useAlunos(turma)
+  const chamada = useAlunos(turma, true)
+  const alunos = chamada.filter((a) => a.ativo)
   const dia = useHojeTurma(turma)
 
   useEffect(() => { trimestresDaTurma(perfil, atual?.turma).then(({ data }) => setTrimestres(data || [])) }, [turma])
@@ -49,10 +50,10 @@ export default function Frequencia() {
         </div>
         {dia.teste && gestor && <DataSimulada turma={turma} dia={dia} />}
         {dia.simulada && !gestor && <p className="dica">Turma de teste com a data simulada em {fmtData(dia.simulada)}.</p>}
-        {!alunos.length && <SemAlunos turma={atual.turma} />}
+        {!chamada.length && <SemAlunos turma={atual.turma} />}
         {aba === 'resumo' && !propria && (() => { const h = dia.hoje; const t = trimestres.find((x) => h >= x.inicio && h <= x.fim) || [...trimestres].reverse().find((x) => x.fim < h); return t ? <AssinaturaDiario turma={turma} comp={atual.comp.id} tri={t.numero} professor={!gestor || perfil.papel_real === 'professor'} /> : null })()}
-        {aba === 'chamada' && dia.pronto && <GradeFrequencia key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
-        {aba === 'dia' && dia.pronto && <Chamada key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
+        {aba === 'chamada' && dia.pronto && <GradeFrequencia key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={chamada} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
+        {aba === 'dia' && dia.pronto && <Chamada key={sel + dia.hoje} h={dia.hoje} atual={atual} alunos={chamada} atestados={atestados} trimestres={trimestres} gestor={gestor} />}
         {aba === 'atestados' && !propria && <Atestados turma={turma} alunos={alunos} lista={atestados} recarregar={lerAtestados} perfil={perfil} />}
         {aba === 'resumo' && <Resumo atual={atual} alunos={alunos} atestados={atestados} trimestres={trimestres} />}
       </>}
@@ -84,6 +85,7 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
   const [msg, setMsg] = useState('')
   const t = atual.turma.id, c = atual.comp.id, propria = !!atual.turma.dono_id
   const tri = trimestres.find((x) => data >= x.inicio && data <= x.fim)
+  const presentesNoDia = alunos.filter((a) => !foraDaTurma(a, data))
 
   const lerLista = () => supabase.from('diario_aulas').select('id,data,aulas,conteudo,diario_faltas(faltas)').eq('turma_id', t).eq('componente_id', c).order('data', { ascending: false }).then(({ data: d }) => setLista(d || []))
   useEffect(() => { lerLista() }, [t, c])
@@ -132,26 +134,26 @@ function Chamada({ h, atual, alunos, atestados, trimestres, gestor }) {
       <div className="rolagem"><table className="chamada">
         <thead><tr><th>Nº</th><th>Aluno</th><th>Situação</th></tr></thead>
         <tbody>{alunos.map((a) => {
-          const f = faltas[a.id], at = comAtestado(a.id)
+          const f = faltas[a.id], at = comAtestado(a.id), fora = foraDaTurma(a, data)
           return (
-            <tr key={a.id} className={f ? 'falta' : ''}>
+            <tr key={a.id} className={a.situacao ? 'saiu' : f ? 'falta' : ''}>
               <td>{a.numero}</td>
-              <td><NomeAluno id={a.id} nome={a.nome} />{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}</td>
+              <td><NomeAluno id={a.id} nome={a.nome} />{at && <small className="selo" title={TIPOS_ATESTADO[at.tipo]}> 📄 atestado</small>}{a.situacao && <small> · {situacaoAluno(a)}</small>}{matriculaTardia(a) && !a.situacao && <small> · {matriculaTardia(a)}</small>}</td>
               <td>
-                <button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
+                {fora ? <span>{a.situacao_em && data >= a.situacao_em ? situacaoAluno(a) : matriculaTardia(a)}</span> : <><button className={f ? 'btn-falta' : 'btn-presente'} disabled={travado} onClick={() => alternar(a.id)}>{f ? 'Faltou' : 'Presente'}</button>
                 {f && aula.aulas > 1 && <select value={f} onChange={(e) => { setFaltas({ ...faltas, [a.id]: Number(e.target.value) }); auto.agendar() }} title="Quantas aulas faltou">
                   {Array.from({ length: aula.aulas }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} de {aula.aulas}</option>)}
-                </select>}
+                </select>}</>}
               </td>
             </tr>
           )
         })}</tbody>
       </table></div>
       <div className="linha">
-        {aula.novo && !Object.keys(faltas).length && auto.estado !== 'salvando' && <button disabled={!alunos.length || travado} onClick={auto.agendar}>✓ Registrar chamada (todos presentes)</button>}
+        {aula.novo && !Object.keys(faltas).length && auto.estado !== 'salvando' && <button disabled={!presentesNoDia.length || travado} onClick={auto.agendar}>✓ Registrar chamada (todos presentes)</button>}
         <StatusSalvo estado={auto.estado} erro={auto.erro} />
         {!aula.novo && !travado && <button className="link" onClick={apagar}>Apagar esta chamada</button>}
-        <span>{Object.keys(faltas).length} falta(s) · {alunos.length - Object.keys(faltas).length} presente(s)</span>
+        <span>{Object.keys(faltas).length} falta(s) · {presentesNoDia.filter((a) => !faltas[a.id]).length} presente(s)</span>
       </div>
       {msg && <p className={msg.startsWith('Erro') ? 'aviso' : 'ok'}>{msg}</p>}
       <h3>Aulas registradas</h3>

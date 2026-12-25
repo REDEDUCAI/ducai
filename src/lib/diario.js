@@ -7,12 +7,12 @@ export const hoje = () => new Date().toLocaleDateString('sv-SE')
 export const num = (v) => (v === '' || v === null || v === undefined ? null : Number(String(v).replace(',', '.')))
 export const arred = (v) => Math.round(v * 10) / 10
 
-// Alunos ativos da turma, por número de chamada
-export function useAlunos(turmaId) {
+// Alunos ativos da turma, por número de chamada. comSaida: também quem foi transferido, desistiu ou avançou (chamada)
+export function useAlunos(turmaId, comSaida) {
   const [alunos, setAlunos] = useState([])
   useEffect(() => {
     if (!turmaId) return setAlunos([])
-    supabase.from('alunos').select('id,numero,nome').eq('turma_id', turmaId).eq('ativo', true).order('numero').order('nome').then(({ data }) => setAlunos(data || []))
+    supabase.from('alunos').select('id,numero,nome,ativo,situacao,situacao_em,matriculado_em,entrada_como,entrada_em').eq('turma_id', turmaId).order('numero').order('nome').then(({ data }) => setAlunos((data || []).filter((a) => a.ativo || (comSaida && a.situacao))))
   }, [turmaId])
   return alunos
 }

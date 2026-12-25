@@ -35,6 +35,8 @@ td input { width: 100%; box-sizing: border-box; border-color: transparent; }
 td input:focus { border-color: #1a9e9a; }
 td input.num { width: 4rem; }
 tr.inativo td { color: #9aa5b1; }
+tr.saiu td, tr.saiu td a { color: #c0392b; }
+.grade-freq td.nome small { display: block; font-size: .75rem; }
 h3 { margin: 0; font-size: 1rem; }
 .dica { font-size: .85rem; color: #616e7c; margin: 0; }
 .previa ol { columns: 2; font-size: .9rem; }

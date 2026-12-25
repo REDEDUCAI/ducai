@@ -2,12 +2,21 @@ import { REGRAS } from './modelo.js'
 // Regras de cálculo do diário (frequência, notas, situação final). Sem tela e sem banco: têm teste em tests/calculos.test.js
 // Frequência = aulas assistidas / aulas dadas. Faltas em período de exercícios domiciliares são compensadas.
 // Faltas externas (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
+// Situação do aluno, sempre com a data do fato
+const SITUACOES = { transferido: 'Transferido', desistente: 'Desistente', abandono: 'Abandono', avancado: 'Avançado', classificado: 'Classificado', reclassificado: 'Reclassificado', reposicionado: 'Reposicionado' }
+const br = (s) => s.split('-').reverse().join('/')
+export const situacaoAluno = (a) => (a.situacao ? `${SITUACOES[a.situacao]} em ${br(a.situacao_em)}` : a.ativo === false ? 'Inativo' : 'Ativo')
+export const matriculaTardia = (a) => (a.entrada_como ? `${SITUACOES[a.entrada_como]} em ${br(a.entrada_em)}` : a.matriculado_em ? `Matriculado em ${br(a.matriculado_em)}` : '')
+export const foraDaTurma = (a, data) => (!!a.matriculado_em && data < a.matriculado_em) || (!!a.situacao_em && data >= a.situacao_em)
+
 export function calcularFrequencia(aulas, alunos, atestados, ini = []) {
   const comp = (id, d) => atestados.some((x) => x.tipo === 'exercicios_domiciliares' && x.aluno_id === id && d >= x.inicio && d <= x.fim)
-  const total = aulas.reduce((s, a) => s + a.aulas, 0)
   return Object.fromEntries(alunos.map((al) => {
+    // Quem entrou depois ou já saiu só conta as aulas do período em que esteve na turma
+    const dele = aulas.filter((a) => !foraDaTurma(al, a.data))
+    const total = dele.reduce((s, a) => s + a.aulas, 0)
     let faltas = 0, compensadas = 0
-    aulas.forEach((a) => { const f = a.diario_faltas.find((x) => x.aluno_id === al.id); if (f) { faltas += f.faltas; if (comp(al.id, a.data)) compensadas += f.faltas } })
+    dele.forEach((a) => { const f = a.diario_faltas.find((x) => x.aluno_id === al.id); if (f) { faltas += f.faltas; if (comp(al.id, a.data)) compensadas += f.faltas } })
     ini.forEach((x) => { if (x.aluno_id === al.id) faltas += x.faltas || 0 })
     const pct = total ? Math.max(0, Math.round(((total - faltas + compensadas) / total) * 1000) / 10) : null
     return [al.id, { total, faltas, compensadas, pct }]

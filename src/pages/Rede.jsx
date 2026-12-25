@@ -131,7 +131,38 @@ export default function Rede() {
         {tris.every((t) => t.inicio) && <p className="dica">Resumo: {tris.map((t) => `${t.numero}º: ${fmt(t.inicio)} a ${fmt(t.fim)}`).join(' · ')}</p>}
       </div>
       <CalendarioRede rede={id} ano={ano} />
+      <RegimentoRede key={id} rede={r} salvo={carregarRedes} />
       {msg && <p className="aviso">{msg}</p>}
     </section>
+  )
+}
+
+// Cada rede tem o seu regimento: o que ela registra, o texto que a secretaria lê e os limites do avanço
+const REGISTROS = { avancado: 'Avanço', classificado: 'Classificação', reclassificado: 'Reclassificação', reposicionado: 'Reposicionamento', desistente: 'Desistência', abandono: 'Abandono' }
+function RegimentoRede({ rede, salvo }) {
+  const [m, setM] = useState(rede.movimento || {})
+  const [msg, setMsg] = useState('')
+  const mudar = (k, campo, v) => setM({ ...m, [k]: { ...m[k], [campo]: v } })
+  async function salvar() {
+    const { error } = await supabase.from('redes').update({ movimento: m }).eq('id', rede.id)
+    setMsg(error ? 'Erro: ' + error.message : 'Regras salvas.'); if (!error) salvo()
+  }
+  return (
+    <div className="cartao">
+      <h3>📘 Regimento da rede: avanço, classificação e saída</h3>
+      <p className="dica">Preencha conforme o regimento desta rede. Sem limite marcado, a DUCAI não impõe nenhum.</p>
+      <div className="rolagem"><table>
+        <thead><tr><th>Registro</th><th>Usa</th><th>Regra do regimento (com o artigo)</th></tr></thead>
+        <tbody>{Object.entries(REGISTROS).map(([k, t]) => <tr key={k}><td>{t}</td>
+          <td><input type="checkbox" checked={m[k]?.ativo !== false} onChange={(e) => mudar(k, 'ativo', e.target.checked)} aria-label={'Usa ' + t} /></td>
+          <td><textarea rows={2} style={{ width: '100%', boxSizing: 'border-box' }} value={m[k]?.regra || ''} onChange={(e) => mudar(k, 'regra', e.target.value)} /></td></tr>)}</tbody>
+      </table></div>
+      <div className="linha">
+        <label className="campo">Avanço permitido até<select value={m.avancado?.ate_trimestre || ''} onChange={(e) => mudar('avancado', 'ate_trimestre', Number(e.target.value) || null)}><option value="">sem limite</option>{[1, 2, 3].map((n) => <option key={n} value={n}>o fim do {n}º trimestre</option>)}</select></label>
+        <label><input type="checkbox" checked={!!m.avancado?.um_por_ano} onChange={(e) => mudar('avancado', 'um_por_ano', e.target.checked)} /> Só um avanço por ano</label>
+        <button onClick={salvar}>Salvar regras</button>
+        {msg && <span className={msg.startsWith('Erro') ? 'erro' : 'ok'}>{msg}</span>}
+      </div>
+    </div>
   )
 }
