@@ -105,7 +105,7 @@ export default function Inicio() {
           {(autonomo || perfil.papel === 'professor') && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
-          {autonomo && <Link to="/precos" className="acao-rapida ambar"><span>💳</span>Planos</Link>}
+          {(autonomo || admin) && <Link to="/precos" className="acao-rapida ambar"><span>💳</span>Planos</Link>}
           {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && podeEncaminhar(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}

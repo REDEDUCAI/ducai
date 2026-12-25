@@ -247,7 +247,7 @@ export default function App() {
             {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
-          {(autonomo || podeAutonomo(perfil)) && <NavLink to="/precos">Planos</NavLink>}
+          {(autonomo || podeAutonomo(perfil) || admin) && <NavLink to="/precos">Planos</NavLink>}
           {(admin || semG) && sub('Administração', ['/rede', '/escolas', '/usuarios', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/planos', '/termos'], <>
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
