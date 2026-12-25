@@ -1236,6 +1236,13 @@ select t.recusa('expedição: outro professor não gera link', $$select expedica
 reset role; set role anon;
 select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar('exp123', 'José', 'Conceição')$$, 'não está aberta');
 reset role;
+reset role;
+select t.ok('0125: excluir o perfil não apaga sessão (sem cascade a partir de perfis)',
+  (select string_agg(confdeltype::text, '') from pg_constraint where conname in ('cidade_sessoes_autor_id_fkey', 'expedicao_sessoes_autor_id_fkey')) = 'nn');
+set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.recusa('0125: ninguém apaga sessão', $$delete from cidade_sessoes$$, 'permission');
+
 -- ===== Biblioteca de materiais (0344) =====
 reset role;
 insert into t.id(k) values ('b1'), ('b2');
