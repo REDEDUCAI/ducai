@@ -14,6 +14,7 @@ import { PedirCodigo } from './components/SegundaEtapa'
 import { precisaCodigo } from './lib/segundaEtapa'
 import { perguntar } from './lib/perguntar'
 import { podeEncaminhar, recebeEncaminhamento } from './lib/encaminhar'
+import { useFoto } from './lib/foto'
 
 
 // Cada tela é baixada só quando é aberta. Se o site foi atualizado e a parte antiga sumiu, recarrega uma vez.
@@ -108,6 +109,7 @@ const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Profes
 export default function App() {
   const { sessao, perfil, recuperacao } = useSessao()
   const rota = useLocation().pathname
+  const foto = useFoto(sessao?.user.id)
   // Regra: toda página abre (e reabre ao atualizar) no topo
   useEffect(() => { window.scrollTo(0, 0) }, [rota])
   // Ao trocar de página, o menu suspenso fecha (mesmo com o mouse ainda em cima); reabre quando o mouse sai dele
@@ -292,7 +294,7 @@ export default function App() {
         <Sino />
         {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1 || perfil.semed?.length > 0) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
-          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : perfil.nivelRede ? NIVEL_REDE[perfil.nivelRede] : soRede ? 'Equipe da rede' : NOMES[perfil.papel]} ▾</span>
+          <span>{foto && <img className="foto mini" src={foto} alt="" />}{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : perfil.nivelRede ? NIVEL_REDE[perfil.nivelRede] : soRede ? 'Equipe da rede' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             <NavLink to="/guia">Guia rápido</NavLink>

@@ -830,6 +830,19 @@ select t.ok('segunda etapa: removido o fator (recuperação), volta a entrar só
 
 reset role;
 
+-- Foto de perfil (migration 0329): cada conta só alcança o próprio arquivo
+grant select, insert, update, delete on storage.objects to authenticated;
+select t.ok('0329: pasta de fotos é privada e limitada a 100 KB', not public and file_size_limit = 102400) from storage.buckets where id = 'fotos';
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+insert into storage.objects (bucket_id, name) values ('fotos', t.i('profA')::text || '/foto');
+select t.ok('0329: envia e vê a própria foto', count(*) = 1) from storage.objects where bucket_id = 'fotos';
+select t.recusa('0329: só um arquivo por conta', $$insert into storage.objects (bucket_id, name) values ('fotos', t.i('profA')::text || '/outra')$$, 'row-level security');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('0329: nem a administração vê a foto de outra pessoa', count(*) = 0) from storage.objects where bucket_id = 'fotos';
+select t.recusa('0329: não envia foto no lugar de outra pessoa', $$insert into storage.objects (bucket_id, name) values ('fotos', t.i('profA')::text || '/foto')$$, 'row-level security');
+reset role;
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
