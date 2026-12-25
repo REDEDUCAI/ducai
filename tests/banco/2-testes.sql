@@ -1219,6 +1219,14 @@ insert into t.id select 'etk', token from expedicao_participantes where sessao_i
 set role anon;
 select t.ok('expedição: máximo 1000', (expedicao_salvar(t.i('etk'), (select jsonb_object_agg(g, '{"a":true}'::jsonb) from generate_series(1, 12) g))->>'pontos')::int = 1000);
 select t.ok('expedição: não refaz missão', expedicao_salvar(t.i('etk'), '{"1":{"a":false}}')->>'pontos' = '1000');
+reset role;
+create temp table antes as select (select xmin::text from cidade_participantes where token = t.i('tk')) c, (select xmin::text from expedicao_participantes where token = t.i('etk')) e;
+grant select on antes to public;
+set role anon;
+select t.ok('atividades: consulta sem novidade responde', (select cidade_salvar(t.i('tk')) is not null and expedicao_salvar(t.i('etk')) is not null));
+reset role;
+select t.ok('atividades: linha intacta', (select xmin::text from cidade_participantes where token = t.i('tk')) = (select c from antes) and (select xmin::text from expedicao_participantes where token = t.i('etk')) = (select e from antes));
+set role anon;
 reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
 select t.aceita('expedição: professor gera link individual', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$);
