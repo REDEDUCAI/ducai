@@ -27,7 +27,7 @@ export default function TermosUso() {
         <li>O plano é liberado após a confirmação do pagamento e vale pelo período pago.</li>
         <li>Sem novo pagamento, a conta volta ao Grátis no fim do período pago, e os dados ficam guardados por mais 60 dias.</li>
         <li>Você será avisado(a) por e-mail 30 e 7 dias antes do fim desse prazo e poderá baixar os seus dados.</li>
-        <li>Passados os 60 dias, o que ultrapassar os limites do plano Grátis é excluído definitivamente, sem possibilidade de recuperação. O que couber no Grátis continua na conta.</li>
+        <li>Passados os 60 dias, o que ultrapassar os limites do plano Grátis é excluído definitivamente, sem possibilidade de recuperação. O que couber no Grátis continua na conta. As cópias de segurança são apagadas em até 90 dias.</li>
         <li>A eliminação segue os arts. 15 e 16 da Lei nº 13.709/2018 (LGPD). A qualquer momento você pode pedir acesso, correção ou exclusão dos seus dados (art. 18).</li>
         <li>Você pode desistir em até 7 dias da contratação e receber de volta o valor pago (Código de Defesa do Consumidor, Lei nº 8.078/1990, art. 49).</li>
         <li>Você pode cancelar quando quiser, sem multa. O plano vale até o fim do período já pago e depois a conta volta ao Grátis.</li>
