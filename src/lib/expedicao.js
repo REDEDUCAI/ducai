@@ -23,7 +23,9 @@ const CARTOGRAFIA = [
     dica: 'Linhas muito juntas indicam subida forte; linhas afastadas, subida suave.', porque: 'As curvas estão juntas do lado A (subida forte) e afastadas do lado B (descida suave).' },
 ]
 export const ANOS = [6, 7, 8, 9]
-export const rotuloHab = (ano, h) => `EF0${ano}${h}`
+export const rotuloHab = (ano, h) => (h.startsWith('EF') ? h : `EF0${ano}${h}`)
+// tri 4 = Conexões com outras disciplinas
+export const nomeTri = (t) => (t === 4 ? 'Conexões' : `${t}º trimestre`)
 // As 10 missões de um ano e trimestre. No 6º ano, 2º trimestre, entram as 6 de cartografia e mais 4.
 export function missoesDe(ano, tri) {
   const banco = (BANCO[`${ano}-${tri}`] || []).map(([hab, texto, ...r]) => {
@@ -54,7 +56,7 @@ export const JOGOS = [
   { chave: 'rev3', icone: '🎲', nome: 'Trilha dos mapas', sobre: 'Acertou, anda duas casas.' },
 ]
 export function revisaoDe(ano, tri, chave) {
-  let tudo = embaralhar([1, 2, 3].filter((t) => t <= tri).flatMap((t) => missoesDe(ano, t)))
+  let tudo = embaralhar((tri === 4 ? [4] : [1, 2, 3].filter((t) => t <= tri)).flatMap((t) => missoesDe(ano, t)))
   if (chave === 'rev2') tudo = tudo.filter((m) => m.opcoes && !m.relevo && !m.mapa)
   if (chave === 'rev3') tudo.sort((a, b) => Boolean(b.toque || b.mapa) - Boolean(a.toque || a.mapa))
   return embaralhar(tudo.slice(0, 10))
