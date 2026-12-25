@@ -44,6 +44,7 @@ export default function Programa({ aoAtivar }) {
       </form>}
       {oferta && <><p><b>{oferta.nome}.</b> {CONDICOES[oferta.codigo]}</p><button onClick={ativar}>Ativar o Passe</button></>}
       {p && <>
+        <img src={`/selos/${p.programa}.webp`} alt={`Selo ${p.nome} DUCAI`} width="180" height="180" />
         <p><span className="selo ok">{p.nome}{p.programa === 'cocriador' ? ' · Turma Fundadora' : ''}</span> desde {dia(p.entrada)}</p>
         <p className="dica">{CONDICOES[p.programa]}</p>
       </>}
