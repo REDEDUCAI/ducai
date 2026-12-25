@@ -38,7 +38,7 @@ const Inicial = carregar(() => import('./pages/Inicial'))
 const NovaSenha = carregar(() => import('./pages/NovaSenha'))
 const Inicio = carregar(() => import('./pages/Inicio'))
 const Turmas = carregar(() => import('./pages/Turmas'))
-const Usuarios = carregar(() => import('./pages/Usuarios'))
+const Usuarios = carregar(() => import('./pages/Contas'))
 const Escolas = carregar(() => import('./pages/Escolas'))
 const Turma = carregar(() => import('./pages/Turma'))
 const PlanoTrimestral = carregar(() => import('./pages/PlanoTrimestral'))
@@ -315,6 +315,7 @@ export default function App() {
           {admin && <Route path="/rede" element={<Rede />} />}
           {admin && <Route path="/escolas" element={<Escolas />} />}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
+          {admin && <Route path="/usuarios/:id" element={<Usuarios />} />}
           {gestor && <Route path="/para-aprovar" element={<ParaAprovar />} />}
           {gestor && <Route path="/acompanhamento" element={<Acompanhamento />} />}
           {!autonomo && <Route path="/alunos" element={<Alunos />} />}

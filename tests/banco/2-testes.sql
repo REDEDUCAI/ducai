@@ -704,6 +704,23 @@ select t.ok('0322: ficam 5 turmas ativas, as demais arquivadas com os alunos', (
 select t.ok('0322: turmas de outras pessoas não mudam', (select count(*) from turmas where dono_id is distinct from t.i('admin') and not arquivada)::text = current_setting('t.outras'));
 update planos_config set exclusao = false where id;
 
+-- ===== 0325: retaguarda, contas =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('retaguarda: professor não lista contas', $$select * from contas_lista()$$, 'administração');
+select t.recusa('retaguarda: professor não vê ficha', $$select conta_ficha(t.i('profB'))$$, 'administração');
+select t.recusa('retaguarda: professor não bloqueia', $$select bloquear_conta(t.i('profB'), true)$$, 'administração');
+select t.recusa('retaguarda: registro de ações é fechado', $$select * from admin_acoes$$, 'permission denied');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.ok('retaguarda: admin lista as contas', (select count(*) from contas_lista()) >= 10);
+select t.recusa('retaguarda: administrador não é bloqueado', $$select bloquear_conta(t.i('admin'), true)$$, 'não pode');
+select bloquear_conta(t.i('profB'), true) \g /dev/null
+select t.ok('retaguarda: conta bloqueada aparece na lista', (select bloqueado from contas_lista() where id = t.i('profB')));
+select bloquear_conta(t.i('profB'), false) \g /dev/null
+select definir_plano('profB@teste.local', 'premium', null) \g /dev/null
+select definir_plano('profB@teste.local', 'gratis', null) \g /dev/null
+select t.ok('retaguarda: ações ficam registradas', jsonb_array_length(conta_ficha(t.i('profB'))->'acoes') = 4, (conta_ficha(t.i('profB'))->'acoes')::text);
+
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
