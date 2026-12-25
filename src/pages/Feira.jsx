@@ -111,7 +111,7 @@ function Painel({ jogo, s, encerrar }) {
   const [noPlano, setNoPlano] = useState(null)
   const link = `${location.origin}/${jogo}/${s.codigo}`
   const aberta = s.situacao === 'ativa' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     carregarBncc(j.curriculo).then(setCurriculo)

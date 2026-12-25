@@ -1171,7 +1171,7 @@ reset role;
 -- ===== Cidade Cidadã =====
 reset role;
 set session_replication_role = replica;
-insert into alunos(turma_id, numero, nome, codigo_acesso) values (t.i('t6'), 20, 'José Antônio da Conceição', 'J20C-T7QX');
+insert into alunos(turma_id, numero, nome, codigo_acesso) values (t.i('t6'), 20, 'José Antônio da Conceição', 'J20C-T7');
 insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('t6'), t.i('MA')) on conflict do nothing;
 reset session_replication_role;
 insert into t.id(k) values ('cid');
@@ -1316,6 +1316,30 @@ set role anon;
 select t.ok('feira: entra pelo código', feira_entrar_codigo('FEI123', current_setting('t.cod'), 'ap1')->>'aluno' = 'José');
 select t.ok('feira: outro aparelho não usa o mesmo código', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap2')->>'erro' like '%outro aparelho%');
 reset role;
+insert into t.id select 'fsai', token from feira_participantes where sessao_id = t.i('exq') and aparelho = 'ap1';
+set role anon;
+select t.aceita('feira: sair libera o código', $$select sair_atividade('feira', t.i('fsai'))$$);
+select t.ok('feira: depois de sair, entra em outro aparelho', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap2')->>'token' is not null);
+reset role; update feira_participantes set visto_em = now() - interval '11 minutes' where sessao_id = t.i('exq'); set role anon;
+select t.ok('feira: parado há 10 minutos, troca de aparelho com novo acesso', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1')->>'token' <> t.i('fsai')::text);
+reset role; alter table alunos disable trigger trava_ano;
+update alunos set nascimento = '2014-03-07' where codigo_acesso = current_setting('t.cod'); alter table alunos enable trigger trava_ano; set role anon;
+select t.ok('verificação: pede as perguntas sem a resposta', (select j -> 'perguntas' is not null and j ->> 'token' is null and (j -> 'perguntas')::text not like '%certa%' and json_array_length(j -> 'perguntas') = 2 from (select feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1') j) x));
+select t.ok('verificação: erro não entra', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1', array['Março','1'])->>'token' is null);
+select t.ok('verificação: resposta certa entra', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'token' is not null);
+select feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1', array['x','x']) from generate_series(1, 3) \g /dev/null
+select t.ok('verificação: trava após 3 erros', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'erro' like 'Muitas%');
+reset role; alter table alunos disable trigger trava_ano; set role authenticated;
+select t.sou('profB') \g /dev/null
+select t.ok('ficha: professor sem cadastro não vê filiação', dados_aluno((select aluno_id from feira_participantes limit 1)) is null);
+select t.recusa('ficha: tabela de filiação fechada', 'select * from alunos_familia', 'permission');
+reset role; select set_config('t.al', id::text, false) from alunos where turma_id = t.i('t6') and nome ilike 'Jos%Concei%' limit 1 \g /dev/null
+set role authenticated; select t.sou('profA') \g /dev/null
+select t.aceita('turma: professor gera os códigos', $$select novos_codigos_turma(t.i('t6'))$$);
+reset role; alter table alunos enable trigger trava_ano;
+select t.ok('código no formato da prova', (select codigo_acesso ~ '^[A-Z][0-9]+[A-Z]-[A-Z2-9]{2}$' from alunos where id = current_setting('t.al')::uuid));
+select set_config('t.cod', codigo_acesso, false) from alunos where id = current_setting('t.al')::uuid \g /dev/null
+reset role;
 insert into t.id select 'ftk', token from feira_participantes where sessao_id = t.i('exq');
 set role anon;
 select t.ok('feira: grava', feira_salvar(t.i('ftk'), '10--------')->>'feitas' = '10--------');
@@ -1330,13 +1354,13 @@ select t.sou('profB') \g /dev/null
 select t.sou('profA') \g /dev/null
 select t.aceita('jornal: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'jor123', 6, 1, 'jornal')$$);
 reset role; set role anon;
-select t.ok('jornal: aluno entra pelo código', feira_entrar_codigo('jor123', current_setting('t.cod'), 'ap1')->>'jogo' = 'jornal');
+select t.ok('jornal: aluno entra pelo código', feira_entrar_codigo('jor123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'jogo' = 'jornal');
 -- 0359: Máquina do Tempo
 reset role;
 select t.sou('profA') \g /dev/null
 select t.aceita('máquina: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'maq123', 6, 1, 'maquina')$$);
 reset role; set role anon;
-select t.ok('máquina: aluno entra pelo código', feira_entrar_codigo('maq123', current_setting('t.cod'), 'ap1')->>'jogo' = 'maquina');
+select t.ok('máquina: aluno entra pelo código', feira_entrar_codigo('maq123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'jogo' = 'maquina');
 reset role;
 reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { aparelho } from '../lib/aparelho'
+import Verificacao from '../components/Verificacao'
+import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import Jogo from '../components/expedicao/Jogo'
 import '../components/expedicao/expedicao.css'
 
@@ -15,6 +16,7 @@ export default function ExpedicaoJogo() {
   const [sessao, setSessao] = useState(undefined)
   const [aluno, setAluno] = useState(teste ? { missoes: {}, situacao: 'ativa', ano: Number(new URLSearchParams(location.search).get('ano')) || 6, tri: Number(new URLSearchParams(location.search).get('tri')) || 2 } : null)
   const [codAluno, setCodAluno] = useState('')
+  const [verif, setVerif] = useState(null)
   const [msg, setMsg] = useState('')
   const [indo, setIndo] = useState(false)
   const enviar = (token, missoes) => supabase.rpc('expedicao_salvar', { p_token: token, p_missoes: missoes })
@@ -37,16 +39,23 @@ export default function ExpedicaoJogo() {
     return () => clearInterval(t)
   }, [aluno])
 
-  async function entrar(e) {
-    e.preventDefault(); setMsg(''); setIndo(true)
-    const { data, error } = await supabase.rpc('expedicao_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
+  async function entrar(e, respostas = null) {
+    e?.preventDefault(); setMsg(''); setIndo(true)
+    const { data, error } = await supabase.rpc('expedicao_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho(), p_respostas: respostas })
     setIndo(false)
+    if (data?.perguntas) return setVerif({ perguntas: data.perguntas, erro: data.erro })
+    setVerif(null)
     if (error || data.erro) return setMsg(error?.message || data.erro)
     guardar(chave, data.token); setAluno(data)
   }
   function salvar(id, r) {
     setAluno((a) => ({ ...a, missoes: { ...a.missoes, [id]: r } }))
     if (!teste) enviar(aluno.token, { ...aluno.missoes, [id]: r }).then(({ error }) => error && setMsg('Sem conexão. Vamos tentar gravar de novo.'))
+  }
+
+  async function sair() {
+    const { error } = await enviar(aluno.token, aluno.missoes)
+    sairDaAtividade('expedicao', aluno.token, [chave], !!error)
   }
 
   async function gravar(chave, valor) {
@@ -56,14 +65,15 @@ export default function ExpedicaoJogo() {
     if (error) return 'Não foi possível salvar. Confira a internet e tente de novo.'
   }
 
-  if (aluno) return <div className="ex-pagina">{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo caca={aluno.caca} extras={aluno.extras} gravar={gravar} ano={aluno.ano} tri={aluno.tri} missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
+  if (aluno) return <div className="ex-pagina">{!teste && <p className="sair-aluno"><button className="ex-sec" onClick={sair}>Sair / próximo aluno</button></p>}{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo caca={aluno.caca} extras={aluno.extras} gravar={gravar} ano={aluno.ano} tri={aluno.tri} missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
   return (
     <div className="ex-pagina">
+      {verif && <Verificacao key={verif.erro} perguntas={verif.perguntas} erro={verif.erro} enviar={(r) => entrar(null, r)} voltar={() => { setVerif(null); setCodAluno('') }} />}
       <form className="ex-entrada" onSubmit={entrar}>
         <h1>🧭 DUCAI Expedição</h1>
         {sessao === undefined ? <p>Carregando...</p> : !sessao?.aberta ? <p>Esta sessão não está aberta. Fale com o professor.</p> : <>
           <p>Turma {sessao.turma}</p>
-          <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
+          <input placeholder="Seu código (ex.: M12S-K7)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
           <button disabled={indo}>Começar</button>
           {msg && <p className="ex-errado" role="status">{msg}</p>}
         </>}

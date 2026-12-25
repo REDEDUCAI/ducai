@@ -80,7 +80,7 @@ function Painel({ s, mudar }) {
   }, [s.turma_id])
   const link = `${location.origin}/expedicao/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,aparelho,bloqueios,missoes,extras,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,missoes,extras,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))

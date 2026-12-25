@@ -41,7 +41,7 @@ export default function RequerimentoAvanco() {
   const a = alunos.find((x) => x.id === id), e = a?.estudantes, t = a?.turmas
   const achados = alunos.filter((x) => x.id === id || semAcento(x.nome).includes(semAcento(busca.trim())))
   // Quem pode assinar: o responsável do cadastro e a filiação
-  const pessoas = e ? [[e.responsavel_nome, e.responsavel_parentesco], [e.filiacao_1, 'Filiação'], [e.filiacao_2, 'Filiação']]
+  const pessoas = e ? [[e.responsavel_nome, e.responsavel_parentesco], ...[e.filiacao_1, e.filiacao_2].filter((n) => n !== 'Não consta na certidão').map((n) => [n, 'Filiação'])]
     .filter(([n], i, l) => n && l.findIndex((x) => x[0]?.toUpperCase() === n.toUpperCase()) === i) : []
   const resp = pessoas[quem === '' ? -1 : Number(quem)]
   const linha = (rotulo, valor) => <p className="req-campo"><span>{rotulo}</span><b>{valor || ''}</b></p>
