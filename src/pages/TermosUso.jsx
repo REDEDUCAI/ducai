@@ -1,11 +1,11 @@
 import { AUTORIZACAO_QUESTAO, REGRAS_AUTORIZACAO } from '../lib/compartilhar'
 
-// Termos de Uso da Conta Pessoal: MINUTA. Só a administração abre, até o usuário aprovar o texto e os limites serem ligados.
+// Termos de Uso da Conta Pessoal (página pública).
 export default function TermosUso() {
   return (
     <section className="privacidade">
       <h1>Termos de Uso da Conta Pessoal</h1>
-      <p className="aviso">Minuta para aprovação. Ainda não está publicada. Antes de vender os planos, falta pedir a leitura de um(a) advogado(a) e avaliar a inclusão da razão social e do endereço do responsável (Decreto nº 7.962/2013, art. 2º).</p>
+      <p><em>Versão de dezembro de 2026.</em></p>
       <h2>1. O que é a DUCAI</h2>
       <p>Responsável pela plataforma: IFECAB, CNPJ 59.513.910/0001-10.</p>
       <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento. A Conta Pessoal é de uso individual do(a) professor(a). Ela não substitui o diário, o boletim nem outros documentos oficiais da escola ou da rede.</p>
@@ -16,12 +16,13 @@ export default function TermosUso() {
       </ul>
       <h2>3. Planos</h2>
       <ul>
-        <li>Há três planos: Grátis, Básico e Premium. Os recursos, as quantidades e o preço de cada um aparecem antes da contratação.</li>
+        <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês) e Premium (R$ 19,70 por mês). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o mês já pago.</li>
         <li>Se você mudar para um plano menor, nada do que criou é apagado: só não será possível criar itens acima do novo limite.</li>
       </ul>
       <h2>4. Pagamento, arrependimento e cancelamento</h2>
       <ul>
+        <li>O pagamento é processado por empresa especializada, informada antes da contratação. A DUCAI não guarda dados de cartão.</li>
         <li>Você pode desistir em até 7 dias da contratação e receber de volta o valor pago (Código de Defesa do Consumidor, Lei nº 8.078/1990, art. 49).</li>
         <li>Você pode cancelar quando quiser, sem multa. O plano vale até o fim do período já pago e depois a conta volta ao Grátis.</li>
       </ul>

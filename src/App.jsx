@@ -64,6 +64,7 @@ const Timbrado = carregar(() => import('./pages/Timbrado'))
 const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ default: m.RegistroRapido })))
 const Guia = carregar(() => import('./pages/Guia'))
 const ProfessorAutonomo = carregar(() => import('./pages/ProfessorAutonomo'))
+const Precos = carregar(() => import('./pages/Precos'))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
@@ -125,6 +126,8 @@ export default function App() {
   if (rota.startsWith('/ranking/')) return <Ranking />
   if (rota === '/professor') return <ProfessorAutonomo logado={!!sessao} />
   if (rota === '/privacidade') return <Privacidade />
+  if (rota === '/precos') return <Precos />
+  if (rota === '/termos') return <TermosUso />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>

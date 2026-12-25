@@ -1400,3 +1400,10 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
   .usuarios table select { width: 100%; max-width: 11rem; }
   .usuarios table td:nth-child(2) { overflow-wrap: anywhere; }
 }
+/* Página de planos: três colunas com o botão alinhado embaixo */
+.lp2-precos .lp2-perfil { display: flex; flex-direction: column; gap: .5rem; }
+.lp2-precos .preco b { font-size: 1.8rem; color: var(--azul); }
+.lp2-precos ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.lp2-precos li { display: flex; gap: .4rem; align-items: baseline; }
+.lp2-precos li svg { flex: none; position: relative; top: 2px; color: var(--verde); }
+.lp2-precos .lp2-perfil .lp2-btn { margin-top: auto; align-self: stretch; text-align: center; }

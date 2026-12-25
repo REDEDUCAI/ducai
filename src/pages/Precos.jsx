@@ -1,0 +1,39 @@
+import { Link } from 'react-router-dom'
+import { IC, Icone } from './Inicial'
+
+// Página pública de planos e preços. Os itens seguem a tabela de Administração › Planos e acessos.
+const PLANOS = [
+  { nome: 'Grátis', preco: 'R$ 0', frase: 'Para começar.', itens: ['Até 2 escolas e 5 turmas ativas', '2 provas por turma em cada trimestre', 'Correção das provas pelo celular', 'Plano trimestral e semanal', 'Frequência, conteúdos e notas', '1 atividade salva na DUCAI Sala'] },
+  { nome: 'Básico', preco: 'R$ 9,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
+  { nome: 'Premium', preco: 'R$ 19,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
+]
+
+export default function Precos() {
+  return (
+    <div className="lp2">
+      <header className="lp2-topo">
+        <Link to="/" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></Link>
+        <div style={{ marginLeft: 'auto' }}><Link to="/entrar" className="lp2-btn contorno">Entrar</Link></div>
+      </header>
+      <section className="lp2-secao">
+        <h2>Planos da Conta Pessoal</h2>
+        <p className="fc-intro">Para o uso individual do(a) professor(a). Valores por mês. Se você mudar para um plano menor, nada do que criou é apagado.</p>
+        <div className="lp2-perfis lp2-precos">
+          {PLANOS.map((p) => <div key={p.nome} className="lp2-perfil">
+            <h3>{p.nome}</h3>
+            <p className="preco"><b>{p.preco}</b>{p.preco !== 'R$ 0' && ' por mês'}</p>
+            <p>{p.frase}</p>
+            {p.antes && <p><b>{p.antes}</b></p>}
+            <ul>{p.itens.map((i) => <li key={i}><Icone d={IC.check} t={16} /> {i}</li>)}</ul>
+            {p.preco === 'R$ 0' ? <Link to="/entrar?cadastro" className="lp2-btn">Criar minha conta</Link> : <span className="lp2-btn contorno">Em breve</span>}
+          </div>)}
+        </div>
+        <p className="fc-intro">Cancele quando quiser, sem multa. Desistência em até 7 dias da contratação, com devolução do valor (Lei nº 8.078/1990, art. 49). Leia os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>
+      </section>
+      <footer className="lp2-rodape">
+        <img src="/logo-assinatura.jpg" alt="DUCAI" />
+        <div>IFECAB · CNPJ 59.513.910/0001-10 · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · © {new Date().getFullYear()} DUCAI</div>
+      </footer>
+    </div>
+  )
+}
