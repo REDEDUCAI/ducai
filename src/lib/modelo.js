@@ -11,4 +11,10 @@ export const TIPOS_AVALIACAO = ['Avaliação oral', 'Diagnóstica', 'Exposição
 // Regimento Comum (2010): 30, 30 e 40 pontos; aprovação com 60%
 export const PONTOS_TRIMESTRE = { 1: 30, 2: 30, 3: 40 }
 export const MAX_AVALIACOES = 6
+// Regras editáveis por rede (retaguarda › Regras da rede). Sem nada salvo, vale o padrão.
+export const REGRAS_PADRAO = { media: 60, freq: 75, busca: 7.5, paralela: 15, conduta: {} }
+export const REGRAS = { ...REGRAS_PADRAO }
+export const definirRegras = (r) => Object.assign(REGRAS, REGRAS_PADRAO, r || {})
+export const corte = () => REGRAS.media / 100 // parte do valor que conta como "na média"
+export const num = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 export const MIN_AVALIACOES = 3

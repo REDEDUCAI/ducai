@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useOpcoes, chave } from '../lib/opcoes'
 import { trimestresDaTurma } from '../lib/turnos'
-import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE } from '../lib/modelo'
+import { TIPOS_AVALIACAO, PONTOS_TRIMESTRE, REGRAS, corte } from '../lib/modelo'
 import Seletor from '../components/Seletor'
 import SituacaoDiario from '../components/SituacaoDiario'
 import { useAlunos, fmtData, num, arred, ANO, calcularFrequencia, notaTrimestreAluno, situacaoFinal, notaAnualFinal, reprovadosPorNota } from '../lib/diario'
@@ -29,7 +29,7 @@ function Rec({ v, set, disabled, auto }) {
 const MAX = 6
 // Turma própria (conta autônoma): basta 1 avaliação; as regras do Regimento valem para as turmas da rede
 const minAvs = (turma) => (turma.dono_id ? 1 : 3)
-const minimo = (tri) => PONTOS_TRIMESTRE[tri] * 0.6
+const minimo = (tri) => PONTOS_TRIMESTRE[tri] * corte()
 const notaTri = (soma, rec) => (rec !== null && rec !== undefined && rec > soma ? rec : soma)
 
 export default function Notas() {
@@ -102,10 +102,10 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
   const inicial = (id) => (ini[id]?.nota === null || ini[id]?.nota === undefined ? null : Number(ini[id].nota))
   // Paralela (uma por avaliação, rede de Guarapari): só para quem ficou abaixo de 60% do valor da avaliação;
   // a nota maior entre a avaliação e a paralela vale (nunca diminui).
-  const abaixo = (a, id) => { const v = num(notas[a.id + id]); return v !== null && !isNaN(v) && v < a.valor * 0.6 }
+  const abaixo = (a, id) => { const v = num(notas[a.id + id]); return v !== null && !isNaN(v) && v < a.valor * corte() }
   const efetiva = (a, id) => { const v = num(notas[a.id + id]) || 0; const p = abaixo(a, id) && !a.sem_paralela ? numR(par[a.id + id]) : null; return p !== null && !isNaN(p) && p > v ? p : v }
   const soma = (id) => avs.reduce((s, a) => s + efetiva(a, id), 0) + (inicial(id) || 0)
-  const todosAcima = (a) => alunos.length > 0 && alunos.every((al) => { const v = num(notas[a.id + al.id]); return v !== null && !isNaN(v) && v >= a.valor * 0.6 })
+  const todosAcima = (a) => alunos.length > 0 && alunos.every((al) => { const v = num(notas[a.id + al.id]); return v !== null && !isNaN(v) && v >= a.valor * corte() })
   async function semParalela(a, v) {
     const { error } = await supabase.from('notas_avaliacoes').update({ sem_paralela: v }).eq('id', a.id)
     if (error) return setMsg('Erro: ' + error.message)
@@ -141,7 +141,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
     for (const al of alunos) {
       const v = numR(rec[al.id])
       if (v === null || soma(al.id) >= minimo(tri)) recDel.push(al.id)
-      else if (isNaN(v) || v < 0 || v > minimo(tri)) return (`recuperação de ${al.nome} vai de 0 a ${minimo(tri)} pontos (60% do trimestre).`)
+      else if (isNaN(v) || v < 0 || v > minimo(tri)) return (`recuperação de ${al.nome} vai de 0 a ${minimo(tri)} pontos (${REGRAS.media}% do trimestre).`)
       else recUp.push({ turma_id: t, componente_id: c, ano_letivo: ANO, trimestre: tri, aluno_id: al.id, nota: v, nao_fez: rec[al.id] === NF, data: recInfo.data || null, conteudos: recInfo.conteudos || null })
     }
     if (recUp.length) { const r = await supabase.from('notas_recuperacao').upsert(recUp); if (r.error) return r.error.message }
@@ -163,7 +163,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
       <div className="rolagem"><table className="notas">
         <thead><tr><th>Nº</th><th>Aluno</th>
           {avs.map((a) => [<th key={a.id} title={a.tipo || ''}>{a.nome}<small>{fmtData(a.data)} · vale {Number(a.valor)}</small></th>,
-            <th key={a.id + 'p'} className="th-par" title="Paralela desta avaliação: só para quem ficou abaixo de 60% do valor">🎯 Paralela<small>{a.sem_paralela ? 'sem paralela' : 'até ' + Number(a.valor)}</small></th>])}
+            <th key={a.id + 'p'} className="th-par" title="Paralela desta avaliação: só para quem ficou abaixo da média da avaliação">🎯 Paralela<small>{a.sem_paralela ? 'sem paralela' : 'até ' + Number(a.valor)}</small></th>])}
           {!propria && <th title="Lançada pelo pedagógico em Diário › Notas e faltas externas">Nota externa</th>}<th>Soma</th><th>Recuperação<small>até {minimo(tri)}</small></th><th>Nota do trimestre</th></tr></thead>
         <tbody>{alunos.map((al) => {
           const s = soma(al.id), podeRec = s < minimo(tri), r = podeRec ? numR(rec[al.id]) : null, final = notaTri(s, r)
@@ -181,7 +181,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
         })}</tbody>
       </table></div>
       {avs.length > 0 && <div className="cartao">
-        <b>🎯 Paralelas</b> <small>(uma por avaliação: recupera a pontuação de quem ficou abaixo de 60% do valor; vale a maior nota, nunca diminui)</small>
+        <b>🎯 Paralelas</b> <small>(uma por avaliação: recupera a pontuação de quem ficou abaixo de {REGRAS.media}% do valor; vale a maior nota, nunca diminui)</small>
         <div className="rolagem"><table className="quadro-semana em-cartoes"><thead><tr><th>Avaliação</th><th>Situação</th><th>Data da paralela</th><th>Novo método de avaliação (sugestão)</th></tr></thead>
           <tbody>{avs.map((a) => {
             const lancadas = alunos.filter((al) => par[a.id + al.id] !== undefined && par[a.id + al.id] !== '').length
@@ -195,7 +195,7 @@ function Trimestre({ atual, tri, alunos, periodo, gestor }) {
         {!propria && <p className="dica">O pedagogo recebe aviso quando a paralela não é aplicada em até 15 dias após a avaliação principal (sem notas da paralela e sem a paralela marcada no plano semanal).</p>}
       </div>}
       {algumaRec && <div className="cartao">
-        <b>Recuperação trimestral</b> <small>{propria ? `(opcional: para quem não alcançou ${minimo(tri)} pontos; registro de até 60% do valor do trimestre)` : `(Regimento, arts. 142 e 143: para quem não alcançou ${minimo(tri)} pontos; registro de até 60% do valor do trimestre; conteúdos e resultado no diário)`}</small>
+        <b>Recuperação trimestral</b> <small>{propria ? `(opcional: para quem não alcançou ${minimo(tri)} pontos; registro de até ${REGRAS.media}% do valor do trimestre)` : `(Regimento, arts. 142 e 143: para quem não alcançou ${minimo(tri)} pontos; registro de até ${REGRAS.media}% do valor do trimestre; conteúdos e resultado no diário)`}</small>
         <div className="linha">
           <label className="campo">Data da recuperação<input type="date" value={recInfo.data} onChange={(e) => { setRecInfo({ ...recInfo, data: e.target.value }); auto.agendar() }} /></label>
           <label className="campo" style={{ flex: 1 }}>Conteúdos trabalhados<input value={recInfo.conteudos} onChange={(e) => { setRecInfo({ ...recInfo, conteudos: e.target.value }); auto.agendar() }} onBlur={auto.agora} /></label>
@@ -328,7 +328,7 @@ function Anual({ atual, alunos }) {
     const up = [], del = []
     for (const l of linhas) {
       const v = numR(rf[l.al.id])
-      if (v === null || !(l.completo && l.total < 60)) del.push(l.al.id)
+      if (v === null || !(l.completo && l.total < REGRAS.media)) del.push(l.al.id)
       else if (isNaN(v) || v < 0 || v > 100) return (`recuperação final de ${l.al.nome} vai de 0 a 100.`)
       else up.push({ turma_id: t, componente_id: c, ano_letivo: ANO, aluno_id: l.al.id, nota: v, nao_fez: rf[l.al.id] === NF, data: info.data || null, conteudos: info.conteudos || null, atualizado_em: new Date().toISOString() })
     }
@@ -336,16 +336,16 @@ function Anual({ atual, alunos }) {
     if (del.length) await supabase.from('notas_recuperacao_final').delete().eq('turma_id', t).eq('componente_id', c).eq('ano_letivo', ANO).in('aluno_id', del)
     setMsg('')
   }
-  const algumaRf = linhas.some((l) => l.completo && l.total < 60)
+  const algumaRf = linhas.some((l) => l.completo && l.total < REGRAS.media)
   return (
     <>
       <div className="rolagem"><table className="notas notas-anual">
         <thead><tr><th>Nº</th><th>Aluno</th><th>1º tri (30)</th><th>2º tri (30)</th><th>3º tri (40)</th><th>Total (100)</th><th>Recuperação final (0 a 100)</th>{!propria && <th>NOA (0 a 100)</th>}<th>Nota final</th><th>Frequência</th>{!propria && <th>Situação</th>}</tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.al.id}><td>{l.al.numero}</td><td><NomeAluno id={l.al.id} nome={l.al.nome} /></td>{l.n.map((x, i) => <td key={i}>{x === null ? '—' : arred(x)}</td>)}
           <td>{l.semNota ? <small>—</small> : <b>{arred(l.total)}</b>}</td>
-          <td>{l.completo && l.total < 60 ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
+          <td>{l.completo && l.total < REGRAS.media ? <Rec v={rf[l.al.id]} set={(x) => setRf((o) => ({ ...o, [l.al.id]: x }))} auto={autoRf} /> : <small>—</small>}</td>
           {!propria && <td>{l.podeNoa ? <Rec v={noa[l.al.id]} set={(x) => setNoa((o) => ({ ...o, [l.al.id]: x }))} auto={autoNoa} /> : l.nReprov > 2 ? <small title="A NOA é só para quem ficou abaixo de 60 em até 2 disciplinas">{l.nReprov} disciplinas</small> : <small>—</small>}</td>}
-          <td className={propria && l.completo ? (l.final < 60 ? 'st-devolvido' : 'st-aprovado') : ''}>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
+          <td className={propria && l.completo ? (l.final < REGRAS.media ? 'st-devolvido' : 'st-aprovado') : ''}>{l.completo ? <b>{arred(l.final)}</b> : '—'}</td>
           <td>{l.fr === null || l.fr === undefined ? '—' : l.fr + '%'}</td>
           {!propria && <td className={l.sit.startsWith('Aprovado') ? 'st-aprovado' : l.sit.startsWith('Cursando') ? '' : 'st-devolvido'}>{l.sit}</td>}</tr>)}</tbody>
       </table></div>

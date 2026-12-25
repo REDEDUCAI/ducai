@@ -3,10 +3,11 @@ import { MarcaDucai } from './lib/marca'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
-import { modoDe, podeAutonomo, temSala, semEscola, NIVEL_REDE } from './lib/modo'
+import { modoDe, podeAutonomo, temSala, semEscola, NIVEL_REDE, entrarEscolaRede } from './lib/modo'
 import { SoPlano } from './lib/planos'
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
+import AvisosDoTopo from './components/AvisosGerais'
 import { supabase } from './lib/supabase'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
@@ -24,7 +25,7 @@ const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
 const Retaguarda = carregar(() => import('./pages/Retaguarda'))
-const ROTAS_RETAGUARDA = ['/retaguarda', '/usuarios', '/planos', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/termos']
+const ROTAS_RETAGUARDA = ['/retaguarda', '/usuarios', '/planos', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
 const SalaOffline = carregar(() => import('./pages/SalaOffline'))
@@ -102,6 +103,10 @@ const SalaTurma = carregar(() => import('./pages/SalaTurma'))
 const Documentos = carregar(() => import('./pages/Documentos'))
 const Documento = carregar(() => import('./pages/Documento'))
 const Jornada = carregar(() => import('./pages/Jornada'))
+const AvisosGerais = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.AvisosGerais })))
+const RevisarQuestoes = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.RevisarQuestoes })))
+const RegistroAcoes = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.RegistroAcoes })))
+const EditarTermos = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.EditarTermos })))
 const AnoLetivo = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.AnoLetivo })))
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor', pendente: 'Aguardando autorização' }
@@ -190,6 +195,8 @@ export default function App() {
     <PendenciasProvider perfil={perfil}>
       {!perfil.lgpd_aceite_em && <TermoLgpd />}
       {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.modo_trabalho === 'autonomo' && !perfil.cpf_mascara ? <>complete seus dados (<NavLink to="/meu-perfil">CPF, nascimento e Estado</NavLink>). A liberação é automática.</> : perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
+      <AvisosDoTopo />
+      {admin && perfil.nivelRede && <div className="faixa-demo">🏫 Você está administrando <b>{perfil.escolas?.nome}</b>. Para sair, use ← Retaguarda.</div>}
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
       <header className={perfil.nivelRede && !autonomo ? 'menu-rede' : undefined}>
@@ -208,9 +215,12 @@ export default function App() {
               <NavLink to="/ano-letivo">Ano letivo</NavLink>
               <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
             </>)}
-            {sub('Sistema', ['/mensagens', '/termos'], <>
+            {sub('Sistema', ['/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos'], <>
               <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>
-              <NavLink to="/termos">Termos de Uso</NavLink>
+              <NavLink to="/avisos-gerais">Aviso geral</NavLink>
+              <NavLink to="/revisar-questoes">Questões para revisar</NavLink>
+              <NavLink to="/registro-acoes">Registro de ações</NavLink>
+              <NavLink to="/editar-termos">Termos de Uso</NavLink>
             </>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
@@ -281,7 +291,7 @@ export default function App() {
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
           {(autonomo || podeAutonomo(perfil) || admin) && <NavLink to="/precos">Planos</NavLink>}
-          {admin && <NavLink to="/retaguarda" className="botao ir-escola" onClick={() => sessionStorage.removeItem('ducai-escola')}>← Retaguarda</NavLink>}
+          {admin && <NavLink to="/retaguarda" className="botao ir-escola" onClick={async (e) => { sessionStorage.removeItem('ducai-escola'); if (perfil.nivelRede) { e.preventDefault(); await entrarEscolaRede(null); location.assign('/retaguarda') } }}>← Retaguarda</NavLink>}
           </>}
           {!admin && semG && sub(perfil.nivelRede ? 'Rede' : 'Administração', ['/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             <NavLink to="/semed">Equipe da rede</NavLink>
@@ -294,7 +304,7 @@ export default function App() {
         <Sino />
         {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1 || perfil.semed?.length > 0) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
-          <span>{foto && <img className="foto mini" src={foto} alt="" />}{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : perfil.nivelRede ? NIVEL_REDE[perfil.nivelRede] : soRede ? 'Equipe da rede' : NOMES[perfil.papel]} ▾</span>
+          <span>{foto && <img className="foto mini" src={foto} alt="" />}{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : perfil.nivelRede && !admin ? NIVEL_REDE[perfil.nivelRede] : soRede ? 'Equipe da rede' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             <NavLink to="/guia">Guia rápido</NavLink>
@@ -346,6 +356,10 @@ export default function App() {
             : perfil.papel === 'professor' && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
           {admin && <Route path="/planos" element={<Planos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
+          {admin && <Route path="/avisos-gerais" element={<AvisosGerais />} />}
+          {admin && <Route path="/revisar-questoes" element={<RevisarQuestoes />} />}
+          {admin && <Route path="/registro-acoes" element={<RegistroAcoes />} />}
+          {admin && <Route path="/editar-termos" element={<EditarTermos />} />}
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}

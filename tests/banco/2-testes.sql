@@ -843,6 +843,24 @@ select t.ok('0329: nem a administração vê a foto de outra pessoa', count(*) =
 select t.recusa('0329: não envia foto no lugar de outra pessoa', $$insert into storage.objects (bucket_id, name) values ('fotos', t.i('profA')::text || '/foto')$$, 'row-level security');
 reset role;
 
+
+-- Migration 0330: melhorias da retaguarda
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('0330: professor não muda preços', $$select salvar_precos('{}')$$, 'administração');
+select t.recusa('0330: professor não exclui conta', $$select excluir_conta(t.i('admin'), 'x@x')$$, 'administração');
+select t.recusa('0330: professor não entra em escola', $$select entrar_escola_rede((select escola_id from turmas where dono_id is null limit 1))$$, 'equipe da rede');
+select t.recusa('0330: professor não cria aviso geral', $$insert into avisos_gerais (texto, ate) values ('teste', current_date)$$, 'row-level security');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.aceita('0330: administrador salva os preços', $$select salvar_precos('{"pago/mes":10,"pago/tri":28,"pago/ano":105,"premium/mes":20,"premium/tri":57,"premium/ano":213}')$$);
+select t.ok('0330: preço novo vale no banco', preco_publico->>'pago/mes' = '10') from precos_publicos() preco_publico;
+select t.recusa('0330: preço inválido recusado', $$select salvar_precos('{"pago/mes":0}')$$, 'seis preços');
+select t.recusa('0330: regra fora do limite recusada', $$select definir_regras_rede((select id from redes limit 1), '{"media":200}')$$, 'limite');
+select t.recusa('0330: conduta positiva não vira negativa', $$select definir_regras_rede((select id from redes limit 1), '{"conduta":{"participou":-2}}')$$, 'sinal');
+select t.aceita('0330: administrador salva regras', $$select definir_regras_rede((select id from redes limit 1), '{"media":50,"conduta":{"participou":2}}')$$);
+select t.aceita('0330: administrador vê o registro de ações', $$select * from acoes_admin()$$);
+select t.recusa('0330: administrador não é excluído', $$select excluir_conta(t.i('admin'), 'x@x')$$, 'administrador');
+reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

@@ -55,6 +55,16 @@ jobs:
           $PG -d restauracao -At -c "select 'usuarios ' || count(*) from auth.users union all select 'turmas ' || count(*) from turmas union all select 'alunos ' || count(*) from alunos union all select 'questoes ' || count(*) from questoes union all select 'notas ' || count(*) from notas_lancamentos order by 1" > contagem-restaurada.txt
           cat contagem-restaurada.txt
           diff contagem-original.txt contagem-restaurada.txt && echo "Restauração conferida: as contagens são iguais."
+      - name: Registrar o backup conferido (aparece no Painel da retaguarda)
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [[ "$DB" =~ @db\.([a-z0-9]+)\.supabase\.co ]]; then
+            REF=${BASH_REMATCH[1]}
+            DB="${DB/:\/\/postgres:/://postgres.$REF:}"
+            DB="${DB/@db.$REF.supabase.co/@aws-0-sa-east-1.pooler.supabase.com}"
+          fi
+          /usr/lib/postgresql/17/bin/psql "$DB" -c 'insert into public.backup_registro default values' || echo "Aviso: backup feito, mas não registrado."
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

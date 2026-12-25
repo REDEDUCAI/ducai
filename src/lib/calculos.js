@@ -1,3 +1,4 @@
+import { REGRAS } from './modelo.js'
 // Regras de cálculo do diário (frequência, notas, situação final). Sem tela e sem banco: têm teste em tests/calculos.test.js
 // Frequência = aulas assistidas / aulas dadas. Faltas em período de exercícios domiciliares são compensadas.
 // Faltas externas (aluno vindo de outra escola, lançadas pelo pedagógico) somam às faltas.
@@ -36,12 +37,12 @@ const vale = (x) => x !== null && x !== undefined && !isNaN(x)
 export function situacaoFinal({ completo, total, fr, recf, noa }) {
   // Ano em andamento: ao atingir 60 pontos já aparece "Aprovado" (pedido do usuário, 21/12/2026);
   // a frequência mínima (75%, art. 137) só se confirma no fim do ano.
-  if (!completo) return total >= 60 ? (fr !== null && fr !== undefined && fr < 75 ? 'Cursando (frequência abaixo de 75%)' : 'Aprovado') : 'Cursando'
-  if (fr !== null && fr !== undefined && fr < 75) return 'Reprovado por frequência'
-  if (total >= 60) return 'Aprovado'
+  if (!completo) return total >= REGRAS.media ? (fr !== null && fr !== undefined && fr < REGRAS.freq ? `Cursando (frequência abaixo de ${REGRAS.freq}%)` : 'Aprovado') : 'Cursando'
+  if (fr !== null && fr !== undefined && fr < REGRAS.freq) return 'Reprovado por frequência'
+  if (total >= REGRAS.media) return 'Aprovado'
   if (!vale(recf)) return 'Recuperação final'
-  if (recf >= 60) return 'Aprovado após recuperação final'
-  if (vale(noa)) return Math.max(total, recf, noa) >= 60 ? 'Aprovado após NOA' : 'Reprovado'
+  if (recf >= REGRAS.media) return 'Aprovado após recuperação final'
+  if (vale(noa)) return Math.max(total, recf, noa) >= REGRAS.media ? 'Aprovado após NOA' : 'Reprovado'
   return 'Reprovado'
 }
 // Nota anual final do componente: a maior entre o total, a recuperação final e a NOA
@@ -53,6 +54,6 @@ export function reprovadosPorNota(d, alunoId) {
     const n = [1, 2, 3].map((x) => notaTrimestreAluno(d, alunoId, x, c))
     if (!n.every((x) => x !== null)) return false
     const total = n.reduce((s, x) => s + x, 0), r = (d.rf || []).find((x) => x.aluno_id === alunoId && x.componente_id === c)
-    return total < 60 && !(r && Number(r.nota) >= 60)
+    return total < REGRAS.media && !(r && Number(r.nota) >= REGRAS.media)
   }).length
 }

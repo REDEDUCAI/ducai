@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { perguntar } from '../lib/perguntar'
+import { convidar } from '../lib/convite'
 import { redePadrao } from '../lib/redes'
 
 // Redes que o usuário administra: todas (admin da plataforma) ou as da sua Secretaria de Educação (gestão)
@@ -34,6 +35,12 @@ export function Semed() {
     const { error } = await supabase.rpc('semed_adicionar', { p_rede: rede, p_email: f.email, p_setor: f.setor, p_nivel: f.nivel })
     setMsg(error ? 'Erro: ' + error.message : 'Membro cadastrado na equipe da rede.'); if (!error) { setF({ ...f, email: '' }); ler() }
   }
+  async function convidarEAdicionar() {
+    const nome = await perguntar('Nome da pessoa convidada:'); if (!nome) return
+    const erro = await convidar(f.email, nome)
+    if (erro) return setMsg('Erro: ' + erro)
+    await adicionar()
+  }
   async function remover(id) {
     if (!confirm('Retirar esta pessoa da equipe da rede?')) return
     const { error } = await supabase.from('semed_membros').delete().eq('rede_id', rede).eq('perfil_id', id)
@@ -48,11 +55,12 @@ export function Semed() {
       </div>
       <div className="cartao">
         <div className="linha">
-          <label className="campo">E-mail da pessoa (já cadastrada na DUCAI)<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+          <label className="campo">E-mail da pessoa<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
           <label className="campo">Setor<input value={f.setor} placeholder="Nome do setor na Secretaria" onChange={(e) => setF({ ...f, setor: e.target.value })} /></label>
           <label className="campo">Nível<select value={f.nivel} onChange={(e) => setF({ ...f, nivel: e.target.value })}><option value="pedagogico">Pedagógico</option><option value="gestao">Gestão</option></select></label>
         </div>
         <button disabled={!rede || !f.email || f.setor.trim().length < 2} onClick={adicionar}>Adicionar à equipe</button>
+        {perfil.papel === 'admin' && <button className="link" disabled={!rede || !f.email || f.setor.trim().length < 2} onClick={convidarEAdicionar}>Ainda não tem conta? Convidar e adicionar</button>}
       </div>
       <Msg m={msg} />
       <table className="em-cartoes"><thead><tr><th>Nome</th><th>E-mail</th><th>Setor</th><th>Nível</th><th></th></tr></thead>

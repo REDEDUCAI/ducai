@@ -1,3 +1,4 @@
+import { REGRAS } from '../lib/modelo'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -63,7 +64,7 @@ export default function PainelEscola() {
       <div className="pe-grade">
         {card(p.paraAprovar?.length || 0, 'planos para aprovar', '/para-aprovar', p.paraAprovar?.length ? 'alerta' : 'ok')}
         {card(`${d.planos.aprovado || 0} / ${(d.planos.aprovado || 0) + (d.planos.enviado || 0) + (d.planos.devolvido || 0) + (d.planos.rascunho || 0)}`, 'planos trimestrais aprovados', '/acompanhamento')}
-        {card(p.paralelas?.length || 0, 'paralelas atrasadas (mais de 15 dias)', '/acompanhamento-avaliacoes', p.paralelas?.length ? 'alerta' : 'ok')}
+        {card(p.paralelas?.length || 0, `paralelas atrasadas (mais de ${REGRAS.paralela} dias)`, '/acompanhamento-avaliacoes', p.paralelas?.length ? 'alerta' : 'ok')}
         {card(p.encPendentes || 0, 'encaminhamentos aguardando atendimento', '/encaminhamentos', p.encPendentes ? 'alerta' : 'ok')}
         {card(p.ocorrencias?.length || 0, 'ocorrências aguardando ciência', '/nota10', p.ocorrencias?.length ? 'alerta' : 'ok')}
       </div>

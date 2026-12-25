@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { ANO, fmtData, arred, calcularFrequencia, notaTrimestreAluno, notaEfetiva, situacaoFinal, notaAnualFinal } from './diario'
-import { PONTOS_TRIMESTRE } from './modelo'
+import { PONTOS_TRIMESTRE, REGRAS, corte } from './modelo'
 import { TimbradoTopo, TimbradoRodape } from '../components/Timbrado'
 import { NOTA_AUTONOMO } from './timbre'
 import NomeAluno from '../components/NomeAluno'
@@ -65,7 +65,7 @@ export function panorama(d, tri, trimestres, compId) {
       else if (sits.some((s) => s === 'Reprovado' || s === 'Reprovado por frequência')) resultado = 'Reprovado'
       else if (sits.some((s) => s === 'Recuperação final')) resultado = 'Recuperação final'
     } else if (comNota.length) {
-      const baixas = comNota.filter((c) => cel[c.id].nota < PONTOS_TRIMESTRE[tri] * 0.6).length
+      const baixas = comNota.filter((c) => cel[c.id].nota < PONTOS_TRIMESTRE[tri] * corte()).length
       resultado = baixas ? `${baixas} abaixo da média` : comNota.length === comps.length ? 'Na média' : 'Cursando'
     }
     return { al, cel, faltas: g.faltas - g.compensadas, pctFaltas: g.total ? arred(((g.faltas - g.compensadas) / g.total) * 100) : null, resultado }
@@ -88,7 +88,7 @@ export function TabelaPanorama({ d, tri, trimestres, compId }) {
   const p = panorama(d, tri, trimestres, compId), propria = !!d.turma?.dono_id
   const f = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
   // Cor da nota: verde = na média (60% do valor ou mais); vermelho = abaixo da média
-  const cls = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
+  const cls = (v, max) => (v === null || v === undefined ? '' : v < max * corte() ? 'baixa' : 'media')
   const ano = !tri, cols = ano ? 5 : 2
   return (<>
     <table className="panorama">
@@ -107,7 +107,7 @@ export function TabelaPanorama({ d, tri, trimestres, compId }) {
           <td>{l.faltas}</td><td className={l.pctFaltas > 25 ? 'baixa' : ''}>{l.pctFaltas === null ? '--' : l.pctFaltas.toLocaleString('pt-BR')}</td>{!propria && <td className={l.resultado === 'Aprovado' || l.resultado === 'Na média' ? 'media' : /abaixo|Reprovado|Recupera/.test(l.resultado) ? 'baixa' : ''}>{l.resultado.toUpperCase()}</td>}</tr>
       ))}</tbody>
     </table>
-    <p className="legenda-pan"><span className="media">■ Na média</span> (60% do valor ou mais: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Abaixo da média</span> · <b>--</b> sem nota{!propria && ' · CURSANDO: ainda sem notas suficientes para o resultado'}</p>
+    <p className="legenda-pan"><span className="media">■ Na média</span> ({REGRAS.media}% do valor ou mais) · <span className="baixa">■ Abaixo da média</span> · <b>--</b> sem nota{!propria && ' · CURSANDO: ainda sem notas suficientes para o resultado'}</p>
   </>)
 }
 
@@ -216,7 +216,7 @@ export function linhasAluno(d, al, trimestres) {
   return { linhas, resultado, g: geral[al.id] }
 }
 export const fmtNota = (v) => (v === null || v === undefined ? '--' : arred(v).toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
-export const clsNota = (v, max) => (v === null || v === undefined ? '' : v < max * 0.6 ? 'baixa' : 'media')
+export const clsNota = (v, max) => (v === null || v === undefined ? '' : v < max * corte() ? 'baixa' : 'media')
 
 export function DocBoletim({ d, trimestres, alunoId }) {
   const f = fmtNota, cls = clsNota, propria = !!d.turma?.dono_id
@@ -243,11 +243,11 @@ export function DocBoletim({ d, trimestres, alunoId }) {
             {!propria && <td className={l.sit.startsWith('Aprovado') ? 'media' : /Reprovado|Recupera/.test(l.sit) ? 'baixa' : ''}>{l.sit}</td>}</tr>
         ))}</tbody></table>
         <div className="bol-res">
-          <div><small>Frequência geral</small><b className={g.pct !== null && g.pct < 75 ? 'baixa' : ''}>{g.pct === null ? '--' : String(g.pct).replace('.', ',') + '%'}</b>{g.total ? ` (${g.faltas - g.compensadas} faltas em ${g.total} aulas)` : ''}</div>
+          <div><small>Frequência geral</small><b className={g.pct !== null && g.pct < REGRAS.freq ? 'baixa' : ''}>{g.pct === null ? '--' : String(g.pct).replace('.', ',') + '%'}</b>{g.total ? ` (${g.faltas - g.compensadas} faltas em ${g.total} aulas)` : ''}</div>
           {!propria && <div><small>Resultado no ano</small><b>{resultado}</b></div>}
           <div><small>{propria ? 'Observações do(a) professor(a)' : 'Observações do conselho de classe'}</small><br /><br /></div>
         </div>
-        <p className="legenda-pan"><span className="media">■ Verde</span> na média (60% do valor: 18 de 30 no 1º e 2º tri, 24 de 40 no 3º, 60 de 100 no ano) · <span className="baixa">■ Vermelho</span> abaixo da média · -- sem nota lançada{!propria && ' · Aprovação: 60 pontos e 75% de frequência (Regimento Comum, art. 137)'}. A nota do trimestre já considera a paralela e a recuperação trimestral (vale a maior).</p>
+        <p className="legenda-pan"><span className="media">■ Verde</span> na média ({REGRAS.media}% do valor) · <span className="baixa">■ Vermelho</span> abaixo da média · -- sem nota lançada{!propria && ' · Aprovação: 60 pontos e 75% de frequência (Regimento Comum, art. 137)'}. A nota do trimestre já considera a paralela e a recuperação trimestral (vale a maior).</p>
         <p className="assinaturas">{propria ? <span>Professor(a)</span> : <><span>Pedagogo(a)</span><span>Direção</span></>}<span>Responsável</span></p>
         <Rodape d={d} />
       </div>

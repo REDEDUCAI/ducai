@@ -1,3 +1,4 @@
+import { REGRAS, REGRAS_PADRAO } from '../lib/modelo'
 import { Link } from 'react-router-dom'
 import { usePendencias } from '../lib/pendencias'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -254,12 +255,40 @@ export function RegrasRede() {
         <tbody>{tris.map((t) => <tr key={t.numero}><td>{t.numero}º</td><td>{t.inicio.split('-').reverse().join('/')} a {t.fim.split('-').reverse().join('/')}</td>
           <td><select value={t.trava} onChange={(e) => trava(t.numero, e.target.value)}>{Object.entries(TRAVAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}</tbody></table></div>
       {!tris.length && <p className="aviso">Trimestres de {ANO_LETIVO} não cadastrados para esta rede.</p>}
+      <RegrasEditaveis key={rede} rede={rede} />
       <h3>Distribuição de pontos</h3>
       <p className="dica">Padrão do Regimento Comum de Guarapari (2010, art. 134, §4º): 30, 30 e 40. A soma precisa ser 100. Mude só se a norma da rede mudar.</p>
       <div className="linha">{[0, 1, 2].map((i) => <label key={i} className="campo">{i + 1}º trimestre<input type="number" min={1} max={98} value={pontos[i]} onChange={(e) => setPontos(pontos.map((p, j) => (j === i ? Number(e.target.value) : p)))} /></label>)}
         <button onClick={salvarPontos}>Salvar pontos</button></div>
       <Msg m={msg} />
     </section>
+  )
+}
+
+const CAMPOS_REGRA = [['media', 'Média para aprovação (pontos no ano)', 1], ['freq', 'Frequência mínima (%)', 1], ['busca', 'Alerta da Busca Ativa (% de faltas)', 0.5], ['paralela', 'Prazo da paralela (dias)', 1]]
+const CONDUTAS = [['participou', 'Participou da aula', 1], ['entregou', 'Entregou no prazo', 1], ['ajudou', 'Ajudou um colega', 3], ['material', 'Cuidou do material', 2], ['exemplar', 'Atitude exemplar', 5],
+  ['atraso', 'Atraso ou sem material', -2], ['nao_fez', 'Não fez a atividade', -2], ['conversa', 'Conversa ou celular', -3], ['combinados', 'Descumpriu combinados', -4], ['desrespeito', 'Desrespeito', -5]]
+function RegrasEditaveis({ rede }) {
+  const [r, setR] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { if (rede) supabase.from('redes').select('regras').eq('id', rede).single().then(({ data }) => setR({ ...REGRAS_PADRAO, ...(data?.regras || {}) })) }, [rede])
+  if (!r) return null
+  async function salvar(e) {
+    e.preventDefault()
+    if (!window.confirm('Salvar as regras? Valem para todas as escolas desta rede.')) return
+    const { error } = await supabase.rpc('definir_regras_rede', { p_rede: rede, p_regras: r })
+    setMsg(error ? 'Erro: ' + error.message : 'Regras salvas. Valem para quem entrar ou recarregar a página a partir de agora.')
+  }
+  return (
+    <form className="cartao" onSubmit={salvar}>
+      <h3>Aprovação, faltas, paralela e Nota 10</h3>
+      <p className="dica">Padrão: média 60, frequência 75% (LDB, art. 24, VI), Busca Ativa 7,5% e paralela em 15 dias. Mude só se a norma da rede mudar.</p>
+      <div className="linha">{CAMPOS_REGRA.map(([k, nome, passo]) => <label key={k} className="campo">{nome}<input type="number" step={passo} min={passo} required value={r[k]} onChange={(e) => setR({ ...r, [k]: Number(e.target.value) })} /></label>)}</div>
+      <p className="dica">Pontos das condutas (de 1 a 5). As ocorrências continuam com −5, −8 e −10.</p>
+      <div className="linha">{CONDUTAS.map(([k, nome, p]) => <label key={k} className="campo">{nome} ({p > 0 ? '+' : '−'})<input type="number" min={1} max={5} required value={Math.abs(r.conduta?.[k] ?? p)} onChange={(e) => setR({ ...r, conduta: { ...r.conduta, [k]: Math.sign(p) * Number(e.target.value) } })} /></label>)}</div>
+      <button>Salvar regras</button>
+      <Msg m={msg} />
+    </form>
   )
 }
 
@@ -285,7 +314,7 @@ function ResumoSemana({ perfil, itens, turmas }) {
           <tr key={id}><td><b>{lista[0].o.professor}</b></td><td>{conta(lista, /^Plano/)}</td><td>{conta(lista, /^(Chamada|Conteúdo)/)}</td><td>{conta(lista, /^Notas|avaliação/)}</td><td><button className="link" onClick={() => lembrar(lista)}>⏰ Lembrar</button></td></tr>) })}</tbody></table>}
       <p className="dica">Os números contam turmas e disciplinas com pendência.</p>
       <h3>Alunos em risco</h3>
-      <p><Link to="/panorama">{baixa} com nota abaixo de 60%</Link> · <Link to="/panorama">{faltas} com frequência abaixo de 75%</Link> · <Link to="/busca-ativa">{buscaAtiva} para a Busca Ativa</Link></p>
+      <p><Link to="/panorama">{baixa} com nota abaixo de {REGRAS.media}%</Link> · <Link to="/panorama">{faltas} com frequência abaixo de {REGRAS.freq}%</Link> · <Link to="/busca-ativa">{buscaAtiva} para a Busca Ativa</Link></p>
       <p className="dica">Nota e frequência são contadas por aluno e disciplina.</p>
       {msg && <p className="aviso">{msg}</p>}
     </div>

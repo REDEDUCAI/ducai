@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { TURNOS } from '../lib/turnos'
+import { administrarEscola } from '../lib/modo'
+import { convidar } from '../lib/convite'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
 // Retaguarda › Contas: lista única (Conta Pessoal e rede) e ficha da conta. Só dados da conta, nunca dados de alunos.
@@ -59,6 +61,7 @@ export default function Contas() {
           </div>
         ))}
       </div>}
+      <Convidar recarregar={carregar} />
       <div className="linha filtros-contas">
         <label className="campo">Buscar<input type="search" placeholder="Nome, e-mail ou escola" value={f.busca} onChange={(e) => setF({ ...f, busca: e.target.value })} /></label>
         <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>
@@ -79,7 +82,34 @@ export default function Contas() {
   )
 }
 
+function Convidar({ recarregar }) {
+  const [f, setF] = useState({ nome: '', email: '' })
+  const [msg, setMsg] = useState('')
+  const [indo, setIndo] = useState(false)
+  async function enviar(e) {
+    e.preventDefault()
+    if (!window.confirm(`Enviar o convite para ${f.email}?`)) return
+    setIndo(true); setMsg('')
+    const erro = await convidar(f.email, f.nome)
+    setIndo(false)
+    if (erro) return setMsg('Erro: ' + erro)
+    setMsg('Convite enviado. Abra a conta na lista para definir a função e a escola.'); setF({ nome: '', email: '' }); recarregar()
+  }
+  return (
+    <details className="cartao">
+      <summary>+ Convidar uma pessoa por e-mail</summary>
+      <form className="linha" onSubmit={enviar}>
+        <label className="campo">Nome<input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></label>
+        <label className="campo">E-mail<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <button disabled={indo}>{indo ? 'Enviando...' : 'Enviar convite'}</button>
+      </form>
+      {msg && <p className="aviso">{msg}</p>}
+    </details>
+  )
+}
+
 function Ficha({ c, recarregar }) {
+  const irPara = useNavigate()
   const [d, setD] = useState(null)
   const [u, setU] = useState(null)
   const [escolas, setEscolas] = useState([])
@@ -116,6 +146,18 @@ function Ficha({ c, recarregar }) {
       return r.error ? r : supabase.rpc('registrar_envio', { p_alvo: c.id, p_tipo: tipo })
     }, 'E-mail enviado.')
     setToken(''); setGiro((g) => g + 1)
+  }
+  function exportar() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ gerado_em: new Date().toISOString(), nome: c.nome, email: c.email, funcao: u.papel, plano: c.plano, ...d }, null, 2)], { type: 'application/json' }))
+    a.download = 'conta-ducai.json'; a.click(); URL.revokeObjectURL(a.href)
+  }
+  async function excluir() {
+    const email = window.prompt(`Excluir a conta de ${c.nome || c.email} e os materiais pessoais dela? Não dá para desfazer.\nPara confirmar, digite o e-mail da conta:`)
+    if (!email) return
+    const { error } = await supabase.rpc('excluir_conta', { p_alvo: c.id, p_email: email })
+    if (error) return setMsg('Erro: ' + error.message)
+    await recarregar(); irPara('/usuarios')
   }
   if (!d || !u) return <p>{msg || 'Carregando...'}</p>
   const admin = u.papel === 'admin'
@@ -162,6 +204,15 @@ function Ficha({ c, recarregar }) {
           </div>
           <Turnstile onToken={setToken} reinicio={giro} />
         </div>
+      </div>
+      <div className="cartao">
+        <h3>Vínculos na escola e dados da conta (LGPD)</h3>
+        <div className="linha">
+          {!admin && u.escola_id && <button onClick={async () => setMsg(await administrarEscola(u.escola_id, u.papel === 'professor' ? '/professores' : '/pedagogos'))}>Vincular turmas e disciplinas na escola →</button>}
+          <button onClick={exportar}>Baixar os dados da conta</button>
+          {!admin && <button className="link" onClick={excluir}>Excluir conta</button>}
+        </div>
+        <p className="dica">O arquivo traz só os dados da conta, sem dados de alunos. Os materiais pessoais a própria pessoa baixa em Meu perfil. Conta com vínculo de escola ou rede não é excluída: use Bloquear.</p>
       </div>
       <div className="cartao">
         <h3>Registro de ações da administração</h3>

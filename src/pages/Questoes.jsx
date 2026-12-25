@@ -50,6 +50,8 @@ export default function Questoes() {
   const minhas = daHab.filter((x) => minhaQuestao(x, perfil))
   const visiveis = soMinhas ? minhas : daHab
 
+  const [mostrar, setMostrar] = useState(40) // desenha aos poucos: o banco é grande e pesa no celular
+  useEffect(() => setMostrar(40), [comp, ano, hab, soMinhas])
   const criar = () => { setMsg(''); setFaltaAutorizar(false); setQ({ ...VAZIA, descritor: h?.d && h.d !== 'Não há.' ? h.d : '' }) }
   // Vindo da montagem da prova (?nova=1), o cadastro já abre
   useEffect(() => { if (sp.get('nova')) criar() }, [])
@@ -149,7 +151,7 @@ export default function Questoes() {
         <button type="button" className={soMinhas ? '' : 'link'} onClick={() => setSoMinhas(true)}>✍️ Minhas questões ({minhas.length})</button>
       </div>
       <div className="q-lista">
-        {visiveis.map((x) => (
+        {visiveis.slice(0, mostrar).map((x) => (
           <div key={x.id} className="cartao q-item">
             <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span>{x.formato !== 'objetiva' && <> <span className="selo">{FORMATOS[x.formato]}</span></>} <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : x.autor_id !== perfil.id && x.compartilhada ? 'Compartilhada, não revisada' : autonomo ? 'Minha questão' : 'Rascunho'}</span>{x.compartilhada && x.autor_id === perfil.id && <> <span className="selo ok">Compartilhada</span></>}{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
             {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div>{ds && <div><b>Descritor:</b> {ds}</div>}</div> })()}
@@ -166,6 +168,7 @@ export default function Questoes() {
           </div>
         ))}
         {corte && <RecorteImagem questao={corte} onFechar={() => setCorte(null)} onSalvo={(m) => { setLista((l) => l.map((y) => y.id === corte.id ? { ...y, ...m } : y)); setCorte(null); setMsg('Imagem recortada e salva.') }} />}
+        {visiveis.length > mostrar && <button type="button" onClick={() => setMostrar(mostrar + 40)}>Mostrar mais ({visiveis.length - mostrar})</button>}
         {!visiveis.length && <p className="dica">Nenhuma questão {hab ? 'para esta habilidade' : `(${rotuloAno(ano)}) neste componente`} ainda.</p>}
       </div>
     </section>

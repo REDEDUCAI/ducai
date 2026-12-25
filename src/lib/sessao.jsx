@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { PONTOS_TRIMESTRE } from './modelo'
+import { PONTOS_TRIMESTRE, definirRegras } from './modelo'
 import { supabase } from './supabase'
 import { definirAno, definirRedeEstadual } from './ano'
 import { modoDe } from './modo'
@@ -51,8 +51,8 @@ export function SessaoProvider({ children }) {
         data.ano_ativo = ativo; data.ano = ver; data.arquivo = ver !== ativo
         definirAno(ver)
         // Distribuição de pontos da rede (definida pela Secretaria de Educação da rede; padrão 30/30/40)
-        if (rede) { const r = await supabase.from('redes').select('pontos,tipo').eq('id', rede).maybeSingle(); definirRedeEstadual(r.data?.tipo === 'estadual' && modoDe(data) === 'rede'); if (r.data?.pontos?.length === 3) Object.assign(PONTOS_TRIMESTRE, { 1: r.data.pontos[0], 2: r.data.pontos[1], 3: r.data.pontos[2] }) }
-        if (!rede) definirRedeEstadual(false)
+        if (rede) { const r = await supabase.from('redes').select('pontos,tipo,regras').eq('id', rede).maybeSingle(); definirRedeEstadual(r.data?.tipo === 'estadual' && modoDe(data) === 'rede'); definirRegras(modoDe(data) === 'rede' ? r.data?.regras : null); if (r.data?.pontos?.length === 3) Object.assign(PONTOS_TRIMESTRE, { 1: r.data.pontos[0], 2: r.data.pontos[1], 3: r.data.pontos[2] }) }
+        if (!rede) { definirRedeEstadual(false); definirRegras() }
         setPerfil(data)
       })
   useEffect(() => { if (!sessao) setPerfil(null); else carregarPerfil() }, [sessao])
