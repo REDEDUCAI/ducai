@@ -1326,6 +1326,11 @@ select t.ok('feira: professor vê o resultado', t.conta($$feira_participantes wh
 select t.recusa('feira: código do aluno não é lido', 'select token from feira_participantes', 'permission');
 select t.recusa('feira: ninguém apaga sessão', $$delete from feira_sessoes$$, 'permission');
 select t.sou('profB') \g /dev/null
+-- 0357: Redação do Jornal (mesmas tabelas da Feira, coluna jogo)
+select t.sou('profA') \g /dev/null
+select t.aceita('jornal: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'jor123', 6, 1, 'jornal')$$);
+reset role; set role anon;
+select t.ok('jornal: aluno entra pelo código', feira_entrar_codigo('jor123', current_setting('t.cod'), 'ap1')->>'jogo' = 'jornal');
 reset role;
 reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

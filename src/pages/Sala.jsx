@@ -47,6 +47,7 @@ export default function Sala() {
         <Link to="/sala/atividade/nova"><span>➕</span><b>Nova atividade</b><small>Uma lista serve para os quatro jogos</small></Link>
         <Link to="/sala/cidade"><span>🏙️</span><b>Cidade Cidadã</b><small>Jogo 3D de cidadania para a turma</small></Link>
         <Link to="/sala/feira"><span>🎪</span><b>Feira da Cidade</b><small>Missões de Matemática</small></Link>
+        <Link to="/sala/jornal"><span>🗞️</span><b>Redação do Jornal</b><small>Pautas de Língua Portuguesa</small></Link>
         <Link to="/sala/expedicao"><span>🧭</span><b>DUCAI Expedição</b><small>Mapas e missões de Geografia</small></Link>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
