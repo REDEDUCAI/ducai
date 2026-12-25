@@ -5,6 +5,7 @@ import { rotuloAno } from '../lib/ano'
 import { JOGOS, palavrasValidas, podeJogar } from '../lib/sala'
 import { useSessao } from '../lib/sessao'
 import { useTurmas } from '../components/sala/placar'
+import CompartilharNaRede from '../components/Compartilhar'
 import PrepararOffline from '../components/sala/PrepararOffline'
 import '../components/sala/sala.css'
 
@@ -32,7 +33,7 @@ export default function Sala() {
     <li key={a.id} className="cartao">
       <div><b>{a.titulo}</b><p className="dica">{[a.componentes?.nome, a.ano && rotuloAno(a.ano), contar(palavrasValidas(a.palavras).length, 'palavra'), a.questoes.length > 0 && contar(a.questoes.length, 'questão', 'questões')].filter(Boolean).join(' · ')}</p></div>
       <div className="sl-jogos">{Object.entries(JOGOS).map(([k, j]) => podeJogar(a, k) && <Link key={k} to={`/sala/jogar/${a.id}/${k}`}>{j.icone} {j.nome}</Link>)}</div>
-      <div className="linha sl-acoes">{!a.modelo && <button className="link" onClick={() => nav('/sala/atividade/' + a.id)}>✏️ Editar</button>}<button className="link" onClick={() => copiar(a)}>{a.modelo ? 'Usar uma cópia' : 'Duplicar'}</button>{!a.modelo && <button className="link" onClick={() => excluir(a)}>Excluir</button>}</div>
+      <div className="linha sl-acoes">{!a.modelo && <button className="link" onClick={() => nav('/sala/atividade/' + a.id)}>✏️ Editar</button>}<button className="link" onClick={() => copiar(a)}>{a.modelo ? 'Usar uma cópia' : 'Duplicar'}</button>{!a.modelo && <button className="link" onClick={() => excluir(a)}>Excluir</button>}{!a.modelo && <CompartilharNaRede tipo="atividade" id={a.id} />}</div>
     </li>)
   const minhas = (lista || []).filter((a) => !a.modelo), modelos = (lista || []).filter((a) => a.modelo)
   const comps = [...new Set(modelos.map((a) => a.componentes?.nome).filter(Boolean))].sort((a, b) => a.localeCompare(b))

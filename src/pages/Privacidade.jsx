@@ -52,6 +52,8 @@ export default function Privacidade() {
         <li>As respostas do Pulso do Educador são voluntárias e aparecem apenas somadas, a partir de 10 respostas.</li>
       </ul>
 
+      <p><b>Rede DUCAI (comunidade de professores).</b> A participação é opcional. Quem entra escolhe o que mostrar no perfil; publicações, respostas e materiais compartilhados ficam visíveis aos demais participantes. Os materiais vão como cópia, sem turma, escola ou datas, e não é permitido publicar dados de estudantes. A administração analisa o que for denunciado. Ao sair da Rede DUCAI ou excluir a conta, o perfil e o que a pessoa publicou são apagados; cópias que colegas já tenham feito de uma atividade permanecem com eles.</p>
+
       <h2>6. Onde os dados ficam</h2>
       <p>O banco de dados fica no Supabase, em servidores na cidade de São Paulo. O site é entregue pela Cloudflare, que também faz a verificação contra robôs (Turnstile) nas telas de entrada e cadastro. A Cloudflare também mede as visitas e a velocidade das páginas (Web Analytics), sem cookies. Esses serviços processam os dados apenas para manter a plataforma funcionando. O envio dos e-mails da plataforma é feito pelo serviço Resend. Cópias de segurança do banco são guardadas de forma privada no GitHub, com acesso restrito à administração da plataforma. Esses serviços podem usar servidores fora do Brasil.</p>
 
