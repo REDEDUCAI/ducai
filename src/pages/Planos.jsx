@@ -31,13 +31,12 @@ function Precos() {
   )
 }
 
-export default function Planos() {
+export function ConfigPlanos({ aoMudar }) {
   const precos = usePrecos()
   const PRECOS = { gratis: 'R$ 0', pago: reais(precos['pago/mes']) + '/mês', premium: reais(precos['premium/mes']) + '/mês' }
   const [d, setD] = useState(null)
   const [f, setF] = useState({ email: '', plano: 'pago', ate: '' })
   const [msg, setMsg] = useState('')
-  const [versao, setVersao] = useState(0)
   async function carregar() {
     const [c, l] = await Promise.all([supabase.from('planos_config').select('*').single(), supabase.from('planos_limites').select('*')])
     setD({ ativo: !!c.data?.ativo, exclusao: !!c.data?.exclusao, limites: (l.data || []).sort((x, y) => (x.gratis === 0) - (y.gratis === 0) || (x.pago === 0) - (y.pago === 0) || x.nome.localeCompare(y.nome)) })
@@ -61,15 +60,11 @@ export default function Planos() {
   }
   async function definir(email, plano, ate) {
     const { data, error } = await supabase.rpc('definir_plano', { p_email: email, p_plano: plano, p_ate: ate || null })
-    setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); setVersao((v) => v + 1); carregar() }
+    setMsg(error ? 'Erro: ' + error.message : `${data}: plano ${NOMES[plano]}.`); if (!error) { setF({ ...f, email: '' }); carregar(); aoMudar?.() }
   }
   if (!d) return <p>Carregando...</p>
   return (
-    <section className="ret-assin">
-      <div className="topo-pagina">
-        <h2>Financeiro</h2>
-      </div>
-      <PainelAssinaturas key={versao} />
+    <div className="ret-config">
       <div className="cartao">
         <p>Limites: <span className={'selo ' + (d.ativo ? 'ok' : '')}>{d.ativo ? 'Ligados' : 'Desligados'}</span> {d.ativo ? 'Cada conta segue o seu plano.' : 'Todas as contas usam tudo, sem limite.'}</p>
         <p className="dica">Combinado: ligar só depois do 1º trimestre. Não há cobrança nesta tela.</p>
@@ -97,6 +92,15 @@ export default function Planos() {
         </div>
         <button>Salvar plano</button>
       </form>
+    </div>
+  )
+}
+
+export default function Financeiro() {
+  return (
+    <section className="ret-assin">
+      <div className="topo-pagina"><h2>Financeiro</h2></div>
+      <PainelAssinaturas />
       <PainelPulso />
     </section>
   )

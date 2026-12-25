@@ -5,6 +5,7 @@ import { TURNOS } from '../lib/turnos'
 import { administrarEscola } from '../lib/modo'
 import { convidar } from '../lib/convite'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
+import { ConfigPlanos } from './Planos'
 
 // Retaguarda › Contas: lista única (Conta Pessoal e rede) e ficha da conta. Só dados da conta, nunca dados de alunos.
 const PAPEIS = { pendente: 'Aguardando autorização', professor: 'Professor', pedagogo: 'Pedagogo', admin: 'Administrador' }
@@ -19,7 +20,9 @@ const selos = (c) => <>
   {!c.bloqueado && c.confirmado && c.papel !== 'pendente' && <span className="selo ok">ativa</span>}
 </>
 
-export default function Contas({ pessoais }) {
+// vista: 'rede' (contas das redes, por função), 'assinaturas' (Contas Pessoais, por plano) ou nada (todas)
+export default function Contas({ vista }) {
+  const pessoais = vista === 'assinaturas'
   const { id } = useParams()
   const irPara = useNavigate()
   const [lista, setLista] = useState(null)
@@ -47,7 +50,7 @@ export default function Contas({ pessoais }) {
   }
   const q = f.busca.trim().toLowerCase()
   // Divisões: por plano em Contas pessoais, por função em Usuários. O cartão filtra a lista.
-  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : lista
+  const base = pessoais ? lista.filter((c) => c.pessoal && c.papel !== 'admin') : vista === 'rede' ? lista.filter((c) => !c.pessoal || c.papel === 'admin' || c.papel === 'pendente') : lista
   const campo = pessoais ? 'plano' : 'funcao'
   const divisoes = pessoais
     ? [['todos', 'Contas Pessoais'], ...Object.entries(PLANOS).map(([k, n]) => [k, 'plano ' + n])]
@@ -58,7 +61,9 @@ export default function Contas({ pessoais }) {
     && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
   return (
     <section className="usuarios">
-      <div className="topo-pagina"><h2>{pessoais ? 'Contas pessoais' : 'Usuários'}</h2></div>
+      <div className="topo-pagina"><h2>{pessoais ? 'Contas · Assinaturas' : vista === 'rede' ? 'Contas · Rede' : 'Todas as contas'}</h2></div>
+      {pessoais && <details className="cartao"><summary>Configuração dos planos (limites, preços e recursos)</summary><ConfigPlanos aoMudar={carregar} /></details>}
+      {pessoais && <h3>Usuários por plano</h3>}
       <div className="retaguarda-cartoes ret-divisoes">
         {divisoes.map(([k, texto]) => <button key={k} type="button" className={'pe-card ok' + (f[campo] === k ? ' marcado' : '')} onClick={() => setF({ ...f, [campo]: k })}><b>{contar(k)}</b><span>{texto}</span></button>)}
       </div>
@@ -74,7 +79,7 @@ export default function Contas({ pessoais }) {
       <Convidar recarregar={carregar} />
       <div className="linha filtros-contas">
         <label className="campo">Buscar<input type="search" placeholder="Nome, e-mail ou escola" value={f.busca} onChange={(e) => setF({ ...f, busca: e.target.value })} /></label>
-        {!pessoais && <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>}
+        {!vista && <label className="campo">Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}><option value="todas">Pessoal e rede</option><option value="pessoal">Conta Pessoal</option><option value="rede">Rede</option></select></label>}
         <label className="campo">Situação<select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })}>{Object.entries(FILTROS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
       </div>
       {msg && <p className="aviso">{msg}</p>}

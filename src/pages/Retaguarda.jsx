@@ -37,6 +37,7 @@ function useNumeros() {
       setD({
         erro: r.some((x) => x.error),
         contas: contas?.length, novas: n.count, pendentes: q2((x) => x.papel === 'pendente'), bloqueadas: q2((x) => x.bloqueado),
+        deRede: q2((x) => !x.pessoal || x.papel === 'admin' || x.papel === 'pendente'),
         pessoais: q2((x) => x.pessoal && x.papel !== 'admin'), pagantes: q2((x) => x.pessoal && x.papel !== 'admin' && x.plano !== 'gratis'),
         contestacoes: c.data?.filter((x) => x.status === 'aberta').length, mensagens: m.count,
         recebido: plano?.recebido_mes, ativas: plano?.contas.filter((x) => !x.ate || x.ate >= hoje).length,
@@ -85,15 +86,13 @@ export default function Retaguarda() {
         <Cartao n={d.escolas} texto="escolas ativas" para="/escolas" />
         <Cartao n={d.vinculadas} texto="contas vinculadas às redes" para="/redes" />
       </Setor>
-      <Setor titulo="Contas pessoais" para="/contas-pessoais">
-        <Cartao n={d.pessoais} texto="Contas Pessoais" para="/contas-pessoais" />
-        <Cartao n={d.pagantes} texto="em plano pago" para="/contas-pessoais" />
-        <Cartao n={d.pessoais == null ? null : d.pessoais - d.pagantes} texto="no plano Grátis" para="/contas-pessoais" />
-      </Setor>
-      <Setor titulo="Usuários" para="/usuarios">
+      <Setor titulo="Contas" para="/usuarios">
         <Cartao n={d.contas} texto="contas cadastradas" para="/usuarios" />
         <Cartao n={d.novas} texto="novas nos últimos 7 dias" para="/usuarios?situacao=novas" />
         <Cartao n={d.pendentes} texto="aguardando autorização" para="/usuarios?situacao=pendente" alerta />
+        <Cartao n={d.deRede} texto="Rede: contas" para="/contas-rede" />
+        <Cartao n={d.pessoais} texto="Assinaturas: Contas Pessoais" para="/assinaturas" />
+        <Cartao n={d.pagantes} texto="Assinaturas: em plano pago" para="/assinaturas" />
       </Setor>
       <Setor titulo="Sistema" para="/sistema">
         <Cartao n={cheio(d.uso) == null ? null : cheio(d.uso) + '%'} texto="do plano gratuito do banco em uso" para="/sistema" alerta={cheio(d.uso) >= 70} />

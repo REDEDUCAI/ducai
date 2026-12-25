@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { Fragment, useState, useEffect, lazy, Suspense } from 'react'
 import { MarcaDucai } from './lib/marca'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
@@ -33,8 +33,7 @@ const SETORES = [
   ['/planos', 'Financeiro', ['/planos']],
   ['/administrativo', 'Administrativo', ['/administrativo', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']],
   ['/redes', 'Redes', ['/redes', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede']],
-  ['/contas-pessoais', 'Contas pessoais', ['/contas-pessoais']],
-  ['/usuarios', 'Usuários', ['/usuarios']],
+  ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/usuarios']],
   ['/sistema', 'Sistema', ['/sistema']],
 ]
 const ROTAS_RETAGUARDA = ['/retaguarda', ...SETORES.flatMap((s) => s[2])]
@@ -217,7 +216,10 @@ export default function App() {
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           {retaguarda ? <>
             <NavLink to="/retaguarda" end>Painel</NavLink>
-            {SETORES.map(([para, nome, rotas]) => <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
+            {SETORES.map(([para, nome, rotas]) => nome === 'Contas' ? <Fragment key={para}>{sub('Contas', rotas, <>
+              <NavLink to="/contas-rede">Rede</NavLink>
+              <NavLink to="/assinaturas">Assinaturas</NavLink>
+            </>)}</Fragment> : <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
@@ -316,7 +318,8 @@ export default function App() {
           {admin && <Route path="/administrativo" element={<SetorAdministrativo />} />}
           {admin && <Route path="/redes" element={<SetorRedes />} />}
           {admin && <Route path="/sistema" element={<SetorSistema />} />}
-          {admin && <Route path="/contas-pessoais" element={<Usuarios key="pessoais" pessoais />} />}
+          {admin && <Route path="/contas-rede" element={<Usuarios key="rede" vista="rede" />} />}
+          {admin && <Route path="/assinaturas" element={<Usuarios key="assinaturas" vista="assinaturas" />} />}
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr || perfil.coordenacao) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           {admin && <Route path="/mensagens" element={<Mensagens />} />}
