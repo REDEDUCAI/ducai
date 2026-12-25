@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { enviarFoto, removerFoto, useFoto } from '../lib/foto'
 import { modoDe, podeAutonomo, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
 import MeuPlano from '../components/MeuPlano'
-import Programa from '../components/Programa'
+import Programa, { SeloPerfil } from '../components/Programa'
 import FormCpf from '../components/FormCpf'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
@@ -44,8 +44,9 @@ export default function MeuPerfil() {
   return (
     <section>
       <h2>Meu perfil</h2>
-      <div className="cartao foto-perfil">
+      <div className="cartao foto-perfil topo-perfil">
         {foto ? <img className="foto" src={foto} alt="Sua foto de perfil" /> : <span className="foto" aria-hidden="true">{(perfil.nome || perfil.email)[0].toUpperCase()}</span>}
+        <SeloPerfil nome={perfil.nome || perfil.email} />
         <div>
           <div className="abas">
             <label className="botao-arquivo">{enviando ? 'Enviando...' : foto ? 'Trocar foto' : 'Colocar foto'}

@@ -1498,3 +1498,6 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 }
 .reaproveitar { align-items: flex-end; flex-wrap: wrap; }
 .botao-arquivo { display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 1rem; border-radius: 8px; border: 1px solid #16336b; color: #16336b; background: #fff; font-weight: 600; cursor: pointer; }
+.foto-perfil.topo-perfil { flex-direction: column; text-align: center; }
+.topo-perfil h3, .topo-perfil p { margin: 0; max-width: 32rem; }
+.topo-perfil .abas { justify-content: center; }
