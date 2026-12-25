@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ANOS, CONTEUDOS, JOGOS, missoesDe, nomeTri, resultado, rotuloHab } from '../lib/expedicao'
+import AntesDepois from '../components/AntesDepois'
 import AvisoCodigos from '../components/AvisoCodigos'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
@@ -116,6 +117,11 @@ function Painel({ s, mudar }) {
         <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td>{p.extras?.caca ? `${p.extras.caca} de ${s.caca?.length || CACA_PADRAO.length}` : '—'}</td>{JOGOS.map((j) => <td key={j.chave}>{p.extras?.[j.chave] ? `${p.extras[j.chave].certas} de ${p.extras[j.chave].total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
         : <p className="dica">Ninguém entrou ainda.</p>}
       {jogando.length > 0 && <p><button onClick={() => window.print()}>Imprimir relatório</button></p>}
+      <AntesDepois titulo="Trilha de Retomada: antes → depois, por habilidade" colunas={[...new Set(lista.map((m) => m.hab))]} rotulo={(h) => rotuloHab(s.ano, h)}
+        linhas={jogando.map((p) => {
+          const contas = (f) => Object.fromEntries(Object.entries(resultado(lista, f)).map(([h, r]) => [h, [r.certas, r.feitas]]))
+          return { id: p.aluno_id, numero: p.a?.numero, nome: p.a?.nome, antes: contas(p.missoes), depois: contas(Object.fromEntries(Object.entries(p.extras?.retomada || {}).map(([k, a]) => [k, { a }]))) }
+        })} />
       {jogando.filter((p) => p.extras?.cidade).map((p) => <details key={p.aluno_id}><summary>Cidade de {p.a?.nome}</summary><div style={{ maxWidth: '20rem' }}><Desenho grade={p.extras.cidade.grade} /></div><p>{p.extras.cidade.texto}</p></details>)}
       <AvisoCodigos tipo="expedicao" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}

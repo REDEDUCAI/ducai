@@ -36,10 +36,18 @@ export function registrosDaExpedicao(sessoes = []) {
         const x = (revisao[h] ||= [0, 0]); x[0] += c; x[1] += t
       }
       somar('revisão', revisao)
+      const retomada = {}
+      for (const m of lista) {
+        const a = p.extras?.retomada?.[m.id]; if (a === undefined) continue
+        const x = (retomada[codigo(s.ano, m.hab)] ||= [0, 0]); if (a) x[0]++; x[1]++
+      }
+      somar('retomada', retomada)
     }
   }
-  return [...grupos.values()]
+  return depoisDaRetomada(grupos)
 }
+// A Aprendizagem vale o registro mais recente: no mesmo dia, a retomada vem depois da atividade
+const depoisDaRetomada = (grupos) => [...grupos.values()].sort((a, b) => a.id.includes('|retomada|') - b.id.includes('|retomada|'))
 
 export function registrosDaFeira(sessoes = []) {
   const grupos = new Map()
@@ -47,16 +55,19 @@ export function registrosDaFeira(sessoes = []) {
     const data = (p.visto_em || p.entrou_em || s.criado_em).slice(0, 10)
     // Redação do Jornal Máquina do Tempo e Laboratório de Ciências usam as mesmas tabelas da Feira
     const [nome, calcular] = { jornal: ['Redação do Jornal', resultadoJornal], maquina: ['Máquina do Tempo', resultadoMaquina], laboratorio: ['Laboratório de Ciências', resultadoLaboratorio] }[s.jogo] || ['Feira da Cidade']
-    const feitas = Object.fromEntries([...p.feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]))
-    for (const [h, r] of Object.entries(calcular ? calcular(s.ano, s.tri, p.feitas).habilidades : resultadoFeira(s.ano, s.tri, feitas))) {
-      if (!r.feitas) continue
-      const nivel = r.certas / r.feitas >= 0.6 ? 'parcial' : 'retomar'
-      const chave = [s.id, h, nivel].join('|')
-      const g = grupos.get(chave) || { id: 'jogo|feira|' + chave, habilidade: h, data, nivel, alunos: [],
-        texto: `${nome}: ${nivel === 'parcial' ? '60% ou mais' : 'menos de 60%'} de acerto` }
-      g.alunos.push(p.aluno_id); if (data > g.data) g.data = data
-      grupos.set(chave, g)
+    for (const [registro, retomada] of [[p.feitas, false], [p.retomada || '', true]]) {
+      if (!/[01]/.test(registro)) continue
+      const feitas = Object.fromEntries([...registro].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]))
+      for (const [h, r] of Object.entries(calcular ? calcular(s.ano, s.tri, registro).habilidades : resultadoFeira(s.ano, s.tri, feitas))) {
+        if (!r.feitas) continue
+        const nivel = r.certas / r.feitas >= 0.6 ? 'parcial' : 'retomar'
+        const chave = [s.id, retomada ? 'retomada' : 'atividade', h, nivel].join('|')
+        const g = grupos.get(chave) || { id: 'jogo|feira|' + chave, habilidade: h, data, nivel, alunos: [],
+          texto: `${nome}${retomada ? ', retomada' : ''}: ${nivel === 'parcial' ? '60% ou mais' : 'menos de 60%'} de acerto` }
+        g.alunos.push(p.aluno_id); if (data > g.data) g.data = data
+        grupos.set(chave, g)
+      }
     }
   }
-  return [...grupos.values()]
+  return depoisDaRetomada(grupos)
 }

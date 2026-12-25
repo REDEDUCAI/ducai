@@ -5,6 +5,7 @@ import { BARRACAS, TOTAL, acertou, lerNumero, missoesDe } from '../lib/feira'
 import { pautasDe } from '../lib/jornal'
 import { viagensDe } from '../lib/maquina'
 import { experienciasDe } from '../lib/laboratorio'
+import { itens, posicoes } from '../lib/retomada'
 import Verificacao from '../components/Verificacao'
 import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import '../components/feira/feira.css'
@@ -30,27 +31,28 @@ export default function FeiraJogo() {
   const teste = codigo === 'teste'
   const chave = `ducai-${jogo}-${codigo}`
   const q = new URLSearchParams(location.search)
-  const [aluno, setAluno] = useState(teste ? { semente: String(Date.now()), ano: Number(q.get('ano')) || 6, tri: Number(q.get('tri')) || 1, aberta: true, feitas: VAZIO } : null)
+  const [aluno, setAluno] = useState(teste ? { semente: String(Date.now()), ano: Number(q.get('ano')) || 6, tri: Number(q.get('tri')) || 1, aberta: true, feitas: VAZIO, retomada: VAZIO } : null)
   const [carregando, setCarregando] = useState(!teste)
   const [codAluno, setCodAluno] = useState('')
   const [verif, setVerif] = useState(null)
   const [msg, setMsg] = useState('')
   const [aberta, setAberta] = useState(null)
+  const [volta, setVolta] = useState(null) // questão aberta na Trilha de Retomada (posição original)
   const enviado = useRef(VAZIO)
   const atual = useRef(null); atual.current = aluno
 
   async function enviar() {
     const a = atual.current
-    if (teste || !a?.token || a.feitas === enviado.current) return
-    const { data, error } = await supabase.rpc('feira_salvar', { p_token: a.token, p_feitas: a.feitas })
+    if (teste || !a?.token || a.feitas + a.retomada === enviado.current) return
+    const { data, error } = await supabase.rpc('feira_salvar', { p_token: a.token, p_feitas: a.feitas, p_retomada: a.retomada })
     if (error || !data) return setMsg('Sem conexão. Suas respostas estão guardadas neste aparelho e serão enviadas depois.')
-    enviado.current = data.feitas; setMsg(data.aberta ? '' : 'A sessão foi encerrada pelo professor.')
-    setAluno((x) => ({ ...x, aberta: data.aberta, feitas: juntar(data.feitas, x.feitas) }))
+    enviado.current = data.feitas + data.retomada; setMsg(data.aberta ? '' : 'A sessão foi encerrada pelo professor.')
+    setAluno((x) => ({ ...x, aberta: data.aberta, feitas: juntar(data.feitas, x.feitas), retomada: juntar(data.retomada || VAZIO, x.retomada) }))
   }
   function entrou(data) {
     if (data.jogo && data.jogo !== jogo) return location.replace(`/${data.jogo}/${codigo}${location.hash}`)
-    quem(chave, data.token); enviado.current = data.feitas
-    setAluno({ ...data, feitas: juntar(data.feitas, guardar(chave + data.token) || '') })
+    quem(chave, data.token); enviado.current = data.feitas + (data.retomada || VAZIO)
+    setAluno({ ...data, feitas: juntar(data.feitas, guardar(chave + data.token) || ''), retomada: juntar(data.retomada || VAZIO, guardar(chave + data.token + 'r') || '') })
   }
   useEffect(() => {
     document.title = j.nome
@@ -69,7 +71,7 @@ export default function FeiraJogo() {
 
   async function sair() {
     await enviar()
-    sairDaAtividade('feira', aluno.token, [chave, chave + aluno.token], atual.current.feitas !== enviado.current)
+    sairDaAtividade('feira', aluno.token, [chave, chave + aluno.token, chave + aluno.token + 'r'], atual.current.feitas + atual.current.retomada !== enviado.current)
   }
   async function entrar(e, respostas = null) {
     e?.preventDefault(); setMsg('')
@@ -84,6 +86,15 @@ export default function FeiraJogo() {
     const novo = { ...aluno, feitas }
     setAluno(novo); atual.current = novo
     if (!teste) { guardar(chave + aluno.token, feitas); const n = feitas.replaceAll('-', '').length; if (n === 5 || n === TOTAL) enviar() }
+  }
+
+  const trilha = useMemo(() => (aluno && !aluno.feitas.includes('-') ? itens(jogo, aluno.ano, aluno.tri, aluno.semente, aluno.feitas) : []), [aluno?.semente, aluno?.feitas])
+  const pendente = () => posicoes(jogo, atual.current.ano, atual.current.tri, atual.current.feitas).find((i) => atual.current.retomada[i] === '-')
+  function retomar(i, certa) {
+    const retomada = juntar(aluno.retomada, VAZIO.slice(0, i) + (certa ? '1' : '0'))
+    const novo = { ...aluno, retomada }
+    setAluno(novo); atual.current = novo
+    if (!teste) { guardar(chave + aluno.token + 'r', retomada); if (pendente() === undefined) enviar() }
   }
 
   if (!aluno) return (
@@ -104,8 +115,15 @@ export default function FeiraJogo() {
     <div className={'fr-pagina' + j.classe}>
       <header className="fr-topo"><h1>{j.icone} {j.nome}</h1><span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano, {aluno.tri}º tri</span><b>{j.pontos(certas)}</b>{!teste && <button className="fr-sec" onClick={sair}>Sair / próximo aluno</button>}</header>
       {msg && <p className="fr-erro" role="status">{msg}</p>}
-      {aberta === null ? <>
+      {volta !== null ? <>
+        <p className="fr-cartao">🔁 Trilha de Retomada: questão {trilha.findIndex((m) => m.id === volta + 1) + 1} de {trilha.length}</p>
+        <Missao key={'r' + volta} j={{ ...j, voltar: 'Sair da retomada', continuar: 'Continuar' }} m={trilha.find((m) => m.id === volta + 1)}
+          responder={(c) => retomar(volta, c)} voltar={(feita) => setVolta(feita ? pendente() ?? null : null)} />
+      </> : aberta === null ? <>
         {fim && <p className="fr-cartao">🎉 {j.fim} e acertou {certas} de {TOTAL}.</p>}
+        {trilha.length > 0 && (trilha.some((m) => aluno.retomada[m.id - 1] === '-')
+          ? aluno.aberta && <div className="fr-cartao"><p>🔁 <b>Trilha de Retomada</b>: cerca de 5 minutos só com o que você errou.</p><button onClick={() => setVolta(pendente())}>Começar a retomada</button></div>
+          : <p className="fr-cartao">🔁 Retomada concluída: você acertou {trilha.filter((m) => aluno.retomada[m.id - 1] === '1').length} de {trilha.length}.</p>)}
         {!aluno.aberta && <p className="fr-cartao">Esta sessão está encerrada.</p>}
         <div className="fr-feira">{missoes.map((m, i) => { const f = feitas[m.id - 1]; return (
           <button key={m.id} className={'fr-barraca' + (f === '-' ? '' : f === '1' ? ' certa' : ' errada')} disabled={f !== '-' || !aluno.aberta} onClick={() => setAberta(i)}>
@@ -141,10 +159,10 @@ function Missao({ j, m, responder, voltar }) {
           <div className="fr-dinheiro">{DINHEIRO.map((v) => <button key={v} className={v >= 2 ? 'fr-nota' : 'fr-moeda'} onClick={() => setPago([...pago, v])}>{v >= 1 ? 'R$ ' + v : Math.round(v * 100) + ' c'}</button>)}</div>
           <div className="fr-resposta"><b>{reais(total)}</b><button className="fr-sec" onClick={() => setPago(pago.slice(0, -1))} disabled={!pago.length}>Desfazer</button><button disabled={!pago.length} onClick={() => conferir(total)}>Entregar</button></div>
         </>}
-        <button className="fr-sec" onClick={voltar}>← {j.voltar}</button>
+        <button className="fr-sec" onClick={() => voltar(false)}>← {j.voltar}</button>
       </> : <>
         <p className={certa ? 'fr-certo' : 'fr-erro'} role="status">{certa ? 'Muito bem! ' : 'Não foi dessa vez. '}{m.porque}</p>
-        <button onClick={voltar}>{j.continuar}</button>
+        <button onClick={() => voltar(true)}>{j.continuar}</button>
       </>}
     </div>)
 }

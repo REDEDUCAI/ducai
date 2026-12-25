@@ -1250,6 +1250,9 @@ reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
 select t.aceita('expedição: professor gera link individual', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$);
 select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 1000') = 1);
+reset role; update expedicao_participantes set missoes = jsonb_set(missoes, '{1,a}', 'false') where token = t.i('etk'); set role anon;
+select t.aceita('retomada: expedição grava', $$select expedicao_extra(t.i('etk'), 'retomada', '{"1":true,"2":false}'); select expedicao_extra(t.i('etk'), 'retomada', '{"1":false}')$$);
+reset role; select t.ok('retomada: expedição, só do erro e a primeira vale', (select extras->'retomada' = '{"1":true}'::jsonb from expedicao_participantes where token = t.i('etk'))); set role authenticated;
 reset role; set role anon;
 select t.aceita('expedição: aluno salva a cidade', $$select expedicao_extra(t.i('etk'), 'cidade', '{"texto":"ok"}')$$);
 select t.aceita('expedição: aluno grava a revisão', $$select expedicao_extra(t.i('etk'), 'rev1', '{"certas":8,"total":10}')$$);
@@ -1344,9 +1347,12 @@ insert into t.id select 'ftk', token from feira_participantes where sessao_id = 
 set role anon;
 select t.ok('feira: grava', feira_salvar(t.i('ftk'), '10--------')->>'feitas' = '10--------');
 select t.ok('feira: não refaz missão', feira_salvar(t.i('ftk'), '011-------')->>'feitas' = '101-------');
+select t.ok('retomada: só depois da atividade completa', feira_salvar(t.i('ftk'), '----------', '-1--------')->>'retomada' = '----------');
+select t.ok('retomada: só do que errou', feira_salvar(t.i('ftk'), '1011111111', '11--------')->>'retomada' = '-1--------');
+select t.ok('retomada: vale a primeira resposta', feira_salvar(t.i('ftk'), '----------', '-0--------')->>'retomada' = '-1--------');
 reset role; set role authenticated;
 select t.sou('profA') \g /dev/null
-select t.ok('feira: professor vê o resultado', t.conta($$feira_participantes where feitas = '101-------'$$) = 1);
+select t.ok('feira: professor vê o resultado', t.conta($$feira_participantes where feitas = '1011111111' and retomada = '-1--------'$$) = 1);
 select t.recusa('feira: código do aluno não é lido', 'select token from feira_participantes', 'permission');
 select t.recusa('feira: ninguém apaga sessão', $$delete from feira_sessoes$$, 'permission');
 select t.sou('profB') \g /dev/null
