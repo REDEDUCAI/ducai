@@ -6,7 +6,8 @@ import { MarcaDucai } from '../lib/marca'
 import { TimbradoTopo, TimbradoRodape } from '../components/Timbrado'
 import { ANO, fmtData } from '../lib/diario'
 
-// Emitir solicitação de avanço (secretaria): escolhe o aluno, os dados vêm preenchidos, escolhe quem assina e imprime.
+// Emitir solicitação de avanço (secretaria): escolhe o aluno, os dados vêm preenchidos, escolhe quem assina e emite.
+// A tela de emissão mostra só o documento; os filtros ficam na tela anterior.
 // A regra citada vem do regimento da própria rede (Configuração da rede); nada de uma rede aparece em outra.
 const semAcento = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
@@ -20,6 +21,7 @@ export default function RequerimentoAvanco() {
   const [busca, setBusca] = useState('')
   const [id, setId] = useState(inicial)
   const [quem, setQuem] = useState('')
+  const [emitido, setEmitido] = useState(false)
   useEffect(() => {
     let q = supabase.from('escolas').select('id,nome,logo,endereco,telefone,email_contato,redes(nome,tipo,uf,municipio,logo,movimento)').eq('modo', 'institucional').order('nome')
     if (!admin) q = q.in('id', perfil.secretariaEscolas?.length ? perfil.secretariaEscolas : [perfil.escola_id || '00000000-0000-0000-0000-000000000000'])
@@ -43,14 +45,9 @@ export default function RequerimentoAvanco() {
     .filter(([n], i, l) => n && l.findIndex((x) => x[0]?.toUpperCase() === n.toUpperCase()) === i) : []
   const resp = pessoas[quem === '' ? -1 : Number(quem)]
   const linha = (rotulo, valor) => <p className="req-campo"><span>{rotulo}</span><b>{valor || ''}</b></p>
-  return (
-    <div className="relatorio retrato">
-      <style>{`@page { size: A4 portrait; margin: 15mm; }
-@media screen { .relatorio { max-width: 210mm; margin: 0 auto; } .req { padding: 15mm; } }
-.req p { margin: .3rem 0; line-height: 1.35; text-align: justify; } .req h2 { text-align: center; font-size: 12pt; margin: .5rem 0; } .req h3 { font-size: 10.5pt; margin: .5rem 0 .1rem; }
-.req-campo { display: flex; gap: .5rem; align-items: flex-end; } .req-campo span { white-space: nowrap; } .req-campo b { flex: 1; border-bottom: 1px solid #000; min-height: 1.3em; }
-.req-pautas div { border-bottom: 1px solid #000; height: 1.6rem; }
-.req-assina { margin: 1.8rem auto 0; width: 70%; border-top: 1px solid #000; text-align: center; padding-top: .2rem; }`}</style>
+  const semAvanco = rede?.movimento?.avancado?.ativo === false
+  if (!emitido || semAvanco) return (
+    <div className="relatorio">
       <div className="so-tela cartao">
         <div className="linha">
           <Link className="voltar" to="/areadetrabalho">‹ Voltar</Link>
@@ -58,10 +55,26 @@ export default function RequerimentoAvanco() {
           <label className="campo">Filtrar aluno<input value={busca} placeholder="Digite o nome" onChange={(ev) => setBusca(ev.target.value)} /></label>
           <label className="campo">Aluno<select value={id} onChange={(ev) => { setId(ev.target.value); setQuem('') }}><option value="">em branco</option>{achados.map((x) => <option key={x.id} value={x.id}>{x.nome} · {x.turmas.nome}</option>)}</select></label>
           <label className="campo">Quem vai assinar<select value={quem} onChange={(ev) => setQuem(ev.target.value)}><option value="">em branco (preencher à mão)</option>{pessoas.map(([n, p], i) => <option key={n} value={i}>{n} ({p})</option>)}</select></label>
-          <button onClick={() => window.print()}>🖨 Imprimir / salvar em PDF</button>
+          <button onClick={() => setEmitido(true)}>Emitir documento</button>
         </div>
       </div>
-      {rede?.movimento?.avancado?.ativo === false ? <p className="centro">O regimento desta rede não usa o avanço.</p> : <div className="pdf folha req">
+      {semAvanco && <p className="centro">O regimento desta rede não usa o avanço.</p>}
+    </div>
+  )
+  return (
+    <div className="relatorio retrato">
+      <style>{`@page { size: A4 portrait; margin: 15mm; }
+@media screen { .relatorio { max-width: 210mm; margin: 0 auto; } .req { padding: 15mm; } }
+.req-barra { justify-content: space-between; align-items: center; padding: .5rem 0; }
+.req p { margin: .3rem 0; line-height: 1.35; text-align: justify; } .req h2 { text-align: center; font-size: 12pt; margin: .5rem 0; } .req h3 { font-size: 10.5pt; margin: .5rem 0 .1rem; }
+.req-campo { display: flex; gap: .5rem; align-items: flex-end; } .req-campo span { white-space: nowrap; } .req-campo b { flex: 1; border-bottom: 1px solid #000; min-height: 1.3em; }
+.req-pautas div { border-bottom: 1px solid #000; height: 1.6rem; }
+.req-assina { margin: 1.8rem auto 0; width: 70%; border-top: 1px solid #000; text-align: center; padding-top: .2rem; }`}</style>
+      <div className="so-tela linha req-barra">
+        <button className="voltar" onClick={() => setEmitido(false)}>‹ Voltar</button>
+        <button onClick={() => window.print()}>🖨 Imprimir / salvar em PDF</button>
+      </div>
+      <div className="pdf folha req">
         <TimbradoTopo rede={rede} escola={esc} />
         <h2>SOLICITAÇÃO DE AVANÇO DE ESTUDO</h2>
         <p>À Direção e à Equipe Pedagógica da escola.</p>
@@ -85,7 +98,7 @@ export default function RequerimentoAvanco() {
         <p>Recebido em ____/____/________.</p>
         <div className="req-assina">Assinatura e função de quem recebeu</div>
         <TimbradoRodape escola={esc} />
-      </div>}
+      </div>
       <MarcaDucai />
     </div>
   )
