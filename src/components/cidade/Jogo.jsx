@@ -57,6 +57,9 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
   }
   useEffect(() => { if (!salvar) return; const t = setInterval(() => gravar(), pausado ? 8000 : 30000); return () => clearInterval(t) }, [salvar, pausado])
 
+  // Antes de sair, tenta enviar o que ficou pendente
+  async function sair() { if (pendente.current) await gravar(); aoSair(!!pendente.current) }
+
   function desenharMapa(eu, alvos, distancia) {
     if (metros.current) metros.current.textContent = distancia == null ? '' : ` a\u00a0${Math.round(distancia)}\u00a0m`
     const c = mapa.current; if (!c) return
@@ -127,6 +130,7 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
       <div className="cc-topo">
         <div className="cc-placar"><b>{pontos.total}</b> pontos · {pontos.concluidas}/10 missões{estado?.aluno && <> · {estado.aluno}</>}
           <small>{proxima ? <>Objetivo: {proxima.id}. {proxima.nome} (siga a seta)<b ref={metros} /></> : 'Todas as missões concluídas! Procure placas e lixo.'}</small></div>
+        {salvar && aoSair && <button onClick={sair} aria-label="Sair / próximo aluno">🚪 Sair</button>}
         <button onClick={() => { som.current.iniciar(); setJanela({ tipo: 'menu' }) }}>☰ Menu</button>
       </div>
       <canvas className="cc-mapa" ref={mapa} width="160" height="160" role="img" aria-label="Mapa da cidade" />
@@ -149,7 +153,7 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
           {conquistas.length > 0 && <p>🏅 {conquistas.join(' · ')}</p>}
           <label><input type="checkbox" checked={comSom} onChange={(e) => { setComSom(e.target.checked); som.current.ligar(e.target.checked) }} /> Som</label>
           <label>Qualidade dos gráficos <select value={qualidade} onChange={(e) => { setQualidade(e.target.value); try { localStorage.setItem('ducai-cidade-qualidade', e.target.value) } catch { /* sem armazenamento */ } }}><option value="auto">Automática</option><option value="baixa">Econômica</option><option value="alta">Alta</option></select></label>
-          <div className="cc-botoes"><button autoFocus onClick={() => setJanela(null)}>Continuar</button>{aoSair && <button className="cc-sec" onClick={aoSair}>Sair do jogo</button>}</div></>
+          <div className="cc-botoes"><button autoFocus onClick={() => setJanela(null)}>Continuar</button>{aoSair && <button className="cc-sec" onClick={salvar ? sair : () => aoSair()}>{salvar ? 'Sair / próximo aluno' : 'Sair do jogo'}</button>}</div></>
         : janela.tipo === 'placa' ? <>
           <h2>ℹ️ Você sabia?</h2><p>{PLACAS[janela.id - 1][2]}</p>{janela.nova && <p><b>+10 pontos</b></p>}
           <button autoFocus onClick={continuar}>Continuar</button></>

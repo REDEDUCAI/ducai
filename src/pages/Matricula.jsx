@@ -1,3 +1,4 @@
+import { CampoGenitor } from '../components/DadosAluno'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -69,7 +70,8 @@ export default function Matricula() {
           {C({ k: 'cpf', l: 'CPF', inputMode: 'numeric' })}{C({ k: 'nis', l: 'NIS', inputMode: 'numeric' })}{C({ k: 'certidao_nascimento', l: 'Certidão de nascimento (matrícula)', style: { minWidth: 260 } })}
         </div></fieldset>
         <fieldset className="cartao"><legend>Filiação e responsável</legend><div className="linha">
-          {C({ k: 'filiacao_1', l: 'Filiação 1', style: { minWidth: 240 } })}{C({ k: 'filiacao_2', l: 'Filiação 2', style: { minWidth: 240 } })}
+          <CampoGenitor rotulo="Nome completo da mãe" valor={f.filiacao_1} mudar={(v) => setF({ ...f, filiacao_1: v })} />
+          <CampoGenitor rotulo="Nome completo do pai" valor={f.filiacao_2} mudar={(v) => setF({ ...f, filiacao_2: v })} />
           {C({ k: 'responsavel_nome', r: true, l: 'Responsável legal', style: { minWidth: 240 } })}{C({ k: 'responsavel_parentesco', r: true, l: 'Parentesco' })}{C({ k: 'responsavel_cpf', l: 'CPF do responsável', inputMode: 'numeric' })}
         </div></fieldset>
         <fieldset className="cartao"><legend>Contato e endereço</legend><div className="linha">

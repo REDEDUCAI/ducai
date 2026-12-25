@@ -5,9 +5,10 @@ import { supabase } from '../lib/supabase'
 export default function CodigosTurma({ turma, nomeTurma }) {
   const [aberto, setAberto] = useState(false)
   const [alunos, setAlunos] = useState(null)
+  const carregar = () => supabase.from('alunos').select('id,numero,nome,codigo_acesso').eq('turma_id', turma).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
   useEffect(() => {
     setAlunos(null)
-    if (aberto && turma) supabase.from('alunos').select('id,numero,nome,codigo_acesso').eq('turma_id', turma).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
+    if (aberto && turma) carregar()
   }, [aberto, turma])
 
   // Janela própria: imprime só os recortes, um por aluno
@@ -33,12 +34,19 @@ export default function CodigosTurma({ turma, nomeTurma }) {
     setAlunos((l) => l.map((x) => (x.id === a.id ? { ...x, codigo_acesso: data } : x)))
   }
 
+  async function gerar() {
+    if (!window.confirm('Gerar novos códigos para a turma toda? Os atuais deixam de valer.')) return
+    const { error } = await supabase.rpc('novos_codigos_turma', { p_turma: turma })
+    if (error) return window.alert('Não foi possível gerar: ' + error.message)
+    carregar()
+  }
+
   if (!turma) return null
   return (
     <details onToggle={(e) => setAberto(e.currentTarget.open)}>
       <summary>Códigos dos alunos desta turma</summary>
       {!alunos ? <p className="dica">Carregando...</p> : !alunos.length ? <p className="dica">Essa turma ainda não tem estudantes cadastrados.</p> : <>
-        <p><button type="button" onClick={imprimir}>Imprimir códigos</button></p>
+        <p className="linha"><button type="button" onClick={imprimir}>Imprimir códigos</button><button type="button" className="link" onClick={gerar}>Gerar novos códigos da turma</button></p>
         <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th><th>Código</th><th></th></tr></thead>
           <tbody>{alunos.map((a) => <tr key={a.id}><td>{a.numero}</td><td>{a.nome}</td><td><b>{a.codigo_acesso}</b></td><td><button type="button" className="link" onClick={() => trocar(a)}>Novo código</button></td></tr>)}</tbody></table></div>
         <p className="dica">O código é o mesmo em todas as atividades online. Entregue a cada aluno só o dele; se vazar, gere um novo.</p>

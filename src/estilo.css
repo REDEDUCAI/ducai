@@ -1584,3 +1584,13 @@ button.link.perigo { color: #b42318; border-color: #b42318; align-self: flex-sta
   .usuarios .cartao { min-width: 0; overflow-wrap: anywhere; }
   main textarea { max-width: 100%; box-sizing: border-box; }
 }
+
+/* Verificação do aluno depois do código (telas públicas das atividades) */
+.verificacao { position: fixed; inset: 0; z-index: 30; overflow: auto; display: grid; place-items: center; padding: 1rem; background: #0f2a43; }
+.verificacao > div { width: min(100%, 26rem); background: #fff; color: #111; border-radius: 1rem; padding: 1.2rem; text-align: center; }
+.verificacao h2 { font-size: 1.2rem; }
+.verificacao [role=alert] { color: #b91c1c; }
+.verificacao-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+.verificacao-opcoes button { padding: .9rem .4rem; }
+.verificacao .verificacao-voltar { background: none; border: 0; color: #444; text-decoration: underline; }
+.campo-genitor { display: inline-flex; flex-direction: column; gap: .2rem; }

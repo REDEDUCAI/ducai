@@ -1,3 +1,4 @@
+import DadosAluno from '../components/DadosAluno'
 import { situacaoAluno, matriculaTardia } from '../lib/diario'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
@@ -93,6 +94,7 @@ export default function FichaAluno() {
         {equipe && <><Link className="botao" to={`/acompanhamento-turma?turma=${al.turma_id}&aluno=${al.id}`}>+ Registrar intervenção</Link>
         <Link className="botao" to={`/educacao-especial?turma=${al.turma_id}&aluno=${al.id}`}>PEI</Link></>}
       </div>
+      <DadosAluno key={al.id} aluno={al.id} />
       {equipe && <div className="abas">{ABAS.map(([k, t]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => setAba(k)}>{t}{k === 'intervencoes' ? ` (${inter.length})` : k === 'encaminhamentos' ? ` (${enc.length})` : k === 'conduta' ? ` (${cond.length})` : ''}</button>)}</div>}
 
       {aba === 'cadastro' && equipe && <div className="cartao"><h3>Cadastro</h3>
