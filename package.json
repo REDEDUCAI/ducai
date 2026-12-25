@@ -20,6 +20,7 @@
     "@tiptap/starter-kit": "^3.35.3",
     "docx": "^9.19.0",
     "jsqr": "^1.4.0",
+    "maplibre-gl": "^6.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

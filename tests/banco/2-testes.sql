@@ -1202,6 +1202,34 @@ select t.recusa('cidade: outro professor não gera link', $$select cidade_link_i
 reset role; set role anon;
 select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar('abc123', 'José', 'Conceição')$$, 'não está aberta');
 reset role;
+insert into t.id(k) values ('exq');
+set role authenticated;
+select t.sou('profB') \g /dev/null
+select t.recusa('expedição: não abre sessão em turma de outro', $$insert into expedicao_sessoes(turma_id) values (t.i('t6'))$$);
+select t.sou('profA') \g /dev/null
+select t.aceita('expedição: professor abre sessão', $$insert into expedicao_sessoes(id, turma_id, codigo) values (t.i('exq'), t.i('t6'), 'exp123')$$);
+reset role; set role anon;
+select t.recusa('expedição: visitante não lê participantes', $$select * from expedicao_participantes$$, 'permission');
+select t.recusa('expedição: visitante não lê alunos da sessão', $$select * from expedicao_sessoes$$, 'permission');
+select t.recusa('expedição: nome fora da turma', $$select expedicao_entrar('exp123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
+select t.recusa('expedição: nomes iguais pedem link individual', $$select expedicao_entrar('exp123', 'Aluno', 'Aluno')$$, 'dois colegas');
+select t.ok('expedição: entra sem acento e sem o nome do meio', expedicao_entrar('EXP123', 'jose', 'conceicao')->>'aluno' = 'José');
+reset role;
+insert into t.id select 'etk', token from expedicao_participantes where sessao_id = t.i('exq');
+set role anon;
+select t.ok('expedição: máximo 600', (expedicao_salvar(t.i('etk'), (select jsonb_object_agg(g, '{"a":true}'::jsonb) from generate_series(1, 9) g))->>'pontos')::int = 600);
+select t.ok('expedição: não refaz missão', expedicao_salvar(t.i('etk'), '{"1":{"a":false}}')->>'pontos' = '600');
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('expedição: professor gera link individual', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$);
+select t.ok('expedição: professor vê os pontos', t.conta('expedicao_participantes where pontos = 600') = 1);
+select t.aceita('expedição: professor encerra', $$update expedicao_sessoes set situacao = 'encerrada' where id = t.i('exq')$$);
+select t.sou('profB') \g /dev/null
+select t.ok('expedição: outro professor não vê', t.conta('expedicao_participantes') = 0 and t.conta('expedicao_sessoes') = 0);
+select t.recusa('expedição: outro professor não gera link', $$select expedicao_link_individual(t.i('exq'), t.i('a1'))$$, 'não encontrada');
+reset role; set role anon;
+select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar('exp123', 'José', 'Conceição')$$, 'não está aberta');
+reset role;
 -- ===== Biblioteca de materiais (0344) =====
 reset role;
 insert into t.id(k) values ('b1'), ('b2');

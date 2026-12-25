@@ -70,6 +70,7 @@ export default function Privacidade() {
       </ul>
 
       <h2>8. Cookies e armazenamento no navegador</h2>
+      <p>Na DUCAI Expedição, o aluno entra com o nome, sem login, e a plataforma não usa GPS nem pede ou guarda a localização. Ao abrir o mapa do mundo, o aparelho baixa as imagens do serviço OpenFreeMap (dados do OpenStreetMap), que recebe o endereço de internet do aparelho, como em qualquer site.</p>
       <p>A DUCAI não usa cookies de publicidade nem de rastreamento. O navegador guarda apenas o necessário para manter você conectado e lembrar escolhas de uso, como a escola em uso.</p>
 
       <h2>9. Por quanto tempo os dados ficam guardados</h2>
