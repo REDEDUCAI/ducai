@@ -37,3 +37,7 @@
 .mt-pagina .fr-topo h1, .mt-pagina .fr-entrada h1 { font-family: Georgia, serif; }
 .mt-pagina button.fr-barraca { border: .2rem solid #92400e; border-radius: 1rem; box-shadow: 0 3px 0 #b45309; }
 .mt-pagina .jr-texto { border-left-color: #92400e; }
+/* Laboratório de Ciências: mesma estrutura, em tons de azul e verde */
+.fr-pagina.lb-pagina { background: #e6f4f1; }
+.lb-pagina button.fr-barraca { border: .2rem solid #0f766e; border-radius: 1rem; box-shadow: 0 3px 0 #0d9488; }
+.lb-pagina .jr-texto { border-left-color: #0f766e; font-family: inherit; }

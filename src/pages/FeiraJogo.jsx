@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { BARRACAS, TOTAL, acertou, lerNumero, missoesDe } from '../lib/feira'
 import { pautasDe } from '../lib/jornal'
 import { viagensDe } from '../lib/maquina'
+import { experienciasDe } from '../lib/laboratorio'
 import Verificacao from '../components/Verificacao'
 import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import '../components/feira/feira.css'
@@ -18,9 +19,10 @@ const JOGOS = {
   feira: { nome: 'Feira da Cidade', icone: '🎪', classe: '', entrar: 'Entrar na feira', voltar: 'Voltar à feira', continuar: 'Continuar na feira', item: 'Barraca', icones: BARRACAS, lista: missoesDe, pontos: (c) => `🪙 ${c * 100}`, fim: 'Você visitou todas as barracas' },
   jornal: { nome: 'Redação do Jornal', icone: '🗞️', classe: ' jr-pagina', entrar: 'Entrar na redação', voltar: 'Voltar à redação', continuar: 'Continuar na redação', item: 'Pauta', icones: Array(TOTAL).fill('📝'), lista: pautasDe, pontos: (c) => `📰 ${c} de ${TOTAL}`, fim: 'A edição está fechada: você fez todas as pautas' },
   maquina: { nome: 'Máquina do Tempo', icone: '⏳', classe: ' mt-pagina', entrar: 'Entrar na máquina', voltar: 'Voltar à máquina', continuar: 'Continuar a viagem', item: 'Viagem', icones: Array(TOTAL).fill('🕰️'), lista: viagensDe, pontos: (c) => `⚡ ${c} de ${TOTAL}`, fim: 'Missão cumprida: você fez todas as viagens' },
+  laboratorio: { nome: 'Laboratório de Ciências', icone: '🔬', classe: ' lb-pagina', entrar: 'Entrar no laboratório', voltar: 'Voltar ao laboratório', continuar: 'Continuar no laboratório', item: 'Experiência', icones: Array(TOTAL).fill('🧪'), lista: experienciasDe, pontos: (c) => `🔬 ${c} de ${TOTAL}`, fim: 'Relatório pronto: você fez todas as experiências' },
 }
 
-// Tela pública do aluno (/feira, /jornal ou /maquina/<código>). "teste" abre sem gravar nada.
+// Tela pública do aluno (/feira, /jornal /maquina ou /laboratorio/<código>). "teste" abre sem gravar nada.
 // Pouco tráfego: uma chamada para entrar; as respostas ficam no aparelho e são enviadas na 5ª, na última e ao sair da tela.
 export default function FeiraJogo() {
   const [, jogo, codigo = ''] = useLocation().pathname.split('/')
