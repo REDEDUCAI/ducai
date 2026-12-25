@@ -11,7 +11,7 @@ const MATERIAL = { atividade: 'Atividade da DUCAI Sala', semanal: 'Plano de aula
 const RELATO = { contexto: 'Contexto', etapa: 'Etapa ou ano', problema: 'Situação-problema', estrategia: 'Estratégia', aplicacao: 'Como foi aplicada', resultado: 'Resultado percebido', evidencia: 'Evidências', aprendizado: 'O que aprendi', material: 'Materiais usados' }
 const CAMPOS_PLANO = { conteudos: 'Conteúdos', objetivos: 'Objetivos', metodologia: 'Metodologia', atividades: 'Atividades', recursos: 'Recursos', avaliacao: 'Avaliação' }
 const MOTIVOS = { estudante: 'Expõe um estudante', ofensa: 'Ofensa ou ataque pessoal', discriminacao: 'Discriminação', propaganda: 'Propaganda', autoral: 'Cópia sem autorização', outro: 'Outro' }
-const OCULTAVEIS = { local: 'Estado e cidade', formacao: 'Formação', atuacao: 'Disciplinas e etapas', interesses: 'Interesses', lattes: 'Currículo Lattes' }
+const OCULTAVEIS = { foto: 'Foto', local: 'Estado e cidade', formacao: 'Formação', atuacao: 'Disciplinas e etapas', interesses: 'Interesses', lattes: 'Currículo Lattes' }
 const ETAPAS = ['Educação Infantil', 'Anos iniciais', 'Anos finais', 'Ensino Médio', 'EJA']
 const quando = (v) => new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 const rpc = (n, p) => supabase.rpc(n, p)
@@ -42,7 +42,7 @@ export default function Comunidade() {
         : <>
           <div className="abas">{abas.map(([k, n]) => <button key={k} className={aba === k ? '' : 'link'} onClick={() => { setAba(k); setMsg('') }}>{n}</button>)}</div>
           {aba === 'mural' && <Mural fazer={fazer} />}
-          {aba === 'materiais' && <Mural fazer={fazer} tipoFixo="material" />}
+          {aba === 'materiais' && <><p><Link to="/biblioteca">Abrir a Biblioteca de materiais (por disciplina e ano ou série, com PDF)</Link></p><Mural fazer={fazer} tipoFixo="material" /></>}
           {aba === 'comunidades' && <Comunidades fazer={fazer} />}
           {aba === 'pessoas' && <Pessoas fazer={fazer} meu={meu} depois={lerMeu} />}
           {aba === 'perfil' && <Perfil meu={meu} fazer={fazer} depois={lerMeu} />}
