@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { aparelho } from '../lib/aparelho'
 import Jogo from '../components/expedicao/Jogo'
 import '../components/expedicao/expedicao.css'
 
@@ -38,9 +39,9 @@ export default function ExpedicaoJogo() {
 
   async function entrar(e) {
     e.preventDefault(); setMsg(''); setIndo(true)
-    const { data, error } = await supabase.rpc('expedicao_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno })
+    const { data, error } = await supabase.rpc('expedicao_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
     setIndo(false)
-    if (error) return setMsg(error.message)
+    if (error || data.erro) return setMsg(error?.message || data.erro)
     guardar(chave, data.token); setAluno(data)
   }
   function salvar(id, r) {
@@ -62,7 +63,7 @@ export default function ExpedicaoJogo() {
         <h1>🧭 DUCAI Expedição</h1>
         {sessao === undefined ? <p>Carregando...</p> : !sessao?.aberta ? <p>Esta sessão não está aberta. Fale com o professor.</p> : <>
           <p>Turma {sessao.turma}</p>
-          <input placeholder="Seu código (ex.: M12S-K7)" aria-label="Seu código de aluno" autoComplete="off" maxLength={9} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
+          <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
           <button disabled={indo}>Começar</button>
           {msg && <p className="ex-errado" role="status">{msg}</p>}
         </>}
