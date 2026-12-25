@@ -2,17 +2,18 @@
 import * as THREE from 'three'
 
 let semente = 7
-const sorte = (a = 0, b = 1) => { semente = (semente * 16807) % 2147483647; return a + (semente / 2147483647) * (b - a) }
-const escolher = (l) => l[Math.floor(sorte(0, l.length - 1e-6))]
+export const semear = (n) => { semente = n }
+export const sorte = (a = 0, b = 1) => { semente = (semente * 16807) % 2147483647; return a + (semente / 2147483647) * (b - a) }
+export const escolher = (l) => l[Math.floor(sorte(0, l.length - 1e-6))]
 
-function textura(tam, pintar, repetir) {
+export function textura(tam, pintar, repetir) {
   const c = document.createElement('canvas'); c.width = c.height = tam
   pintar(c.getContext('2d'), tam)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
   if (repetir) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repetir, repetir) }
   return t
 }
-const bola = (x, px, py, rx, ry, cor, giro = 0) => { x.fillStyle = cor; x.beginPath(); x.ellipse(px, py, rx, ry, giro, 0, Math.PI * 2); x.fill() }
+export const bola = (x, px, py, rx, ry, cor, giro = 0) => { x.fillStyle = cor; x.beginPath(); x.ellipse(px, py, rx, ry, giro, 0, Math.PI * 2); x.fill() }
 
 const grama = () => textura(512, (x, n) => {
   x.fillStyle = '#4f8f3a'; x.fillRect(0, 0, n, n)
@@ -47,17 +48,17 @@ const flores = () => textura(128, (x) => { // cacho de flores de ipê, em tons c
     bola(x, px, py, 3, 3, '#f3d37a')
   }
 })
-const folhas = () => textura(128, (x) => {
+export const folhas = () => textura(128, (x) => {
   for (let i = 0; i < 70; i++) { const a = sorte(0, 6.3), r = Math.sqrt(sorte()) * 52; bola(x, 64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 12, 6, escolher(['#ffffff', '#d9d9d9', '#b5b5b5']), sorte(0, 3)) }
 })
-const touceira = () => textura(128, (x) => {
+export const touceira = () => textura(128, (x) => {
   for (let i = 0; i < 34; i++) {
     const px = sorte(34, 94), ponta = px + sorte(-34, 34), alto = sorte(10, 70)
     x.fillStyle = escolher(['#5c9e3b', '#76b648', '#447f30', '#94c95c'])
     x.beginPath(); x.moveTo(px - 4, 128); x.quadraticCurveTo(px, alto + 30, ponta, alto); x.quadraticCurveTo(px + 6, alto + 40, px + 4, 128); x.fill()
   }
 })
-const florzinhas = () => textura(128, (x) => {
+export const florzinhas = () => textura(128, (x) => {
   for (let i = 0; i < 9; i++) {
     const px = sorte(20, 108), py = sorte(30, 90), cor = escolher(['#ffffff', '#ffd84d', '#ff7aa8', '#b98cff', '#ff9d4d'])
     x.strokeStyle = '#3f7f2f'; x.lineWidth = 3; x.beginPath(); x.moveTo(64, 128); x.quadraticCurveTo(px, 110, px, py); x.stroke()
@@ -66,7 +67,7 @@ const florzinhas = () => textura(128, (x) => {
   }
 })
 export const petala = () => textura(64, (x) => { bola(x, 32, 32, 26, 15, '#ffffff', .6); bola(x, 26, 28, 10, 6, '#ffffffaa', .6) })
-const sombra = () => textura(128, (x) => {
+export const sombra = () => textura(128, (x) => {
   const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(10,30,5,.55)'); g.addColorStop(1, 'rgba(10,30,5,0)')
   x.fillStyle = g; x.fillRect(0, 0, 128, 128)
 })
@@ -84,7 +85,7 @@ gl_FragColor = vec4(mix(c, vec3(1.0, .97, .95), m * .85), 1.0); }`
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color()
 // Muitas cópias de uma figura recortada, desenhadas de uma só vez
-function espalhar(cena, geo, mapa, lista, extra) {
+export function espalhar(cena, geo, mapa, lista, extra) {
   const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: mapa, alphaTest: .45, side: THREE.DoubleSide, ...extra }), lista.length)
   lista.forEach(([x, y, z, tam, cor, rx = 0, ry = 0, rz = 0], i) => {
     m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(tam, tam, tam)))
@@ -92,7 +93,7 @@ function espalhar(cena, geo, mapa, lista, extra) {
   })
   cena.add(m); return m
 }
-const cruzado = () => { // duas folhas em cruz: vê-se volume de qualquer lado
+export const cruzado = () => { // duas folhas em cruz: vê-se volume de qualquer lado
   const g = new THREE.PlaneGeometry(1, 1), h = g.clone().rotateY(Math.PI / 2), geo = new THREE.BufferGeometry()
   const juntar = (n) => new THREE.Float32BufferAttribute([...g.attributes[n].array, ...h.attributes[n].array], g.attributes[n].itemSize)
   for (const n of ['position', 'uv', 'normal']) geo.setAttribute(n, juntar(n))
@@ -100,7 +101,7 @@ const cruzado = () => { // duas folhas em cruz: vê-se volume de qualquer lado
   return geo.translate(0, .5, 0)
 }
 
-function morros(cena, raio, alto, cor, fase) {
+export function morros(cena, raio, alto, cor, fase) {
   const n = 180, pos = [], ind = []
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * Math.PI * 2, y = alto * (.55 + .25 * Math.sin(a * 5 + fase) + .14 * Math.sin(a * 11 + fase * 2) + .06 * Math.sin(a * 23))

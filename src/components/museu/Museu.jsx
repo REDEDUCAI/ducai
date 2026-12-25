@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { criarMundo, CENARIOS } from './mundo'
 import { ligarSom, tocar, silencio, volume, acerto } from './som'
 import './museu.css'
+import { SOBRE_CENARIO } from './cenariosSobre'
 
 // Convites para olhar melhor: ajudam a pensar sem dar a resposta
 const OLHARES = [
@@ -23,6 +24,12 @@ const HOMENAGENS = [
   ['Anita Malfatti', '1889–1964', 'https://enciclopedia.itaucultural.org.br/pessoas/2349-anita-malfatti'],
 ]
 
+// o que o cenário ensina
+function Cenario({ nome }) {
+  const [titulo, texto, olhe] = SOBRE_CENARIO[nome]
+  return <div className="mu-cenario"><b>🌿 {titulo}</b><p>{texto}</p><p>👀 <i>{olhe}</i></p></div>
+}
+
 export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
   const { obraDe } = acervo
   const sala = acervo.salaDe(aluno.ano, aluno.tri)
@@ -38,6 +45,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
   const [lanterna, setLanterna] = useState(null)
   const [balao, setBalao] = useState('')
   const [aprender, setAprender] = useState(false)
+  const [verCenario, setVerCenario] = useState(false)
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
   const falta = trilha.filter((m) => aluno.retomada[m.id - 1] === '-')
 
@@ -90,14 +98,21 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         <b>🏛️ {sala.nome}</b>
         <span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano</span>
         <span>🎨 {certas} de 10</span>
+        {comecou && !dentro && <button onClick={() => setVerCenario(!verCenario)} aria-expanded={verCenario}>🌿 Cenário</button>}
         <button onClick={() => { volume(!som); setSom(!som) }} aria-label={som ? 'Desligar o som' : 'Ligar o som'}>{som ? '🔊' : '🔇'}</button>
         {sair && <button onClick={sair}>Sair / próximo aluno</button>}
         {dentro && !pergunta && <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>}
       </header>
       {msg && <p className="mu-msg" role="status">{msg}</p>}
 
+      {verCenario && comecou && !dentro && <div className="mu-cartao mu-meio">
+        <Cenario nome={sala.cenario} />
+        <button className="mu-forte" onClick={() => setVerCenario(false)}>Voltar ao salão</button>
+      </div>}
+
       {!comecou && <div className="mu-cartao mu-meio">
         <h1>{sala.nome}</h1>
+        <Cenario nome={sala.cenario} />
         <ol className="mu-passos">
           <li>Toque em um dos números, embaixo, para ir até a obra.</li>
           <li>Toque em <b>✨ Entrar no quadro</b>.</li>

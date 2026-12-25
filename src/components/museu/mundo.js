@@ -1,8 +1,9 @@
 // Mundo do museu em Three.js: o salão onde se caminha e o "dentro do quadro".
 import * as THREE from 'three'
 import { montarJardim } from './jardim'
+import { montarCenario } from './cenarios'
 
-// céu (alto, horizonte), chão, luz das molduras, partícula [cor, tamanho, queda], enfeite, som do salão
+// cores de referência, luz das molduras, partícula [cor, tamanho, queda], som do salão (o desenho está em jardim.js e cenarios.js)
 export const CENARIOS = {
   estrelas: ['#05030f', '#2a1a5e', '#140d33', '#ffd76a', ['#ffffff', .09, 0], 'ilhas', 'caixinha'],
   aguas: ['#02131f', '#0e7490', '#06415a', '#7dd3fc', ['#bae6fd', .12, -.4], 'arcos', 'agua'],
@@ -38,27 +39,6 @@ function particulas(cor, tam, queda, n, raio, alto) {
 }
 const malha = (geo, cor, extra) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, ...extra }))
 
-function enfeitar(cena, tipo, chao, luz) {
-  const moveis = []
-  const por = (o, x, y, z) => { o.position.set(x, y, z); cena.add(o); return o }
-  const sombra = (c, f) => new THREE.Color(c).multiplyScalar(f)
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2 + .1, r = acaso(14, 22), x = Math.sin(a) * r, z = Math.cos(a) * r
-    if (tipo === 'colunas') { por(malha(new THREE.CylinderGeometry(.5, .6, 7, 8), sombra(luz, i % 2 ? .45 : .6)), x, 3.5, z); por(malha(new THREE.BoxGeometry(1.5, .4, 1.5), sombra(luz, .7)), x, 7.2, z) }
-    else if (tipo === 'arvores') { por(malha(new THREE.CylinderGeometry(.18, .3, 2.4, 6), '#4a2c17'), x, 1.2, z); por(malha(new THREE.ConeGeometry(acaso(1.2, 2), acaso(3, 5), 7), sombra(chao === '#dbeafe' ? '#14532d' : luz, acaso(.35, .7))), x, 4, z) }
-    else if (tipo === 'arcos') moveis.push(por(malha(new THREE.TorusGeometry(acaso(2, 3.5), .18, 8, 24, Math.PI), sombra(luz, .6)), x, 0, z)), moveis.at(-1).lookAt(0, 0, 0)
-    else if (tipo === 'cortinas') por(malha(new THREE.CylinderGeometry(1.4, 1.4, 11, 10, 1, true), sombra('#7f1d1d', i % 2 ? .8 : 1.1), { side: THREE.DoubleSide }), Math.sin(a) * 17, 5.5, Math.cos(a) * 17)
-    else if (tipo === 'lanternas') moveis.push(por(malha(new THREE.SphereGeometry(.45, 10, 8), ['#f97316', '#e11d48', '#facc15', '#8b5cf6'][i % 4]), x * .7, acaso(4.5, 8), z * .7))
-    else { // ilhas flutuantes e portais
-      const ilha = por(new THREE.Group(), x, acaso(1, 9), z)
-      const pedra = malha(new THREE.DodecahedronGeometry(acaso(.6, 1.6)), sombra(luz, acaso(.18, .4))); pedra.scale.y = .6; ilha.add(pedra)
-      if (i % 4 === 0) ilha.add(malha(new THREE.TorusGeometry(1.8, .06, 6, 32), luz))
-      moveis.push(ilha)
-    }
-  }
-  return (t) => moveis.forEach((o, i) => { if (tipo !== 'arcos') o.position.y += Math.sin(t * .7 + i) * .004; if (tipo === 'ilhas') o.rotation.y = t * .1 + i })
-}
-
 function placa(texto) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96
   const x = c.getContext('2d')
@@ -71,7 +51,7 @@ function placa(texto) {
 
 // Dentro do quadro: a obra fica plana e fiel, sem deformar; só um leve movimento de aproximação
 export function criarMundo(tela, sala, obras, avisar) {
-  const [topo, horizonte, chao, luz, [corP, tamP, queda], enfeite] = CENARIOS[sala.cenario]
+  const [, , , luz, [corP, tamP, queda]] = CENARIOS[sala.cenario]
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: devicePixelRatio < 2, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -81,30 +61,19 @@ export function criarMundo(tela, sala, obras, avisar) {
 
   // ----- salão -----
   const salao = new THREE.Scene()
-  // o jardim tem cenário próprio; os demais seguem o desenho simples
-  let jardim = null
-  if (sala.cenario === 'jardim') jardim = montarJardim(salao, POSICOES)
-  else {
-    const ceu = new THREE.SphereGeometry(60, 24, 16), cores = []
-    const a = new THREE.Color(horizonte), b = new THREE.Color(topo)
-    for (let i = 0; i < ceu.attributes.position.count; i++) { const k = Math.max(0, ceu.attributes.position.getY(i) / 60); const c = a.clone().lerp(b, Math.min(1, k * 2)); cores.push(c.r, c.g, c.b) }
-    ceu.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
-    salao.add(new THREE.Mesh(ceu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })))
-    salao.fog = new THREE.Fog(horizonte, 16, 45)
-    const piso = malha(new THREE.CircleGeometry(30, 48), chao); piso.rotation.x = -Math.PI / 2; salao.add(piso)
-    for (const r of [4, 7, 12]) { const anel = malha(new THREE.RingGeometry(r, r + .05, 64), luz, { transparent: true, opacity: .35 }); anel.rotation.x = -Math.PI / 2; anel.position.y = .01; salao.add(anel) }
-  }
-  const mexer = jardim ? jardim.mexer : enfeitar(salao, enfeite, chao, luz)
-  const chuva = particulas(corP, tamP, queda, jardim ? 260 : 420, 16, 12); salao.add(chuva)
-  if (jardim) Object.assign(chuva.material, { map: jardim.petala, alphaTest: .3, size: .14 })
+  // cada tema tem seu cenário, desenhado no próprio aparelho
+  const cenario = sala.cenario === 'jardim' ? montarJardim(salao, POSICOES) : montarCenario(sala.cenario, salao, POSICOES)
+  const mexer = cenario.mexer
+  const chuva = particulas(corP, tamP, queda, sala.cenario === 'jardim' ? 260 : 420, 16, 12); salao.add(chuva)
+  Object.assign(chuva.material, { map: cenario.petala, alphaTest: .3, size: Math.max(.08, tamP) })
 
   const texturas = [], quadros = obras.map((o, i) => {
     const g = new THREE.Group(), p = POSICOES[i]
     g.position.set(p.x, 2.15, p.z); g.rotation.y = -p.a
-    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), jardim ? '#c99a3e' : luz), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
+    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), '#c99a3e'), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
     pintura.position.z = .08; g.add(moldura, fundo, pintura)
     const nome = placa(`${i + 1}. ${o.titulo}`); nome.position.set(0, -1.6, .1); g.add(nome)
-    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), jardim ? '#ffe08a' : luz, { transparent: true, side: THREE.DoubleSide })
+    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), '#ffe08a', { transparent: true, side: THREE.DoubleSide })
     halo.rotation.x = -Math.PI / 2; halo.position.set(p.x * .72, .03, p.z * .72); salao.add(halo)
     texturas[i] = carregador.load(o.src, (t) => {
       t.colorSpace = THREE.SRGBColorSpace
