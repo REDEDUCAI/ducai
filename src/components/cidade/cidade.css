@@ -32,3 +32,4 @@
 .cc-entrada input { font: inherit; padding: .7rem; border: 2px solid #c3d2f5; border-radius: 10px; }
 .cc-entrada button { font: inherit; font-weight: 700; background: #12306b; color: #fff; border: 0; border-radius: 10px; padding: .8rem; cursor: pointer; }
 .cc-tabela { width: 100%; }
+.cc-nova { align-items: flex-end; } .cc-nova > * { margin: 0; box-sizing: border-box; min-height: 2.7rem; } .cc-nova > a { display: inline-flex; align-items: center; } .cc-nova > label { min-height: 0; }
