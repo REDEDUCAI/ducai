@@ -869,6 +869,11 @@ update perfis set escola_id = null, foi_da_rede = false where id = t.i('profA');
 select t.ok('0332: a marca permanece depois de sair da rede', foi_da_rede) from perfis where id = t.i('profA');
 select t.recusa('0332: conta que foi da rede não é apagada, nem direto no banco', $$delete from auth.users where id = t.i('profA')$$, 'fez parte de uma rede');
 
+-- Migration 0333: turma da rede com alunos ou registros não é apagada
+select t.recusa('0333: turma da rede com registros não é apagada', $$delete from turmas where id = (select turma_id from alunos a join turmas x on x.id = a.turma_id where x.dono_id is null limit 1)$$, 'não podem ser apagados');
+insert into turmas select (jsonb_populate_record(t, '{"id":"33333333-3333-3333-3333-333333333333","nome":"VAZIA"}')).* from turmas t where dono_id is null limit 1;
+select t.aceita('0333: turma vazia ainda pode ser apagada', $$delete from turmas where id = '33333333-3333-3333-3333-333333333333'$$);
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
