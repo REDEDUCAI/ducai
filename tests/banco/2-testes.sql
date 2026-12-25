@@ -1371,3 +1371,12 @@ reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
+
+-- Relatórios das atividades: o professor precisa ler todas as colunas que a tela pede (falhou na Expedição, corrigido na 0361)
+do $$ declare t text; c text; begin
+  foreach t in array array['cidade_participantes', 'expedicao_participantes', 'feira_participantes'] loop
+    foreach c in array array['aluno_id', 'aparelho', 'bloqueios', 'erros', 'sem_dados', 'entrou_em'] loop
+      if not has_column_privilege('authenticated', ('public.' || t)::regclass, c, 'select') then raise exception 'sem leitura: %.%', t, c; end if;
+    end loop;
+  end loop;
+end $$;

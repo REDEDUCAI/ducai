@@ -71,7 +71,7 @@ function Painel({ s, mudar }) {
   const [msg, setMsg] = useState('')
   const link = `${location.origin}/cidade/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('cidade_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,token,missoes,descobertas,lixo,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('cidade_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,token,missoes,descobertas,lixo,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data, error }) => { if (data) setParts(data); if (error) setMsg('Não foi possível carregar os resultados. Atualize a página.') })
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
