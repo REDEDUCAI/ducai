@@ -8,6 +8,8 @@ import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/f
 import * as jornal from '../lib/jornal'
 import * as maquina from '../lib/maquina'
 import * as laboratorio from '../lib/laboratorio'
+import AntesDepois from '../components/AntesDepois'
+import { temOutra } from '../lib/retomada'
 import AvisoCodigos from '../components/AvisoCodigos'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
@@ -18,7 +20,7 @@ const JOGOS = {
   feira: {
     nome: 'Feira da Cidade', curriculo: 'MA',
     sobre: 'Matemática do 6º ao 9º ano: 10 missões por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. Cada estudante recebe números diferentes. A pontuação não vira nota.',
-    habs: (ano, tri) => [...new Set(habilidadesDe(ano, tri))],
+    habs: (ano, tri) => [...new Set(habilidadesDe(ano, tri))], habsPorPosicao: habilidadesDe,
     descs: (curriculo, ano, tri) => [...new Set(habilidadesDe(ano, tri).flatMap((h) => descritoresDe(curriculo, ano, h)))].sort(),
     calcular: (curriculo, ano, tri, feitas) => {
       const r = resultado(ano, tri, Object.fromEntries([...feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]).filter((x) => x[1])))
@@ -29,7 +31,7 @@ const JOGOS = {
   jornal: {
     nome: 'Redação do Jornal', curriculo: 'LP',
     sobre: 'Língua Portuguesa do 6º ao 9º ano: 10 pautas por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas pautas, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
-    habs: (ano, tri) => [...new Set(jornal.habilidadesDe(ano, tri))],
+    habs: (ano, tri) => [...new Set(jornal.habilidadesDe(ano, tri))], habsPorPosicao: jornal.habilidadesDe,
     descs: (_, ano, tri) => jornal.descritoresDe(ano, tri),
     calcular: (_, ano, tri, feitas) => {
       const r = jornal.resultado(ano, tri, feitas)
@@ -39,7 +41,7 @@ const JOGOS = {
   maquina: {
     nome: 'Máquina do Tempo', curriculo: 'HI', rotuloDesc: 'Acerto por descritor',
     sobre: 'História do 6º ao 9º ano: 10 viagens por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas viagens, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
-    habs: (ano, tri) => [...new Set(maquina.habilidadesDe(ano, tri))],
+    habs: (ano, tri) => [...new Set(maquina.habilidadesDe(ano, tri))], habsPorPosicao: maquina.habilidadesDe,
     descs: (_, ano, tri) => maquina.descritoresDe(ano, tri),
     calcular: (_, ano, tri, feitas) => {
       const r = maquina.resultado(ano, tri, feitas)
@@ -49,7 +51,7 @@ const JOGOS = {
   laboratorio: {
     nome: 'Laboratório de Ciências', curriculo: 'CI',
     sobre: 'Ciências do 6º ao 9º ano: 10 experiências por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas experiências, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
-    habs: (ano, tri) => [...new Set(laboratorio.habilidadesDe(ano, tri))],
+    habs: (ano, tri) => [...new Set(laboratorio.habilidadesDe(ano, tri))], habsPorPosicao: laboratorio.habilidadesDe,
     descs: (_, ano, tri) => laboratorio.descritoresDe(ano, tri),
     calcular: (_, ano, tri, feitas) => {
       const r = laboratorio.resultado(ano, tri, feitas)
@@ -122,7 +124,7 @@ function Painel({ jogo, s, encerrar }) {
   const [noPlano, setNoPlano] = useState(null)
   const link = `${location.origin}/${jogo}/${s.codigo}`
   const aberta = s.situacao === 'ativa' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,feitas,entrou_em').eq('sessao_id', s.id).then(({ data, error }) => { if (data) setParts(data); if (error) setMsg('Não foi possível carregar os resultados. Atualize a página.') })
+  const buscar = () => supabase.from('feira_participantes').select('aluno_id,aparelho,bloqueios,erros,sem_dados,feitas,retomada,entrou_em').eq('sessao_id', s.id).then(({ data, error }) => { if (data) setParts(data); if (error) setMsg('Não foi possível carregar os resultados. Atualize a página.') })
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     carregarBncc(j.curriculo).then(setCurriculo)
@@ -141,8 +143,12 @@ function Painel({ jogo, s, encerrar }) {
   const descs = j.descs(curriculo, s.ano, s.tri)
   const jogando = parts.filter((p) => p.entrou_em).map((p) => {
     const { r, porDesc } = j.calcular(curriculo, s.ano, s.tri, p.feitas)
-    return { ...p, a: alunos.find((x) => x.id === p.aluno_id), r, porDesc, certas: p.feitas.split('1').length - 1 }
+    const volta = j.calcular(curriculo, s.ano, s.tri, p.retomada || '-'.repeat(10))
+    return { ...p, volta, a: alunos.find((x) => x.id === p.aluno_id), r, porDesc, certas: p.feitas.split('1').length - 1 }
   }).sort((x, y) => (x.a?.numero || 0) - (y.a?.numero || 0))
+  const antesDepois = (antes, depois) => jogando.map((p) => ({ id: p.aluno_id, numero: p.a?.numero, nome: p.a?.nome, antes: antes(p), depois: depois(p) }))
+  const porHab = (r) => Object.fromEntries(habs.map((h) => [h, [r[h]?.certas || 0, r[h]?.feitas || 0]]))
+  const repetida = (h) => JOGOS[jogo].habsPorPosicao(s.ano, s.tri).some((x, i) => x === h && !temOutra(jogo, s.ano, s.tri, i))
   const fora = alunos.filter((a) => !jogando.some((p) => p.aluno_id === a.id))
   const tabela = (titulo, colunas, valor) => <>
     <h4>{titulo}</h4>
@@ -166,6 +172,9 @@ function Painel({ jogo, s, encerrar }) {
         {tabela(`Acerto por habilidade (${jogando.length} estudante(s))`, habs, (p, h) => [p.r[h].certas, p.r[h].feitas])}
         {descs.length ? tabela(j.rotuloDesc || 'Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
         {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\b.*?(?=\\s*(D\\d{3}_|E\\d[A-C]\\d)|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
+        <AntesDepois titulo="Trilha de Retomada: antes → depois, por habilidade" colunas={habs} linhas={antesDepois((p) => porHab(p.r), (p) => porHab(p.volta.r))} rotulo={(h) => (repetida(h) ? `${h} *` : h)} />
+        <AntesDepois titulo="Trilha de Retomada: antes → depois, por descritor" colunas={descs} linhas={antesDepois((p) => p.porDesc, (p) => p.volta.porDesc)} />
+        {jogando.some((p) => /[01]/.test(p.retomada || '')) && habs.some(repetida) && <p className="dica">* Sem outra questão dessa habilidade no banco: a retomada pode repetir a mesma.</p>}
       </> : <p className="dica">Ninguém respondeu ainda.</p>}
       <AvisoCodigos tipo="feira" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}

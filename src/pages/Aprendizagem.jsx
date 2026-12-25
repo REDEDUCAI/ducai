@@ -65,7 +65,7 @@ export default function Aprendizagem() {
       doPar('coerencia_decisoes', 'chave,decisao'),
       supabase.from('alunos').select('id,numero,nome').eq('turma_id', t).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome'),
       supabase.from('expedicao_sessoes').select('*,expedicao_participantes(aluno_id,missoes,extras,visto_em,entrou_em)').eq('turma_id', t),
-      supabase.from('feira_sessoes').select('*,feira_participantes(aluno_id,feitas,visto_em,entrou_em)').eq('turma_id', t),
+      supabase.from('feira_sessoes').select('*,feira_participantes(aluno_id,feitas,retomada,visto_em,entrou_em)').eq('turma_id', t),
     ])
     const falha = [tr, pt, ps, di, pr, ev, iv, dc, al].find((r) => r.error)
     if (falha) return setErro('Não foi possível carregar o mapa: ' + falha.error.message)
