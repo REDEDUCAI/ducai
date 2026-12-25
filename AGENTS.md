@@ -34,3 +34,6 @@ Google Agenda (`/agenda/<código>.ics`, `functions/agenda/`, `src/lib/agendaGoog
 
 ## DUCAI Sala sem internet
 `/sala-offline` (rota pública, antes do login) lê só o IndexedDB (`src/lib/salaOffline.js`); o pacote é preparado em `/sala`. Guardar o mínimo (das turmas, só número e nome curto). Os jogos são os mesmos do modo online. Placar mudado nos dois lados nunca é sobrescrito sem perguntar. O cache `ducai-sala` do `public/sw.js` não pode ser apagado na troca de versão.
+
+## Equipe da rede nas escolas
+Migration 0327: quem está em `semed_membros` entra em uma escola ativa da própria rede por vez (`entrar_escola_rede`, `perfis.rede_escola_id`) e o banco só abre os dados dela (`foco_rede`, `nivel_rede`). Gestão = todas as funções da escola; Pedagógico = funções pedagógicas, sem matrícula, sem definir supervisor e sem ver família, saúde e laudo (`so_pedagogico_rede`). Regra nova de acesso por escola: usar `tem_nivel`/`eh_pedagogo_da` e sempre `dono_id is null`, para não alcançar a Conta Pessoal.

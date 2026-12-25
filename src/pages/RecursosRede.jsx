@@ -8,7 +8,7 @@ import SemTurma from '../components/SemTurma'
 import { useOpcoes } from '../lib/opcoes'
 import { ANO_LETIVO, colunaComps } from '../lib/ano'
 import { carregarBncc, anoDaTurma } from '../lib/bncc'
-import { redeDoContexto } from '../lib/modo'
+import { redeDoContexto, supervisiona } from '../lib/modo'
 import { trimestresDaRede } from '../lib/turnos'
 import { SITUACOES, situacaoHabilidades, habilidadesTrabalhadas, triDaData } from '../lib/habSituacao'
 import { useRedes, EscolheRede } from './AdminRede'
@@ -307,7 +307,7 @@ export function MinhasPendencias() {
         const ids = [...new Set(opcoes.map((o) => o.turma.id))]
         const { data: al } = await supabase.from('alunos').select('turma_id').in('turma_id', ids).eq('ativo', true)
         const comAluno = new Set((al || []).map((a) => a.turma_id))
-        lista = opcoes.filter((o) => o.professorId && comAluno.has(o.turma.id) && (!supervisor || todas || o.turma.pedagogo_id === perfil.id))
+        lista = opcoes.filter((o) => o.professorId && comAluno.has(o.turma.id) && (!supervisor || todas || supervisiona(perfil, o.turma)))
       }
       const { data } = await trimestresDaRede(perfil)
       setR(await pendenciasProfessor(lista, data || []))
@@ -321,8 +321,8 @@ export function MinhasPendencias() {
         <h2>{gestor ? 'Resumo da semana' : 'Minhas pendências'}{r.tri ? ` · ${r.tri.numero}º trimestre` : ''}</h2>
         <p className="dica">Por turma e componente: plano trimestral, chamadas e conteúdos não registrados nas aulas previstas no plano semanal, notas faltando, avaliações do trimestre, plano da semana e assinatura do diário.</p>
       </div>
-      {supervisor && <div className="linha"><label className="campo">Turmas<select value={todas ? '1' : ''} onChange={(e) => setTodas(!!e.target.value)}><option value="">Que eu supervisiono</option><option value="1">Todas da escola</option></select></label></div>}
-      {gestor && <ResumoSemana perfil={perfil} itens={r.itens} turmas={new Set(opcoes.filter((o) => todas || !supervisor || o.turma.pedagogo_id === perfil.id).map((o) => o.turma.id))} />}
+      {supervisor && !perfil.nivelRede && <div className="linha"><label className="campo">Turmas<select value={todas ? '1' : ''} onChange={(e) => setTodas(!!e.target.value)}><option value="">Que eu supervisiono</option><option value="1">Todas da escola</option></select></label></div>}
+      {gestor && <ResumoSemana perfil={perfil} itens={r.itens} turmas={new Set(opcoes.filter((o) => todas || !supervisor || supervisiona(perfil, o.turma)).map((o) => o.turma.id))} />}
       {!r.itens.length ? <p className="ok">Nenhuma pendência. 👏</p> : [...new Map(r.itens.map(({ o }) => [o.turma.id, o.turma.nome]))].map(([id, nome]) => (
         <div key={id} className="cartao">
           <h3>Turma {nome}</h3>
@@ -372,7 +372,7 @@ export function HorarioTurmas() {
     supabase.from('vinculos').select('componente_id,perfis(nome)').eq('turma_id', turma).then(({ data }) => setProfs(Object.fromEntries((data || []).map((v) => [v.componente_id, v.perfis?.nome]))))
     supabase.from('horarios').select('dia,aula,componente_id').eq('turma_id', turma).then(({ data }) => { const g = {}; (data || []).forEach((h) => { g[h.dia + '-' + h.aula] = h.componente_id }); setGrade(g) })
   }, [turma])
-  const pode = t && (perfil.papel === 'admin' && !perfil.papel_real || t.pedagogo_id === perfil.id || (perfil.secretariaEscolas || []).includes(t.escola_id))
+  const pode = t && (perfil.papel === 'admin' && !perfil.papel_real || supervisiona(perfil, t) || (perfil.secretariaEscolas || []).includes(t.escola_id))
   const grupo = grupos[(t?.intervalo || 1) - 1] || grupos[0]
   async function escolher(dia, aula, comp) {
     setEdita(null)

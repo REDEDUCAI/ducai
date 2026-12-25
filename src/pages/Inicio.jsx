@@ -6,7 +6,8 @@ import { pertoDoLimite, textoDoUso } from '../lib/espaco'
 import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
-import { modoDe, rotuloVinculo, temSala } from '../lib/modo'
+import EscolasDaRede from '../components/EscolasDaRede'
+import { modoDe, rotuloVinculo, semEscola, temSala } from '../lib/modo'
 import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
@@ -92,6 +93,17 @@ export default function Inicio() {
 
   const visiveis = MODULOS.filter((m) => (!m.admin || admin) && (!m.gestor || gestor) && (!m.rede || !autonomo) && (!m.sala || temSala(perfil)) && (!m.pessoal || autonomo)).map((m) => (autonomo && m.rota === '/turmas' ? { ...m, nome: 'Minhas turmas', desc: 'Suas turmas e escolas de atuação', rota: '/minhas-turmas' } : m))
 
+  // Equipe da rede sem escola escolhida: primeiro escolhe em qual escola entrar
+  if (semEscola(perfil)) return (
+    <section className="inicio">
+      <div className="cartao painel-topo">
+        <div className="pt-saudacao"><h2>Olá, {perfil.nome?.split(' ')[0] || 'bem-vindo(a)'}!</h2><p className="dica">{perfil.escolas?.nome} · Equipe da rede</p></div>
+        <div className="pt-acoes"><Link to="/painel-rede" className="acao-rapida azul"><span>📊</span>Painel da rede</Link></div>
+      </div>
+      <EscolasDaRede perfil={perfil} />
+    </section>
+  )
+
   const temResumo = !autonomo && (gestor || perfil.secretaria || perfil.coordenacao)
   const novos = docs.filter((x) => x.novo).length
   return (
@@ -106,7 +118,7 @@ export default function Inicio() {
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
           {(autonomo || admin) && <Link to="/precos" className="acao-rapida ambar"><span>💳</span>Planos</Link>}
-          {!autonomo && (admin || perfil.secretaria || perfil.semedGestao) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
+          {!autonomo && (admin || perfil.secretaria) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}
           {!autonomo && podeEncaminhar(perfil) && <Link to="/encaminhamentos" className="acao-rapida azul" title="Encaminhar aluno ao pedagogo ou à coordenação"><span>📨</span>Encaminhar aluno</Link>}
           {!autonomo && (gestor || perfil.secretaria) && <Link to="/busca-ativa" className="acao-rapida terracota" title="Alunos com faltas elevadas"><span>🚸</span>Busca Ativa</Link>}
@@ -121,7 +133,7 @@ export default function Inicio() {
         <p className="dica">Aqui você planeja nas escolas onde atua sem vínculo de rede. Os planos ficam só com você, sem abertura de trimestre e sem aprovação.</p>
         <div className="linha"><Link to="/vinculo" className="acao-rapida"><span>🏫</span>1. Minhas escolas</Link><Link to="/minhas-turmas" className="acao-rapida"><span>👥</span>2. Minhas turmas</Link><Link to="/plano-trimestral" className="acao-rapida"><span>🗓️</span>3. Plano trimestral</Link><Link to="/plano-semanal" className="acao-rapida"><span>📅</span>4. Plano semanal</Link><Link to="/frequencia" className="acao-rapida"><span>✅</span>5. Diário</Link></div>
       </div>}
-      {!autonomo && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
+      {!autonomo && !perfil.nivelRede && ['pedagogo', 'professor'].includes(perfil.papel) && <PrimeiroAcesso perfil={perfil} />}
       {!autonomo && (gestor || perfil.coordenacao) && <EncaminhamentosRecebidos perfil={perfil} />}
       {!autonomo && <div className="cartao pend-hoje">
         <h3>📋 Pendências com prazo hoje</h3>

@@ -7,14 +7,20 @@ export const modoDe = (perfil) => (perfil?.papel === 'admin' || ((perfil?.escola
 export const podeAutonomo = (perfil) => (perfil?.papel_real || perfil?.papel) === 'professor'
 // DUCAI Sala: aberta na Conta Pessoal e nas redes (regra do usuário, 22/12: o que há na Conta Pessoal vai para a rede)
 export const temSala = () => true
-export const podeRede = (perfil) => !!perfil?.escola_id && perfil.escolas?.modo !== 'avulsa'
+export const podeRede = (perfil) => !!perfil?.semed?.length || (!!perfil?.escola_id && perfil.escolas?.modo !== 'avulsa')
+// Equipe da rede: entra em uma escola por vez; nivelRede só existe enquanto ela está em uma escola (migration 0327)
+export const semEscola = (perfil) => perfil?.papel !== 'admin' && modoDe(perfil) === 'rede' && !!perfil?.semed?.length && !perfil.escola_id
+export const entrarEscolaRede = (escola) => supabase.rpc('entrar_escola_rede', { p_escola: escola || null })
+export const NIVEL_REDE = { gestao: 'Gestão', pedagogico: 'Pedagógico' }
+// Faz o papel de supervisor da turma: o pedagogo definido nela ou a equipe da rede que está na escola
+export const supervisiona = (perfil, turma) => !!turma && (turma.pedagogo_id === perfil.id || !!perfil.nivelRede)
 export const trocarModo = (m) => supabase.rpc('definir_modo_trabalho', { p_modo: m })
 
 // Escolas em que o professor pode criar turmas próprias: a vinculada + as de atuação autônoma
 export async function minhasEscolas(perfil) {
   const { data } = await supabase.from('atuacoes').select('escolas(id,nome,inep,municipio,uf,rede_id,redes(nome,municipio,tipo))').eq('perfil_id', perfil.id)
   const lista = (data || []).map((a) => a.escolas).filter(Boolean)
-  if (perfil.escola_id && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, redes: perfil.escolas?.redes, vinculada: true })
+  if (perfil.escola_id && !perfil.nivelRede && !lista.find((e) => e.id === perfil.escola_id)) lista.unshift({ id: perfil.escola_id, nome: perfil.escolas?.nome, redes: perfil.escolas?.redes, vinculada: true })
   return lista
 }
 

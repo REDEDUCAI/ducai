@@ -3,7 +3,7 @@ import { MarcaDucai } from './lib/marca'
 import { PendenciasProvider } from './lib/pendencias'
 import Sino from './components/Sino'
 import TermoLgpd from './components/TermoLgpd'
-import { modoDe, podeAutonomo, temSala } from './lib/modo'
+import { modoDe, podeAutonomo, temSala, semEscola, NIVEL_REDE } from './lib/modo'
 import { SoPlano } from './lib/planos'
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useSessao } from './lib/sessao'
@@ -164,6 +164,8 @@ export default function App() {
   const admin = !autonomo && perfil.papel === 'admin'
   const semG = !autonomo && perfil.semedGestao
   const secr = !autonomo && perfil.secretaria
+  // Equipe da rede que ainda não entrou em nenhuma escola: só as funções da rede
+  const soRede = semEscola(perfil)
   const gestor = !autonomo && (admin || perfil.papel === 'pedagogo')
   // Retaguarda (manutenção da plataforma): o administrador entra por ela; "Ir para a escola" abre a área de trabalho de sempre
   if (admin && rota === '/areadetrabalho' && !sessionStorage.getItem('ducai-escola')) return <Navigate to="/retaguarda" replace />
@@ -184,7 +186,7 @@ export default function App() {
       {demo && <div className="faixa-demo">🧪 <b>Modo demonstração:</b> nada aqui é oficial e os dados são fictícios. Para trabalhar de verdade, {perfil.modo_trabalho === 'autonomo' && !perfil.cpf_mascara ? <>complete seus dados (<NavLink to="/meu-perfil">CPF, nascimento e Estado</NavLink>). A liberação é automática.</> : perfil.cpf_mascara ? 'aguarde a autorização do administrador.' : <>complete seus dados (<NavLink to="/meu-perfil">CPF</NavLink>) e aguarde a autorização.</>}</div>}
       {perfil.arquivo && <div className="faixa-demo">📁 <b>Arquivo do ano letivo {perfil.ano}:</b> somente consulta. <a href="#" onClick={(e) => { e.preventDefault(); localStorage.removeItem('ducai-ano'); location.reload() }}>Voltar para {perfil.ano_ativo}</a></div>}
       {dias !== null && <div className="faixa-cpf">⚠️ Complete seus dados (CPF, nascimento e Estado): {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}. Depois disso o acesso será bloqueado. <NavLink to="/meu-perfil">Completar agora</NavLink></div>}
-      <header>
+      <header className={perfil.nivelRede && !autonomo ? 'menu-rede' : undefined}>
         <NavLink to={inicio} className="logo-link" title={retaguarda ? 'Retaguarda' : 'Área de trabalho'}><img src="/logo-horizontal.jpg" alt="DUCAI" className="logo-topo" /></NavLink>
         <button className="hamburguer" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
@@ -207,6 +209,7 @@ export default function App() {
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
+          {soRede ? <NavLink to="/painel-rede">Painel da rede</NavLink> : <>
           {autonomo ? sub('Diário', ['/frequencia', '/conteudos', '/notas', '/boletim', '/relatorios'], <>
             <NavLink to="/frequencia">Frequência</NavLink>
             <NavLink to="/conteudos">Conteúdos das aulas</NavLink>
@@ -267,13 +270,14 @@ export default function App() {
             {(gestor || secr) && <NavLink to="/coordenadores">Coordenadores</NavLink>}
             <NavLink to="/estrutura">Estrutura da escola</NavLink>
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
-            {(admin || secr || semG) && <NavLink to="/matricula">Nova matrícula</NavLink>}
-            {(admin || secr || semG) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
+            {(admin || secr) && <NavLink to="/matricula">Nova matrícula</NavLink>}
+            {(admin || secr) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}
           {(autonomo || podeAutonomo(perfil) || admin) && <NavLink to="/precos">Planos</NavLink>}
           {admin && <NavLink to="/retaguarda" className="botao ir-escola" onClick={() => sessionStorage.removeItem('ducai-escola')}>← Retaguarda</NavLink>}
-          {!admin && semG && sub('Administração', ['/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
+          </>}
+          {!admin && semG && sub(perfil.nivelRede ? 'Rede' : 'Administração', ['/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
             <NavLink to="/semed">Equipe da rede</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
             <NavLink to="/ano-letivo">Ano letivo</NavLink>
@@ -282,9 +286,9 @@ export default function App() {
           </>}
         </nav>
         <Sino />
-        {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
+        {!demo && (autonomo || podeAutonomo(perfil) || perfil.nAcessos > 1 || perfil.semed?.length > 0) && <NavLink to="/vinculo" className="btn-vinculo" title={autonomo ? 'Trabalhando em: ' + (perfil.ativa?.nome || 'todas as minhas escolas') : 'Trabalhando na rede: ' + (perfil.escolas?.nome || '')}>⇄ TROCAR VÍNCULO</NavLink>}
         <div className="menu-sub usuario" tabIndex={0}>
-          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : NOMES[perfil.papel]} ▾</span>
+          <span>{(perfil.nome || perfil.email).split(' ')[0]} · {autonomo ? 'Conta Pessoal' : perfil.nivelRede ? NIVEL_REDE[perfil.nivelRede] : soRede ? 'Equipe da rede' : NOMES[perfil.papel]} ▾</span>
           <div className="menu-itens direita">
             <NavLink to="/meu-perfil">Meu perfil</NavLink>
             <NavLink to="/guia">Guia rápido</NavLink>
@@ -339,8 +343,8 @@ export default function App() {
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}
           {!autonomo && <Route path="/agenda" element={<Agenda />} />}
           {gestor && <Route path="/notas-iniciais" element={<NotasIniciais />} />}
-          {(admin || secr || semG) && <Route path="/matricula" element={<Matricula />} />}
-          {(admin || secr || semG) && <Route path="/virada" element={<Virada />} />}
+          {(admin || secr) && <Route path="/matricula" element={<Matricula />} />}
+          {(admin || secr) && <Route path="/virada" element={<Virada />} />}
           {!autonomo && <Route path="/panorama" element={<Panorama />} />}
           <Route path="/habilidades-pendentes" element={<HabilidadesPendentes />} />
           {!autonomo && <Route path="/conselho" element={<Conselho />} />}
