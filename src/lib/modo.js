@@ -1,7 +1,8 @@
 import { supabase } from './supabase'
 
 // Rede: trabalha na escola vinculada, com acompanhamento. Autônomo: minhas escolas e turmas, sem vínculo de rede.
-export const modoDe = (perfil) => ((perfil?.escola_id || perfil?.semed?.length) && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa' ? 'rede' : 'autonomo')
+// Administrador não usa Conta Pessoal: fica sempre no modo rede, mesmo sem escola vinculada (a retaguarda depende disso)
+export const modoDe = (perfil) => (perfil?.papel === 'admin' || ((perfil?.escola_id || perfil?.semed?.length) && perfil.modo_trabalho !== 'autonomo' && perfil.escolas?.modo !== 'avulsa') ? 'rede' : 'autonomo')
 // Uso autônomo é só do professor (inclui quem é professor e também tem função pedagógica): regra do usuário, 21/12/2026
 export const podeAutonomo = (perfil) => (perfil?.papel_real || perfil?.papel) === 'professor'
 // DUCAI Sala: aberta na Conta Pessoal e nas redes (regra do usuário, 22/12: o que há na Conta Pessoal vai para a rede)

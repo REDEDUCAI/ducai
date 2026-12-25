@@ -15,7 +15,7 @@ export function SessaoProvider({ children }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'PASSWORD_RECOVERY') setRecuperacao(true); if (e === 'SIGNED_OUT') aoSair(); setSessao(s) })
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'PASSWORD_RECOVERY') setRecuperacao(true); if (e === 'SIGNED_OUT') { sessionStorage.removeItem('ducai-escola'); aoSair() } setSessao(s) })
     return () => data.subscription.unsubscribe()
   }, [])
 
