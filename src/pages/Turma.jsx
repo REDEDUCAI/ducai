@@ -28,6 +28,7 @@ export default function Turma() {
   const definirEquipe = async (campo, v) => { const { error } = await supabase.from('turmas').update({ [campo]: v || null }).eq('id', id); fim(error, 'Salvo.') }
   const [interv, setInterv] = useState([])
   const [fichaAluno, setFichaAluno] = useState(null)
+  const [transf, setTransf] = useState(null)
 
   async function carregar() {
     const [t, a] = await Promise.all([
@@ -97,8 +98,23 @@ export default function Turma() {
     fim(error, 'Alteração salva.')
   }
 
+  async function abrirTransferencia(a) {
+    const { data, error } = await supabase.rpc('turmas_para_transferir', { p_aluno: a.id })
+    if (error) return fim(error)
+    setTransf({ aluno: a, turmas: data || [], destino: '' })
+  }
+
+  async function transferir() {
+    const d = transf.turmas.find((x) => x.turma_id === transf.destino)
+    if (!window.confirm(`Transferir ${transf.aluno.nome} para ${d.escola}, turma ${d.turma}? Aqui o aluno fica inativo e o histórico vai junto.`)) return
+    const { error } = await supabase.rpc('transferir_aluno', { p_aluno: transf.aluno.id, p_turma: d.turma_id })
+    setTransf(null)
+    fim(error, 'Aluno transferido.')
+  }
+
+  // Só na Conta Pessoal: cadastro de aluno da rede nunca é apagado.
   async function excluir(a) {
-    if (!window.confirm(`Excluir ${a.nome}? Use "Inativar" se o aluno foi transferido.`)) return
+    if (!window.confirm(`Excluir ${a.nome}?`)) return
     const { error } = await supabase.from('alunos').delete().eq('id', a.id)
     fim(error, 'Aluno excluído.')
   }
@@ -185,7 +201,8 @@ export default function Turma() {
               {gestor && (
                 <td>
                   <button className="link" onClick={() => alterar(a, { ativo: !a.ativo })}>{a.ativo ? 'Inativar' : 'Reativar'}</button>
-                  <button className="link" onClick={() => excluir(a)}>Excluir</button>
+                  {!propria && a.ativo && (perfil.secretaria || perfil.papel === 'admin') && <> <button className="link" onClick={() => abrirTransferencia(a)}>Transferir</button></>}
+                  {propria && <> <button className="link" onClick={() => excluir(a)}>Excluir</button></>}
                 </td>
               )}
             </tr>
@@ -193,6 +210,13 @@ export default function Turma() {
         </tbody>
       </table>
       {!alunos.length && <p>Nenhum aluno cadastrado nesta turma.</p>}
+      {transf && <div className="modal" onClick={(e) => e.target === e.currentTarget && setTransf(null)}><div className="modal-caixa">
+        <div className="modal-barra"><b>Transferir · {transf.aluno.nome}</b><button className="link" onClick={() => setTransf(null)}>Fechar</button></div>
+        {transf.turmas.length ? <div className="linha">
+          <label className="campo">Escola e turma de destino<select value={transf.destino} onChange={(e) => setTransf({ ...transf, destino: e.target.value })}><option value="">escolha</option>{transf.turmas.map((x) => <option key={x.turma_id} value={x.turma_id}>{x.escola} · {x.turma} · {x.turno}</option>)}</select></label>
+          <button disabled={!transf.destino} onClick={transferir}>Transferir</button>
+        </div> : <p className="dica">Nenhuma outra escola da rede tem turma desta série neste ano.</p>}
+      </div></div>}
       {fichaAluno && <div className="modal" onClick={(e) => e.target === e.currentTarget && setFichaAluno(null)}><div className="modal-caixa">
         <div className="modal-barra"><b>Ficha do aluno · {fichaAluno.numero ? fichaAluno.numero + '. ' : ''}{fichaAluno.nome}</b><Link className="botao" to={'/acompanhamento-turma?turma=' + id + '&aluno=' + fichaAluno.id}>+ Registrar intervenção</Link><button className="link" onClick={() => setFichaAluno(null)}>Fechar</button></div>
         <h3>Intervenções pedagógicas</h3>

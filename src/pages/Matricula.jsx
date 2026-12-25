@@ -29,7 +29,7 @@ export default function Matricula() {
   const lerSemTurma = async () => {
     if (!escola) return
     const { data } = await supabase.from('estudantes').select('id,matricula,nome,alunos(id,ativo,turmas!alunos_turma_id_fkey(ano_letivo))').eq('escola_id', escola).order('criado_em', { ascending: false }).limit(200)
-    setSemTurma((data || []).filter((e) => !e.alunos.some((a) => a.ativo && a.turmas?.ano_letivo === ANO)))
+    setSemTurma((data || []).filter((e) => !e.alunos.some((a) => a.turmas?.ano_letivo === ANO)))
   }
   useEffect(() => { lerSemTurma() }, [escola])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
