@@ -43,3 +43,12 @@ test('Galerias: retomada e Aprendizagem', () => {
   const r = registrosDaFeira([{ id: 's', jogo: 'roteiro', ano: 8, tri: 4, criado_em: '2026-12-25', feira_participantes: [{ aluno_id: 'a', feitas: erradas }] }])
   assert.ok(r.length && r.every((x) => x.habilidade.includes('-08')))
 })
+
+test('Nenhuma obra se repete entre as salas de um mesmo museu', async () => {
+  const museu = await import('../src/lib/museu.js')
+  const casos = [[brasil, brasil.galerias.map((g) => g[0]), 6], [roteiro, roteiro.galerias.map((g) => g[0]), 6], [tipos, tipos.galerias.map((g) => g[0]), 6], ...[6, 7, 8, 9].map((ano) => [museu, [1, 2, 3], ano])]
+  for (const [a, salas, ano] of casos) {
+    const ids = salas.flatMap((n) => a.salaDe(ano, n).obras)
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [])
+  }
+})
