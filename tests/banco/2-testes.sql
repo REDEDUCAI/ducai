@@ -1040,7 +1040,7 @@ reset role;
 select t.ok('0341: conta, turmas e documentos apagados', t.conta($$auth.users where id = t.i('auto')$$) = 0 and t.conta($$turmas where dono_id = t.i('auto')$$) = 0 and t.conta($$documentos where dono_id = t.i('auto')$$) = 0);
 select t.ok('0341: a turma da rede continua', t.conta($$turmas where id = t.i('t6')$$) = 1);
 
--- ===== Rede DUCAI (0342) =====
+-- ===== Rede DUCAI (0342) e Biblioteca (0344) =====
 reset role;
 insert into t.id(k) values ('c1'), ('c2'), ('c3'), ('c4'), ('cx');
 insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'individual'), now() from t.id where k in ('c1','c2','c3','c4','cx');
@@ -1159,6 +1159,25 @@ select t.recusa('material: não publica pela caixa de texto', $$select com_publi
 select t.aceita('material: compartilha atividade', $$insert into t.id select 'm1', com_compartilhar('atividade', t.i('atv'), 'Funcionou bem', true)$$);
 select t.sou('profA2') \g /dev/null
 select t.ok('material: colega vê e recebe a cópia', com_abrir(t.i('m1'))->'anexo'->'palavras'->0->>'palavra' = 'metade' and com_feed('todas', 'material')->0->'material'->>'tipo' = 'atividade' and com_feed('todas', 'material')->0->'anexo' is null);
+reset role;
+
+-- ===== Biblioteca de materiais (0344) =====
+reset role;
+insert into t.id(k) values ('b1'), ('b2');
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) select v, k || '@teste.local', jsonb_build_object('nome', k, 'funcao', 'individual'), now() from t.id where k in ('b1','b2');
+update perfis set cpf_hash = 'ficticio-' || nome, cpf_mascara = '***', cpf_status = 'ok', papel = 'professor' where id in (t.i('b1'), t.i('b2'));
+insert into com_perfis (id, nome) values (t.i('b1'), 'Autora Teste');
+insert into com_posts (autor_id, tipo, titulo, anexo) values (t.i('b1'), 'material', 'Plano de frações', '{"tipo":"semanal","componente":"Matemática","ano":6,"conteudos":"Frações equivalentes"}');
+insert into t.id select 'bm', id from com_posts where autor_id = t.i('b1');
+set role authenticated;
+select t.sou('b2') \g /dev/null
+select t.ok('biblioteca: lê sem entrar na Rede, com filtros', jsonb_array_length(com_biblioteca('equivalentes', 'Matemática', 6, 'semanal')->'itens') = 1 and jsonb_array_length(com_biblioteca(null, 'Arte')->'itens') = 0);
+select t.ok('biblioteca: material completo', com_material(t.i('bm'))->'anexo'->>'conteudos' = 'Frações equivalentes');
+select t.ok('biblioteca: foto de quem compartilhou é visível', com_foto_publica(t.i('b1')::text || '/foto') and not com_foto_publica(t.i('b2')::text || '/foto'));
+select t.sou('cx') \g /dev/null
+select t.recusa('biblioteca: conta não liberada não lê', 'select com_biblioteca()', 'liberada');
+reset role;
+select t.ok('biblioteca: série do Médio não vira ano', com_nivel('1ª série', 'Matutino') = 10 and com_nivel('2ª série', 'Noturno') = 14 and com_nivel('6º ano', 'Matutino') = 6);
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

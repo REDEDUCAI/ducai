@@ -22,7 +22,7 @@ export default function CompartilharNaRede({ tipo, id }) {
   return (
     <form className="cartao rede-compartilhar" onSubmit={enviar}>
       <b>Compartilhar na Rede DUCAI</b>
-      <small className="dica">Vai uma cópia só com o conteúdo pedagógico, sem turma, escola ou datas. Outros professores podem ver e usar.</small>
+      <small className="dica">Vai uma cópia só com o conteúdo pedagógico, sem turma, escola ou datas. O material vai para a Biblioteca com o seu nome, a sua foto do perfil (dá para ocultar na Rede DUCAI) e o seu selo. Outros usuários da DUCAI podem ver, baixar e usar.</small>
       <label className="campo">Recado para os colegas (opcional)<textarea rows={2} maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
       <label><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Conferi que não há nome ou dado de estudante e autorizo outros professores a usar este material.</label>
       {msg && <p className="aviso">{msg}{msg.startsWith('Entre na Rede') && <> <Link to="/comunidade">Entrar na Rede DUCAI</Link></>}</p>}
