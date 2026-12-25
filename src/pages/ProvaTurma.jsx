@@ -6,7 +6,7 @@ import { carregarBncc } from '../lib/bncc'
 import { TIPOS, letrasDe, gabaritoDe, pontosDe, pct, corPct, lerCartao, mapaDe, tempoDe, notaDe, valeDe, num } from '../lib/provas'
 import { SoPlano } from '../lib/planos'
 import NomeAluno from '../components/NomeAluno'
-import LancarNotas from '../components/LancarNotas'
+import DiarioDaProva from '../components/DiarioDaProva'
 
 // Prova vinculada a uma turma: impressão, correção (manual e câmera) e resultados
 export default function ProvaTurma() {
@@ -58,7 +58,7 @@ export default function ProvaTurma() {
       {msg && <p className="aviso">{msg}</p>}
       {abertasPend > 0 && <p className="aviso">✍️ {abertasPend} aluno(s) com questão aberta ainda sem a sua marcação (Certa, Parcial ou Errada). Marque na aba Correção manual: até lá, ela conta como zero.</p>}
 
-      {(aba === 'alunos' || aba === 'resultados') && corrigidos > 0 && <LancarNotas p={p} linhas={linhas} abertas={abertasPend} />}
+      <DiarioDaProva p={p} versao={linhas.map((x) => x.corrigido_em).join()} />
 
       {aba === 'alunos' && <>
         <div className="linha">
@@ -125,7 +125,7 @@ function CorrecaoManual({ linhas, q, p, onSalvo }) {
     <div className="duas">
       <div><p className="dica">Escolha o aluno e marque a alternativa que ele assinalou em cada questão (na ordem da prova dele). Nas questões abertas, marque C (certa), P (parcial, meio ponto) ou E (errada).</p>
         <ul className="lista-alunos">{linhas.map((x) => <li key={x.id}><button className={sel?.id === x.id ? '' : 'link'} onClick={() => abrir(x)}>{x.aluno.numero}. {x.aluno.nome} {x.corrigido_em ? `✓ ${x.acertos}` : ''}</button></li>)}</ul></div>
-      <div>{sel && <div className="cartao"><h3>{sel.aluno.nome} · {sel.codigo}</h3><GradeRespostas x={sel} q={q} p={p} resp={resp} setResp={setResp} /><div className="linha"><button className="verde" onClick={salvar}>Salvar e ir para o próximo</button></div></div>}
+      <div>{sel && <div className="cartao"><h3>{sel.aluno.nome} · {sel.codigo}</h3><GradeRespostas x={sel} q={q} p={p} resp={resp} setResp={setResp} /><div className="linha"><button className="verde" onClick={salvar}>✓ Corrigir e ir para o próximo</button></div></div>}
         {msg && <p className="aviso">{msg}</p>}</div>
     </div>
   )
@@ -158,7 +158,7 @@ function CorrecaoCamera({ linhas, q, p, onSalvo }) {
     if (!x) { setMsg(cod.data.startsWith('DUCAI-') ? 'Este cartão é de outra prova ou turma.' : 'QR Code não é da DUCAI.'); return true }
     const r = lerCartao(img, jsQR, x.ordem.map((_, i) => questaoDo(x, q, i)?.alternativas.length || 4))
     if (r?.erro) setMsg(r.erro)
-    else if (r) { lidoRef.current = x; setLido({ x, duvidas: r.duvidas }); setResp(r.respostas); setMsg(`Lido: ${x.aluno.nome}. Confira e salve.`); if (navigator.vibrate) navigator.vibrate(150) }
+    else if (r) { lidoRef.current = x; setLido({ x, duvidas: r.duvidas }); setResp(r.respostas); setMsg(`Lido: ${x.aluno.nome}. Confira e toque em Corrigir.`); if (navigator.vibrate) navigator.vibrate(150) }
     return true
   }
   async function lerFoto(e) {
@@ -214,7 +214,7 @@ function CorrecaoCamera({ linhas, q, p, onSalvo }) {
         <h3>{lido.x.aluno.nome} · {lido.x.codigo}</h3>
         {lido.duvidas.length > 0 && <p className="aviso">Marcação dupla ou duvidosa na(s) questão(ões) {lido.duvidas.map((i) => i + 1).join(', ')}: confira (fica sem resposta).</p>}
         <GradeRespostas x={lido.x} q={q} p={p} resp={resp} setResp={setResp} />
-        <div className="linha"><button className="verde" onClick={salvar}>Salvar correção</button><button className="link" onClick={descartar}>Ler de novo</button></div>
+        <div className="linha"><button className="verde" onClick={salvar}>✓ Corrigir</button><button className="link" onClick={descartar}>Ler de novo</button></div>
       </div>}
     </div>
   )

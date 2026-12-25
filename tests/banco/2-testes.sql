@@ -88,6 +88,36 @@ select t.ok('alerta: alunos 3 e 4 abaixo de 60%', (select nota_baixa from alerta
 select t.aceita('recuperação trimestral: aluno 4 tira 18', $$insert into notas_recuperacao(turma_id, componente_id, ano_letivo, trimestre, aluno_id, nota) values (t.i('t6'), t.i('MA'), 2025, 1, t.i('a4'), 18)$$);
 select t.ok('alerta: depois da recuperação só o aluno 3', (select nota_baixa from alertas_diario() where turma_id = t.i('t6') and componente_id = t.i('MA')) = 1);
 select t.recusa('recuperação: aluno acima da média não faz', $$insert into notas_recuperacao(turma_id, componente_id, ano_letivo, trimestre, aluno_id, nota) values (t.i('t6'), t.i('MA'), 2025, 1, t.i('a1'), 18)$$, '');
+-- ===== Corrigir lança no diário (0340) =====
+reset role;
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+create temp table trava_antes as select * from trimestres where ano_letivo = 2025;
+update trimestres set trava = 'liberado' where ano_letivo = 2025;
+insert into questoes(id, componente_id, ano, habilidade, enunciado, alternativas, correta, autor_id) values ('34000000-0000-0000-0000-0000000000aa', t.i('MA'), 6, 'EF06MA02', 'x', array['1','2','3','4'], 0, t.i('profA'));
+insert into provas(id, turma_id, componente_id, titulo, tipo, trimestre, valor, questoes, criado_por) values ('34000000-0000-0000-0000-000000000001', t.i('t6'), t.i('MA'), ' prova ', 'avaliacao', 1, 5, array['34000000-0000-0000-0000-0000000000aa'::uuid], t.i('profA'));
+insert into provas_alunos(prova_id, aluno_id, ordem) values ('34000000-0000-0000-0000-000000000001', t.i('a5'), '{1}');
+update provas_alunos set alt_ordem = '{}' where prova_id = '34000000-0000-0000-0000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select corrigir_prova(id, array[(select correta from questoes where id = (select questoes[1] from provas where id = '34000000-0000-0000-0000-000000000001'))]) from provas_alunos where prova_id = '34000000-0000-0000-0000-000000000001' \g /dev/null
+reset role;
+select t.ok('0340: corrigir lança no diário, convertido para o valor da avaliação', (select l.nota = 10 from notas_lancamentos l join notas_avaliacoes a on a.id = l.avaliacao_id where a.turma_id = t.i('t6') and a.nome = 'Prova' and l.aluno_id = t.i('a5')));
+update trimestres set trava = 'bloqueado' where ano_letivo = 2025;
+set role authenticated;
+select t.aceita('0340: diário fechado não impede a correção', $$select corrigir_prova(id, array[null]::int[]) from provas_alunos where prova_id = '34000000-0000-0000-0000-000000000001'$$);
+select t.ok('0340: avisa que o diário está fechado', prova_diario('34000000-0000-0000-0000-000000000001', true) ->> 'motivo' like '%fechado%');
+select set_config('request.jwt.claim.sub', t.i('profB')::text, false) \g /dev/null
+select t.recusa('0340: professor de outra turma não lança', $$select prova_diario('34000000-0000-0000-0000-000000000001', true)$$, 'Sem acesso');
+reset role;
+select t.ok('0340: nota do diário fechado não muda', (select l.nota = 10 from notas_lancamentos l join notas_avaliacoes a on a.id = l.avaliacao_id where a.turma_id = t.i('t6') and a.nome = 'Prova' and l.aluno_id = t.i('a5')));
+update trimestres set trava = 'liberado' where ano_letivo = 2025;
+delete from notas_lancamentos where aluno_id = t.i('a5');
+delete from provas where id = '34000000-0000-0000-0000-000000000001';
+delete from questoes where id = '34000000-0000-0000-0000-0000000000aa';
+update trimestres x set trava = y.trava from trava_antes y where x.id = y.id;
+drop table trava_antes;
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
 select t.recusa('diário: professor não confere o próprio diário', $$select conferir_diario(t.i('t6'), t.i('MA'), 2025, 1)$$, 'pedagogo');
 
 -- ===== Laudo e PEI =====
