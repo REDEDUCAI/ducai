@@ -12,7 +12,7 @@ export default function Revisao({ ano, tri, extras, gravar, pausado, Missao }) {
   if (!jogo) return (
     <div className="ex-cartao">
       <h3>Diversão e revisão 🎉</h3>
-      <p>Três jogos com o que você viu {tri === 4 ? 'nas Conexões' : `até o ${tri}º trimestre`}.</p>
+      <p>Três jogos com o que você viu {tri === 4 ? 'nas Conexões' : `até o ${tri > 4 ? tri - 4 : tri}º trimestre`}.</p>
       <div className="ex-jogos">{JOGOS.map((j) => <button key={j.chave} onClick={() => comecar(j.chave)}><span>{j.icone}</span><b>{j.nome}</b><small>{extras[j.chave] ? `Você fez ${extras[j.chave].certas} de ${extras[j.chave].total}. Jogue de novo!` : j.sobre}</small></button>)}</div>
     </div>)
 

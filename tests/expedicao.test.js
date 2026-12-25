@@ -35,3 +35,19 @@ test('Expedição: respostas viram registro por habilidade na Aprendizagem', asy
   assert.deepEqual(l.map((x) => x.alunos.a.situacao), ['desenvolvimento', 'retomar', 'retomar'])
   assert.ok(l.every((x) => x.trabalhada.length === 1))
 })
+
+test('Expedição: com o reforço, toda habilidade de Geografia tem pelo menos 3 missões', () => {
+  for (const ano of ANOS) {
+    const conta = {}
+    for (const tri of [1, 2, 3, 5, 6, 7]) {
+      const l = missoesDe(ano, tri)
+      assert.ok(l.length >= 1 && l.length <= 20, `${ano}º ${tri}`)
+      for (const m of l) {
+        conta[m.hab] = (conta[m.hab] || 0) + 1
+        if (m.opcoes) assert.ok(m.opcoes.includes(m.ok) && new Set(m.opcoes).size === 4, m.texto)
+        if (m.toque) assert.ok(CODIGOS[m.toque.camada].includes(m.toque.codigo), m.texto)
+      }
+    }
+    for (const [h, n] of Object.entries(conta)) assert.ok(n >= 3, `${ano}º ${h}: ${n}`)
+  }
+})
