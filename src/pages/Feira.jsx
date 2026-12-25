@@ -9,6 +9,7 @@ import * as jornal from '../lib/jornal'
 import * as maquina from '../lib/maquina'
 import * as laboratorio from '../lib/laboratorio'
 import * as museu from '../lib/museu'
+import { brasil, roteiro } from '../lib/galerias'
 import AntesDepois from '../components/AntesDepois'
 import { temOutra } from '../lib/retomada'
 import AvisoCodigos from '../components/AvisoCodigos'
@@ -17,7 +18,17 @@ import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/p
 import '../components/cidade/cidade.css'
 
 // As atividades usam o mesmo painel; aqui fica só o que muda entre elas
+// Museu Brasileiro e Roteiro: escolhe-se a galeria no lugar do trimestre
+const deGalerias = (nome, a, sobre) => ({
+  nome, curriculo: 'AR', sobre, galerias: a.galerias,
+  habs: (ano, tri) => [...new Set(a.habilidadesDe(ano, tri))], habsPorPosicao: a.habilidadesDe,
+  descs: () => [],
+  calcular: (_, ano, tri, feitas) => ({ r: a.resultado(ano, tri, feitas).habilidades, porDesc: {} }),
+})
+const conteudo = (j, t) => (j.galerias ? j.galerias.find((g) => g[0] === t)?.[1] : nomeTri(t))
 const JOGOS = {
+  brasil: deGalerias('Museu Brasileiro', brasil, 'Arte do 6º ao 9º ano: 6 galerias em 3D de artistas e do patrimônio brasileiro, com 5 obras e 10 missões cada, ligadas às habilidades do ano (Orientações Curriculares 2026 da SEDU-ES). A pontuação não vira nota.'),
+  roteiro: deGalerias('Roteiro Cultural do ES', roteiro, 'Arte do 6º ao 9º ano: 4 percursos em 3D pelo patrimônio material e imaterial, sítios históricos e espaços culturais do Espírito Santo, com 10 missões cada, ligadas às habilidades do ano. A pontuação não vira nota.'),
   museu: {
     nome: 'Museu Virtual', curriculo: 'AR',
     sobre: 'Arte do 6º ao 9º ano: um museu em 3D por trimestre, com 5 obras e 10 missões, pelas Orientações Curriculares 2026 da SEDU-ES. O estudante caminha, entra nos quadros e responde lá dentro. A pontuação não vira nota.',
@@ -108,14 +119,14 @@ export default function Feira({ jogo = 'feira' }) {
         <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
           <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
-          <label className="campo-rotulo">Conteúdo<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{[1, 2, 3].map((t) => <option key={t} value={t}>{nomeTri(t)}</option>)}</select></label>
+          <label className="campo-rotulo">{j.galerias ? 'Galeria' : 'Conteúdo'}<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{(j.galerias || [1, 2, 3].map((t) => [t, nomeTri(t)])).map(([t, nome]) => <option key={t} value={t}>{nome}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/${jogo}/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
         <CodigosTurma turma={turma} nomeTurma={turmas?.find((t) => t.id === turma)?.nome} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
-      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {new Date(s.criado_em).toLocaleDateString('pt-BR')}{s.situacao === 'ativa' ? '' : ' · Encerrada'}</option>)}</select></label>}
+      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {conteudo(j, s.tri)} · {new Date(s.criado_em).toLocaleDateString('pt-BR')}{s.situacao === 'ativa' ? '' : ' · Encerrada'}</option>)}</select></label>}
       {sessao && <Painel key={sessao.id} jogo={jogo} s={sessao} encerrar={encerrar} />}
     </section>)
 }
@@ -166,7 +177,7 @@ function Painel({ jogo, s, encerrar }) {
   </>
   return (
     <div className="cartao">
-      <h3>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {aberta ? 'Aberta' : 'Encerrada'}</h3>
+      <h3>{s.turmas?.nome} · {s.ano}º ano, {conteudo(j, s.tri)} · {aberta ? 'Aberta' : 'Encerrada'}</h3>
       {aberta && <>
         <p><a href={link} target="_blank" rel="noreferrer">{link}</a></p>
         {qr && <img src={qr} width="220" height="220" alt="QR Code do link da sessão" />}
@@ -178,7 +189,7 @@ function Painel({ jogo, s, encerrar }) {
       <div className="linha"><button onClick={buscar}>Atualizar resultados</button>{jogando.length > 0 && <button onClick={() => window.print()}>Imprimir relatório</button>}</div>
       {jogando.length ? <>
         {tabela(`Acerto por habilidade (${jogando.length} estudante(s))`, habs, (p, h) => [p.r[h].certas, p.r[h].feitas])}
-        {descs.length ? tabela(j.rotuloDesc || 'Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
+        {descs.length ? tabela(j.rotuloDesc || 'Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e conteúdo.</p>}
         {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}\\b.*?(?=\\s*(D\\d{3}_|E\\d[A-C]\\d)|$)`))?.[0]).find(Boolean) || d}</li>)}</ul>}
         <AntesDepois titulo="Trilha de Retomada: antes → depois, por habilidade" colunas={habs} linhas={antesDepois((p) => porHab(p.r), (p) => porHab(p.volta.r))} rotulo={(h) => (repetida(h) ? `${h} *` : h)} />
         {descs.length > 0 && <AntesDepois titulo="Trilha de Retomada: antes → depois, por descritor" colunas={descs} linhas={antesDepois((p) => p.porDesc, (p) => p.volta.porDesc)} />}

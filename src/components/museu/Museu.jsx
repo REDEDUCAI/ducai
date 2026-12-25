@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { criarMundo, CENARIOS } from './mundo'
 import { ligarSom, tocar, silencio, volume, acerto } from './som'
-import { obraDe, salaDe } from '../../lib/museu'
 import './museu.css'
 
 // Convites para olhar melhor: ajudam a pensar sem dar a resposta
@@ -16,8 +15,17 @@ const OLHARES = [
   'Se você pudesse entrar, onde ficaria? Como seu corpo estaria?',
 ]
 
-export default function Museu({ aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
-  const sala = salaDe(aluno.ano, aluno.tri)
+// Obras protegidas por direito autoral: homenageadas sem reprodução (Lei 9.610/98, art. 41)
+const HOMENAGENS = [
+  ['Tarsila do Amaral', '1886–1973', 'https://enciclopedia.itaucultural.org.br/pessoas/300-tarsila-do-amaral'],
+  ['Candido Portinari', '1903–1962', 'https://www.portinari.org.br/'],
+  ['Di Cavalcanti', '1897–1976', 'https://enciclopedia.itaucultural.org.br/pessoas/385-di-cavalcanti'],
+  ['Anita Malfatti', '1889–1964', 'https://enciclopedia.itaucultural.org.br/pessoas/2349-anita-malfatti'],
+]
+
+export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
+  const { obraDe } = acervo
+  const sala = acervo.salaDe(aluno.ano, aluno.tri)
   const obras = sala.obras.map(obraDe)
   const tela = useRef(null), mundo = useRef(null), arrasto = useRef(null)
   const [comecou, setComecou] = useState(false)
@@ -74,7 +82,7 @@ export default function Museu({ aluno, missoes, trilha, msg, responder, retomar,
       <canvas ref={tela} className="mu-tela" hidden={sem3d} aria-label={dentro ? `Dentro da obra ${dentro.titulo}` : sala.nome}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); arrasto.current = { x: e.clientX, y: e.clientY, andou: 0 }; if (lanterna) setLanterna({ x: e.clientX, y: e.clientY }) }}
         onPointerMove={apontar} onPointerUp={soltar} onPointerCancel={() => (arrasto.current = null)} onWheel={(e) => mundo.current?.zoom(e.deltaY < 0 ? 1.1 : .9)} />
-      {sem3d && dentro && <img className="mu-plana" src={dentro.src} alt={dentro.titulo} />}
+      {sem3d && dentro && <img className="mu-plana" crossOrigin="anonymous" src={dentro.src} alt={dentro.titulo} />}
       {lanterna && <div className="mu-lanterna" style={{ '--x': lanterna.x + 'px', '--y': lanterna.y + 'px' }} />}
 
       <header className="mu-topo">
@@ -90,6 +98,10 @@ export default function Museu({ aluno, missoes, trilha, msg, responder, retomar,
         <h1>{sala.nome}</h1>
         <p>Caminhe pelo salão, chegue perto de um quadro e <b>entre nele</b>. Lá dentro há duas missões, pistas e uma lanterna.</p>
         <p><small>Arraste para olhar. Use as setas para andar, ou toque nos números para voar até a obra.</small></p>
+        {homenagem && <details className="mu-homenagem"><summary>🕊️ Homenagem a artistas que não estão nas paredes</summary>
+          <p><small>As obras deles ainda são protegidas por direito autoral (Lei 9.610/98, art. 41), por isso não são reproduzidas aqui. Conheça em fontes oficiais:</small></p>
+          <ul>{HOMENAGENS.map(([nome, datas, link]) => <li key={nome}><a href={link} target="_blank" rel="noreferrer">{nome}</a> ({datas})</li>)}</ul>
+        </details>}
         <button className="mu-forte" onClick={comecar}>✨ Abrir as portas</button>
       </div>}
 
@@ -110,16 +122,16 @@ export default function Museu({ aluno, missoes, trilha, msg, responder, retomar,
         <nav className="mu-obras" aria-label="Obras do salão">{obras.map((o, i) => {
           const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
           return <button key={o.id} onClick={() => (sem3d ? entrar(o) : mundo.current?.irPara(i))} title={o.titulo}>
-            <img src={o.src} alt="" /><span>{i + 1} {r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
+            <img crossOrigin="anonymous" src={o.src} alt="" /><span>{i + 1} {r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
         })}</nav>
       </>}
 
       {dentro && <>
         {!pergunta && <>
           {[[22, 34], [68, 27], [45, 62]].map(([x, y], i) => <button key={dentro.id + '-' + i} className="mu-pista" style={{ left: x + '%', top: y + '%', animationDelay: i + 's' }} aria-label="Pista para observar"
-            onClick={() => setBalao(OLHARES[(dentro.id + i * 3) % OLHARES.length])}>✨</button>)}
+            onClick={() => setBalao(OLHARES[(sala.obras.indexOf(dentro.id) * 3 + i) % OLHARES.length])}>✨</button>)}
           {balao && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}</p>}
-          <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · The Metropolitan Museum of Art (acesso aberto, CC0)</small></div>
+          <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>
           <div className="mu-barra">
             <button onClick={voltar}>⬅ Salão</button>
             {doQuadro.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'mu-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => setPergunta(m)}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
