@@ -12,7 +12,7 @@ import { triDaData } from '../lib/habSituacao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
 import { nomeArquivo } from '../lib/documentos'
 import { pontoQuestao, dificuldadeTurma, calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
-import { registrosDaExpedicao } from '../lib/aprendizagemJogos'
+import { registrosDaExpedicao, registrosDaFeira } from '../lib/aprendizagemJogos'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
 import { SoPlano } from '../lib/planos'
@@ -54,7 +54,7 @@ export default function Aprendizagem() {
     if (!atual) return
     const t = atual.turma.id, c = atual.comp.id
     const doPar = (tab, campos) => supabase.from(tab).select(campos).eq('turma_id', t).eq('componente_id', c)
-    const [cur, tr, pt, ps, di, pr, ev, iv, dc, al, ex] = await Promise.all([
+    const [cur, tr, pt, ps, di, pr, ev, iv, dc, al, ex, fe] = await Promise.all([
       carregarBncc(atual.comp.codigo), trimestresDaTurma(perfil, atual.turma),
       supabase.from('planos_trimestrais').select('id,trimestre,habilidades').contains('turmas_ids', [t]).eq('componente_id', c).eq('ano_letivo', ANO_LETIVO),
       doPar('planos_semanais', 'id,semana_inicio,habilidades,nivelamento,aulas,quadro,cumprido_em,atividades,avaliacao,professor_id').order('semana_inicio'),
@@ -65,6 +65,7 @@ export default function Aprendizagem() {
       doPar('coerencia_decisoes', 'chave,decisao'),
       supabase.from('alunos').select('id,numero,nome').eq('turma_id', t).eq('ativo', true).order('numero', { nullsFirst: false }).order('nome'),
       supabase.from('expedicao_sessoes').select('*,expedicao_participantes(aluno_id,missoes,extras,visto_em,entrou_em)').eq('turma_id', t),
+      supabase.from('feira_sessoes').select('*,feira_participantes(aluno_id,feitas,visto_em,entrou_em)').eq('turma_id', t),
     ])
     const falha = [tr, pt, ps, di, pr, ev, iv, dc, al].find((r) => r.error)
     if (falha) return setErro('Não foi possível carregar o mapa: ' + falha.error.message)
@@ -77,7 +78,7 @@ export default function Aprendizagem() {
     const sit = Object.fromEntries((ap.data || []).map((a) => [a.plano_semanal_id, a.situacao]))
     setErro('')
     setD({ sel, curriculo: cur, ano: anoDaTurma(atual.turma), hoje: hoje(), tris: tr.data, trimestrais: pt.data, semanais: ps.data.map((p) => ({ ...p, aplicacao: sit[p.id] })), diario: di.data, provas: pr.data,
-      questoes: qq.flatMap((r) => r.data || []), evidencias: ev.data, intervencoes: iv.data, decisoes: dc.data, alunos: al.data, jogos: registrosDaExpedicao(ex.data || []) })
+      questoes: qq.flatMap((r) => r.data || []), evidencias: ev.data, intervencoes: iv.data, decisoes: dc.data, alunos: al.data, jogos: [...registrosDaExpedicao(ex.data || []), ...registrosDaFeira(fe.data || [])] })
   }
   useEffect(() => { setD(null); setDetalhe(null); setTri(null); carregar() }, [sel])
   useEffect(() => { if (d && tri === null) setTri(d.tris.length ? triDaData(d.tris, d.hoje) : 0) }, [d])

@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import QRCode from 'qrcode'
+import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+import { carregarBncc } from '../lib/bncc'
+import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/feira'
+import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
+import '../components/cidade/cidade.css'
+
+// Painel do professor: criar a sessão, compartilhar o código e ver os índices por habilidade e descritor
+export default function Feira() {
+  const turmas = useTurmas(useSessao().perfil)
+  const [turma, setTurma] = useTurmaEscolhida()
+  const [lista, setLista] = useState(null)
+  const [id, setId] = useState('')
+  const [msg, setMsg] = useState('')
+  const [escolhaAno, setAno] = useState(0)
+  const [tri, setTri] = useState(1)
+  const ano = escolhaAno || Number(turmas?.find((t) => t.id === turma)?.nome?.match(/^[6-9]/)?.[0]) || 6
+  const sessao = lista?.find((s) => s.id === id)
+  const carregar = () => supabase.from('feira_sessoes').select('id,codigo,turma_id,ano,tri,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(20)
+    .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as sessões. Atualize a página.') })
+  useEffect(() => { carregar() }, [])
+  async function criar() {
+    setMsg('')
+    if (!turma) return setMsg('Escolha a turma.')
+    const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
+    if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
+    const { data, error } = await supabase.from('feira_sessoes').insert({ turma_id: turma, ano, tri }).select('id').single()
+    if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
+    await carregar(); setId(data.id)
+  }
+  async function encerrar() {
+    if (!window.confirm('Encerrar a sessão? Os alunos não poderão mais responder nela.')) return
+    const { error } = await supabase.from('feira_sessoes').update({ situacao: 'encerrada' }).eq('id', id)
+    if (error) return setMsg('Não foi possível encerrar: ' + error.message)
+    carregar()
+  }
+  return (
+    <section>
+      <p><Link to="/sala">← DUCAI Sala</Link></p>
+      <h2>Feira da Cidade</h2>
+      <p className="dica">Matemática do 6º ao 9º ano: 10 missões por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. Cada estudante recebe números diferentes. A pontuação não vira nota.</p>
+      <div className="cartao">
+        <h3>Nova sessão</h3>
+        <div className="linha cc-nova">
+          <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
+          <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+          <label className="campo-rotulo">Conteúdo<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{[1, 2, 3].map((t) => <option key={t} value={t}>{nomeTri(t)}</option>)}</select></label>
+          <button onClick={criar}>Criar sessão</button>
+          <Link to={`/feira/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
+        </div>
+      </div>
+      {msg && <p className="aviso" role="status">{msg}</p>}
+      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {new Date(s.criado_em).toLocaleDateString('pt-BR')}{s.situacao === 'ativa' ? '' : ' · Encerrada'}</option>)}</select></label>}
+      {sessao && <Painel key={sessao.id} s={sessao} encerrar={encerrar} />}
+    </section>)
+}
+
+const pct = (c, f) => (f ? `${Math.round((100 * c) / f)}%` : '—')
+
+function Painel({ s, encerrar }) {
+  const [alunos, setAlunos] = useState([])
+  const [parts, setParts] = useState([])
+  const [qr, setQr] = useState('')
+  const [msg, setMsg] = useState('')
+  const [curriculo, setCurriculo] = useState([])
+  const [noPlano, setNoPlano] = useState(null)
+  const link = `${location.origin}/feira/${s.codigo}`
+  const aberta = s.situacao === 'ativa' && new Date(s.expira_em) > new Date()
+  const buscar = () => supabase.from('feira_participantes').select('aluno_id,feitas,entrou_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  useEffect(() => {
+    QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
+    carregarBncc('MA').then(setCurriculo)
+    supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
+    supabase.from('planos_trimestrais').select('habilidades').contains('turmas_ids', [s.turma_id])
+      .then(({ data }) => setNoPlano(new Set((data || []).flatMap((p) => p.habilidades || []).map((c) => c.split('/')[0]))))
+    buscar()
+  }, [s.id])
+  const copiar = (t) => navigator.clipboard.writeText(t).then(() => setMsg('Link copiado.'), () => setMsg(t))
+  async function individual(aluno) {
+    const { data, error } = await supabase.rpc('feira_link_individual', { p_sessao: s.id, p_aluno: aluno })
+    if (error) return setMsg('Não foi possível gerar o link: ' + error.message)
+    copiar(link + '#' + data)
+  }
+  const habs = [...new Set(habilidadesDe(s.ano, s.tri))]
+  const descs = [...new Set(habs.flatMap((h) => descritoresDe(curriculo, s.ano, h)))].sort()
+  const jogando = parts.filter((p) => p.entrou_em).map((p) => {
+    const r = resultado(s.ano, s.tri, Object.fromEntries([...p.feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]).filter((x) => x[1])))
+    const porDesc = Object.fromEntries(descs.map((d) => [d, habs.filter((h) => descritoresDe(curriculo, s.ano, h).includes(d)).reduce((t, h) => [t[0] + r[h].certas, t[1] + r[h].feitas], [0, 0])]))
+    return { ...p, a: alunos.find((x) => x.id === p.aluno_id), r, porDesc, certas: p.feitas.split('1').length - 1 }
+  }).sort((x, y) => (x.a?.numero || 0) - (y.a?.numero || 0))
+  const fora = alunos.filter((a) => !jogando.some((p) => p.aluno_id === a.id))
+  const tabela = (titulo, colunas, valor) => <>
+    <h4>{titulo}</h4>
+    <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{colunas.map((c) => <th key={c}><small>{c}</small></th>)}</tr></thead>
+      <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}</td>{colunas.map((c) => <td key={c}>{pct(...valor(p, c))}</td>)}</tr>)}
+        <tr><td></td><td><b>Turma</b></td>{colunas.map((c) => <td key={c}><b>{pct(...jogando.reduce((t, p) => { const v = valor(p, c); return [t[0] + v[0], t[1] + v[1]] }, [0, 0]))}</b></td>)}</tr></tbody></table></div>
+  </>
+  return (
+    <div className="cartao">
+      <h3>{s.turmas?.nome} · {s.ano}º ano, {nomeTri(s.tri)} · {aberta ? 'Aberta' : 'Encerrada'}</h3>
+      {aberta && <>
+        <p><a href={link} target="_blank" rel="noreferrer">{link}</a></p>
+        {qr && <img src={qr} width="220" height="220" alt="QR Code do link da sessão" />}
+        <div className="linha"><button onClick={() => copiar(link)}>Copiar link</button><button onClick={encerrar}>Encerrar</button></div>
+      </>}
+      {msg && <p className="aviso" role="status">{msg}</p>}
+      {noPlano && <p><b>Habilidades desta sessão:</b> {habs.map((h) => `${h} ${noPlano.has(h.split('/')[0]) ? '✓ no plano de ensino' : '(fora do plano de ensino)'}`).join(' · ')}</p>}
+      <p className="dica">Os resultados entram sozinhos em <Link to="/aprendizagem">Aprendizagem</Link>.</p>
+      <div className="linha"><button onClick={buscar}>Atualizar resultados</button>{jogando.length > 0 && <button onClick={() => window.print()}>Imprimir relatório</button>}</div>
+      {jogando.length ? <>
+        {tabela(`Acerto por habilidade (${jogando.length} estudante(s))`, habs, (p, h) => [p.r[h].certas, p.r[h].feitas])}
+        {descs.length ? tabela('Acerto por descritor (PAEBES)', descs, (p, d) => p.porDesc[d]) : <p className="dica">O currículo não indica descritor para as habilidades deste ano e trimestre.</p>}
+        {descs.length > 0 && <ul className="dica">{descs.map((d) => <li key={d}>{curriculo.map((h) => String(h.d || '').match(new RegExp(`${d}[^.]*\\.`))?.[0]).find(Boolean) || d}</li>)}</ul>}
+      </> : <p className="dica">Ninguém respondeu ainda.</p>}
+      {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
+      <p className="dica">O aluno entra com o primeiro e o último nome, sem login. A sessão vale por 7 dias. As respostas chegam na 5ª missão, na última e quando o aluno sai da tela.</p>
+    </div>)
+}
