@@ -7,7 +7,7 @@ const NOMES = { pago: 'Básico', premium: 'Premium' }
 const dia = (d) => d.split('-').reverse().join('/')
 
 // Plano da Conta Pessoal: validade, cancelamento da renovação no cartão e cópia dos próprios dados.
-export default function MeuPlano() {
+export default function MeuPlano({ sempre }) {
   const { perfil } = useSessao()
   const [d, setD] = useState({})
   const [msg, setMsg] = useState('')
@@ -35,6 +35,8 @@ export default function MeuPlano() {
     setTimeout(() => URL.revokeObjectURL(u), 1000)
   }
   const vigente = d.a && (!d.a.ate || d.a.ate >= new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }))
+  // Quem já pagou continua vendo o cartão (e podendo cancelar), mesmo que mude de função
+  if (!sempre && !d.cartao && !d.a) return null
   return (
     <div className="cartao">
       <h3>Meu plano</h3>
