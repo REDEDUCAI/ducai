@@ -84,7 +84,7 @@ export const SALAS = {
   [503530,
     ['17', 'Hoje, por quais meios a música produzida no Brasil circula?', 'Rádio, shows, internet e festas populares', 'Somente relógios antigos guardados em museus', 'Apenas partituras trancadas em bibliotecas', 'Nenhum meio, pois a música não se espalha', 'Há muitos equipamentos culturais e meios de circulação da música.', 'Lembre onde você ouviu música nesta semana.'],
     ['22', 'Como registrar, sem notas tradicionais, o “tique-taque” e o sino deste relógio?', 'Com desenhos e sinais que indiquem som e tempo', 'É impossível registrar qualquer tipo de som no papel', 'Somente escrevendo o preço do instrumento', 'Apenas pintando o relógio de outra cor', 'Partituras criativas usam formas, cores e sinais para anotar sons.', 'Como você desenharia um som curto e um som longo?']],
-  [313256,
+  [255275,
     ['16', 'Em muitos povos indígenas, para que a música é usada?', 'Em rituais, festas e momentos da vida coletiva', 'Somente para vender produtos em propagandas de televisão', 'Apenas como barulho sem nenhum significado', 'Só em concursos de rádio das grandes cidades', 'A música tem usos e funções ligados ao contexto de cada povo.', 'Pense em momentos em que um povo se reúne.'],
     ['23', 'Você vai criar uma trilha para esta figura silenciosa. Por onde começar?', 'Escolhendo sons da voz e do corpo que combinem', 'Copiando um jingle de propaganda sem pensar na cena', 'Ligando todos os sons no volume máximo', 'Esperando que a escultura comece a cantar', 'Criar trilha é escolher e combinar sons com uma intenção.', 'Que sensação a figura transmite? Que som tem essa sensação?']]]],
 '6-3': ['Teatro das Cortinas Encantadas', 'palco', [

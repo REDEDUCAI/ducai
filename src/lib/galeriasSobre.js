@@ -30,7 +30,7 @@ export const SOBRE = {
   exp1: 'EXPRESSIONISMO: cores e formas distorcidas de propósito para expressar sentimentos, como a angústia.',
   cub0: 'CUBISMO: decompõe as formas em planos geométricos e mostra vários pontos de vista ao mesmo tempo.',
   abs1: 'ABSTRACIONISMO: não representa coisas do mundo; usa formas, linhas e cores.',
-  437980: 'PÓS-IMPRESSIONISMO: parte do Impressionismo e reforça a expressão pessoal, como nas pinceladas em movimento de Van Gogh.',
+  436532: 'PÓS-IMPRESSIONISMO: parte do Impressionismo e reforça a expressão pessoal, como nas pinceladas em movimento de Van Gogh.',
   438821: 'PÓS-IMPRESSIONISMO: Gauguin usa áreas de cor forte e contornos marcados.',
   // Só para apreciar
   br111: 'Eliseu Visconti (1866–1944) pintou, no fim da vida, este retrato cheio de luz e afeto.',
@@ -49,5 +49,5 @@ export const SOBRE = {
 export const EXTRAS = {
   brasil: { 1: ['br111', 'br10'], 3: ['br51'], 4: ['est0'], 5: ['br80'], 6: ['br101', 'cal0'] },
   roteiro: { 1: ['ros1', 'gon0'], 3: ['spi2'], 4: ['cat0'] },
-  tipos: { 3: ['got22', 438754], 4: [436575, 436453], 5: [437980, 438821] },
+  tipos: { 3: [438754], 4: [436575, 436453], 5: [436532, 438821] },
 }
