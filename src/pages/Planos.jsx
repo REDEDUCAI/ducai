@@ -96,6 +96,16 @@ export function ConfigPlanos({ aoMudar }) {
   )
 }
 
+// Contas › Configuração dos planos
+export function PaginaPlanos() {
+  return (
+    <section className="ret-assin">
+      <div className="topo-pagina"><h2>Contas · Configuração dos planos</h2></div>
+      <ConfigPlanos />
+    </section>
+  )
+}
+
 export default function Financeiro() {
   return (
     <section className="ret-assin">

@@ -33,7 +33,7 @@ const SETORES = [
   ['/planos', 'Financeiro', ['/planos']],
   ['/administrativo', 'Administrativo', ['/administrativo', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']],
   ['/redes', 'Redes', ['/redes', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede']],
-  ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/usuarios']],
+  ['/contas-rede', 'Contas', ['/contas-rede', '/assinaturas', '/config-planos', '/usuarios']],
   ['/sistema', 'Sistema', ['/sistema']],
 ]
 const ROTAS_RETAGUARDA = ['/retaguarda', ...SETORES.flatMap((s) => s[2])]
@@ -71,6 +71,7 @@ const Encaminhamentos = carregar(() => import('./pages/Encaminhamentos'))
 const Atividades = carregar(() => import('./pages/Atividades'))
 const Indicadores = carregar(() => import('./pages/Indicadores'))
 const Planos = carregar(() => import('./pages/Planos'))
+const PaginaPlanos = carregar(() => import('./pages/Planos').then((m) => ({ default: m.PaginaPlanos })))
 const TermosUso = carregar(() => import('./pages/TermosUso'))
 const Boletim = carregar(() => import('./pages/Boletim'))
 const PainelEscola = carregar(() => import('./pages/PainelEscola'))
@@ -223,6 +224,7 @@ export default function App() {
             {SETORES.map(([para, nome, rotas]) => nome === 'Contas' ? <Fragment key={para}>{sub('Contas', rotas, <>
               <NavLink to="/contas-rede">Rede</NavLink>
               <NavLink to="/assinaturas">Assinaturas</NavLink>
+              <NavLink to="/config-planos">Configuração dos planos</NavLink>
             </>)}</Fragment> : <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
@@ -362,6 +364,7 @@ export default function App() {
           {autonomo ? <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />
             : perfil.papel === 'professor' && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
           {admin && <Route path="/planos" element={<Planos />} />}
+          {admin && <Route path="/config-planos" element={<PaginaPlanos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
           {admin && <Route path="/avisos-gerais" element={<AvisosGerais />} />}
           {admin && <Route path="/revisar-questoes" element={<RevisarQuestoes />} />}
