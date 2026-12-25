@@ -1368,6 +1368,39 @@ reset role; set role anon;
 select t.ok('laboratório: aluno entra pelo código', feira_entrar_codigo('lab123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'jogo' = 'laboratorio');
 reset role;
 reset role;
+-- ===== Agendamento de espaços (0370) =====
+reset role;
+insert into t.id(k) values ('tagd');
+insert into turmas(id, escola_id, ano_letivo, nome, serie, turno, pedagogo_id) values (t.i('tagd'), t.i('marinalva'), 2030, '8º AG', '8º ano', 'Matutino', t.i('ped'));
+insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('tagd'), t.i('MA')), (t.i('profA2'), t.i('tagd'), t.i('LP'));
+set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('agendamento: professor solicita', $$select solicitar_agendamento(t.i('tagd'), 'biblioteca', hoje_br() + 3, 'Roda de leitura', '08:00', '09:00')$$);
+select t.sou('profA2') \g /dev/null
+select t.recusa('agendamento: só um por dia no mesmo espaço', $$select solicitar_agendamento(t.i('tagd'), 'biblioteca', hoje_br() + 3, 'Outra')$$, 'já está reservado');
+select t.aceita('agendamento: outro espaço no mesmo dia', $$select solicitar_agendamento(t.i('tagd'), 'auditorio', hoje_br() + 3, 'Ensaio')$$);
+select t.recusa('agendamento: professor não aprova', $$select decidir_agendamento((select id from agendamentos where espaco = 'biblioteca'), true)$$, 'Pedagogo Supervisor');
+select t.recusa('agendamento: não grava direto na tabela', $$update agendamentos set situacao = 'aprovado'$$, 'permission denied');
+select t.sou('profB') \g /dev/null
+select t.ok('agendamento: outra escola não vê', t.conta('agendamentos') = 0);
+select t.recusa('agendamento: turma que não leciona', $$select solicitar_agendamento(t.i('tagd'), 'ciencias', hoje_br() + 3, 'x')$$, 'em que você leciona');
+select t.sou('profA2') \g /dev/null
+select t.ok('agendamento: professor vê só os seus', t.conta('agendamentos') = 1);
+select t.ok('agendamento: o dos outros aparece só como ocupado', (select count(*) = 1 and bool_and(professor_nome is null and atividade is null and id is null) from agenda_espacos(t.i('marinalva'), hoje_br(), hoje_br() + 7) where situacao = 'ocupado'));
+select t.sou('profB') \g /dev/null
+select t.sou('solto') \g /dev/null
+select t.ok('agendamento: quem não é da escola não vê nem a ocupação', t.conta($$agenda_espacos(t.i('marinalva'), hoje_br(), hoje_br() + 7)$$) = 0);
+select t.sou('ped') \g /dev/null
+select t.ok('agendamento: pedagogo vê todos', t.conta($$agenda_espacos(t.i('marinalva'), hoje_br(), hoje_br() + 7) where professor_nome is not null$$) = 2);
+select t.aceita('agendamento: supervisor aprova', $$select decidir_agendamento((select id from agendamentos where espaco = 'biblioteca'), true)$$);
+select t.ok('agendamento: vai para o planner do pedagogo', t.conta('compromissos where agendamento_id is not null') = 1);
+select t.aceita('agendamento: supervisor recusa', $$select decidir_agendamento((select id from agendamentos where espaco = 'auditorio'), false, 'Reunião')$$);
+select t.sou('profA') \g /dev/null
+select t.ok('agendamento: vai para o planner do professor', t.conta('compromissos where agendamento_id is not null') = 1);
+select t.aceita('agendamento: recusado libera a data', $$select solicitar_agendamento(t.i('tagd'), 'auditorio', hoje_br() + 3, 'Ensaio 2')$$);
+select t.aceita('agendamento: professor cancela', $$select cancelar_agendamento((select id from agendamentos where espaco = 'biblioteca'))$$);
+select t.ok('agendamento: cancelado no planner e no histórico', t.conta($$compromissos where agendamento_id is not null and situacao = 'cancelado'$$) = 1 and t.conta($$agendamentos where situacao = 'cancelado'$$) = 1);
+reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

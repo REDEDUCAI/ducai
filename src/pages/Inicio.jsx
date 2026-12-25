@@ -7,7 +7,8 @@ import BotaoTrimestre from '../components/BotaoTrimestre'
 import ListaPendencias from '../components/ListaPendencias'
 import SituacaoPlanos from '../components/SituacaoPlanos'
 import EscolasDaRede from '../components/EscolasDaRede'
-import { modoDe, rotuloVinculo, semEscola, temSala } from '../lib/modo'
+import { modoDe, rotuloVinculo, semEscola, supervisiona, temSala } from '../lib/modo'
+import { iso } from '../lib/planner'
 import PlannerResumo from '../components/PlannerResumo'
 import ResumoNota10 from '../components/ResumoNota10'
 import Avisos from '../components/Avisos'
@@ -77,6 +78,13 @@ export default function Inicio() {
   const [n, setN] = useState({})
   // Aviso ao administrador quando o banco ou os arquivos passam de 70% do plano gratuito
   const [uso, setUso] = useState(null)
+  // Pedidos de agendamento de espaços que aguardam este pedagogo
+  const [agend, setAgend] = useState(0)
+  useEffect(() => {
+    if (!gestor || !perfil.escola_id) return
+    supabase.from('agendamentos').select('turmas(pedagogo_id)').eq('escola_id', perfil.escola_id).eq('situacao', 'pendente').gte('data', iso(new Date()))
+      .then(({ data }) => setAgend((data || []).filter((x) => admin || !x.turmas?.pedagogo_id || supervisiona(perfil, x.turmas)).length))
+  }, [])
   // Documentos compartilhados comigo: vermelho enquanto há algum sem abrir; depois, azul claro
   const [docs, setDocs] = useState([])
   useEffect(() => { supabase.rpc('meus_documentos').then(({ data }) => setDocs((data || []).filter((x) => x.papel !== 'dono'))) }, [])
@@ -117,6 +125,8 @@ export default function Inicio() {
           {(autonomo || perfil.papel === 'professor') && <Link to="/jornada" className="acao-rapida azul"><span>☀️</span>Minha Jornada</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem?registrar=1" className="acao-rapida verde"><span>✍️</span>Registrar evidência</Link>}
           {(autonomo || ['professor', 'pedagogo'].includes(perfil.papel)) && <Link to="/aprendizagem" className="acao-rapida azul"><span>🧭</span>Mapa da aprendizagem</Link>}
+          {!autonomo && perfil.papel === 'professor' && <Link to="/agendamentos?novo=1" className="acao-rapida verde"><span>📍</span>Fazer agendamento</Link>}
+          {gestor && <Link to="/agendamentos" className="acao-rapida ambar"><span>📍</span>Agendamentos pendentes{agend > 0 && <b>{agend}</b>}</Link>}
           {(autonomo || admin) && <Link to="/precos" className="acao-rapida ambar"><span>💳</span>Planos</Link>}
           {!autonomo && (admin || perfil.secretaria) && <Link to="/matricula" className="acao-rapida verde"><span>➕</span>Nova matrícula</Link>}
           {!autonomo && <Link to="/registro" className="acao-rapida ambar" title="Registro rápido de conduta"><span>⚡</span>Registros</Link>}

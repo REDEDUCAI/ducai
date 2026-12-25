@@ -1594,3 +1594,23 @@ button.link.perigo { color: #b42318; border-color: #b42318; align-self: flex-sta
 .verificacao-opcoes button { padding: .9rem .4rem; }
 .verificacao .verificacao-voltar { background: none; border: 0; color: #444; text-decoration: underline; }
 .campo-genitor { display: inline-flex; flex-direction: column; gap: .2rem; }
+
+/* Agendamento de espaços: agenda de cada local, no jeito do Planner */
+.ag-item { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; text-align: left; margin: 0 0 .25rem; padding: .3rem .4rem; border-radius: 6px; border: 1px solid; font-size: .8rem; overflow-wrap: anywhere; }
+.ag-item small { font-size: .72rem; }
+button.ag-item.ag-pendente, button.ag-item.ag-pendente:hover { background: #fff4d6; border-color: #d99a00; color: #5c4200; }
+button.ag-item.ag-aprovado, button.ag-item.ag-aprovado:hover { background: #e3f4e8; border-color: #1e8e3e; color: #14522a; }
+button.ag-item.ag-recusado, button.ag-item.ag-cancelado { background: #f1f2f4; border-color: #c8ccd4; color: #5f6368; }
+.ag-ocupado { background: #e6e8ee; border-color: #aab0bd; color: #3c4043; font-weight: 600; }
+button.ag-livre { width: 100%; background: transparent; color: #12306b; border: 1px dashed #9fb0d0; border-radius: 6px; padding: .3rem; font-size: .8rem; }
+div.ag-pendente { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .5rem 0; border-top: 1px solid #e5e8ef; }
+div.ag-pendente small { display: block; }
+.ag-botoes { display: flex; gap: .5rem; }
+.ag-locais { margin-bottom: .5rem; }
+.ag-locais .pl-vistas { flex-wrap: wrap; }
+.pl-semana .pl-dia > .ag-item, .pl-semana .pl-dia > .ag-livre { margin-top: .35rem; }
+.ag-mes .pl-mes-dia { cursor: default; overflow: visible; min-width: 0; }
+@media (max-width: 700px) {
+  .planner .pl-semana:not(.dia) { grid-template-columns: repeat(7, minmax(110px, 1fr)); }
+  .ag-mes { grid-template-columns: repeat(7, minmax(84px, 1fr)); overflow-x: auto; }
+}
