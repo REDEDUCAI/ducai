@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { pontuar } from '../../lib/cidade'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { embaralhar, pontuar } from '../../lib/cidade'
 import { NIVEIS } from '../../lib/cidadeNiveis'
 import { criarMundo } from './mundo'
 import { criarSom } from './som'
@@ -7,12 +7,14 @@ import './cidade.css'
 
 // Jogo de um nível. "salvar" grava o avanço (aluno) e devolve o estado; sem ele é o teste do professor.
 export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
-  const N = NIVEIS[nivel] || NIVEIS[1], MISSOES = N.missoes, PLACAS = N.placas
-  const caixa = useRef(null), mapa = useRef(null), mundo = useRef(null), som = useRef(null)
+  const N = NIVEIS[nivel] || NIVEIS[1], PLACAS = N.placas
+  const MISSOES = useMemo(() => N.missoes.map((m) => embaralhar(m)), [N])
+  const caixa = useRef(null), mapa = useRef(null), metros = useRef(null), mundo = useRef(null), som = useRef(null)
   const [prog, setProg] = useState(() => ({ missoes: inicial?.missoes || {}, descobertas: inicial?.descobertas || [], lixo: inicial?.lixo || [] }))
   const [perto, setPerto] = useState(null)
   const [janela, setJanela] = useState({ tipo: 'inicio' })
   const [aviso, setAviso] = useState('')
+  const [festa, setFesta] = useState(null)
   const [comSom, setComSom] = useState(true)
   const [qualidade, setQualidade] = useState(() => { try { return localStorage.getItem('ducai-cidade-qualidade') || 'auto' } catch { return 'auto' } })
   const [estado, setEstado] = useState(inicial)
@@ -39,7 +41,9 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
   useEffect(() => {
     mundo.current?.marcar('missao', Object.keys(prog.missoes).map(Number))
     mundo.current?.marcar('lixo', prog.lixo); mundo.current?.marcar('placa', prog.descobertas)
+    mundo.current?.objetivo(MISSOES.find((x) => !prog.missoes[x.id])?.id ?? null)
   }, [prog, qualidade])
+  useEffect(() => { if (!festa) return; const t = setTimeout(() => setFesta(null), 2600); return () => clearTimeout(t) }, [festa])
   useEffect(() => { mundo.current?.pausar(!!janela || pausado || fim) }, [janela, pausado, fim, qualidade])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 6000); return () => clearTimeout(t) }, [aviso])
 
@@ -53,11 +57,12 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
   }
   useEffect(() => { if (!salvar) return; const t = setInterval(() => gravar(), pausado ? 8000 : 30000); return () => clearInterval(t) }, [salvar, pausado])
 
-  function desenharMapa(eu, alvos) {
+  function desenharMapa(eu, alvos, distancia) {
+    if (metros.current) metros.current.textContent = distancia == null ? '' : ` a\u00a0${Math.round(distancia)}\u00a0m`
     const c = mapa.current; if (!c) return
     const g = c.getContext('2d'), w = c.width, k = (v) => (v + 44) / 88 * w
     g.fillStyle = '#2f5233'; g.fillRect(0, 0, w, w); g.fillStyle = '#8b9099'; g.fillRect(0, k(-5), w, k(5) - k(-5)); g.fillRect(k(-5), 0, k(5) - k(-5), w)
-    const proxima = alvos.find((a) => a.tipo === 'missao' && !a.feito)
+    const proxima = alvos.filter((a) => a.tipo === 'missao' && !a.feito).sort((a, b) => a.id - b.id)[0]
     for (const a of alvos) { if (a.tipo !== 'missao') continue; g.fillStyle = a.feito ? '#22c55e' : '#ffb000'; g.beginPath(); g.arc(k(a.x), k(a.z), a === proxima ? 6 : 3.5, 0, 7); g.fill() }
     g.save(); g.translate(k(eu.x), k(eu.z)); g.rotate(-eu.yaw); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore()
   }
@@ -80,7 +85,13 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
     const m = MISSOES[janela.id - 1], certa = i === m.ok
     ;(certa ? som.current.acerto : som.current.erro)()
     setJanela({ ...janela, escolha: i })
-    if (!prog.missoes[m.id]) { const r = { a: certa, d: janela.dica }; somar({ missoes: { ...prog.missoes, [m.id]: r } }, { missoes: { [m.id]: r } }) }
+    if (!prog.missoes[m.id]) {
+      const r = { a: certa, d: janela.dica }, missoes = { ...prog.missoes, [m.id]: r }
+      const ganho = pontuar(missoes, prog.descobertas, prog.lixo).total - pontos.total
+      if (certa) { const medalha = pontos.concluidas === 0 ? 'Primeira Missão' : pontos.concluidas === 9 ? N.titulo : null; setFesta({ ganho, medalha }); if (medalha) setTimeout(() => som.current?.conquista(), 450) }
+      somar({ missoes }, { missoes: { [m.id]: r } })
+      setJanela({ ...janela, escolha: i, ganho })
+    }
   }
   function continuar() {
     if (janela.tipo === 'missao' && !janela.revisao && janela.escolha != null && pontos.concluidas === 10) { som.current.conquista(); return setJanela({ tipo: 'fim' }) }
@@ -115,7 +126,7 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
       <div className="cc-tela" ref={caixa} />
       <div className="cc-topo">
         <div className="cc-placar"><b>{pontos.total}</b> pontos · {pontos.concluidas}/10 missões{estado?.aluno && <> · {estado.aluno}</>}
-          <small>{proxima ? `Objetivo: ${proxima.id}. ${proxima.nome} (siga o ponto maior do mapa)` : 'Todas as missões concluídas! Procure placas e lixo.'}</small></div>
+          <small>{proxima ? <>Objetivo: {proxima.id}. {proxima.nome} (siga a seta)<b ref={metros} /></> : 'Todas as missões concluídas! Procure placas e lixo.'}</small></div>
         <button onClick={() => { som.current.iniciar(); setJanela({ tipo: 'menu' }) }}>☰ Menu</button>
       </div>
       <canvas className="cc-mapa" ref={mapa} width="160" height="160" role="img" aria-label="Mapa da cidade" />
@@ -153,9 +164,14 @@ export default function Jogo({ nivel = 1, inicial, salvar, aoSair }) {
             <button className="cc-sec" onClick={() => setJanela(null)}>Voltar depois</button>
           </> : <>
             <p className={janela.escolha === m.ok ? 'cc-certo' : 'cc-errado'} role="status">{janela.revisao ? '✔️ Missão já respondida. A melhor atitude: ' + m.opcoes[m.ok] : janela.escolha === m.ok ? '✅ Boa escolha!' : '⚠️ Essa escolha não ajuda a cidade. Melhor seria: ' + m.opcoes[m.ok]}</p>
+            {janela.ganho > 0 && <p className="cc-ganho">+{janela.ganho} pontos</p>}
             <p>{m.porque}</p><p className="cc-fonte">Fonte: {m.fonte}</p><button autoFocus onClick={continuar}>Continuar</button>
           </>}
         </>}
       </div></div>}
+      {festa && <div className="cc-festa" role="status">
+        {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: ['#ffb000', '#22c55e', '#3b82f6', '#ef4444'][i % 4], animationDelay: `${(i % 7) * 0.08}s` }} />)}
+        <p><b>+{festa.ganho} pontos!</b>{festa.medalha && <span>🏅 {festa.medalha}</span>}</p>
+      </div>}
     </div>)
 }

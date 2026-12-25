@@ -2,45 +2,45 @@
 // Cada missão: onde fica (x, z), a situação, as escolhas (certa = índice de ok), a explicação, a dica e a fonte oficial.
 // Leis conferidas no Planalto em 22 e 25/12/2026.
 export const MISSOES = [
-  { id: 1, nome: 'Lixo na praça', x: -22, z: -18, icone: '🗑️',
-    texto: 'Você está na praça e termina um lanche. A lixeira fica do outro lado do canteiro.', dica: 'A praça é usada por todo mundo.',
-    opcoes: ['Deixo a embalagem no banco. Alguém da limpeza recolhe.', 'Caminho até a lixeira e descarto a embalagem.', 'Jogo no canteiro, porque é pequena.'], ok: 1,
+  { id: 1, nome: 'Lixo na praça', x: -13, z: -20, icone: '🗑️',
+    texto: 'Você está na praça e termina um lanche. A lixeira fica do outro lado do canteiro.', dica: 'Quem usa a praça depois de você?',
+    opcoes: ['Deixo a embalagem arrumada no banco para a equipe de limpeza.', 'Guardo a embalagem comigo até chegar à lixeira do outro lado.', 'Coloco a embalagem no pé de uma árvore, pois ali ninguém pisa.'], ok: 1,
     porque: 'Cuidar do lixo é responsabilidade de todos: poder público, empresas e cada cidadão. Lixo no chão entope bueiros e prejudica quem usa a praça.', fonte: 'Constituição Federal, art. 225; Lei nº 12.305/2010 (Política Nacional de Resíduos Sólidos).' },
   { id: 2, nome: 'O muro da escola', x: -26, z: 24, icone: '🎨',
-    texto: 'Um colega mostra uma lata de tinta e chama você para pichar o muro da escola “só de brincadeira”.', dica: 'O muro pertence a quem?',
-    opcoes: ['Recuso, explico que o muro é de todos e, se ele insistir, aviso um adulto.', 'Fico só olhando, porque quem picha é ele.', 'Ajudo, mas escolho um canto escondido.'], ok: 0,
+    texto: 'Um colega mostra uma lata de tinta e chama você para pichar o muro da escola “só de brincadeira”.', dica: 'A quem pertence o muro e quem decide o que se pinta nele?',
+    opcoes: ['Digo que não vou pichar e conto a um adulto se ele insistir.', 'Digo que não vou pintar, mas fico junto para ver como ficou.', 'Proponho fazer um desenho bonito, mesmo sem pedir à escola.'], ok: 0,
     porque: 'Pichar é crime ambiental. A escola é um bem coletivo, e a arte urbana (grafite) depende de autorização.', fonte: 'Lei nº 9.605/1998, art. 65.' },
   { id: 3, nome: 'Fila no ponto de ônibus', x: 12, z: -8, icone: '🚌',
-    texto: 'O ônibus chega. Você é o primeiro da fila, e uma pessoa idosa acaba de chegar ao ponto.', dica: 'Algumas pessoas têm atendimento prioritário.',
-    opcoes: ['Subo correndo, porque cheguei primeiro.', 'Deixo a pessoa idosa subir antes e, se for preciso, cedo o lugar.', 'Finjo que não vi.'], ok: 1,
+    texto: 'O ônibus chega. Você é o primeiro da fila, e uma pessoa idosa acaba de chegar ao ponto.', dica: 'Todas as pessoas na fila têm a mesma condição de esperar?',
+    opcoes: ['Subo primeiro e guardo um assento para a pessoa idosa.', 'Deixo a pessoa idosa subir antes de mim e ofereço o lugar.', 'Subo na minha vez e ofereço ajuda depois, se ela pedir.'], ok: 1,
     porque: 'Pessoas idosas, gestantes, lactantes, pessoas com criança de colo, com deficiência, com autismo ou com mobilidade reduzida têm atendimento prioritário.', fonte: 'Lei nº 10.048/2000, art. 1º (redação da Lei nº 14.626/2023).' },
   { id: 4, nome: 'Banco quebrado no parque', x: 28, z: 24, icone: '🪑',
-    texto: 'No parque, um banco está quebrado e com um prego aparecendo.', dica: 'Quem cuida dos espaços públicos precisa ficar sabendo.',
-    opcoes: ['Arranco as tábuas que sobraram.', 'Não faço nada: não fui eu que quebrei.', 'Peço a um adulto que comunique a Prefeitura pela ouvidoria e aviso quem está perto.'], ok: 2,
+    texto: 'No parque, um banco está quebrado e com um prego aparecendo.', dica: 'O que resolve o problema de vez, e não só por hoje?',
+    opcoes: ['Retiro a tábua com o prego e deixo atrás do banco, longe das crianças.', 'Mostro aos colegas para ninguém sentar e espero a limpeza passar.', 'Peço a um adulto para registrar na ouvidoria e aviso quem está perto.'], ok: 2,
     porque: 'O cidadão pode e deve avisar o poder público sobre problemas nos serviços e espaços. Danificar patrimônio público é crime.', fonte: 'Lei nº 13.460/2017 (usuários de serviços públicos e ouvidorias); Código Penal, art. 163.' },
   { id: 5, nome: 'Apelidos na escola', x: -10, z: 26, icone: '🤝',
-    texto: 'Na porta da escola, um grupo chama um colega, todos os dias, por um apelido que ele não gosta.', dica: 'Quando se repete e machuca, não é brincadeira.',
-    opcoes: ['Rio junto para não virar o próximo alvo.', 'Fico do lado do colega e conto a um professor ou à direção.', 'Filmo e publico para todos verem.'], ok: 1,
+    texto: 'Na porta da escola, um grupo chama um colega, todos os dias, por um apelido que ele não gosta.', dica: 'O que pode fazer isso parar de acontecer todos os dias?',
+    opcoes: ['Chamo o colega para sair dali e combino não falar mais no assunto.', 'Fico ao lado do colega e conto a um professor o que está havendo.', 'Respondo ao grupo inventando um apelido para cada um deles.'], ok: 1,
     porque: 'Ofensas repetidas são intimidação sistemática (bullying). A escola deve prevenir e combater, e quem vê ajuda ao apoiar e avisar.', fonte: 'Lei nº 13.185/2015; Estatuto da Criança e do Adolescente, arts. 15 e 17.' },
   { id: 6, nome: 'A rampa da unidade de saúde', x: 26, z: -24, icone: '♿',
-    texto: 'Uma bicicleta foi deixada em cima da rampa da unidade de saúde. Uma pessoa em cadeira de rodas quer entrar.', dica: 'A rampa é o caminho de quem não usa escada.',
-    opcoes: ['Peço licença ao responsável, ou a um funcionário, e libero a rampa.', 'Sugiro que a pessoa espere o dono da bicicleta voltar.', 'Digo para ela tentar a escada com ajuda.'], ok: 0,
+    texto: 'Uma bicicleta foi deixada em cima da rampa da unidade de saúde. Uma pessoa em cadeira de rodas quer entrar.', dica: 'Como essa pessoa pode entrar do mesmo jeito que as outras?',
+    opcoes: ['Peço que retirem a bicicleta e deixem a rampa livre para passar.', 'Chamo mais alguém para erguer a cadeira de rodas pela escada.', 'Peço à pessoa que aguarde enquanto procuro uma outra entrada.'], ok: 0,
     porque: 'Acessibilidade é um direito. Barreiras na calçada ou na rampa impedem a pessoa com deficiência de circular e de usar o serviço.', fonte: 'Lei nº 13.146/2015 (Lei Brasileira de Inclusão), art. 53.' },
   { id: 7, nome: 'Respeito à fé do outro', x: -20, z: -19, icone: '🕊️',
-    texto: 'Na praça, algumas crianças zombam de uma colega por causa da roupa e das contas que ela usa em sua religião.', dica: 'A liberdade de crença vale para todos.',
-    opcoes: ['Digo que cada pessoa pode ter a sua fé, apoio a colega e aviso um adulto.', 'Peço que ela esconda as contas para evitar problema.', 'Não me meto: religião é assunto dela.'], ok: 0,
+    texto: 'Na praça, algumas crianças zombam de uma colega por causa da roupa e das contas que ela usa em sua religião.', dica: 'Quem precisa mudar de atitude nessa situação?',
+    opcoes: ['Apoio a colega, digo que merece respeito e aviso um adulto.', 'Aconselho a colega a tirar as contas só enquanto está na praça.', 'Chamo a colega para outro canto e evito comentar o que houve.'], ok: 0,
     porque: 'A liberdade de consciência e de crença é um direito fundamental. Discriminar alguém pela religião é crime.', fonte: 'Constituição Federal, art. 5º, VI; Lei nº 7.716/1989.' },
   { id: 8, nome: 'Na Prefeitura', x: 15, z: -30, icone: '🏛️',
-    texto: 'Sua rua está sem iluminação há semanas. Os vizinhos dizem que “não adianta reclamar”.', dica: 'Existe um canal oficial para ouvir o cidadão.',
-    opcoes: ['Concordo: criança e família não têm como participar.', 'Proponho registrar o pedido na ouvidoria, guardar o protocolo e acompanhar a resposta.', 'Quebro o poste para chamarem a Prefeitura.'], ok: 1,
+    texto: 'Sua rua está sem iluminação há semanas. Os vizinhos dizem que “não adianta reclamar”.', dica: 'Que caminho obriga o poder público a dar uma resposta?',
+    opcoes: ['Sugiro esperar a próxima eleição para cobrar dos candidatos.', 'Proponho registrar na ouvidoria e acompanhar pelo protocolo.', 'Proponho que cada casa deixe uma lâmpada acesa na calçada.'], ok: 1,
     porque: 'Todos podem pedir providências ao poder público e têm direito a resposta. Participar é um jeito de cuidar da cidade.', fonte: 'Constituição Federal, art. 5º, XXXIII e XXXIV; Lei nº 13.460/2017; Lei nº 12.527/2011.' },
   { id: 9, nome: 'Direito e dever de estudar', x: -18, z: 34, icone: '🏫',
-    texto: 'Um amigo diz que vai parar de ir à escola, e que isso é problema só dele.', dica: 'A educação é direito de todos e dever do Estado e da família.',
-    opcoes: ['Concordo, a escolha é dele.', 'Zombo dele para ver se volta.', 'Converso com ele e aviso a escola, para que a família seja procurada.'], ok: 2,
+    texto: 'Um amigo diz que vai parar de ir à escola, e que isso é problema só dele.', dica: 'Essa decisão afeta só o seu amigo?',
+    opcoes: ['Respeito a decisão dele e combino de passar a matéria depois.', 'Peço que ele pense bem e prometo não contar nada a ninguém.', 'Converso com ele e peço à escola que procure a família dele.'], ok: 2,
     porque: 'Toda criança e todo adolescente têm direito à educação. Família, escola e poder público precisam agir quando alguém deixa de frequentar.', fonte: 'Constituição Federal, arts. 205 e 227; ECA, arts. 53 e 56.' },
   { id: 10, nome: 'Mensagem no terminal digital', x: 34, z: -22, icone: '📱',
-    texto: 'No terminal da biblioteca, chega a um grupo a montagem de uma foto humilhando um colega. Pedem para repassar.', dica: 'Repassar também machuca.',
-    opcoes: ['Repasso só para um amigo.', 'Não repasso, aviso um adulto e apoio o colega.', 'Respondo ofendendo quem enviou.'], ok: 1,
+    texto: 'No terminal da biblioteca, chega a um grupo a montagem de uma foto humilhando um colega. Pedem para repassar.', dica: 'O que acontece com o colega se a imagem continuar circulando?',
+    opcoes: ['Apago a imagem do meu aparelho e não comento com ninguém.', 'Não repasso, conto a um adulto e procuro apoiar o colega.', 'Repasso apenas ao colega, para ele saber quem está rindo.'], ok: 1,
     porque: 'A intimidação pela internet (cyberbullying) também é bullying. Cidadania digital é não espalhar, registrar e pedir ajuda.', fonte: 'Lei nº 13.185/2015, art. 2º, parágrafo único.' },
 ]
 export const PLACAS = [
@@ -56,6 +56,13 @@ export const PLACAS = [
   [-12, 10, 'Gentileza também é cidadania: cumprimentar, esperar a vez e ouvir o outro.'],
 ]
 export const LIXO = [[-18, -26], [16, 26], [30, -10], [-28, 14], [10, 18]]
+
+// Sorteia a ordem das alternativas a cada partida, para a posição da certa não virar pista
+export function embaralhar(m, sorte = Math.random) {
+  const ordem = m.opcoes.map((_, i) => i)
+  for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(sorte() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j], ordem[i]] }
+  return { ...m, opcoes: ordem.map((i) => m.opcoes[i]), ok: ordem.indexOf(m.ok) }
+}
 
 export function pontuar(missoes, descobertas, lixo) {
   const m = Object.values(missoes)

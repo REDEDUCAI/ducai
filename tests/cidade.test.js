@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MISSOES, PLACAS, LIXO, pontuar } from '../src/lib/cidade.js'
+import { MISSOES, PLACAS, LIXO, embaralhar, pontuar } from '../src/lib/cidade.js'
 
 test('nível 1 vale no máximo 1000', () => {
   const m = Object.fromEntries(MISSOES.map((x) => [x.id, { a: true, d: false }]))
@@ -21,4 +21,24 @@ test('5 níveis: 10 missões, 10 placas, respostas válidas e nada sobreposto', 
       assert.ok(outros.every(([x, z]) => Math.hypot(x - m.x, z - m.z) >= 1.4), `${n.nome}: ${m.nome} sobreposta`)
     })
   }
+})
+
+test('alternativas não entregam a resposta: tamanho parecido e ordem sorteada', async () => {
+  const { NIVEIS } = await import('../src/lib/cidadeNiveis.js')
+  const todas = Object.values(NIVEIS).flatMap((n) => n.missoes)
+  let longa = 0, curta = 0
+  for (const m of todas) {
+    const t = m.opcoes.map((o) => o.length), certa = t[m.ok], outras = t.filter((_, i) => i !== m.ok)
+    assert.ok(Math.max(...t) - Math.min(...t) <= 10, `${m.nome}: tamanhos ${t}`)
+    if (certa > Math.max(...outras)) longa++
+    if (certa < Math.min(...outras)) curta++
+    const e = embaralhar(m, () => 0)
+    assert.equal(e.opcoes[e.ok], m.opcoes[m.ok])
+  }
+  assert.ok(longa <= 17 && curta <= 17, `certa mais longa ${longa}, mais curta ${curta}`)
+})
+
+test('missões com distância suficiente para não abrir a errada', async () => {
+  const { NIVEIS } = await import('../src/lib/cidadeNiveis.js')
+  for (const n of Object.values(NIVEIS)) for (const a of n.missoes) for (const b of n.missoes) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 6.5, `${n.nome}: ${a.id} e ${b.id}`)
 })

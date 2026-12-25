@@ -24,6 +24,14 @@
 .cc-botoes { display: flex; gap: .5rem; flex-wrap: wrap; }
 .cc-certo { background: #dcfce7; border-radius: 8px; padding: .6rem; } .cc-errado { background: #fef3c7; border-radius: 8px; padding: .6rem; }
 .cc-dica { background: #e0f2fe; border-radius: 8px; padding: .6rem; } .cc-fonte, .cc-controles { font-size: .85rem; color: #4a5568; }
+.cc-ganho { font-weight: 700; color: #166534; }
+.cc-festa { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.cc-festa i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: cc-cai 1.8s ease-in forwards; }
+.cc-festa p { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); margin: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; background: #166534; color: #fff; border-radius: 999px; padding: .5rem 1.4rem; font-size: 1.3rem; animation: cc-salta .5s ease-out; }
+.cc-festa span { font-size: .95rem; }
+@keyframes cc-cai { to { transform: translateY(105dvh) rotate(540deg); } }
+@keyframes cc-salta { 0% { scale: .4; } 70% { scale: 1.15; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .cc-festa i { display: none; } .cc-festa p { animation: none; } }
 .cc-resumo, .cc-ranking { margin: 0; padding-left: 1.2rem; }
 .cc-entrada { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; box-sizing: border-box; background: linear-gradient(#7cc0f0, #dff1ff 60%, #7fae5f 60%); position: relative; overflow: hidden; }
 .cc-entrada svg { position: absolute; left: 0; bottom: 40%; width: 100%; height: 40%; }
