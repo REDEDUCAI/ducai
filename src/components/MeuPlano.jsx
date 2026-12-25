@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
+import { baixarFoto } from '../lib/foto'
 
 const NOMES = { pago: 'Básico', premium: 'Premium' }
 const PERIODOS = { mes: 'Mensal', tri: 'Trimestral', ano: 'Anual' }
@@ -50,6 +51,8 @@ export default function MeuPlano({ sempre }) {
     const { data, error } = await supabase.rpc('meus_dados')
     setIndo(false)
     if (error) return setMsg('Erro: ' + error.message)
+    const foto = await baixarFoto(perfil.id)
+    if (foto) data.foto_de_perfil = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(foto) })
     const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const l = document.createElement('a'); l.href = u; l.download = 'meus-dados-ducai.json'; l.click()
     setTimeout(() => URL.revokeObjectURL(u), 1000)

@@ -1461,3 +1461,12 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 .segunda-etapa { margin-top: 1rem; } .segunda-etapa.centro .acoes-etapa { justify-content: center; } .segunda-etapa form .campo { max-width: 260px; } .segunda-etapa.centro form .campo { margin-inline: auto; }
 .qr-etapa { display: block; width: 200px; height: 200px; margin: .5rem 0; background: #fff; padding: 8px; border: 1px solid #d5dbe3; border-radius: 8px; }
 .segunda-etapa code { user-select: all; word-break: break-all; }
+
+/* Foto de perfil */
+.foto { width: 88px; height: 88px; flex: none; border-radius: 50%; object-fit: cover; background: #e3e9f4; color: #12306b; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; }
+.foto.mini { width: 26px; height: 26px; margin: -6px .4rem -6px 0; vertical-align: middle; display: inline-block; }
+.foto-perfil { display: flex; align-items: center; gap: 1rem; }
+.foto-perfil .botao-arquivo { display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; padding: .45rem .9rem; border-radius: 8px; font-weight: 600; border: 1.5px solid #12306b; position: relative; }
+.foto-perfil .botao-arquivo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.foto-perfil .botao-arquivo:focus-within { outline: 2px solid #1a9e9a; outline-offset: 2px; }
+.foto-perfil .dica { margin: .5rem 0 0; }

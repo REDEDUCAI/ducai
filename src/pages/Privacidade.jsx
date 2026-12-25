@@ -6,7 +6,7 @@ export default function Privacidade() {
     <section className="privacidade">
       <Link to="/"><img src="/logo-horizontal.jpg" alt="DUCAI" style={{ height: 44 }} /></Link>
       <h1>Política de Privacidade</h1>
-      <p className="dica">Atualizada em 22/12/2026.</p>
+      <p className="dica">Atualizada em 25/12/2026.</p>
 
       <h2>1. Quem somos e a quem se aplica</h2>
       <p>A DUCAI é uma plataforma de planejamento, avaliação e monitoramento pedagógico usada por profissionais de redes de ensino e por professores com Conta Pessoal. Esta política explica quais dados pessoais a plataforma trata, para quê e como eles são protegidos, conforme a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018, LGPD).</p>
@@ -15,6 +15,7 @@ export default function Privacidade() {
       <h2>2. Dados tratados</h2>
       <ul>
         <li><b>Profissionais:</b> nome, e-mail, função, escola, turno, disciplinas e dados funcionais informados no cadastro. O CPF é usado só para confirmar que cada pessoa tem uma única conta: a plataforma guarda apenas uma versão cifrada e irreversível e uma máscara (***.XXX.XXX-**), nunca o número completo. Também são pedidos a data de nascimento e o estado do primeiro cadastro.</li>
+        <li><b>Foto de perfil (opcional):</b> se o profissional ou o professor com Conta Pessoal colocar uma foto, ela é reduzida no próprio aparelho e guardada em área privada, visível só para quem a enviou. Pode ser trocada ou removida em Meu perfil a qualquer momento, e também é apagada junto com a conta, quando a eliminação for pedida. Estudantes não têm foto.</li>
         <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar; evidências de aprendizagem e intervenções pedagógicas registradas pelo professor.</li>
         <li><b>Entrada com o Google (opcional):</b> se você escolher entrar com o Google, a DUCAI recebe dele só o seu nome, o seu e-mail e o endereço da sua foto de perfil. A sua senha do Google nunca chega à DUCAI.</li>
         <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>

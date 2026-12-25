@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { Link } from 'react-router-dom'
+import { enviarFoto, removerFoto, useFoto } from '../lib/foto'
 import { modoDe, podeAutonomo, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
 import MeuPlano from '../components/MeuPlano'
 import FormCpf from '../components/FormCpf'
@@ -14,6 +15,13 @@ export default function MeuPerfil() {
   const { perfil, recarregarPerfil } = useSessao()
   const [nome, setNome] = useState(perfil.nome || '')
   const [msg, setMsg] = useState('')
+  const foto = useFoto(perfil.id)
+  const [enviando, setEnviando] = useState(false)
+  async function mudarFoto(acao, feito) {
+    setEnviando(true); setMsg('')
+    try { await acao(); setMsg(feito) } catch (e) { setMsg('Não foi possível alterar a foto: ' + (e.message || e)) }
+    setEnviando(false)
+  }
   const [verificando, setVerificando] = useState(false) // o servidor exige a verificação também aqui
   async function salvar(e) {
     e.preventDefault()
@@ -35,6 +43,18 @@ export default function MeuPerfil() {
   return (
     <section>
       <h2>Meu perfil</h2>
+      <div className="cartao foto-perfil">
+        {foto ? <img className="foto" src={foto} alt="Sua foto de perfil" /> : <span className="foto" aria-hidden="true">{(perfil.nome || perfil.email)[0].toUpperCase()}</span>}
+        <div>
+          <div className="abas">
+            <label className="botao-arquivo">{enviando ? 'Enviando...' : foto ? 'Trocar foto' : 'Colocar foto'}
+              <input type="file" accept="image/*" disabled={enviando} onChange={(e) => { const a = e.target.files[0]; e.target.value = ''; if (a) mudarFoto(() => enviarFoto(perfil.id, a), 'Foto atualizada.') }} />
+            </label>
+            {foto && <button type="button" className="link" disabled={enviando} onClick={() => mudarFoto(() => removerFoto(perfil.id), 'Foto removida.')}>Remover foto</button>}
+          </div>
+          <p className="dica">Opcional. A foto é recortada no centro e reduzida neste aparelho antes do envio. Só você a vê.</p>
+        </div>
+      </div>
       <form className="cartao" onSubmit={salvar}>
         <label className="campo">Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} required /></label>
         <button>Salvar nome</button>
