@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { minhasEscolas, modoDe, podeRede, podeAutonomo, rotuloVinculo, selecionarVinculo, trilhaEstadual } from '../lib/modo'
+import { minhasEscolas, modoDe, podeAutonomo, rotuloVinculo, selecionarVinculo, trilhaEstadual } from '../lib/modo'
+import EscolasDaRede from '../components/EscolasDaRede'
 import AdicionarEscola from '../components/AdicionarEscola'
 
 // TROCAR VÍNCULO: escolher com qual rede/escola trabalhar agora
@@ -24,13 +25,15 @@ export default function Vinculo() {
     await recarregarPerfil()
     // Uso autônomo sem escola: fica nesta tela para adicionar a escola de trabalho
     if (modo === 'autonomo' && !escola && !lista.length) { setMsg('Conta Pessoal ativada. Agora adicione a escola onde você vai trabalhar.'); return setJanela(true) }
+    localStorage.removeItem('ducai-ano')
+    if (perfil.semed?.length) return location.assign('/areadetrabalho')
     ir('/areadetrabalho')
   }
   async function remover(e) {
     const { error } = await supabase.from('atuacoes').delete().eq('perfil_id', perfil.id).eq('escola_id', e.id)
     setMsg(error ? 'Erro: ' + error.message : `${e.nome} removida da sua lista.`); carregar()
   }
-  const emUso = (modo, id) => (modo === 'rede' ? !autonomo : autonomo && (perfil.escola_ativa_id || null) === (id || null))
+  const emUso = (modo, id) => (modo === 'rede' ? !autonomo && !perfil.nivelRede : autonomo && (perfil.escola_ativa_id || null) === (id || null))
   const cartao = (chave, titulo, sub, modo, id, extra) => (
     <div key={chave} className={'vinc-cartao' + (emUso(modo, id) ? ' em-uso' : '')}>
       <div><b>{titulo}</b><small>{sub}</small></div>
@@ -44,8 +47,9 @@ export default function Vinculo() {
         <h2>Trocar vínculo</h2>
         <p className="dica">Escolha com qual rede ou escola você vai trabalhar agora. Turmas, planos e materiais ficam salvos na escola selecionada.</p>
       </div>
-      {podeRede(perfil) && <><h3>Minha rede</h3>
-        {cartao('rede', rotuloVinculo(perfil.escolas), 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.escola_id)}</>}
+      {perfil.semed?.length > 0 && <EscolasDaRede perfil={perfil} />}
+      {perfil.vinculo?.escola_id && perfil.vinculo.escolas?.modo !== 'avulsa' && <><h3>{perfil.semed?.length ? 'Minha escola' : 'Minha rede'}</h3>
+        {cartao('rede', rotuloVinculo(perfil.vinculo.escolas), perfil.semed?.length ? 'Meu trabalho na escola em que sou lotado(a)' : 'Trabalho com acompanhamento do pedagogo', 'rede', perfil.vinculo.escola_id)}</>}
       {!podeAutonomo(perfil) && <p className="dica">Seu acesso é pela rede. A Conta Pessoal é só para professores.</p>}
       {podeAutonomo(perfil) && <>
       <h3>Conta Pessoal</h3>

@@ -1,5 +1,5 @@
 import { ANO_LETIVO } from '../lib/ano'
-import { redeDoContexto } from '../lib/modo'
+import { redeDoContexto, supervisiona } from '../lib/modo'
 import { useLiberado } from '../lib/planos'
 import SemTurma from '../components/SemTurma'
 import { useEffect, useRef, useState } from 'react'
@@ -103,7 +103,7 @@ export default function PlanoTrimestral() {
   }, [plano, abertura])
 
   const admin = perfil.papel === 'admin'
-  const supervisor = admin || (atual && atual.turma.pedagogo_id === perfil.id)
+  const supervisor = admin || (atual && supervisiona(perfil, atual.turma))
   const podeEditar = plano && estado !== 'fechado' && (estado === 'encerramento' ? supervisor || gestor
     : admin || (!gestor && (plano.novo || (plano.professor_id === perfil.id && ['rascunho', 'devolvido'].includes(plano.status)))))
   const campo = (k, titulo, dica) => (

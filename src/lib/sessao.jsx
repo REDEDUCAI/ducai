@@ -25,13 +25,21 @@ export function SessaoProvider({ children }) {
         // Acessos além do papel: Secretaria de Educação da rede e lotações (habilitação na escola)
         const a = (await supabase.rpc('meus_acessos')).data || { semed: [], escolas: [] }
         data.semed = a.semed || []
+        // Equipe da rede dentro de uma escola: as telas passam a trabalhar nela, com as funções do nível da pessoa
+        if (data.semed.length && data.escolas?.modo === 'avulsa' && data.modo_trabalho !== 'autonomo') Object.assign(data, { escola_id: null, escolas: null })
+        data.vinculo = { escola_id: data.escola_id, escolas: data.escolas }
+        if (a.foco) {
+          const { data: e } = await supabase.from('escolas').select('id, nome, municipio, uf, rede_id, modo, demo, redes(nome,municipio,logo,tipo)').eq('id', a.foco).maybeSingle()
+          if (e) { Object.assign(data, { nivelRede: a.foco_nivel, escola_id: e.id, escolas: e, ativa: e, turnos: [] }); a.escolas = (a.escolas || []).filter((x) => x.escola_id === e.id) }
+        }
         data.secretariaEscolas = (a.escolas || []).filter((x) => x.nivel === 'secretaria').map((x) => x.escola_id)
+        if (data.nivelRede === 'gestao') data.secretariaEscolas = [data.escola_id]
         data.secretaria = data.secretariaEscolas.length > 0
         data.coordenacao = (a.escolas || []).some((x) => x.nivel === 'coordenacao')
         // Quantas escolas/redes a pessoa acessa: com mais de uma, o botão de trocar vínculo continua visível
         data.nAcessos = new Set([...(a.escolas || []).map((x) => x.escola_id), ...(a.semed || []).map((x) => 'rede:' + x.rede_id)]).size
         data.semedGestao = data.semed.some((x) => x.nivel === 'gestao')
-        if (data.papel === 'professor' && (data.semed.length || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
+        if (data.papel === 'professor' && (data.nivelRede || (data.semed.length && !data.escola_id) || (a.escolas || []).some((x) => ['gestao', 'pedagogico'].includes(x.nivel)))) { data.papel_real = 'professor'; data.papel = 'pedagogo' }
         if (!data.escolas && data.semed.length) data.escolas = { nome: data.semed[0].rede, rede_id: data.semed[0].rede_id, modo: 'institucional' }
         // Ano letivo: ativo da escola (virada feita pela secretaria) ou da rede, ou o ano escolhido no arquivo
         const rede = data.escolas?.rede_id || data.ativa?.rede_id, esc = data.escola_id || data.ativa?.id
