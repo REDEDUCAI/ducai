@@ -1615,3 +1615,8 @@ div.ag-pendente small { display: block; }
   .ag-mes { grid-template-columns: repeat(7, minmax(84px, 1fr)); overflow-x: auto; }
 }
 .ag-local { margin-bottom: 1.5rem; }
+
+/* Atividades de substituição: folha A4 em pé, margem de 1,5 cm */
+.subst-texto { white-space: pre-wrap; line-height: 1.6; }
+@page subst { size: A4 portrait; margin: 15mm; }
+@media print { body:has(.subst-doc) { page: subst; } }
