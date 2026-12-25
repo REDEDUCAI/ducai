@@ -1476,3 +1476,5 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 .ret-atalho strong { color: #12306b; font-size: 1.05rem; } .ret-painel .retaguarda-cartoes + table, .ret-painel .cartao { margin-top: 1rem; }
 @media (min-width: 821px) { .ret-painel .retaguarda-cartoes { grid-template-columns: repeat(3, 1fr); } }
 .ret-divisoes { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+details.cartao > summary { cursor: pointer; font-weight: 600; color: #12306b; } details.cartao .ret-config { margin-top: 1rem; }
+.usuarios > h3 { margin: 1.2rem 0 .5rem; }
