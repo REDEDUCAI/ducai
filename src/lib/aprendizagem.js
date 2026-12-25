@@ -63,7 +63,7 @@ export const rascunho = (i) => i.status === 'planejada'
 // Mínimo para efetivar o plano
 export const faltaParaEfetivar = (i) => [['objetivo', 'Objetivo'], ['estrategia', 'Estratégia']].filter(([k]) => !i[k]?.trim()).map(([, nome]) => nome)
 
-export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais = [], diario = [], provas = [], questoes = [], evidencias = [], intervencoes = [], alunos = [] }) {
+export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais = [], diario = [], provas = [], questoes = [], evidencias = [], intervencoes = [], alunos = [], jogos = [] }) {
   // O mesmo código pode existir em mais de um ano: o da turma vem primeiro
   const doAno = curriculo.filter((h) => h.a?.includes(ano))
   const achar = indice([...doAno, ...curriculo.filter((h) => !h.a?.includes(ano))])
@@ -127,6 +127,14 @@ export function calcularMapa({ curriculo, ano, hoje, trimestrais = [], semanais 
     const l = linha(e.habilidade); if (!l) continue
     l.evidencias.push(e)
     for (const id of e.alunos || []) regAluno(l, id, { tipo: 'evidencia', data: e.data, nivel: e.nivel, texto: e.texto, id: e.id })
+  }
+  // Jogos (DUCAI Expedição): só entram habilidades do currículo deste componente; contam como trabalhada e evidenciada
+  for (const e of jogos) {
+    if (!achar(e.habilidade)) continue
+    const l = linha(e.habilidade)
+    if (!l.trabalhada.some((t) => t.data === e.data)) l.trabalhada.push({ texto: `DUCAI Expedição, ${dataBr(e.data)}`, data: e.data })
+    l.evidencias.push(e)
+    for (const id of e.alunos) regAluno(l, id, { tipo: 'evidencia', data: e.data, nivel: e.nivel, texto: e.texto, id: e.id })
   }
   for (const i of intervencoes) for (const c of new Set(codigosDe(i).map(linha))) c?.intervencoes.push(i)
 
