@@ -118,6 +118,7 @@ const Documentos = carregar(() => import('./pages/Documentos'))
 const Documento = carregar(() => import('./pages/Documento'))
 const Jornada = carregar(() => import('./pages/Jornada'))
 const Comunidade = carregar(() => import('./pages/Comunidade'))
+const Biblioteca = carregar(() => import('./pages/Biblioteca'))
 const AvisosGerais = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.AvisosGerais })))
 const RevisarQuestoes = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.RevisarQuestoes })))
 const RegistroAcoes = carregar(() => import('./pages/Sistema').then((m) => ({ default: m.RegistroAcoes })))
@@ -268,6 +269,7 @@ export default function App() {
           </>)}
           {(autonomo || gestor || perfil.papel === 'professor') && <NavLink to="/aprendizagem">Aprendizagem</NavLink>}
           {temSala(perfil) && <NavLink to="/sala">DUCAI Sala</NavLink>}
+          <NavLink to="/biblioteca">Biblioteca</NavLink>
           <NavLink to="/comunidade">Rede DUCAI</NavLink>
           {!autonomo && sub('Acompanhamento', ['/nota10', '/registro', '/encaminhamentos', '/acompanhamento-turma', '/acompanhamento-avaliacoes', '/busca-ativa', '/conselho', '/panorama', '/relatorios', '/painel-rede', '/painel-escola', '/indicadores'], <>
             <NavLink to="/nota10">Programa Nota 10</NavLink>
@@ -405,6 +407,8 @@ export default function App() {
           {temSala(perfil) && <Route path="/sala/turma" element={<SalaTurma />} />}
           {temSala(perfil) && <Route path="/sala/atividade/:id" element={<SalaAtividade />} />}
           {temSala(perfil) && <Route path="/sala/jogar/:id/:jogo" element={<SalaJogo />} />}
+          <Route path="/biblioteca" element={<Biblioteca />} />
+          <Route path="/biblioteca/:id" element={<Biblioteca />} />
           <Route path="/comunidade" element={<Comunidade />} />
           <Route path="/comunidade/:id" element={<Comunidade />} />
           <Route path="/provas/turma/:id" element={<ProvaTurma />} />
