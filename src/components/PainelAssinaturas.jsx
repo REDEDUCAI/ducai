@@ -16,7 +16,8 @@ export function prorrogada(ate, meses, hoje = iso(new Date())) {
 
 export default function PainelAssinaturas() {
   const [d, setD] = useState(null)
-  const [filtro, setFiltro] = useState('todas')
+  // O Painel abre a lista já filtrada: /planos?filtro=vencendo
+  const [filtro, setFiltro] = useState(() => { const q = new URLSearchParams(location.search).get('filtro'); return ['ativas', 'vencendo', 'vencidas'].includes(q) ? q : 'todas' })
   const [msg, setMsg] = useState('')
   async function carregar() {
     const { data, error } = await supabase.rpc('assinaturas_painel')
