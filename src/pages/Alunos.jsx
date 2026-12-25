@@ -1,3 +1,4 @@
+import { situacaoAluno, matriculaTardia } from '../lib/diario'
 import { useEffect, useState } from 'react'
 import NomeAluno from '../components/NomeAluno'
 import { Link } from 'react-router-dom'
@@ -14,7 +15,7 @@ export default function Alunos() {
   const [turma, setTurma] = useState('')
   useEffect(() => {
     // Na rede, só as turmas da rede: as da Conta Pessoal (com dono) ficam de fora
-    let q = supabase.from('alunos').select(`id,nome,numero,ativo,turma_id,turmas!alunos_turma_id_fkey${rede ? '!inner' : ''}(nome,dono_id)`)
+    let q = supabase.from('alunos').select(`id,nome,numero,ativo,situacao,situacao_em,matriculado_em,turma_id,turmas!alunos_turma_id_fkey${rede ? '!inner' : ''}(nome,dono_id)`)
     if (rede) q = q.is('turmas.dono_id', null)
     q.order('nome').then(({ data }) => setLista(data || []))
   }, [])
@@ -35,7 +36,7 @@ export default function Alunos() {
       <div className="rolagem">
         <table>
           <thead><tr><th>Nº</th><th>Aluno</th><th>Turma</th><th>Situação</th></tr></thead>
-          <tbody>{vis.map((a) => <tr key={a.id}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td><td><Link to={`/turmas/${a.turma_id}`}>{a.turmas?.nome}</Link></td><td>{a.ativo ? 'Ativo' : 'Inativo'}</td></tr>)}</tbody>
+          <tbody>{vis.map((a) => <tr key={a.id} className={a.situacao ? 'saiu' : ''}><td>{a.numero}</td><td><NomeAluno id={a.id} nome={a.nome} /></td><td><Link to={`/turmas/${a.turma_id}`}>{a.turmas?.nome}</Link></td><td>{situacaoAluno(a)}{a.matriculado_em && <small> · {matriculaTardia(a)}</small>}</td></tr>)}</tbody>
         </table>
       </div>
       {!lista.length && <p>Nenhum aluno cadastrado ainda.</p>}

@@ -899,6 +899,37 @@ reset role;
 insert into escola_anos (escola_id, ano, situacao) select origem, x.ano_letivo, 'encerrado' from tr join turmas x on x.id = tr.turma on conflict (escola_id, ano) do update set situacao = 'encerrado';
 select t.recusa('0334: ano encerrado, registros da turma ficam no arquivo', $$delete from acompanhamentos where aluno_id = (select aluno from tr)$$, 'arquivo');
 
+-- Migration 0335: situação com data, matrícula depois do início e avanço
+insert into escolas select (jsonb_populate_record(e, '{"id":"66666666-6666-6666-6666-666666666666","nome":"ESCOLA 0335","inep":null}')).* from escolas e join tr on e.id = tr.origem;
+insert into turmas select (jsonb_populate_record(x, '{"id":"77777777-7777-7777-7777-777777777777","escola_id":"66666666-6666-6666-6666-666666666666","nome":"6 TESTE X","serie":"6º ano","liberada":true,"data_simulada":null,"pedagogo_id":null,"orientador_id":null,"origem_id":null}')).* from turmas x join tr on x.id = tr.turma;
+insert into turmas select (jsonb_populate_record(x, '{"id":"88888888-8888-8888-8888-888888888888","nome":"7 TESTE X","serie":"7º ano"}')).* from turmas x where id = '77777777-7777-7777-7777-777777777777';
+insert into trimestres (rede_id, ano_letivo, numero, inicio, fim)
+  select e.rede_id, t.ano_letivo, 1, date '2027-02-11', date '2027-05-21' from turmas t join escolas e on e.id = t.escola_id where t.id = '77777777-7777-7777-7777-777777777777'
+  on conflict do nothing;
+update turmas set ano_letivo = 2027 where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888');
+update trimestres x set inicio = '2027-02-11', fim = '2027-05-21' from escolas e where e.rede_id = x.rede_id and e.id = '66666666-6666-6666-6666-666666666666' and x.ano_letivo = 2027 and x.numero = 1;
+insert into trimestres (rede_id, ano_letivo, numero, inicio, fim) select e.rede_id, 2027, 1, '2027-02-11', '2027-05-21' from escolas e where e.id = '66666666-6666-6666-6666-666666666666'
+  and not exists (select 1 from trimestres x where x.rede_id = e.rede_id and x.ano_letivo = 2027 and x.numero = 1);
+update turmas set data_simulada = '2027-02-01' where id = '77777777-7777-7777-7777-777777777777';
+insert into alunos (turma_id, nome, numero) values ('77777777-7777-7777-7777-777777777777','BRUNO DA LISTA',1), ('77777777-7777-7777-7777-777777777777','CAIO DA LISTA',2);
+update turmas set data_simulada = '2027-03-10' where id in ('77777777-7777-7777-7777-777777777777','88888888-8888-8888-8888-888888888888');
+insert into alunos (turma_id, nome) values ('77777777-7777-7777-7777-777777777777','ANA QUE CHEGOU');
+select renumerar_turma('77777777-7777-7777-7777-777777777777');
+select t.ok('0335: matrícula depois do início fica no fim, com a data', numero = 3 and matriculado_em = '2027-03-10') from alunos where nome = 'ANA QUE CHEGOU';
+select t.ok('0335: lista inicial sem data de matrícula', count(*) = 2) from alunos where turma_id = '77777777-7777-7777-7777-777777777777' and matriculado_em is null;
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('0335: professor não marca desistência', $$select marcar_desistente((select id from alunos where nome = 'CAIO DA LISTA'))$$, 'Aluno não encontrado');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.recusa('0335: data futura recusada', $$select marcar_desistente((select id from alunos where nome = 'CAIO DA LISTA'), '2027-04-01')$$, 'futura');
+select t.aceita('0335: secretaria marca desistência', $$select marcar_desistente((select id from alunos where nome = 'CAIO DA LISTA'), '2027-03-05')$$);
+select t.recusa('0335: avanço com turma errada recusado', $$select avancar_aluno((select id from alunos where nome = 'BRUNO DA LISTA'), '77777777-7777-7777-7777-777777777777')$$, 'série seguinte');
+select t.aceita('0335: avança e leva as notas', format($$select avancar_aluno((select id from alunos where nome = 'BRUNO DA LISTA'), '88888888-8888-8888-8888-888888888888', '2027-03-09', '[{"componente_id":"%s","trimestre":1,"nota":12,"faltas":2}]')$$, (select id from componentes where codigo = 'MA' limit 1)));
+reset role;
+select t.ok('0335: desistente com data', not ativo and situacao = 'desistente' and situacao_em = '2027-03-05') from alunos where nome = 'CAIO DA LISTA';
+select t.ok('0335: avançado na origem e ativo na série seguinte com a nota', n.nota = 12 and n.faltas = 2) from alunos a join alunos o on o.id = a.origem_id join notas_iniciais n on n.aluno_id = a.id
+  where o.nome = 'BRUNO DA LISTA' and o.situacao = 'avancado' and a.ativo and a.turma_id = '88888888-8888-8888-8888-888888888888';
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
