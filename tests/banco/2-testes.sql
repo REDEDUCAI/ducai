@@ -351,6 +351,7 @@ update intervencoes set objetivo = 'Novo objetivo' where turma_id = t.i('t6');
 select t.ok('recomposição: mudar o texto pede novo envio', (select envio = 'nao' from intervencoes where turma_id = t.i('t6')));
 -- Aluno excluído: some o que é só dele, sai do grupo e nunca vira "turma toda"
 reset role; begin;
+alter table alunos disable trigger aluno_nunca_apagado; -- só para testar a limpeza; desfeito no rollback
 delete from alunos where id in (t.i('aauto'), t.i('a8'));
 insert into t.resultado(nome, ok) select 'aluno excluído: apaga evidência e intervenção só dele', not exists (select 1 from evidencias where turma_id = t.i('tauto')) and not exists (select 1 from intervencoes where turma_id = t.i('tauto'));
 insert into t.resultado(nome, ok) select 'aluno excluído: sai do grupo', (select alunos = array[t.i('a2')] from evidencias where turma_id = t.i('t6'));
@@ -873,6 +874,30 @@ select t.recusa('0332: conta que foi da rede não é apagada, nem direto no banc
 select t.recusa('0333: turma da rede com registros não é apagada', $$delete from turmas where id = (select turma_id from alunos a join turmas x on x.id = a.turma_id where x.dono_id is null limit 1)$$, 'não podem ser apagados');
 insert into turmas select (jsonb_populate_record(t, '{"id":"33333333-3333-3333-3333-333333333333","nome":"VAZIA"}')).* from turmas t where dono_id is null limit 1;
 select t.aceita('0333: turma vazia ainda pode ser apagada', $$delete from turmas where id = '33333333-3333-3333-3333-333333333333'$$);
+
+-- Migration 0334: aluno da rede nunca é apagado; transferência leva o histórico
+create temp table tr as select a.id aluno, o.escola_id origem, o.id turma from alunos a join turmas o on o.id = a.turma_id
+  where o.dono_id is null and a.ativo and exists (select 1 from escolas e where e.id = o.escola_id and e.rede_id is not null) limit 1;
+grant select on tr to authenticated;
+insert into acompanhamentos (turma_id, aluno_id, data, objetivo, material, atividade, observacao, autor_id) select turma, aluno, current_date, 'Teste 0334', 'Livro', 'Leitura', 'Acompanhar a leitura', t.i('admin') from tr;
+select t.recusa('0334: aluno da rede não é apagado, nem direto no banco', $$delete from alunos where id = (select aluno from tr)$$, 'nunca é apagado');
+insert into escolas select (jsonb_populate_record(e, '{"id":"44444444-4444-4444-4444-444444444444","nome":"ESCOLA DESTINO","inep":null}')).* from escolas e join tr on e.id = tr.origem;
+insert into turmas select (jsonb_populate_record(x, '{"id":"55555555-5555-5555-5555-555555555555","escola_id":"44444444-4444-4444-4444-444444444444","pedagogo_id":null,"orientador_id":null,"origem_id":null}')).* from turmas x join tr on x.id = tr.turma;
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('0334: professor não transfere', $$select transferir_aluno((select aluno from tr), '55555555-5555-5555-5555-555555555555')$$, 'secretaria');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select t.aceita('0334: transfere dentro da rede', $$select transferir_aluno((select aluno from tr), '55555555-5555-5555-5555-555555555555')$$);
+reset role;
+select t.ok('0334: inativo na origem', not ativo) from alunos where id = (select aluno from tr);
+select t.ok('0334: ativo no destino, ligado ao registro anterior', count(*) = 1) from alunos where turma_id = '55555555-5555-5555-5555-555555555555' and ativo and origem_id = (select aluno from tr);
+set role authenticated;
+select t.ok('0334: histórico da origem aparece no destino', historico_aluno(a.id)::text like '%' || tr.aluno || '%') from alunos a, tr where a.origem_id = tr.aluno;
+select t.ok('0334: intervenção da origem aparece no destino', exists (select 1 from registros_anteriores(a.id) where texto like 'Teste 0334%')) from alunos a, tr where a.origem_id = tr.aluno;
+select t.recusa('0334: transferido não é reativado na origem', $$update alunos set ativo = true where id = (select aluno from tr)$$, 'transferido');
+reset role;
+insert into escola_anos (escola_id, ano, situacao) select origem, x.ano_letivo, 'encerrado' from tr join turmas x on x.id = tr.turma on conflict (escola_id, ano) do update set situacao = 'encerrado';
+select t.recusa('0334: ano encerrado, registros da turma ficam no arquivo', $$delete from acompanhamentos where aluno_id = (select aluno from tr)$$, 'arquivo');
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;

@@ -65,7 +65,7 @@ export default function FichaAluno() {
   }, [aba, n10, al, id])
   useEffect(() => {
     if (aba !== 'historico' || hist) return
-    Promise.all([supabase.rpc('historico_aluno', { p_aluno: id }), supabase.from('componentes').select('id,codigo,nome')]).then(async ([h, co]) => {
+    Promise.all([supabase.rpc('historico_aluno', { p_aluno: id }), supabase.from('componentes').select('id,codigo,nome'), supabase.rpc('registros_anteriores', { p_aluno: id })]).then(async ([h, co, reg]) => {
       if (h.error) return setHist({ erro: h.error.message })
       const ORD = ['LP', 'HI', 'GE', 'CI', 'MA', 'EF', 'AR', 'LI']
       const comps = (co.data || []).sort((a, b) => (ORD.indexOf(a.codigo) + 99) % 99 - (ORD.indexOf(b.codigo) + 99) % 99)
@@ -74,7 +74,7 @@ export default function FichaAluno() {
         const tr = (await trimestresDaRede(perfil, x.ano)).data || []
         return { ...x, b: linhasAluno(dd, dd.alunos[0], tr) }
       }))
-      setHist({ anos })
+      setHist({ anos, regs: reg.data || [] })
     })
   }, [aba, hist, id])
   if (al === null) return <p>Carregando...</p>
@@ -124,6 +124,9 @@ export default function FichaAluno() {
             </table></div>
             <p>Frequência geral: <b>{x.b.g?.pct == null ? '--' : String(x.b.g.pct).replace('.', ',') + '%'}</b> · Resultado: <b>{x.b.resultado}</b></p>
           </div>)}
+        {hist?.regs?.length > 0 && <><h4>Registros anteriores ({hist.regs.length})</h4>
+          <div className="tabela-rolagem"><table className="tab-grade tab-registros em-cartoes"><thead><tr><th>Data</th><th>Tipo</th><th>Registro</th><th>Escola e turma</th></tr></thead>
+            <tbody>{hist.regs.map((x, i) => <tr key={i}><td>{fmtData(x.data)}</td><td>{x.tipo}</td><td>{x.texto}</td><td>{x.escola} · {x.turma}</td></tr>)}</tbody></table></div></>}
       </div>}
 
       {aba === 'intervencoes' && equipe && <div className="cartao"><h3>Intervenções pedagógicas ({inter.length})</h3>
