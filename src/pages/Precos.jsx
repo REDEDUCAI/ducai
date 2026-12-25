@@ -18,7 +18,7 @@ const PERIODOS = [
 ]
 const VALORES = { Básico: { mes: 'R$ 9,70', tri: 'R$ 27,65', ano: 'R$ 104,76' }, Premium: { mes: 'R$ 19,70', tri: 'R$ 56,15', ano: 'R$ 212,76' } }
 
-export default function Precos() {
+export default function Precos({ logado }) {
   const [per, setPer] = useState(PERIODOS[0])
   // Botões de pagamento só com a venda aberta (ou para a administração testar)
   const [aberta, setAberta] = useState(false)
@@ -50,7 +50,7 @@ export default function Precos() {
     <div className="lp2">
       <header className="lp2-topo">
         <Link to="/" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></Link>
-        <div style={{ marginLeft: 'auto' }}><Link to="/entrar" className="lp2-btn contorno">Entrar</Link></div>
+        <div style={{ marginLeft: 'auto' }}><Link to="/entrar" className="lp2-btn contorno">{logado ? 'Voltar à plataforma' : 'Entrar'}</Link></div>
       </header>
       <section className="lp2-secao">
         <h2>Planos da Conta Pessoal</h2>
