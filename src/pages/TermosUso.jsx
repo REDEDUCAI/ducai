@@ -16,13 +16,15 @@ export default function TermosUso() {
       </ul>
       <h2>3. Planos</h2>
       <ul>
-        <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês) e Premium (R$ 19,70 por mês). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
-        <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o mês já pago.</li>
+        <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês, R$ 27,65 por trimestre ou R$ 104,76 por ano) e Premium (R$ 19,70 por mês, R$ 56,15 por trimestre ou R$ 212,76 por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
+        <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
         <li>Se você mudar para um plano menor, nada do que criou é apagado: só não será possível criar itens acima do novo limite.</li>
       </ul>
       <h2>4. Pagamento, arrependimento e cancelamento</h2>
       <ul>
-        <li>O pagamento é processado por empresa especializada, informada antes da contratação. A DUCAI não guarda dados de cartão.</li>
+        <li>O pagamento por cartão de crédito é processado pelo Mercado Pago e o pagamento por Pix, pela AbacatePay. A DUCAI não guarda dados de cartão.</li>
+        <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
+        <li>O plano é liberado após a confirmação do pagamento e vale pelo período pago.</li>
         <li>Você pode desistir em até 7 dias da contratação e receber de volta o valor pago (Código de Defesa do Consumidor, Lei nº 8.078/1990, art. 49).</li>
         <li>Você pode cancelar quando quiser, sem multa. O plano vale até o fim do período já pago e depois a conta volta ao Grátis.</li>
       </ul>

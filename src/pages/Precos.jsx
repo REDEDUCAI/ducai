@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IC, Icone } from './Inicial'
 
@@ -8,7 +9,16 @@ const PLANOS = [
   { nome: 'Premium', preco: 'R$ 19,70', frase: 'Para acompanhar cada estudante.', antes: 'Tudo do Básico, e mais:', itens: ['Escolas, turmas e atividades sem limite', 'Mapa da aprendizagem e cobertura curricular', 'Evidências, recomposição e coerência', 'Pastas, documentos e compartilhamento', 'Minha Jornada Docente', 'Modelos prontos da DUCAI Sala', 'Fichas completas de ERER'] },
 ]
 
+// Trimestral com 5% e anual com 10% de desconto sobre o mensal
+const PERIODOS = [
+  { k: 'mes', nome: 'Mensal', por: 'por mês' },
+  { k: 'tri', nome: 'Trimestral (5% de desconto)', por: 'a cada 3 meses' },
+  { k: 'ano', nome: 'Anual (10% de desconto)', por: 'por ano' },
+]
+const VALORES = { Básico: { mes: 'R$ 9,70', tri: 'R$ 27,65', ano: 'R$ 104,76' }, Premium: { mes: 'R$ 19,70', tri: 'R$ 56,15', ano: 'R$ 212,76' } }
+
 export default function Precos() {
+  const [per, setPer] = useState(PERIODOS[0])
   return (
     <div className="lp2">
       <header className="lp2-topo">
@@ -17,18 +27,21 @@ export default function Precos() {
       </header>
       <section className="lp2-secao">
         <h2>Planos da Conta Pessoal</h2>
-        <p className="fc-intro">Para o uso individual do(a) professor(a). Valores por mês. Se você mudar para um plano menor, nada do que criou é apagado.</p>
+        <p className="fc-intro">Para o uso individual do(a) professor(a). Se você mudar para um plano menor, nada do que criou é apagado.</p>
+        <div className="lp2-periodos" role="group" aria-label="Período de pagamento">
+          {PERIODOS.map((x) => <button key={x.k} className={'lp2-btn' + (x.k === per.k ? '' : ' contorno')} aria-pressed={x.k === per.k} onClick={() => setPer(x)}>{x.nome}</button>)}
+        </div>
         <div className="lp2-perfis lp2-precos">
           {PLANOS.map((p) => <div key={p.nome} className="lp2-perfil">
             <h3>{p.nome}</h3>
-            <p className="preco"><b>{p.preco}</b>{p.preco !== 'R$ 0' && ' por mês'}</p>
+            <p className="preco"><b>{VALORES[p.nome]?.[per.k] || p.preco}</b>{VALORES[p.nome] && ' ' + per.por}</p>
             <p>{p.frase}</p>
             {p.antes && <p><b>{p.antes}</b></p>}
             <ul>{p.itens.map((i) => <li key={i}><Icone d={IC.check} t={16} /> {i}</li>)}</ul>
             {p.preco === 'R$ 0' ? <Link to="/entrar?cadastro" className="lp2-btn">Criar minha conta</Link> : <span className="lp2-btn contorno">Em breve</span>}
           </div>)}
         </div>
-        <p className="fc-intro">Cancele quando quiser, sem multa. Desistência em até 7 dias da contratação, com devolução do valor (Lei nº 8.078/1990, art. 49). Leia os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>
+        <p className="fc-intro">Pagamento por Pix ou cartão de crédito. No cartão, a renovação é automática; no Pix, você paga quando quiser renovar. Cancele quando quiser, sem multa. Desistência em até 7 dias da contratação, com devolução do valor (Lei nº 8.078/1990, art. 49). Leia os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>
       </section>
       <footer className="lp2-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />

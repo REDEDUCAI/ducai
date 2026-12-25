@@ -1407,3 +1407,6 @@ dialog.confirmar button { padding: 12px 20px; font-size: 1rem; font-weight: 700;
 .lp2-precos li { display: flex; gap: .4rem; align-items: baseline; }
 .lp2-precos li svg { flex: none; position: relative; top: 2px; color: var(--verde); }
 .lp2-precos .lp2-perfil .lp2-btn { margin-top: auto; align-self: stretch; text-align: center; }
+.lp2-periodos { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+.lp2-periodos button { cursor: pointer; font: inherit; font-weight: 600; margin: 0; }
+.lp2-periodos button.contorno { color: var(--azul); }
