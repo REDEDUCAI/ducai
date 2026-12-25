@@ -24,7 +24,7 @@ const estiloAreas = (a) => ({ version: 8, sources: { a: { type: 'geojson', data:
 
 const linha = (c) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } })
 
-export default function Mapa({ livre, camada, escolhido, toqueArea, pontos = [], centro, zoom, grade, escala = livre, toque, marcado, aoIniciar }) {
+export default function Mapa({ livre, camada, escolhido, toqueArea, pontos = [], centro, zoom, grade, escala = livre, toque, marcado, rota, aoIniciar }) {
   const aoArea = useRef(toqueArea)
   aoArea.current = toqueArea
   const caixa = useRef(null), ref = useRef(null), aoTocar = useRef(toque)
@@ -64,5 +64,18 @@ export default function Mapa({ livre, camada, escolhido, toqueArea, pontos = [],
     if (!camada || !escolhido) return
     m.setFilter('escolhida', ['==', ['get', 'c'], escolhido])
   }, [escolhido])
+  // Rota: linha ligando os pontos, com um marcador numerado em cada um
+  useEffect(() => {
+    const m = ref.current
+    if (!rota?.length) return
+    const marcas = rota.map((p, i) => new maplibregl.Marker({ element: marca(String(i + 1), 'ex-num') }).setLngLat(p).addTo(m))
+    const desenhar = () => {
+      if (m.getSource('rota')) return m.getSource('rota').setData(linha(rota))
+      m.addSource('rota', { type: 'geojson', data: linha(rota) })
+      m.addLayer({ id: 'rota', type: 'line', source: 'rota', paint: { 'line-color': '#c1121f', 'line-width': 4, 'line-dasharray': [2, 1] } })
+    }
+    if (m.isStyleLoaded()) desenhar(); else m.once('load', desenhar)
+    return () => marcas.forEach((x) => x.remove())
+  }, [JSON.stringify(rota)])
   return <div className="ex-mapa" ref={caixa} />
 }

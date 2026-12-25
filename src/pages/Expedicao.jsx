@@ -6,6 +6,10 @@ import { useSessao } from '../lib/sessao'
 import { ANOS, missoesDe, resultado, rotuloHab } from '../lib/expedicao'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
+import Mapa from '../components/expedicao/Mapa'
+import { Desenho } from '../components/expedicao/MinhaCidade'
+import { CACA_PADRAO } from '../components/expedicao/Caca'
+import '../components/expedicao/expedicao.css'
 
 const SITUACAO = { ativa: 'Aberta', pausada: 'Pausada', encerrada: 'Encerrada' }
 
@@ -18,9 +22,10 @@ export default function Expedicao() {
   const [msg, setMsg] = useState('')
   const [escolhaAno, setAno] = useState(0)
   const [tri, setTri] = useState(1)
+  const [caca, setCaca] = useState([])
   const ano = escolhaAno || Number(turmas?.find((t) => t.id === turma)?.nome?.match(/^[6-9]/)?.[0]) || 6
   const sessao = lista?.find((s) => s.id === id)
-  const carregar = () => supabase.from('expedicao_sessoes').select('id,codigo,turma_id,ano,tri,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(30)
+  const carregar = () => supabase.from('expedicao_sessoes').select('id,codigo,turma_id,ano,tri,caca,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(30)
     .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as sessões. Atualize a página.') })
   useEffect(() => { carregar() }, [])
   async function criar() {
@@ -28,7 +33,7 @@ export default function Expedicao() {
     if (!turma) return setMsg('Escolha a turma.')
     const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
     if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
-    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma, ano, tri }).select('id').single()
+    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma, ano, tri, caca }).select('id').single()
     if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
     await carregar(); setId(data.id)
   }
@@ -51,6 +56,7 @@ export default function Expedicao() {
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/expedicao/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
+        <MinhaCaca pontos={caca} mudar={setCaca} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {s.tri}º tri · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
@@ -66,7 +72,7 @@ function Painel({ s, mudar }) {
   const lista = missoesDe(s.ano, s.tri)
   const link = `${location.origin}/expedicao/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,missoes,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,missoes,extras,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
@@ -96,11 +102,37 @@ function Painel({ s, mudar }) {
       </>}
       {msg && <p className="aviso" role="status">{msg}</p>}
       <h4>Relatório por aluno e habilidade ({jogando.length})</h4>
-      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Pontos</th></tr></thead>
-        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
+      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Tesouros</th><th>Pontos</th></tr></thead>
+        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td>{p.extras?.caca ? `${p.extras.caca} de ${s.caca?.length || CACA_PADRAO.length}` : '—'}</td><td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
         : <p className="dica">Ninguém entrou ainda.</p>}
       {jogando.length > 0 && <p><button onClick={() => window.print()}>Imprimir relatório</button></p>}
+      {jogando.filter((p) => p.extras?.cidade).map((p) => <details key={p.aluno_id}><summary>Cidade de {p.a?.nome}</summary><div style={{ maxWidth: '20rem' }}><Desenho grade={p.extras.cidade.grade} /></div><p>{p.extras.cidade.texto}</p></details>)}
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
       <p className="dica">O aluno entra com o primeiro e o último nome, sem login. A sessão vale por 7 dias. Se dois alunos tiverem o mesmo nome, use o link individual.</p>
     </div>)
+}
+
+// O professor cria a própria caça: toca no mapa e escreve a pista de cada ponto. Sem pontos, vale a caça padrão.
+function MinhaCaca({ pontos, mudar }) {
+  const [aberto, setAberto] = useState(false)
+  const [toque, setToque] = useState(null)
+  const [pista, setPista] = useState('')
+  const [nome, setNome] = useState('')
+  function incluir() {
+    mudar([...pontos, [pista.trim(), +toque[0].toFixed(4), +toque[1].toFixed(4), nome.trim() || `Ponto ${pontos.length + 1}`]]); setToque(null); setPista(''); setNome('')
+  }
+  return (
+    <details onToggle={(e) => setAberto(e.currentTarget.open)}>
+      <summary>Criar minha caça ao tesouro (opcional){pontos.length > 0 && `: ${pontos.length} ponto(s)`}</summary>
+      {aberto && <>
+        <p className="dica">Toque no mapa, escreva a pista e inclua. Sem pontos seus, a sessão usa a caça pelo Espírito Santo.</p>
+        <Mapa livre centro={[-40.4997, -20.6713]} zoom={12} toque={setToque} marcado={toque} />
+        <div className="linha">
+          <label className="campo-rotulo">Pista<input value={pista} maxLength="200" onChange={(e) => setPista(e.target.value)} /></label>
+          <label className="campo-rotulo">Nome do lugar<input value={nome} maxLength="60" onChange={(e) => setNome(e.target.value)} /></label>
+          <button type="button" disabled={!toque || !pista.trim() || pontos.length >= 10} onClick={incluir}>Incluir ponto</button>
+        </div>
+      </>}
+      {pontos.length > 0 && <ol>{pontos.map((p, i) => <li key={i}>{p[0]} ({p[3]}) <button type="button" className="link" onClick={() => mudar(pontos.filter((_, j) => j !== i))}>Remover</button></li>)}</ol>}
+    </details>)
 }
