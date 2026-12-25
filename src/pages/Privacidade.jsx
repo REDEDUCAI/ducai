@@ -18,6 +18,7 @@ export default function Privacidade() {
         <li><b>Foto de perfil (opcional):</b> se o profissional ou o professor com Conta Pessoal colocar uma foto, ela é reduzida no próprio aparelho e guardada em área privada, visível só para quem a enviou. Pode ser trocada ou removida em Meu perfil a qualquer momento, e também é apagada junto com a conta, quando a eliminação for pedida. Estudantes não têm foto.</li>
         <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar; evidências de aprendizagem e intervenções pedagógicas registradas pelo professor.</li>
         <li><b>Entrada com o Google (opcional):</b> se você escolher entrar com o Google, a DUCAI recebe dele só o seu nome, o seu e-mail e o endereço da sua foto de perfil. A sua senha do Google nunca chega à DUCAI.</li>
+        <li><b>Pagamento dos planos (só para quem assina):</b> plano, período, forma de pagamento, valor, data e o código da cobrança. Os dados do cartão são digitados na página do Mercado Pago e não passam pela DUCAI, que apenas consulta a bandeira e a data da próxima cobrança.</li>
         <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>
       </ul>
       <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>
@@ -52,6 +53,8 @@ export default function Privacidade() {
 
       <h2>6. Onde os dados ficam</h2>
       <p>O banco de dados fica no Supabase, em servidores na cidade de São Paulo. O site é entregue pela Cloudflare, que também faz a verificação contra robôs (Turnstile) nas telas de entrada e cadastro. A Cloudflare também mede as visitas e a velocidade das páginas (Web Analytics), sem cookies. Esses serviços processam os dados apenas para manter a plataforma funcionando. O envio dos e-mails da plataforma é feito pelo serviço Resend. Cópias de segurança do banco são guardadas de forma privada no GitHub, com acesso restrito à administração da plataforma. Esses serviços podem usar servidores fora do Brasil.</p>
+
+      <p>Os pagamentos são processados pelo Mercado Pago (cartão de crédito) e pela AbacatePay (Pix). Ao Mercado Pago, a DUCAI envia o e-mail da conta, o nome do plano, o valor, o período da cobrança e um código do pedido. À AbacatePay, envia o nome do plano, o valor e um código do pedido. Os dados que você informa diretamente a esses serviços, ou ao seu banco, ao pagar são tratados conforme as políticas de privacidade deles. Alunos e materiais pedagógicos não são enviados a eles.</p>
 
       <h2>7. Segurança</h2>
       <ul>

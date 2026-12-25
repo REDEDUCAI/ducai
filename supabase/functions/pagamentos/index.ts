@@ -18,24 +18,28 @@ async function api(base: string, segredo: string, caminho: string, corpo?: unkno
   if (!chave) throw new Error('Pagamento ainda não configurado.')
   const r = await fetch(base + caminho, { method: metodo, headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
   const j = await r.json().catch(() => null)
-  if (!r.ok || !j || j.success === false) { console.error(caminho, r.status, JSON.stringify(j)); throw new Error('O serviço de pagamento recusou o pedido.') }
+  if (!r.ok || !j || j.success === false) { console.error(caminho, r.status, JSON.stringify(j)); throw Object.assign(new Error('O serviço de pagamento recusou o pedido.'), { status: r.status }) }
   return j
 }
 const abacate = (c: string, b?: unknown) => api('https://api.abacatepay.com/v2', 'ABACATEPAY_KEY', c, b)
 const mp = (c: string, b?: unknown, m?: string) => api('https://api.mercadopago.com', 'MP_ACCESS_TOKEN', c, b, m)
 
-// Assinaturas de cartão em vigor da pessoa, a mais nova primeiro. O cartão fica só no Mercado Pago.
-async function assinaturasCartao(perfil: string) {
+// Assinaturas de cartão da pessoa, a mais nova primeiro. O cartão fica só no Mercado Pago.
+// Por padrão, só as em vigor; para bloqueio e exclusão entram também as que ainda não foram concluídas (pending).
+async function assinaturasCartao(perfil: string, situacoes = ['authorized', 'paused']) {
   const { data, error } = await adm.from('pagamentos').select('plano, periodo, id_externo').eq('perfil_id', perfil).eq('meio', 'cartao').not('id_externo', 'is', null)
-    .order('criado_em', { ascending: false }).limit(30)
+    .order('criado_em', { ascending: false }).limit(200)
   if (error) throw new Error(error.message)
   const ativas = []
   let falhas = 0
   for (const p of data) {
     try {
       const a = await mp('/preapproval/' + encodeURIComponent(p.id_externo))
-      if (['authorized', 'paused'].includes(a.status)) ativas.push({ ...p, a })
-    } catch (e) { console.error(e); falhas++ }
+      if (situacoes.includes(a.status)) ativas.push({ ...p, a })
+    } catch (e) {
+      console.error(e)
+      if ((e as { status?: number }).status !== 404) falhas++ // 404: não existe nesta conta do Mercado Pago (ex.: pedido de teste)
+    }
   }
   return { ativas, falhas }
 }
@@ -133,13 +137,21 @@ Deno.serve(async (req) => {
     const quem = createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: eu } = await quem.auth.getUser()
     if (!eu?.user) return resp({ erro: 'Entre na sua conta.' }, 401)
-    // Retaguarda: a administração cancela a cobrança no cartão de outra conta
-    if (corpo.acao === 'cancelar_conta') {
+    // Retaguarda: a administração cancela a cobrança no cartão de outra conta ou exclui a conta
+    if (corpo.acao === 'cancelar_conta' || corpo.acao === 'excluir_conta') {
       const { data: admin } = await quem.rpc('eh_admin')
       if (!admin || typeof corpo.perfil !== 'string') return resp({ erro: 'Somente a administração.' }, 403)
-      const { ativas, falhas } = await assinaturasCartao(corpo.perfil)
+      // A lista é lida antes: a exclusão apaga os pedidos
+      const { ativas, falhas } = await assinaturasCartao(corpo.perfil, ['authorized', 'paused', 'pending'])
+      if (corpo.acao === 'excluir_conta') {
+        if (falhas) return resp({ erro: 'Não foi possível conferir a cobrança no cartão. A conta não foi excluída. Tente novamente.' }, 502)
+        // O banco confere o e-mail e se a conta pode ser excluída; a cobrança só é cancelada depois disso
+        const { error } = await quem.rpc('excluir_conta', { p_alvo: corpo.perfil, p_email: corpo.email })
+        if (error) return resp({ erro: error.message }, 400)
+      }
       const r = await cancelar(ativas)
-      return resp({ canceladas: r.canceladas, falhas: r.falhas + falhas })
+      const pendentes = r.falhas ? ativas.map((x) => x.id_externo) : []
+      return resp({ canceladas: r.canceladas, falhas: r.falhas + falhas, pendentes })
     }
     if (corpo.acao === 'cancelar') {
       const { ativas, falhas } = await assinaturasCartao(eu.user.id)
