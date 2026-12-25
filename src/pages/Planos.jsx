@@ -41,7 +41,7 @@ export default function Planos() {
   }
   if (!d) return <p>Carregando...</p>
   return (
-    <section className="assinaturas">
+    <section className="ret-assin">
       <div className="topo-pagina">
         <h2>Assinaturas</h2>
       </div>
