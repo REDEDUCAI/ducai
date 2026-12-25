@@ -47,3 +47,15 @@ export const resultado = (lista, feitas) => Object.fromEntries([...new Set(lista
   return [h, { certas: ids.filter((i) => feitas[i]?.a).length, feitas: ids.filter((i) => feitas[i]).length, total: ids.length }]
 }))
 export const pontuar = (missoes) => Object.values(missoes).reduce((s, x) => s + (!x.a ? 0 : x.d ? 70 : 100), 0)
+// Jogos de revisão: sorteiam 10 entre tudo o que o ano viu até o trimestre. Na trilha, as de mapa vêm primeiro.
+export const JOGOS = [
+  { chave: 'rev1', icone: '🏎️', nome: 'Corrida', sobre: 'Cada resposta move o carro até a chegada.' },
+  { chave: 'rev2', icone: '🎈', nome: 'Estoura-balões', sobre: 'Estoure o balão da resposta certa.' },
+  { chave: 'rev3', icone: '🎲', nome: 'Trilha dos mapas', sobre: 'Acertou, anda duas casas.' },
+]
+export function revisaoDe(ano, tri, chave) {
+  let tudo = embaralhar([1, 2, 3].filter((t) => t <= tri).flatMap((t) => missoesDe(ano, t)))
+  if (chave === 'rev2') tudo = tudo.filter((m) => m.opcoes && !m.relevo && !m.mapa)
+  if (chave === 'rev3') tudo.sort((a, b) => Boolean(b.toque || b.mapa) - Boolean(a.toque || a.mapa))
+  return embaralhar(tudo.slice(0, 10))
+}
