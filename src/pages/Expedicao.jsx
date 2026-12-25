@@ -70,6 +70,11 @@ function Painel({ s, mudar }) {
   const [qr, setQr] = useState('')
   const [msg, setMsg] = useState('')
   const lista = missoesDe(s.ano, s.tri)
+  const [noPlano, setNoPlano] = useState(null)
+  useEffect(() => {
+    supabase.from('planos_trimestrais').select('habilidades').contains('turmas_ids', [s.turma_id])
+      .then(({ data }) => setNoPlano(new Set((data || []).flatMap((p) => p.habilidades || []).map((c) => c.split('/')[0]))))
+  }, [s.turma_id])
   const link = `${location.origin}/expedicao/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
   const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,missoes,extras,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
@@ -101,6 +106,8 @@ function Painel({ s, mudar }) {
         </div>
       </>}
       {msg && <p className="aviso" role="status">{msg}</p>}
+      {noPlano && <p><b>Habilidades desta sessão:</b> {[...new Set(lista.map((m) => rotuloHab(s.ano, m.hab)))].map((h) => `${h} ${noPlano.has(h) ? '✓ no plano de ensino' : '(fora do plano de ensino)'}`).join(' · ')}</p>}
+      <p className="dica">As respostas entram sozinhas em <Link to="/aprendizagem">Aprendizagem</Link> (mapa, cobertura, evidências e recomposição).</p>
       <h4>Relatório por aluno e habilidade ({jogando.length})</h4>
       {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Tesouros</th>{JOGOS.map((j) => <th key={j.chave}><small>Revisão: {j.nome}</small></th>)}<th>Pontos</th></tr></thead>
         <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td>{p.extras?.caca ? `${p.extras.caca} de ${s.caca?.length || CACA_PADRAO.length}` : '—'}</td>{JOGOS.map((j) => <td key={j.chave}>{p.extras?.[j.chave] ? `${p.extras[j.chave].certas} de ${p.extras[j.chave].total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
