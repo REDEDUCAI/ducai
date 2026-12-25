@@ -55,7 +55,7 @@ export default function Precos({ logado }) {
       </header>
       <section className="lp2-secao">
         <h2>Planos da Conta Pessoal</h2>
-        <p className="fc-intro">Para o uso individual do(a) professor(a).</p>
+        <p className="fc-intro lp2-sub">Para o uso individual do(a) professor(a).</p>
         <div className="lp2-periodos" role="group" aria-label="Período de pagamento">
           {PERIODOS.map((x) => <button key={x.k} className={'lp2-btn' + (x.k === per.k ? '' : ' contorno')} aria-pressed={x.k === per.k} onClick={() => setPer(x)}>{x.nome}</button>)}
         </div>

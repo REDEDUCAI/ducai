@@ -30,7 +30,7 @@ export default function CompararPlanos() {
   }
   return (
     <>
-      <div className="lp2-centro"><button className="lp2-btn contorno" aria-expanded={aberta} onClick={abrir}>{aberta ? 'Fechar comparação' : 'Comparar Planos'}</button></div>
+      <div className="lp2-centro"><button className="lp2-btn lp2-comparar" aria-expanded={aberta} onClick={abrir}>{aberta ? 'Fechar comparação' : 'Comparar Planos'}</button></div>
       {aberta && (erro ? <p className="fc-intro" role="status">Não foi possível carregar a tabela. Tente novamente.</p> : !linhas ? <p className="fc-intro">Carregando...</p> :
         <div className="rolagem lp2-compara"><table>
           <thead><tr><th scope="col">Recurso</th>{PLANOS.map(([k, n]) => <th key={k} scope="col">{n}</th>)}</tr></thead>
