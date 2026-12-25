@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ordenarRanking, pontuar } from '../lib/cidade'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
+import '../components/cidade/cidade.css'
 
 const RANKING = { professor: 'Só o professor vê', individual: 'Cada aluno vê só a própria posição', publico: 'Ranking visível para a turma' }
 const SITUACAO = { ativa: 'Aberta', pausada: 'Pausada', encerrada: 'Encerrada' }
@@ -44,7 +45,7 @@ export default function Cidade() {
       <p className="dica">Jogo 3D de cidadania. Nível 1: Meu lugar na cidade (10 missões, até 1.000 pontos, cerca de 15 a 20 minutos). A pontuação não vira nota.</p>
       <div className="cartao">
         <h3>Nova sessão</h3>
-        <div className="linha">
+        <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} />
           <label className="campo-rotulo">Ranking<select value={ranking} onChange={(e) => setRanking(e.target.value)}>{Object.entries(RANKING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
