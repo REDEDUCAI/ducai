@@ -70,12 +70,12 @@ export default function MeuPlano({ sempre }) {
       {cartao && <p className="dica">O novo cartão é informado na página do Mercado Pago. A primeira cobrança nele só ocorre no fim do período já pago.</p>}
 
       <h4>Mudar de plano</h4>
-      <div className="abas">
+      <div className="tres-botoes">
         <button aria-expanded={migrar} onClick={() => setMigrar(!migrar)}>Migrar Plano</button>
         {vigente && d.a.ate && <button className="link" disabled={indo} onClick={voltarGratis}>Voltar ao Grátis</button>}
+        {migrar && OUTROS[vigente ? d.a.plano : 'gratis'].map((r) => <Link key={r} to="/precos" className="botao">{r}</Link>)}
       </div>
       {migrar && <>
-        <div className="abas">{OUTROS[vigente ? d.a.plano : 'gratis'].map((r) => <Link key={r} to="/precos" className="botao">{r}</Link>)}</div>
         {vigente && <p className="dica">Ao pagar o novo plano, a troca é na hora e os dias que sobraram do atual viram dias do novo, na proporção do preço: você não paga duas vezes. Nada do que você criou é apagado.</p>}
       </>}
       {msg && <p className="aviso" role="status">{msg}</p>}
