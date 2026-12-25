@@ -18,10 +18,10 @@ export default function PainelEscola() {
   useEffect(() => {
     if (!escolaId) return
     Promise.all([
-      supabase.from('turmas').select('id,nome,turno,supervisor:perfis!pedagogo_id(nome),orientador:perfis!orientador_id(nome),alunos!alunos_turma_id_fkey(id,ativo)').eq('escola_id', escolaId).order('nome'),
+      supabase.from('turmas').select('id,nome,turno,supervisor:perfis!pedagogo_id(nome),orientador:perfis!orientador_id(nome),alunos!alunos_turma_id_fkey(id,ativo)').eq('escola_id', escolaId).is('dono_id', null).order('nome'),
       supabase.rpc('painel_rede', { p_rede: redeDoContexto(perfil), p_ano: ANO_LETIVO }),
-      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
-      supabase.from('planos_trimestrais').select('status,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId),
+      supabase.from('vinculos').select('professor_id,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId).is('turmas.dono_id', null),
+      supabase.from('planos_trimestrais').select('status,turmas!inner(escola_id,nome)').eq('turmas.escola_id', escolaId).is('turmas.dono_id', null),
       supabase.rpc('alertas_diario'),
       supabase.rpc('indicadores_piloto', { p_escola: escolaId, p_ano: ANO_LETIVO }),
     ]).then(([t, pr, v, pl, al, ip]) => {
@@ -49,7 +49,8 @@ export default function PainelEscola() {
         {card(d.turmas.length, 'turmas', '/turmas')}
         {card(alunos, 'alunos ativos', '/alunos')}
         {card(d.profs, d.profs === 1 ? 'professor com turma' : 'professores com turma', '/professores')}
-        {card(d.turmas.filter((x) => !x.supervisor).length, 'turmas sem pedagogo supervisor', '/turmas', d.turmas.some((x) => !x.supervisor) ? 'alerta' : 'ok')}
+        {/* Definir o supervisor é tarefa da secretaria: o quadro só aparece para ela e para o admin */}
+        {(perfil.secretaria || perfil.papel === 'admin') && card(d.turmas.filter((x) => !x.supervisor).length, 'turmas sem pedagogo supervisor', '/turmas', d.turmas.some((x) => !x.supervisor) ? 'alerta' : 'ok')}
       </div>
       <h3>Aprendizagem e frequência</h3>
       <div className="pe-grade">

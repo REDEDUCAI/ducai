@@ -95,7 +95,11 @@ export function Conselho() {
     if (!turma) return
     setMsg('')
     supabase.from('conselhos_classe').select('*').eq('turma_id', turma).eq('ano_letivo', ANO_LETIVO).eq('etapa', etapa).maybeSingle()
-      .then(({ data }) => setC(data || { turma_id: turma, ano_letivo: ANO_LETIVO, etapa, data: hoje(), turno: '', participantes: '', ata: '', alunos: [] }))
+      .then(({ data }) => {
+        // O turno já vem preenchido com o da turma
+        const turno = turmas.find((t) => t.id === turma)?.turno || ''
+        setC(data ? { ...data, turno: data.turno || turno } : { turma_id: turma, ano_letivo: ANO_LETIVO, etapa, data: hoje(), turno, participantes: '', ata: '', alunos: [] })
+      })
   }, [turma, etapa])
   const pend = useRef(null)
   const auto = useAutoSalvar(async () => {
@@ -120,7 +124,7 @@ export function Conselho() {
         <p className="dica">Consulte o <a href="/panorama">Panorama das turmas</a> (notas e faltas) durante a reunião.{!gestor && ' Somente leitura: o registro é feito pelo pedagógico.'}</p>
         <div className="linha">
           <label className="campo">Data<input type="date" value={c.data} onChange={(e) => muda({ ...c, data: e.target.value })} /></label>
-          <label className="campo">Turno<select value={c.turno || ''} onChange={(e) => muda({ ...c, turno: e.target.value })}><option></option><option>Matutino</option><option>Vespertino</option><option>Noturno</option></select></label>
+          <label className="campo">Turno<select value={c.turno || ''} onChange={(e) => muda({ ...c, turno: e.target.value })}><option></option>{[...new Set(['Matutino', 'Vespertino', 'Noturno', c.turno].filter(Boolean))].map((t) => <option key={t}>{t}</option>)}</select></label>
         </div>
         <label className="campo">Participantes<input value={c.participantes || ''} onChange={(e) => muda({ ...c, participantes: e.target.value })} /></label>
         <label className="campo">Ata (análise geral da turma, decisões e encaminhamentos)<textarea rows={5} value={c.ata || ''} onChange={(e) => muda({ ...c, ata: e.target.value })} /></label>
@@ -229,6 +233,7 @@ export function RegrasRede() {
   ]).then(([t, r]) => { setTris(t.data || []); if (r.data?.pontos) setPontos(r.data.pontos) })
   useEffect(() => { ler() }, [rede])
   async function trava(n, v) {
+    if (!window.confirm(`${n}º trimestre: mudar o registro do diário para "${TRAVAS[v]}"? Vale para todas as escolas da rede.`)) return
     const { error } = await supabase.rpc('definir_trava_trimestre', { p_rede: rede, p_ano: ANO_LETIVO, p_tri: n, p_trava: v })
     setMsg(error ? 'Erro: ' + error.message : `${n}º trimestre: ${TRAVAS[v]}.`); ler()
   }

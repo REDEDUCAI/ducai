@@ -1,3 +1,5 @@
+import { redePadrao } from '../lib/redes'
+import { useSessao } from '../lib/sessao'
 import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -5,6 +7,7 @@ const MODOS = { institucional: 'Institucional', avulsa: 'Avulsa' }
 
 // Escolas da rede: dados do Censo Escolar (INEP) e modo de uso
 export default function Escolas() {
+  const { perfil } = useSessao()
   const [lista, setLista] = useState([])
   const [redes, setRedes] = useState([])
   const [n, setN] = useState({ nome: '', inep: '', rede_id: '' })
@@ -18,9 +21,9 @@ export default function Escolas() {
   async function carregar() {
     const [e, r] = await Promise.all([
       supabase.from('escolas').select('id,nome,inep,modo,etapas,bairro,localizacao,endereco,cep,telefone,matriculas,docentes,turmas_censo,censo_ano,rede_id,redes(nome)').order('nome'),
-      supabase.from('redes').select('id,nome').order('nome'),
+      supabase.from('redes').select('id,nome,municipio,tipo').order('nome'),
     ])
-    setLista(e.data || []); setRedes(r.data || []); if (!redeF && r.data?.length) setRedeF((r.data.find((x) => x.municipio === 'Guarapari' && x.tipo !== 'estadual') || r.data[0]).id)
+    setLista(e.data || []); setRedes(r.data || []); if (!redeF && r.data?.length) setRedeF(redePadrao(r.data, perfil).id)
   }
   useEffect(() => { carregar() }, [])
 
@@ -31,6 +34,7 @@ export default function Escolas() {
     if (!error) { setN({ nome: '', inep: '', rede_id: '' }); setNovo(false); carregar() }
   }
   async function mudarModo(e, modo) {
+    if (!window.confirm(`Mudar ${e.nome} para o modo ${MODOS[modo].toLowerCase()}?`)) return
     const { error } = await supabase.from('escolas').update({ modo }).eq('id', e.id)
     setMsg(error ? 'Erro: ' + error.message : `${e.nome}: modo ${MODOS[modo].toLowerCase()}.`); if (!error) carregar()
   }
@@ -42,14 +46,15 @@ export default function Escolas() {
   }
 
   const f = busca.toLowerCase()
-  const vis = lista.filter((e) => (!redeF || e.rede_id === redeF)).filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
-  const tot = (k) => lista.reduce((s, e) => s + (e[k] || 0), 0).toLocaleString('pt-BR')
+  const vis = lista.filter((e) => !redeF || e.rede_id === redeF).filter((e) => !f || e.nome.toLowerCase().includes(f) || (e.inep || '').includes(f) || (e.bairro || '').toLowerCase().includes(f))
+  const daRede = lista.filter((e) => !redeF || e.rede_id === redeF)
+  const tot = (k) => daRede.reduce((s, e) => s + (e[k] || 0), 0).toLocaleString('pt-BR')
   return (
     <section>
       <p className="dica">Dados, logo e calendário da rede ficam em <a href="/rede">Rede</a>.</p>
       <div className="topo-pagina">
         <h2>Escolas da rede</h2>
-        <p className="dica">{lista.length} escolas · {tot('matriculas')} matrículas · {tot('docentes')} docentes. Fonte: Censo Escolar {lista.find((e) => e.censo_ano)?.censo_ano || ''} (INEP, microdados), escolas municipais em atividade.
+        <p className="dica">{daRede.length} {daRede.length === 1 ? 'escola' : 'escolas'} · {tot('matriculas')} matrículas · {tot('docentes')} docentes. {daRede.some((e) => e.censo_ano) && `Fonte: Censo Escolar ${daRede.find((e) => e.censo_ano).censo_ano} (INEP, microdados), escolas em atividade.`}
           <br /><b>Institucional</b>: o trimestre é controlado pelo pedagogo. <b>Avulsa</b>: os professores usam a plataforma pela Conta Pessoal.</p>
         <div className="linha">
           <select value={redeF} onChange={(e) => setRedeF(e.target.value)} title="Rede">{redes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}<option value="">Todas as redes</option></select>

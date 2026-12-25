@@ -2,14 +2,21 @@ import { useEffect, useState } from 'react'
 import NomeAluno from '../components/NomeAluno'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
+import { modoDe } from '../lib/modo'
 
 // Todos os alunos das turmas que o usuário pode ver
 export default function Alunos() {
+  const { perfil } = useSessao()
+  const rede = modoDe(perfil) !== 'autonomo'
   const [lista, setLista] = useState(null)
   const [busca, setBusca] = useState('')
   const [turma, setTurma] = useState('')
   useEffect(() => {
-    supabase.from('alunos').select('id,nome,numero,ativo,turma_id,turmas!alunos_turma_id_fkey(nome)').order('nome').then(({ data }) => setLista(data || []))
+    // Na rede, só as turmas da rede: as da Conta Pessoal (com dono) ficam de fora
+    let q = supabase.from('alunos').select(`id,nome,numero,ativo,turma_id,turmas!alunos_turma_id_fkey${rede ? '!inner' : ''}(nome,dono_id)`)
+    if (rede) q = q.is('turmas.dono_id', null)
+    q.order('nome').then(({ data }) => setLista(data || []))
   }, [])
   if (!lista) return <p>Carregando...</p>
   const turmas = [...new Map(lista.map((a) => [a.turma_id, a.turmas?.nome])).entries()].sort((a, b) => (a[1] || '').localeCompare(b[1] || ''))

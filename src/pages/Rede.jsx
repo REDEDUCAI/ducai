@@ -1,3 +1,6 @@
+import { redePadrao } from '../lib/redes'
+import { linhasDaRede } from '../lib/timbre'
+import { useSessao } from '../lib/sessao'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import CalendarioRede from '../components/CalendarioRede'
@@ -7,6 +10,7 @@ const ANOS = [2027, 2028]
 
 // Configuração da rede: dados, logo da prefeitura e calendário letivo (trimestres)
 export default function Rede() {
+  const { perfil } = useSessao()
   const [redes, setRedes] = useState([])
   const [id, setId] = useState('')
   const [r, setR] = useState(null)
@@ -16,7 +20,7 @@ export default function Rede() {
 
   async function carregarRedes() {
     const { data } = await supabase.from('redes').select('*').order('nome')
-    setRedes(data || []); if (!id && data?.length) setId((data.find((x) => x.municipio === 'Guarapari' && x.tipo !== 'estadual') || data[0]).id)
+    setRedes(data || []); if (!id && data?.length) setId(redePadrao(data, perfil).id)
     if (id) setR((data || []).find((x) => x.id === id))
   }
   useEffect(() => { carregarRedes() }, [])
@@ -34,6 +38,7 @@ export default function Rede() {
     setMsg(error ? 'Erro: ' + error.message : 'Dados da rede salvos.'); if (!error) carregarRedes()
   }
   async function novaRede() {
+    if (!window.confirm('Criar uma rede nova, vazia? Ela não pode ser excluída por esta tela.')) return
     const { data, error } = await supabase.from('redes').insert({ nome: 'Nova rede', municipio: '', uf: 'ES' }).select().single()
     if (error) return setMsg('Erro: ' + error.message)
     await carregarRedes(); setId(data.id)
@@ -89,12 +94,12 @@ export default function Rede() {
           </label>
           <label className="campo">UF<input value={r.uf || ''} maxLength={2} onChange={(e) => setR({ ...r, uf: e.target.value.toUpperCase() })} /></label>
         </div>
-        <p className="dica">Nos documentos sai: PREFEITURA MUNICIPAL DE {(r.municipio || '').toUpperCase()} · SECRETARIA MUNICIPAL DE EDUCAÇÃO · nome da escola.</p>
+        <p className="dica">Nos documentos sai: {[...linhasDaRede(r), 'nome da escola'].join(' · ')}.</p>
         <button>Salvar dados</button>
       </form>
 
       <div className="bloco b-verde">
-        <h3>🖼️ Logo da prefeitura</h3>
+        <h3>🖼️ {!r.tipo || r.tipo === 'municipal' ? 'Logo da prefeitura' : 'Logo da rede'}</h3>
         <div className="logo-rede">
           {r.logo ? <img src={r.logo} alt={'Logo ' + r.nome} height="80" /> : <span className="dica">Sem logo</span>}
           <label className="botao-arquivo">{r.logo ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden onChange={(e) => subirLogo(e.target.files[0])} /></label>

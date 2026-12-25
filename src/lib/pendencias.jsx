@@ -6,6 +6,7 @@ import { modoDe, escolaDoContexto } from './modo'
 import { carregarCompromissos, encerradoSemInfo, iso, soma } from './planner'
 
 // Avisos de montagem da equipe da turma: tarefa da secretaria escolar (e do admin)
+const POR_TURMA = ['Turmas sem aluno cadastrado', 'Turmas sem professor vinculado']
 export const soSecretaria = (tipo) => ['Turmas sem pedagogo supervisor', 'Turmas sem pedagogo orientador', 'Disciplinas sem professor'].some((p) => tipo.startsWith(p))
 
 const Ctx = createContext(null)
@@ -38,6 +39,14 @@ export function PendenciasProvider({ perfil, children }) {
     n.alertas = (al.data || []).filter((x) => x.freq_baixa > 0 || x.nota_baixa > 0)
     // Definir o pedagogo supervisor é tarefa da secretaria escolar: o aviso só aparece para ela (e para o admin)
     n.inconsistencias = (inc.data || []).filter((x) => admin || perfil.secretaria || !soSecretaria(x.tipo))
+    // Pedagogo: os avisos de turma sem aluno ou sem professor contam só as turmas que ele acompanha
+    if (gestor && !admin && !perfil.secretaria && n.inconsistencias.some((x) => POR_TURMA.includes(x.tipo))) {
+      const { data: minhas } = await supabase.from('turmas').select('nome,alunos!alunos_turma_id_fkey(ativo),vinculos(id)')
+        .or(`pedagogo_id.eq.${perfil.id},orientador_id.eq.${perfil.id}`).is('dono_id', null).eq('ano_letivo', ANO_LETIVO)
+      const ts = (minhas || []).filter((t) => !/teste/i.test(t.nome))
+      const conta = { [POR_TURMA[0]]: ts.filter((t) => !t.alunos?.some((a) => a.ativo)).length, [POR_TURMA[1]]: ts.filter((t) => !t.vinculos?.length).length }
+      n.inconsistencias = n.inconsistencias.map((x) => (POR_TURMA.includes(x.tipo) ? { ...x, quantidade: conta[x.tipo] } : x)).filter((x) => x.quantidade > 0)
+    }
     n.buscaAtiva = ba.data || 0
     // Paralela não aplicada em até 15 dias após a avaliação principal (pedido do usuário, 21/12/2026)
     n.paralelas = pp.data || []

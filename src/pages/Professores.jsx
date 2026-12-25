@@ -12,7 +12,7 @@ export default function Professores() {
   const [imp, setImp] = useState(false)
   const carregar = () => {
     Promise.all([
-      supabase.from('perfis').select('id,nome,email,papel,disciplinas,vinculos(id)').in('papel', ['professor', 'pendente']).order('nome'),
+      supabase.from('perfis').select('id,nome,email,papel,disciplinas,vinculos(turma_id,turmas(dono_id))').in('papel', ['professor', 'pendente']).order('nome'),
       supabase.from('fichas_professores').select('id,nome,email,telefone,disciplinas,perfil_id').order('nome'),
       supabase.from('componentes').select('codigo,nome').eq(colunaComps(), true),
     ]).then(([p, f, c]) => {
@@ -44,7 +44,7 @@ export default function Professores() {
         <thead><tr><th>Professor</th><th>E-mail</th><th>Telefone</th><th>Disciplinas</th><th>Turmas</th><th>Situação</th></tr></thead>
         <tbody>{lista.map((p) => (
           <tr key={p.link}><td><Link to={p.link}><b>{p.nome || '(sem nome)'}</b></Link></td><td>{p.email}</td><td>{p.tel}</td>
-            <td>{(p.disciplinas || []).map((c) => comps[c] || c).join(', ') || <span className="aviso-mini">a definir</span>}</td><td>{p.vinculos?.length || 0}</td>
+            <td>{(p.disciplinas || []).map((c) => comps[c] || c).join(', ') || <span className="aviso-mini">a definir</span>}</td><td>{new Set((p.vinculos || []).filter((v) => !v.turmas?.dono_id).map((v) => v.turma_id)).size}</td>
             <td><span className={'etq ' + (p.situacao === 'Ativo' ? 'ok' : 'pend')}>{p.situacao}</span></td></tr>
         ))}</tbody>
       </table>
