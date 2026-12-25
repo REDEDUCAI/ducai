@@ -4,8 +4,9 @@ import { IC, Icone } from './Inicial'
 import { supabase } from '../lib/supabase'
 import { usePrecos, reais } from '../lib/precos'
 import CompararPlanos from '../components/CompararPlanos'
+import { itensPlano } from '../lib/itensPlano'
 
-// Página pública de planos e preços. Os itens seguem a tabela de Administração › Planos e acessos.
+// Página pública de planos e preços. Os itens vêm da tabela de planos; os daqui só aparecem se ela não carregar.
 const PLANOS = [
   { nome: 'Grátis', preco: 'R$ 0', frase: 'Para começar.', itens: ['Até 2 escolas e 5 turmas ativas', '2 provas por turma em cada trimestre', 'Correção das provas pelo celular', 'Plano trimestral e semanal', 'Frequência, conteúdos e notas', '1 atividade salva na DUCAI Sala'] },
   { chave: 'pago', nome: 'Básico', preco: 'R$ 19,70', frase: 'Para o dia a dia.', antes: 'Tudo do Grátis, e mais:', itens: ['Até 5 escolas e 15 turmas ativas', 'Provas sem limite', 'Resultado por habilidade', 'Cópia de plano', 'Boletim e relatórios em PDF', 'Atividades e conquistas', 'Planner no Google Agenda', '10 atividades salvas na DUCAI Sala'] },
@@ -28,6 +29,8 @@ export default function Precos({ logado }) {
   const [aberta, setAberta] = useState(false)
   const [pix, setPix] = useState(null)
   const [msg, setMsg] = useState('')
+  const [linhas, setLinhas] = useState(null)
+  useEffect(() => { supabase.from('planos_limites').select('recurso,nome,gratis,pago,premium,quantidade').order('nome').then(({ data }) => setLinhas(data?.length ? data : null)) }, [])
   useEffect(() => { supabase.rpc('vendas_abertas').then(({ data }) => setAberta(data === true)) }, [])
   async function chamar(body) {
     const { data, error } = await supabase.functions.invoke('pagamentos', { body })
@@ -76,7 +79,7 @@ export default function Precos({ logado }) {
             <p className="preco"><b>{VALORES[p.nome]?.[per.k] || p.preco}</b>{VALORES[p.nome] && ' ' + per.por}</p>
             <p>{p.frase}</p>
             {p.antes && <p><b>{p.antes}</b></p>}
-            <ul>{p.itens.map((i) => <li key={i}><Icone d={IC.check} t={16} /> {i}</li>)}</ul>
+            <ul>{(linhas ? itensPlano(linhas, p.chave || 'gratis') : p.itens).map((i) => <li key={i}><Icone d={IC.check} t={16} /> {i}</li>)}</ul>
             {p.preco === 'R$ 0' ? <Link to="/entrar?cadastro" className="lp2-btn">Criar minha conta</Link> : !aberta ? <span className="lp2-btn contorno">Em breve</span> : <div className="lp2-pagar">
               <button className="lp2-btn" onClick={() => pagar(p.chave, 'pix')}>Pagar com Pix</button>
               <button className="lp2-btn contorno" onClick={() => pagar(p.chave, 'cartao')}>Cartão de crédito</button>
