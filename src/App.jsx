@@ -10,6 +10,8 @@ import { useSessao } from './lib/sessao'
 import { supabase } from './lib/supabase'
 import FormCpf, { diasCpf } from './components/FormCpf'
 import EntrarDemo from './components/EntrarDemo'
+import { PedirCodigo } from './components/SegundaEtapa'
+import { precisaCodigo } from './lib/segundaEtapa'
 import { perguntar } from './lib/perguntar'
 import { podeEncaminhar, recebeEncaminhamento } from './lib/encaminhar'
 
@@ -119,6 +121,8 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   if (rota === '/sala-offline') return <SalaOffline />
   if (sessao === undefined) return <p className="centro">Carregando...</p>
+  // Quem ativou a segunda etapa informa o código antes de tudo, inclusive antes de trocar a senha
+  if (sessao && precisaCodigo(sessao)) return <PedirCodigo usuario={sessao.user} />
   if (sessao && (recuperacao || rota === '/nova-senha')) return <NovaSenha />
   // Página de apresentação sempre em "/"; área de trabalho em /areadetrabalho
   // Links dos e-mails (confirmação, convite, acesso) caem direto no login/área de trabalho, nunca na apresentação
