@@ -1,5 +1,6 @@
 // Mundo do museu em Three.js: o salão onde se caminha e o "dentro do quadro".
 import * as THREE from 'three'
+import { montarJardim } from './jardim'
 
 // céu (alto, horizonte), chão, luz das molduras, partícula [cor, tamanho, queda], enfeite, som do salão
 export const CENARIOS = {
@@ -80,24 +81,30 @@ export function criarMundo(tela, sala, obras, avisar) {
 
   // ----- salão -----
   const salao = new THREE.Scene()
-  const ceu = new THREE.SphereGeometry(60, 24, 16), cores = []
-  const a = new THREE.Color(horizonte), b = new THREE.Color(topo)
-  for (let i = 0; i < ceu.attributes.position.count; i++) { const k = Math.max(0, ceu.attributes.position.getY(i) / 60); const c = a.clone().lerp(b, Math.min(1, k * 2)); cores.push(c.r, c.g, c.b) }
-  ceu.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
-  salao.add(new THREE.Mesh(ceu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })))
-  salao.fog = new THREE.Fog(horizonte, 16, 45)
-  const piso = malha(new THREE.CircleGeometry(30, 48), chao); piso.rotation.x = -Math.PI / 2; salao.add(piso)
-  for (const r of [4, 7, 12]) { const anel = malha(new THREE.RingGeometry(r, r + .05, 64), luz, { transparent: true, opacity: .35 }); anel.rotation.x = -Math.PI / 2; anel.position.y = .01; salao.add(anel) }
-  const mexer = enfeitar(salao, enfeite, chao, luz)
-  const chuva = particulas(corP, tamP, queda, 420, 16, 12); salao.add(chuva)
+  // o jardim tem cenário próprio; os demais seguem o desenho simples
+  let jardim = null
+  if (sala.cenario === 'jardim') jardim = montarJardim(salao, POSICOES)
+  else {
+    const ceu = new THREE.SphereGeometry(60, 24, 16), cores = []
+    const a = new THREE.Color(horizonte), b = new THREE.Color(topo)
+    for (let i = 0; i < ceu.attributes.position.count; i++) { const k = Math.max(0, ceu.attributes.position.getY(i) / 60); const c = a.clone().lerp(b, Math.min(1, k * 2)); cores.push(c.r, c.g, c.b) }
+    ceu.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
+    salao.add(new THREE.Mesh(ceu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })))
+    salao.fog = new THREE.Fog(horizonte, 16, 45)
+    const piso = malha(new THREE.CircleGeometry(30, 48), chao); piso.rotation.x = -Math.PI / 2; salao.add(piso)
+    for (const r of [4, 7, 12]) { const anel = malha(new THREE.RingGeometry(r, r + .05, 64), luz, { transparent: true, opacity: .35 }); anel.rotation.x = -Math.PI / 2; anel.position.y = .01; salao.add(anel) }
+  }
+  const mexer = jardim ? jardim.mexer : enfeitar(salao, enfeite, chao, luz)
+  const chuva = particulas(corP, tamP, queda, jardim ? 260 : 420, 16, 12); salao.add(chuva)
+  if (jardim) Object.assign(chuva.material, { map: jardim.petala, alphaTest: .3, size: .14 })
 
   const texturas = [], quadros = obras.map((o, i) => {
     const g = new THREE.Group(), p = POSICOES[i]
     g.position.set(p.x, 2.15, p.z); g.rotation.y = -p.a
-    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), luz), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
+    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), jardim ? '#c99a3e' : luz), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
     pintura.position.z = .08; g.add(moldura, fundo, pintura)
     const nome = placa(`${i + 1}. ${o.titulo}`); nome.position.set(0, -1.6, .1); g.add(nome)
-    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), luz, { transparent: true, side: THREE.DoubleSide })
+    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), jardim ? '#ffe08a' : luz, { transparent: true, side: THREE.DoubleSide })
     halo.rotation.x = -Math.PI / 2; halo.position.set(p.x * .72, .03, p.z * .72); salao.add(halo)
     texturas[i] = carregador.load(o.src, (t) => {
       t.colorSpace = THREE.SRGBColorSpace
