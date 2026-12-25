@@ -289,7 +289,7 @@ select t.recusa('planos: professor não muda o próprio plano', $$insert into as
 select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
 select ligar_limites(true) \g /dev/null
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
-select t.ok('planos: ligados, Grátis tem limite', limite_plano('turmas') = 6 and limite_plano('mapa_aprendizagem') = 0);
+select t.ok('planos: ligados, Grátis tem limite', limite_plano('turmas') = 5 and limite_plano('mapa_aprendizagem') = 0);
 select t.recusa('planos: Grátis não cria conquista', $$insert into turma_atividades(turma_id, tipo, nome) values (t.i('tauto'), 'conquista', 'X')$$, 'não faz parte');
 select t.ok('planos: o que já existe continua visível', t.conta($$turma_atividades where turma_id = t.i('tauto')$$) = 1);
 select t.recusa('planos: 3ª prova no trimestre barrada no Grátis', $$select vincular_prova(t.i('pauto'), array[t.i('tauto')])$$, 'Limite do seu plano: 2');
@@ -610,6 +610,22 @@ select t.recusa('0283: pedagogo não cria turma', $$insert into turmas(escola_id
 select t.recusa('0283: pedagogo não apaga turma', $$delete from turmas where id = t.i('tv')$$);
 select set_config('request.jwt.claim.sub', t.i('sec')::text, false) \g /dev/null
 select t.aceita('0283: secretaria cria turma', $$insert into turmas(escola_id, ano_letivo, nome) values (t.i('marinalva'), 2025, '6º Z')$$);
+-- ===== Três planos (0320) =====
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('planos 0320: professor não muda a tabela', $$select salvar_limite('turmas', 99, 99, 99, true)$$, 'administração');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select ligar_limites(true) \g /dev/null
+select salvar_limite('evidencias', 0, 0, null, false) \g /dev/null
+select t.recusa('planos 0320: sim/não não aceita quantidade', $$select salvar_limite('evidencias', 3, 0, null, true)$$, 'inválido');
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.ok('planos 0320: rede sem quantidade e só o desmarcado sai', em_rede() and limite_plano('turmas') is null and limite_plano('sala_atividades') is null and limite_plano('documentos') is null and limite_plano('evidencias') = 0);
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('planos 0320: sem o recurso não registra evidência', $$insert into evidencias(turma_id, componente_id, habilidade, texto, data) values (t.i('tauto'), t.i('MA'), 'EF06MA03', 'X', '2025-03-10')$$, 'não faz parte');
+select set_config('request.jwt.claim.sub', t.i('admin')::text, false) \g /dev/null
+select salvar_limite('evidencias', 0, 0, null, true) \g /dev/null
+select ligar_limites(false) \g /dev/null
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+
 reset role;
 
 insert into fichas_professores(escola_id, nome, email) values (t.i('marinalva'), 'Ficha Teste', 'ficha-teste@exemplo.com');

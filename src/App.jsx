@@ -248,7 +248,7 @@ export default function App() {
             {admin && <NavLink to="/rede">Rede</NavLink>}
             {admin && <NavLink to="/escolas">Escolas</NavLink>}
             {admin && <NavLink to="/usuarios">Usuários</NavLink>}
-            {admin && <NavLink to="/planos">Planos da Conta Pessoal</NavLink>}
+            {admin && <NavLink to="/planos">Planos e acessos</NavLink>}
             {admin && <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>}
             <NavLink to="/semed">Equipe da rede</NavLink>
             <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
@@ -306,7 +306,7 @@ export default function App() {
           <Route path="/boletim" element={<SoPlano recurso="boletim_pdf"><Boletim /></SoPlano>} />
           <Route path="/indicadores" element={<Indicadores />} />
           {autonomo ? <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />
-            : perfil.papel === 'professor' && <Route path="/atividades" element={<Atividades />} />}
+            : perfil.papel === 'professor' && <Route path="/atividades" element={<SoPlano recurso="conquistas"><Atividades /></SoPlano>} />}
           {admin && <Route path="/planos" element={<Planos />} />}
           {admin && <Route path="/termos" element={<TermosUso />} />}
           {(admin || secr) && <Route path="/timbrado" element={<Timbrado />} />}

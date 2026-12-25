@@ -3,16 +3,15 @@ import { supabase } from './supabase'
 import { useSessao } from './sessao'
 import { modoDe } from './modo'
 
-// Planos da Conta Pessoal. Enquanto os limites estiverem desligados, limite_plano devolve sempre nulo (sem limite).
-// Só vale na Conta Pessoal: a escola e a rede nunca têm limite.
+// Planos (Grátis, Básico e Premium) e marca das redes. Enquanto os limites estiverem desligados, limite_plano devolve sempre nulo.
+// A regra de quem é Conta Pessoal ou rede está no banco (limite_plano).
 const cache = {}
 export function useLiberado(recurso) {
   const { perfil } = useSessao()
-  const pessoal = modoDe(perfil) === 'autonomo'
-  const k = perfil.id + recurso
-  const [ok, setOk] = useState(pessoal ? cache[k] : true)
+  const k = perfil.id + modoDe(perfil) + recurso
+  const [ok, setOk] = useState(cache[k])
   useEffect(() => {
-    if (!pessoal || cache[k] !== undefined) return
+    if (cache[k] !== undefined) return setOk(cache[k])
     // Na dúvida (sem resposta), libera: a trava de verdade está no banco
     supabase.rpc('limite_plano', { p_recurso: recurso }).then(({ data }) => { cache[k] = data !== 0; setOk(cache[k]) })
   }, [k])

@@ -16,7 +16,7 @@ export default function Documentos() {
   const nav = useNavigate()
   const pessoal = modoDe(perfil) === 'autonomo'
   const noPlano = useLiberado('documentos')
-  const liberado = !pessoal || noPlano
+  const liberado = noPlano
   const [docs, setDocs] = useState(null)
   const [pastas, setPastas] = useState([])
   const [espaco, setEspaco] = useState(0)

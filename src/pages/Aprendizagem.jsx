@@ -14,6 +14,7 @@ import { nomeArquivo } from '../lib/documentos'
 import { pontoQuestao, dificuldadeTurma, calcularMapa, codigosDe, rascunho, faltaParaEfetivar, verificarCoerencia, novasDepois, resumo, dataBr, SITUACAO, NIVEIS, TIPOS_EVIDENCIA, STATUS_INTERV } from '../lib/aprendizagem'
 import Seletor from '../components/Seletor'
 import SemTurma from '../components/SemTurma'
+import { SoPlano } from '../lib/planos'
 import EvidenciaRapida from '../components/EvidenciaRapida'
 
 // Mapa da aprendizagem, cobertura, evidências, recomposição e coerência em uma tela só (pedido do usuário, 22/12/2026).
@@ -46,7 +47,7 @@ export default function Aprendizagem() {
   const irPara = (k) => { const n = new URLSearchParams(qs); n.set('aba', k); n.delete('registrar'); setQs(n, { replace: true }) }
 
   // Plano da conta: enquanto a cobrança estiver desligada, o banco responde "sem limite"
-  useEffect(() => { supabase.rpc('limite_plano', { p_recurso: 'mapa_aprendizagem' }).then(({ data, error }) => setBloqueado(!rede && !error && data === 0)) }, [])
+  useEffect(() => { supabase.rpc('limite_plano', { p_recurso: 'mapa_aprendizagem' }).then(({ data, error }) => setBloqueado(!error && data === 0)) }, [])
 
   async function carregar() {
     if (!atual) return
@@ -158,10 +159,10 @@ export default function Aprendizagem() {
         <div className="nao-imprimir">
         {aba === 'mapa' && <Mapa {...ctx} />}
         {aba === 'graficos' && <Graficos {...ctx} />}
-        {aba === 'cobertura' && <Cobertura {...ctx} />}
-        {aba === 'evidencias' && <Evidencias {...ctx} />}
-        {aba === 'recomposicao' && <Recomposicao {...ctx} />}
-        {aba === 'coerencia' && <Coerencia {...ctx} />}
+        {aba === 'cobertura' && <SoPlano recurso="cobertura_curricular"><Cobertura {...ctx} /></SoPlano>}
+        {aba === 'evidencias' && <SoPlano recurso="evidencias"><Evidencias {...ctx} /></SoPlano>}
+        {aba === 'recomposicao' && <SoPlano recurso="recomposicao"><Recomposicao {...ctx} /></SoPlano>}
+        {aba === 'coerencia' && <SoPlano recurso="coerencia"><Coerencia {...ctx} /></SoPlano>}
         </div>
         <div className="so-imprimir"><Relatorio {...ctx} nota10={nota10} /></div>
         {detalhe && <Detalhe {...ctx} {...detalhe} />}
