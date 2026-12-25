@@ -83,7 +83,7 @@ export default function Precos() {
       </section>
       <footer className="lp2-rodape">
         <img src="/logo-assinatura.jpg" alt="DUCAI" />
-        <div>IFECAB · CNPJ 59.513.910/0001-10 · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · © {new Date().getFullYear()} DUCAI</div>
+        <div>Instituto Filosófico de Estudos e Práticas da Cultura Afro-Ameríndio Brasileira (IFECAB) · CNPJ 59.513.910/0001-10<br />Rua Meteoro, 395, Santa Mônica, Guarapari-ES, CEP 29.221-560 · <a href="mailto:contato@ducai.com.br">contato@ducai.com.br</a> · © {new Date().getFullYear()} DUCAI</div>
       </footer>
     </div>
   )

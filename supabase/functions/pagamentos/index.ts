@@ -1,7 +1,7 @@
 // Pagamentos dos planos (pedido do usuário, 25/12): Pix pelo AbacatePay e cartão pelo Mercado Pago.
 // Publicar SEM "Verify JWT" (os avisos dos dois serviços chegam sem login; o login é conferido aqui).
 // Nenhum aviso é aceito pelo que diz: o pagamento é sempre consultado de novo, com a nossa chave.
-// Segredos no Supabase: ABACATEPAY_KEY, MP_ACCESS_TOKEN e, só em teste, MP_PAGADOR_TESTE.
+// Segredos no Supabase: ABACATEPAY_KEY, MP_ACCESS_TOKEN, RESEND_API_KEY (avisos) e, só em teste, MP_PAGADOR_TESTE.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
@@ -13,16 +13,51 @@ const adm = createClient(URL_, SERVICE)
 const NOME: Record<string, string> = { pago: 'Básico', premium: 'Premium' }
 const MESES: Record<string, number> = { mes: 1, tri: 3, ano: 12 }
 
-async function api(base: string, segredo: string, caminho: string, corpo?: unknown) {
+async function api(base: string, segredo: string, caminho: string, corpo?: unknown, metodo = corpo ? 'POST' : 'GET') {
   const chave = Deno.env.get(segredo)
   if (!chave) throw new Error('Pagamento ainda não configurado.')
-  const r = await fetch(base + caminho, { method: corpo ? 'POST' : 'GET', headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
+  const r = await fetch(base + caminho, { method: metodo, headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined })
   const j = await r.json().catch(() => null)
   if (!r.ok || !j || j.success === false) { console.error(caminho, r.status, JSON.stringify(j)); throw new Error('O serviço de pagamento recusou o pedido.') }
   return j
 }
 const abacate = (c: string, b?: unknown) => api('https://api.abacatepay.com/v2', 'ABACATEPAY_KEY', c, b)
-const mp = (c: string, b?: unknown) => api('https://api.mercadopago.com', 'MP_ACCESS_TOKEN', c, b)
+const mp = (c: string, b?: unknown, m?: string) => api('https://api.mercadopago.com', 'MP_ACCESS_TOKEN', c, b, m)
+
+// Cancela as assinaturas de cartão da pessoa (menos a que acabou de ser paga, na troca de plano)
+async function cancelarCartao(perfil: string, menos?: string) {
+  const { data, error } = await adm.from('pagamentos').select('id_externo').eq('perfil_id', perfil).eq('meio', 'cartao').not('id_externo', 'is', null)
+  if (error) throw new Error(error.message)
+  let canceladas = 0, falhas = 0
+  for (const { id_externo } of data) {
+    if (id_externo === menos) continue
+    try {
+      const caminho = '/preapproval/' + encodeURIComponent(id_externo)
+      const a = await mp(caminho)
+      if (!['authorized', 'paused'].includes(a.status)) continue
+      await mp(caminho, { status: 'cancelled' }, 'PUT')
+      canceladas++
+    } catch (e) { console.error(e); falhas++ }
+  }
+  return { canceladas, falhas }
+}
+
+const dia = (d: string) => d.split('-').reverse().join('/')
+// Avisos de exclusão (30 e 7 dias antes). Só há o que enviar com a rotina ligada em Planos e acessos.
+async function rotina() {
+  const { data, error } = await adm.rpc('rotina_planos')
+  if (error) throw new Error(error.message)
+  for (const a of data ?? []) {
+    const marca = { p_perfil: a.perfil_id, p_ate: a.ate, p_tipo: a.tipo }
+    const { data: minha } = await adm.rpc('marcar_aviso', marca)
+    if (!minha) continue
+    const texto = `Olá, ${a.nome || 'professor(a)'}!\n\nO seu plano pago na DUCAI terminou em ${dia(a.ate)}. Os seus dados continuam guardados até ${dia(a.excluir_em)}.\n\nDepois dessa data, o que passar do plano Grátis será excluído definitivamente, e as turmas acima do limite serão arquivadas.\n\nPara baixar os seus dados: https://ducai.com.br/meu-perfil\nPara voltar ao plano pago: https://ducai.com.br/precos\n\nDUCAI: Uma rede de inteligência humanizada para a educação.\nNossa missão: Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.`
+    const chave = Deno.env.get('RESEND_API_KEY')
+    const r = chave && await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: 'DUCAI <nao-responda@ducai.com.br>', to: [a.email], reply_to: 'contato@ducai.com.br', subject: `DUCAI: os seus dados ficam guardados até ${dia(a.excluir_em)}`, text: texto }) })
+    if (!r || !r.ok) await adm.rpc('marcar_aviso', { ...marca, p_enviado: false })
+  }
+}
 
 async function liberar(pedido: string, chave: string) {
   const { data, error } = await adm.rpc('liberar_plano', { p_pedido: pedido, p_chave: chave })
@@ -40,7 +75,11 @@ async function cobrancaCartao(id: string) {
   if (f.payment?.status !== 'approved') return
   const a = await mp('/preapproval/' + encodeURIComponent(f.preapproval_id))
   const { data: p } = await adm.from('pagamentos').select('id, valor').eq('id', a.external_reference).eq('meio', 'cartao').maybeSingle()
-  if (p && Number(f.transaction_amount) === Number(p.valor)) await liberar(p.id, 'mp:' + id)
+  if (p && Number(f.transaction_amount) === Number(p.valor)) {
+    await liberar(p.id, 'mp:' + id)
+    const { data: dono } = await adm.from('pagamentos').select('perfil_id').eq('id', p.id).single()
+    if (dono) await cancelarCartao(dono.perfil_id, f.preapproval_id) // não cobra dois planos
+  }
 }
 
 Deno.serve(async (req) => {
@@ -61,9 +100,12 @@ Deno.serve(async (req) => {
       }
       return resp({ ok: true })
     }
+    // Chamada diária do banco. Pode ser repetida sem efeito: cada aviso sai uma vez.
+    if (corpo.acao === 'rotina') { await rotina(); return resp({ ok: true }) }
     const quem = createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: eu } = await quem.auth.getUser()
     if (!eu?.user) return resp({ erro: 'Entre na sua conta.' }, 401)
+    if (corpo.acao === 'cancelar') return resp(await cancelarCartao(eu.user.id))
     if (corpo.acao === 'conferir') {
       const { data: p } = await quem.from('pagamentos').select('id, id_externo, meio, perfil_id').eq('id', corpo.pedido).maybeSingle()
       if (!p || p.perfil_id !== eu.user.id || p.meio !== 'pix' || !p.id_externo) return resp({ erro: 'Pedido não encontrado.' }, 404)

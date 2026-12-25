@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { Link } from 'react-router-dom'
 import { modoDe, podeAutonomo, podeRede, rotuloVinculo, trocarModo } from '../lib/modo'
+import MeuPlano from '../components/MeuPlano'
 import FormCpf from '../components/FormCpf'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
@@ -59,6 +60,7 @@ export default function MeuPerfil() {
         {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha na Conta Pessoal.</p>}
         {modoDe(perfil) === 'autonomo' && <p><Link to="/vinculo">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
       </div>
+      {podeAutonomo(perfil) && <MeuPlano />}
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )
