@@ -17,6 +17,7 @@ export const CENARIOS = {
 }
 export const POSICOES = [-2, -1, 0, 1, 2].map((i) => { const a = i * .62; return { a, x: Math.sin(a) * 9, z: -Math.cos(a) * 9 } })
 
+const BRANCO = new THREE.Color('#ffffff')
 const acaso = (a, b) => a + Math.random() * (b - a)
 function particulas(cor, tam, queda, n, raio, alto) {
   const p = new Float32Array(n * 3)
@@ -67,21 +68,7 @@ function placa(texto) {
   return malha(new THREE.PlaneGeometry(2.6, .49), '#ffffff', { map: t, transparent: true })
 }
 
-// Dentro do quadro: a tela vira um relevo que se mexe; o que está perto "salta" e acompanha o olhar
-const VERT = `attribute float alto; uniform float relevo, t, onda; varying vec2 v;
-void main(){ v = uv; vec3 p = position; p.z += alto * relevo + sin(p.x * 2.2 + t * 1.6) * onda * (1.0 - uv.y) * .12; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`
-const FRAG = `uniform sampler2D mapa; uniform float t, onda, brilho; varying vec2 v;
-void main(){ vec2 q = v; q.x += sin(q.y * 38.0 + t * 1.8) * .0035 * onda * (1.0 - smoothstep(.3, .65, q.y));
-vec3 c = texture2D(mapa, q).rgb; gl_FragColor = vec4(c * brilho, 1.0); }`
-export function alturaEm(u, v, relevo) { // u, v a partir do alto à esquerda
-  let h = .25 * v // o que está embaixo costuma estar mais perto
-  for (const [x, y, rx, ry, d] of relevo) {
-    const r = Math.hypot((u - x) / rx, (v - y) / ry), s = Math.min(1, Math.max(0, (1.35 - r) / .7))
-    h = Math.max(h, d * s * s * (3 - 2 * s))
-  }
-  return h
-}
-
+// Dentro do quadro: a obra fica plana e fiel, sem deformar; só um leve movimento de aproximação
 export function criarMundo(tela, sala, obras, avisar) {
   const [topo, horizonte, chao, luz, [corP, tamP, queda], enfeite] = CENARIOS[sala.cenario]
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: devicePixelRatio < 2, powerPreference: 'low-power' })
@@ -163,14 +150,14 @@ export function criarMundo(tela, sala, obras, avisar) {
       chuva.userData.cair(dt, t); mexer(t)
       renderer.render(salao, camera)
     } else if (tela3d) {
-      const u = tela3d.material.uniforms
-      u.t.value = t; u.relevo.value += (.95 - u.relevo.value) * Math.min(1, dt * 1.2); u.brilho.value += (1 - u.brilho.value) * Math.min(1, dt * 2)
+      tela3d.material.color.lerp(BRANCO, Math.min(1, dt * 2))
       mira.x += (pan.x - mira.x) * .08; mira.y += (pan.y - mira.y) * .08
       const { w, h } = tela3d.userData, meio = Math.tan((camera.fov * Math.PI) / 360)
-      const longe = Math.max(h / 2 / meio, (w / 2 / meio / camera.aspect) * (camera.aspect < 1 ? .86 : 1)) * 1.03 + .7
-      const passeio = Math.sin(t * .35) * .22
-      camera.position.set(mira.x * w * (.18 + .3 * (1 - 1 / zoom)) + passeio, mira.y * h * (.18 + .3 * (1 - 1 / zoom)) + Math.cos(t * .27) * .1, longe / zoom)
-      camera.lookAt(mira.x * w * .5 * (1 - 1 / zoom), mira.y * h * .5 * (1 - 1 / zoom), .2)
+      const longe = Math.max(h / 2 / meio, w / 2 / meio / camera.aspect) * 1.03 + .7
+      const respiro = 1 + Math.sin(t * .35) * .012
+      const cx = mira.x * w * .5 * (1 - 1 / zoom), cy = mira.y * h * .5 * (1 - 1 / zoom)
+      camera.position.set(cx, cy, (longe * respiro) / zoom)
+      camera.lookAt(cx, cy, 0)
       po.userData.cair(dt, t)
       renderer.render(dentro, camera)
     }
@@ -201,20 +188,17 @@ export function criarMundo(tela, sala, obras, avisar) {
       carregador.load(o.src, (tex) => {
         if (obra !== o.id) return tex.dispose()
         const k = tex.image.width / tex.image.height, w = k > 1 ? 5.4 : 4.6 * k, h = w / k
-        const geo = new THREE.PlaneGeometry(w, h, 140, 140), uv = geo.attributes.uv
-        const alto = new Float32Array(uv.count).map((_, i) => alturaEm(uv.getX(i), 1 - uv.getY(i), o.relevo) * Math.min(1, Math.min(uv.getX(i), 1 - uv.getX(i), uv.getY(i), 1 - uv.getY(i)) / .09))
-        geo.setAttribute('alto', new THREE.BufferAttribute(alto, 1))
-        const onda = ['mar', 'agua'].includes(o.som) ? 1 : ['vento', 'floresta'].includes(o.som) ? .35 : 0
-        tela3d = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { mapa: { value: tex }, t: { value: 0 }, relevo: { value: 0 }, brilho: { value: 0 }, onda: { value: onda } } }))
+        tela3d = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: '#000000' }))
+        tex.colorSpace = THREE.SRGBColorSpace
         tela3d.userData = { w, h }
         po = particulas(o.som === 'chuva' ? '#bfdbfe' : poeira, o.som === 'chuva' ? .02 : .028, o.som === 'chuva' ? 3 : .08, 160, 3.2, 5)
-        po.position.set(0, -2.5, 1.5); po.scale.z = .3
+        po.position.set(0, -2.5, -1.5); po.scale.z = .3
         dentro.add(tela3d, po)
       })
     },
     sair() {
       obra = -1
-      if (tela3d) { dentro.remove(tela3d, po); tela3d.material.uniforms.mapa.value.dispose(); tela3d.material.dispose(); tela3d.geometry.dispose(); po.geometry.dispose(); po.material.dispose(); tela3d = po = null }
+      if (tela3d) { dentro.remove(tela3d, po); tela3d.material.map.dispose(); tela3d.material.dispose(); tela3d.geometry.dispose(); po.geometry.dispose(); po.material.dispose(); tela3d = po = null }
     },
     concluir() { salao.add(particulas('#fde047', .22, 1.2, 300, 10, 10), particulas('#f472b6', .18, .9, 200, 10, 10)); salao.children.slice(-2).forEach((c) => { const f = () => { if (vivo) { c.userData.cair(.016, t); requestAnimationFrame(f) } }; f() }) },
     fim() { vivo = false; removeEventListener('resize', medir); this.sair(); texturas.forEach((x) => x.dispose()); renderer.dispose() },
