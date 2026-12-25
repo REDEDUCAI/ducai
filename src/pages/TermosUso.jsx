@@ -18,12 +18,13 @@ export default function TermosUso() {
       <ul>
         <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês, R$ 27,65 por trimestre ou R$ 104,76 por ano) e Premium (R$ 19,70 por mês, R$ 56,15 por trimestre ou R$ 212,76 por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
+        <li>Você pode mudar de plano em Meu perfil, em “Migrar Plano”. Na troca entre planos pagos, os dias que sobraram do plano atual viram dias do novo, na proporção do preço mensal.</li>
         <li>Se você mudar para um plano menor, não será possível criar itens acima do novo limite. Se deixar de pagar, vale a regra dos 60 dias do item 4.</li>
       </ul>
       <h2>4. Pagamento, arrependimento e cancelamento</h2>
       <ul>
         <li>O pagamento por cartão de crédito é processado pelo Mercado Pago e o pagamento por Pix, pela AbacatePay. A DUCAI não guarda dados de cartão.</li>
-        <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar, o que pode ser feito em Meu perfil, no botão “Cancelar renovação no cartão”. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
+        <li>No cartão, a assinatura é renovada automaticamente a cada período (mês, trimestre ou ano) até você cancelar, o que pode ser feito em Meu perfil, no botão “Voltar ao Grátis”, onde também se troca o cartão. No Pix, não há renovação automática: você paga quando quiser renovar e, sem pagamento, a conta volta ao Grátis.</li>
         <li>O plano é liberado após a confirmação do pagamento e vale pelo período pago.</li>
         <li>Sem novo pagamento, a conta volta ao Grátis no fim do período pago, e os dados ficam guardados por mais 60 dias.</li>
         <li>Você será avisado(a) por e-mail 30 e 7 dias antes do fim desse prazo e poderá baixar os seus dados, a qualquer momento, em Meu perfil.</li>

@@ -24,22 +24,42 @@ async function api(base: string, segredo: string, caminho: string, corpo?: unkno
 const abacate = (c: string, b?: unknown) => api('https://api.abacatepay.com/v2', 'ABACATEPAY_KEY', c, b)
 const mp = (c: string, b?: unknown, m?: string) => api('https://api.mercadopago.com', 'MP_ACCESS_TOKEN', c, b, m)
 
-// Cancela as assinaturas de cartão da pessoa (menos a que acabou de ser paga, na troca de plano)
-async function cancelarCartao(perfil: string, menos?: string) {
-  const { data, error } = await adm.from('pagamentos').select('id_externo').eq('perfil_id', perfil).eq('meio', 'cartao').not('id_externo', 'is', null)
+// Assinaturas de cartão em vigor da pessoa, a mais nova primeiro. O cartão fica só no Mercado Pago.
+async function assinaturasCartao(perfil: string) {
+  const { data, error } = await adm.from('pagamentos').select('plano, periodo, id_externo').eq('perfil_id', perfil).eq('meio', 'cartao').not('id_externo', 'is', null)
+    .order('criado_em', { ascending: false }).limit(30)
   if (error) throw new Error(error.message)
-  let canceladas = 0, falhas = 0
-  for (const { id_externo } of data) {
-    if (id_externo === menos) continue
+  const ativas = []
+  let falhas = 0
+  for (const p of data) {
     try {
-      const caminho = '/preapproval/' + encodeURIComponent(id_externo)
-      const a = await mp(caminho)
-      if (!['authorized', 'paused'].includes(a.status)) continue
-      await mp(caminho, { status: 'cancelled' }, 'PUT')
-      canceladas++
+      const a = await mp('/preapproval/' + encodeURIComponent(p.id_externo))
+      if (['authorized', 'paused'].includes(a.status)) ativas.push({ ...p, a })
     } catch (e) { console.error(e); falhas++ }
   }
+  return { ativas, falhas }
+}
+async function cancelar(lista: { id_externo: string }[]) {
+  let canceladas = 0, falhas = 0
+  for (const { id_externo } of lista) {
+    try { await mp('/preapproval/' + encodeURIComponent(id_externo), { status: 'cancelled' }, 'PUT'); canceladas++ }
+    catch (e) { console.error(e); falhas++ }
+  }
   return { canceladas, falhas }
+}
+// Nunca duas assinaturas ao mesmo tempo (troca de plano ou de cartão): fica a mais nova
+async function unificar(perfil: string) {
+  const { ativas } = await assinaturasCartao(perfil)
+  if (ativas.length > 1) await cancelar(ativas.slice(1))
+  return ativas[0] ?? null
+}
+async function donoDoPedido(id: string) {
+  const { data } = await adm.from('pagamentos').select('perfil_id').eq('id', id).eq('meio', 'cartao').maybeSingle()
+  return data?.perfil_id as string | undefined
+}
+function preapproval(p: { id: string; plano: string; periodo: string; valor: number }, email: string, inicio?: string) {
+  return mp('/preapproval', { reason: `DUCAI ${NOME[p.plano]}`, external_reference: p.id, payer_email: Deno.env.get('MP_PAGADOR_TESTE') || email, back_url: 'https://ducai.com.br/meu-perfil', status: 'pending',
+    auto_recurring: { frequency: MESES[p.periodo], frequency_type: 'months', transaction_amount: Number(p.valor), currency_id: 'BRL', ...(inicio ? { start_date: inicio } : {}) } })
 }
 
 const dia = (d: string) => d.split('-').reverse().join('/')
@@ -77,8 +97,8 @@ async function cobrancaCartao(id: string) {
   const { data: p } = await adm.from('pagamentos').select('id, valor').eq('id', a.external_reference).eq('meio', 'cartao').maybeSingle()
   if (p && Number(f.transaction_amount) === Number(p.valor)) {
     await liberar(p.id, 'mp:' + id)
-    const { data: dono } = await adm.from('pagamentos').select('perfil_id').eq('id', p.id).single()
-    if (dono) await cancelarCartao(dono.perfil_id, f.preapproval_id) // não cobra dois planos
+    const dono = await donoDoPedido(p.id)
+    if (dono) await unificar(dono) // não cobra dois planos
   }
 }
 
@@ -93,6 +113,11 @@ Deno.serve(async (req) => {
       const tipo = corpo.type ?? q.get('type') ?? q.get('topic')
       const idMp = corpo.data?.id ?? q.get('data.id')
       if (tipo === 'subscription_authorized_payment' && idMp) await cobrancaCartao(String(idMp))
+      if (tipo === 'subscription_preapproval' && idMp) {
+        const a = await mp('/preapproval/' + encodeURIComponent(String(idMp)))
+        const dono = a.status === 'authorized' && await donoDoPedido(a.external_reference)
+        if (dono) await unificar(dono)
+      }
       const pix = texto.match(/pix_char_[A-Za-z0-9]+/)?.[0]
       if (pix) {
         const { data: p } = await adm.from('pagamentos').select('id, id_externo').eq('meio', 'pix').eq('id_externo', pix).maybeSingle()
@@ -105,7 +130,27 @@ Deno.serve(async (req) => {
     const quem = createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: eu } = await quem.auth.getUser()
     if (!eu?.user) return resp({ erro: 'Entre na sua conta.' }, 401)
-    if (corpo.acao === 'cancelar') return resp(await cancelarCartao(eu.user.id))
+    if (corpo.acao === 'cancelar') {
+      const { ativas, falhas } = await assinaturasCartao(eu.user.id)
+      const r = await cancelar(ativas)
+      return resp({ canceladas: r.canceladas, falhas: r.falhas + falhas })
+    }
+    if (corpo.acao === 'assinatura') {
+      const x = await unificar(eu.user.id)
+      return resp({ cartao: x && { bandeira: x.a.payment_method_id ?? null, proxima: x.a.next_payment_date ?? null } })
+    }
+    // Trocar cartão: nova autorização no Mercado Pago, com a primeira cobrança só no fim do período já pago
+    if (corpo.acao === 'trocar_cartao') {
+      const atual = await unificar(eu.user.id)
+      if (!atual) return resp({ erro: 'Você não tem assinatura ativa no cartão.' }, 400)
+      const { data: a } = await quem.from('assinaturas').select('ate').eq('perfil_id', eu.user.id).maybeSingle()
+      const inicio = a?.ate && new Date(a.ate + 'T12:00:00-03:00')
+      const { data: p, error } = await quem.rpc('novo_pedido', { p_plano: atual.plano, p_periodo: atual.periodo, p_meio: 'cartao' })
+      if (error) return resp({ erro: error.message }, 400)
+      const nova = await preapproval(p, eu.user.email!, inicio && inicio.getTime() > Date.now() ? inicio.toISOString() : undefined)
+      await adm.from('pagamentos').update({ id_externo: nova.id }).eq('id', p.id)
+      return resp({ endereco: nova.init_point })
+    }
     if (corpo.acao === 'conferir') {
       const { data: p } = await quem.from('pagamentos').select('id, id_externo, meio, perfil_id').eq('id', corpo.pedido).maybeSingle()
       if (!p || p.perfil_id !== eu.user.id || p.meio !== 'pix' || !p.id_externo) return resp({ erro: 'Pedido não encontrado.' }, 404)
@@ -120,8 +165,7 @@ Deno.serve(async (req) => {
       await adm.from('pagamentos').update({ id_externo: data.id }).eq('id', p.id)
       return resp({ pedido: p.id, codigo: data.brCode, imagem: data.brCodeBase64 })
     }
-    const a = await mp('/preapproval', { reason: nome, external_reference: p.id, payer_email: Deno.env.get('MP_PAGADOR_TESTE') || eu.user.email, back_url: 'https://ducai.com.br/precos', status: 'pending',
-      auto_recurring: { frequency: MESES[p.periodo], frequency_type: 'months', transaction_amount: Number(p.valor), currency_id: 'BRL' } })
+    const a = await preapproval(p, eu.user.email!)
     await adm.from('pagamentos').update({ id_externo: a.id }).eq('id', p.id)
     return resp({ pedido: p.id, endereco: a.init_point })
   } catch (e) {
