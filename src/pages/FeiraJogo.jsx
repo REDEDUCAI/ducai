@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { BARRACAS, TOTAL, acertou, lerNumero, missoesDe } from '../lib/feira'
+import { aparelho } from '../lib/aparelho'
 import '../components/feira/feira.css'
 
 const guardar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) } catch { return null } }
@@ -17,7 +18,7 @@ export default function FeiraJogo() {
   const q = new URLSearchParams(location.search)
   const [aluno, setAluno] = useState(teste ? { semente: String(Date.now()), ano: Number(q.get('ano')) || 6, tri: Number(q.get('tri')) || 1, aberta: true, feitas: VAZIO } : null)
   const [carregando, setCarregando] = useState(!teste)
-  const [nome, setNome] = useState({ primeiro: '', ultimo: '' })
+  const [codAluno, setCodAluno] = useState('')
   const [msg, setMsg] = useState('')
   const [aberta, setAberta] = useState(null)
   const enviado = useRef(VAZIO)
@@ -52,8 +53,8 @@ export default function FeiraJogo() {
 
   async function entrar(e) {
     e.preventDefault(); setMsg('')
-    const { data, error } = await supabase.rpc('feira_entrar', { p_codigo: codigo, p_primeiro: nome.primeiro, p_ultimo: nome.ultimo })
-    if (error) return setMsg(error.message)
+    const { data, error } = await supabase.rpc('feira_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
+    if (error || data.erro) return setMsg(error?.message || data.erro)
     entrou(data)
   }
   function responder(i, certa) {
@@ -68,8 +69,7 @@ export default function FeiraJogo() {
       <form className="fr-cartao fr-entrada" onSubmit={entrar}>
         <h1>🎪 Feira da Cidade</h1>
         {carregando ? <p>Carregando...</p> : <>
-          <input placeholder="Primeiro nome" aria-label="Primeiro nome" value={nome.primeiro} onChange={(e) => setNome({ ...nome, primeiro: e.target.value })} />
-          <input placeholder="Último nome" aria-label="Último nome" value={nome.ultimo} onChange={(e) => setNome({ ...nome, ultimo: e.target.value })} />
+          <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
           <button>Entrar na feira</button>
         </>}
         {msg && <p className="fr-erro" role="status">{msg}</p>}

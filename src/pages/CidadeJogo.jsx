@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { aparelho } from '../lib/aparelho'
 import Jogo from '../components/cidade/Jogo'
 import '../components/cidade/cidade.css'
 
@@ -15,7 +16,7 @@ export default function CidadeJogo() {
   const chave = 'ducai-cidade-' + codigo
   const [sessao, setSessao] = useState(undefined)
   const [aluno, setAluno] = useState(null)
-  const [nome, setNome] = useState({ primeiro: '', ultimo: '' })
+  const [codAluno, setCodAluno] = useState('')
   const [msg, setMsg] = useState('')
   const [indo, setIndo] = useState(false)
 
@@ -37,9 +38,9 @@ export default function CidadeJogo() {
 
   async function entrar(e) {
     e.preventDefault(); setMsg(''); setIndo(true)
-    const { data, error } = await supabase.rpc('cidade_entrar', { p_codigo: codigo, p_primeiro: nome.primeiro, p_ultimo: nome.ultimo })
+    const { data, error } = await supabase.rpc('cidade_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
     setIndo(false)
-    if (error) return setMsg(error.message)
+    if (error || data.erro) return setMsg(error?.message || data.erro)
     guardar(chave, data.token); setAluno(data)
   }
 
@@ -57,8 +58,7 @@ export default function CidadeJogo() {
         <h1>DUCAI<br />Missão Cidadania</h1>
         <p>Explore. Escolha. Aprenda. Transforme sua cidade.</p>
         <p><b>{sessao.turma} · Nível {sessao.nivel || 1}</b></p>
-        <input placeholder="Primeiro nome" aria-label="Primeiro nome" autoComplete="off" required value={nome.primeiro} onChange={(e) => setNome({ ...nome, primeiro: e.target.value })} />
-        <input placeholder="Último nome" aria-label="Último nome" autoComplete="off" required value={nome.ultimo} onChange={(e) => setNome({ ...nome, ultimo: e.target.value })} />
+        <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
         <button disabled={indo}>{indo ? 'Entrando...' : 'Entrar na cidade'}</button>
         {msg && <p role="alert" style={{ color: '#b91c1c' }}>{msg}</p>}
       </form>}
