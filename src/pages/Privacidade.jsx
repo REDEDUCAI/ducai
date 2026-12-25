@@ -19,6 +19,7 @@ export default function Privacidade() {
         <li><b>Estudantes:</b> nome, número de chamada e turma; respostas e resultados de provas; registros de comportamento, ocorrências e encaminhamentos feitos pela equipe escolar; evidências de aprendizagem e intervenções pedagógicas registradas pelo professor.</li>
         <li><b>Entrada com o Google (opcional):</b> se você escolher entrar com o Google, a DUCAI recebe dele só o seu nome, o seu e-mail e o endereço da sua foto de perfil. A sua senha do Google nunca chega à DUCAI.</li>
         <li><b>Pagamento dos planos (só para quem assina):</b> plano, período, forma de pagamento, valor, data e o código da cobrança. Os dados do cartão são digitados na página do Mercado Pago e não passam pela DUCAI, que apenas consulta a bandeira e a data da próxima cobrança.</li>
+        <li><b>Inscrição de Tester e busca de convite:</b> quem se inscreve pelo site informa nome, e-mail e cidade, usados só para tratar do convite; a inscrição é apagada a pedido. O Tester que pedir para ser encontrado tem o nome e o contato que escolher mostrados a quem procurar convite na mesma cidade, e pode retirar quando quiser.</li>
         <li><b>Dados técnicos:</b> data e hora de acesso e de registros, e as informações necessárias para manter a sessão aberta no navegador.</li>
       </ul>
       <p>Registros sobre racismo, discriminação ou LGBTfobia podem envolver dados pessoais sensíveis (art. 5º, II, da LGPD). Por isso, eles têm acesso ainda mais restrito (item 5).</p>
@@ -71,6 +72,7 @@ export default function Privacidade() {
       <p>Os dados ficam guardados enquanto a conta ou o vínculo com a escola estiver ativo e enquanto forem necessários para a finalidade pedagógica ou para cumprir obrigação legal da escola. Depois disso, podem ser eliminados ou anonimizados (arts. 15 e 16 da LGPD).</p>
 
       <h2>10. Seus direitos</h2>
+      <p>Quem usa só a Conta Pessoal pode excluir a própria conta e os seus dados em Meu perfil. Registros feitos em uma rede de ensino são mantidos.</p>
       <p>Você pode pedir confirmação de tratamento, acesso, correção, anonimização ou eliminação dos seus dados, além de informações sobre com quem eles são compartilhados (art. 18 da LGPD). Pais e responsáveis podem fazer esses pedidos sobre os dados de estudantes. No uso por redes de ensino, o pedido também pode ser feito à própria escola ou à secretaria de educação.</p>
 
       <h2>11. Contato</h2>

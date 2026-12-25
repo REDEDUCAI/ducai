@@ -433,7 +433,7 @@ export function HorarioTurmas() {
       </div>
       {!turma ? <p className="dica">Escolha a turma para ver ou montar o horário. Só a secretaria escolar e o pedagogo supervisor da turma montam o horário; os demais só consultam. Feriados e dias sem aula seguem o calendário da rede.</p> : t && <>
         <h3 className="so-imprimir">Horário · {t.nome}</h3>
-        <div className="horario-grade">
+        <div className="horario-rolagem"><div className="horario-grade">
           <div className="hg-cab">Horário</div>{DIAS.map((d) => <div key={d} className="hg-cab">{d}</div>)}
           {[1, 2, 3, 4].map((a) => [
             a === 3 && <div key={'i' + a} className="hg-intervalo">Intervalo · {grupo.intervalo}</div>,
@@ -448,7 +448,7 @@ export function HorarioTurmas() {
               )
             }),
           ])}
-        </div>
+        </div></div>
         <p className="dica">Aulas por semana: {comps.filter((c) => total(c.id)).map((c) => `${c.nome} ${total(c.id)}`).join(' · ') || 'nenhuma'}</p>
         {pode && <details className="nao-imprimir"><summary>Ajustar os horários das aulas e dos intervalos da escola</summary>
           {grupos.map((g, i) => <div key={i} className="linha">

@@ -87,6 +87,7 @@ export default function Precos({ logado }) {
           </div>)}
         </div>
         <CompararPlanos />
+        <p className="fc-intro"><Link to="/convite">Programas por convite: vagas, Passe na sua cidade e inscrição de Tester</Link></p>
         <p className="fc-intro">Pagamento por Pix ou cartão de crédito. No cartão, a renovação é automática; no Pix, você paga quando quiser renovar. Cancele quando quiser, sem multa. Desistência em até 7 dias da contratação, com devolução do valor (Lei nº 8.078/1990, art. 49). Leia os <a href="/termos">Termos de Uso</a> e a <a href="/privacidade">Política de Privacidade</a>.</p>
       </section>
       <footer className="lp2-rodape">

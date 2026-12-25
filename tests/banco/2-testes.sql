@@ -1015,6 +1015,31 @@ select t.aceita('0336: segunda mudança, rede sem trava', $$select avancar_aluno
 select t.recusa('0336: primeira matrícula não reativa após duas mudanças', $$update alunos set ativo = true where nome = 'DUDA DA CADEIA' and turma_id = '77777777-7777-7777-7777-777777777777' and situacao = 'classificado'$$, 'outra turma');
 reset role;
 
+-- Migration 0341: inscrição de Tester, contador, busca de convite e exclusão da própria conta
+reset role;
+set role anon;
+select t.ok('0341: contador público traz os três programas', jsonb_array_length(vagas_programas()) = 3);
+select t.ok('0341: visitante se inscreve como Tester', inscrever_tester('Pessoa Inscrita', 'Inscrita@teste.local', 'ES', 'Guarapari', true) = 'ok');
+select t.ok('0341: e-mail repetido responde igual', inscrever_tester('Pessoa Inscrita', 'inscrita@teste.local', 'ES', 'Guarapari', true) = 'ok');
+select t.recusa('0341: sem concordar não inscreve', $$select inscrever_tester('Outra Pessoa', 'o@teste.local', 'ES', 'Guarapari', false)$$, 'concordar');
+select t.recusa('0341: e-mail inválido recusado', $$select inscrever_tester('Outra Pessoa', 'x', 'ES', 'Guarapari', true)$$, 'campos');
+select t.recusa('0341: visitante não lê as inscrições', $$select * from inscricoes_tester$$, 'permission denied');
+select t.recusa('0341: visitante não exclui conta', $$select excluir_minha_conta('x')$$, 'permission denied');
+reset role;
+select t.ok('0341: uma inscrição por e-mail', t.conta('inscricoes_tester') = 1);
+set role authenticated;
+select set_config('request.jwt.claim.sub', t.i('profA')::text, false) \g /dev/null
+select t.recusa('0341: conta da rede não se exclui', format('select excluir_minha_conta(%L)', t.email_de('profA')), 'rede');
+select t.recusa('0341: professor não vê inscrições', $$select inscricoes_painel()$$, 'administração');
+select t.recusa('0341: quem não é Tester não aparece na busca', $$select publicar_convite('ES', 'Guarapari', 'eu@x')$$, 'Testers');
+select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
+select t.recusa('0341: e-mail errado não exclui', $$select excluir_minha_conta('errado@x')$$, 'não confere');
+select t.ok('0341: Conta Pessoal tem turma antes', t.conta('turmas where dono_id = auth.uid()') > 0);
+select t.aceita('0341: a própria pessoa exclui a Conta Pessoal', format('select excluir_minha_conta(%L)', t.email_de('auto')));
+reset role;
+select t.ok('0341: conta, turmas e documentos apagados', t.conta($$auth.users where id = t.i('auto')$$) = 0 and t.conta($$turmas where dono_id = t.i('auto')$$) = 0 and t.conta($$documentos where dono_id = t.i('auto')$$) = 0);
+select t.ok('0341: a turma da rede continua', t.conta($$turmas where id = t.i('t6')$$) = 1);
+
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

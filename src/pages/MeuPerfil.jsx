@@ -7,6 +7,7 @@ import { modoDe, podeAutonomo, podeRede, rotuloVinculo, trocarModo } from '../li
 import MeuPlano from '../components/MeuPlano'
 import Programa, { SeloPerfil } from '../components/Programa'
 import FormCpf from '../components/FormCpf'
+import ExcluirConta from '../components/ExcluirConta'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
 
 const NOMES = { admin: 'Administrador', pedagogo: 'Pedagogo', professor: 'Professor' }
@@ -84,6 +85,7 @@ export default function MeuPerfil() {
       </div>
       {podeAutonomo(perfil) && <Programa aoAtivar={() => location.reload()} />}
       <MeuPlano sempre={podeAutonomo(perfil)} />
+      <ExcluirConta perfil={perfil} />
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )
