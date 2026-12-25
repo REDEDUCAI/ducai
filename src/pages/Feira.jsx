@@ -9,7 +9,7 @@ import * as jornal from '../lib/jornal'
 import * as maquina from '../lib/maquina'
 import * as laboratorio from '../lib/laboratorio'
 import * as museu from '../lib/museu'
-import { brasil, roteiro } from '../lib/galerias'
+import { brasil, roteiro, tipos } from '../lib/galerias'
 import AntesDepois from '../components/AntesDepois'
 import { temOutra } from '../lib/retomada'
 import AvisoCodigos from '../components/AvisoCodigos'
@@ -27,6 +27,7 @@ const deGalerias = (nome, a, sobre) => ({
 })
 const conteudo = (j, t) => (j.galerias ? j.galerias.find((g) => g[0] === t)?.[1] : nomeTri(t))
 const JOGOS = {
+  tipos: deGalerias('Tipos de Arte', tipos, 'Arte do 6º ao 9º ano: 5 salas em 3D sobre as linguagens da arte e os estilos, da Pré-história ao Abstracionismo, com explicação em cada obra e 10 missões por sala, ligadas às habilidades do ano (Orientações Curriculares 2026 da SEDU-ES). A pontuação não vira nota.'),
   brasil: deGalerias('Museu Brasileiro', brasil, 'Arte do 6º ao 9º ano: 6 galerias em 3D de artistas e do patrimônio brasileiro, com 5 obras e 10 missões cada, ligadas às habilidades do ano (Orientações Curriculares 2026 da SEDU-ES). A pontuação não vira nota.'),
   roteiro: deGalerias('Roteiro Cultural do ES', roteiro, 'Arte do 6º ao 9º ano: 4 percursos em 3D pelo patrimônio material e imaterial, sítios históricos e espaços culturais do Espírito Santo, com 10 missões cada, ligadas às habilidades do ano. A pontuação não vira nota.'),
   museu: {

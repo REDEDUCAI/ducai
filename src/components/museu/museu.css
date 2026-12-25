@@ -49,3 +49,4 @@
 .mu-balao small { display: block; margin-top: .4rem; font-weight: 500; opacity: .75; }
 .mu-guia { flex-basis: 100%; margin: 0 auto; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000, 0 0 8px #000; pointer-events: none; }
 .mu-meio { top: 50%; transform: translate(-50%, -50%); max-height: 86%; overflow: auto; }
+.mu .mu-aprender { text-align: left; max-height: 55%; overflow: auto; }

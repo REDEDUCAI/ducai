@@ -7,7 +7,7 @@ import { viagensDe } from '../lib/maquina'
 import { experienciasDe } from '../lib/laboratorio'
 import { itens, posicoes } from '../lib/retomada'
 import * as museu from '../lib/museu'
-import { brasil, roteiro } from '../lib/galerias'
+import { brasil, roteiro, tipos } from '../lib/galerias'
 import Verificacao from '../components/Verificacao'
 import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import '../components/feira/feira.css'
@@ -22,8 +22,9 @@ const juntar = (a, b = '') => Array.from({ length: TOTAL }, (_, i) => (a[i] && a
 const VAZIO = '-'.repeat(TOTAL)
 
 // As três atividades em 3D usam o mesmo componente; muda o acervo
-const ACERVOS = { museu, brasil, roteiro }
+const ACERVOS = { museu, brasil, roteiro, tipos }
 const JOGOS = {
+  tipos: { nome: 'Tipos de Arte', icone: '🎨', classe: ' mu-entrada', entrar: 'Entrar', lista: tipos.missoesDe },
   brasil: { nome: 'Museu Brasileiro', icone: '🇧🇷', classe: ' mu-entrada', entrar: 'Entrar no museu', lista: brasil.missoesDe },
   roteiro: { nome: 'Roteiro Cultural do ES', icone: '🗺️', classe: ' mu-entrada', entrar: 'Começar o roteiro', lista: roteiro.missoesDe },
   museu: { nome: 'Museu Virtual', icone: '🏛️', classe: ' mu-entrada', entrar: 'Entrar no museu', lista: museu.missoesDe },
@@ -33,7 +34,7 @@ const JOGOS = {
   laboratorio: { nome: 'Laboratório de Ciências', icone: '🔬', classe: ' lb-pagina', entrar: 'Entrar no laboratório', voltar: 'Voltar ao laboratório', continuar: 'Continuar no laboratório', item: 'Experiência', icones: Array(TOTAL).fill('🧪'), lista: experienciasDe, pontos: (c) => `🔬 ${c} de ${TOTAL}`, fim: 'Relatório pronto: você fez todas as experiências' },
 }
 
-// Tela pública do aluno (/feira, /jornal, /maquina, /laboratorio, /museu, /brasil ou /roteiro/<código>). "teste" abre sem gravar nada.
+// Tela pública do aluno (/feira, /jornal, /maquina, /laboratorio, /museu, /brasil, /roteiro ou /tipos/<código>). "teste" abre sem gravar nada.
 // Pouco tráfego: uma chamada para entrar; as respostas ficam no aparelho e são enviadas na 5ª, na última e ao sair da tela.
 export default function FeiraJogo() {
   const [, jogo, codigo = ''] = useLocation().pathname.split('/')
