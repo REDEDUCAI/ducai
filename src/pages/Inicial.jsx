@@ -2,7 +2,8 @@ import { usePrecos, reais } from '../lib/precos'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FaleConosco from '../components/FaleConosco'
-import ProgramasConvite from '../components/ProgramasConvite'
+import ProgramasConvite, { cocriadorEsgotado } from '../components/ProgramasConvite'
+import { supabase } from '../lib/supabase'
 
 // Ícones em traço simples (SVG próprio, sem biblioteca externa)
 export const IC = {
@@ -69,7 +70,10 @@ const TELAS = [
 // Banners do topo: divulgam a plataforma (pedido do usuário, 22/12/2026). Só o que já está no ar,
 // sem logomarca institucional e com dados fictícios. destino: convite | planos | conta | recursos | contato
 const BANNERS = [
-  { cor: 'verde', selo: 'Programas por convite · Em breve', titulo: 'CoCriador, Tester\ne Fundador.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Conhecer os programas', destino: 'convite', arte: 'programas' },
+  { cor: 'verde', programa: 'cocriador', titulo: 'Seja CoCriador\nda DUCAI.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Quero ser CoCriador', destino: 'convite', nota: '50 vagas · Premium grátis por 24 meses' },
+  { cor: 'azul', programa: 'tester', titulo: 'Seja Tester\nda DUCAI.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Quero ser Tester', destino: 'convite', nota: '500 vagas · 30 dias de Básico grátis' },
+  // Fundador: entra no lugar de CoCriador quando as vagas de CoCriador acabarem (pedido do usuário, 25/12/2026)
+  { cor: 'dourado', programa: 'fundador', titulo: 'Seja Fundador\nda DUCAI.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Quero ser Fundador', destino: 'convite', nota: '7.500 vagas · 30 dias de Básico grátis' },
   { cor: 'azul', selo: 'Planos da Conta Pessoal', titulo: 'Comece grátis.\nCresça no seu ritmo.', texto: 'Uma rede de inteligência humanizada para a educação. Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.', botao: 'Ver os planos', destino: 'planos', arte: 'planos' },
   { cor: 'azul', selo: 'Conheça a DUCAI', titulo: 'Uma rede de inteligência humanizada para a educação.', texto: 'Planejamento, provas, diário de classe e acompanhamento pedagógico em uma só plataforma.', botao: 'Conhecer a DUCAI', destino: 'recursos', arte: 'marca' },
   { cor: 'verde', selo: 'Para o professor', titulo: 'Menos papelada.\nMais tempo para ensinar.', texto: 'Planos, provas, frequência, notas e agenda da semana no mesmo lugar, no computador ou no celular.', botao: 'Criar minha conta grátis', destino: 'conta', tela: ['/telas/banner-planner.webp?v=1', 'Planner semanal do professor'], nota: 'A sua semana organizada' },
@@ -121,11 +125,6 @@ function Arte({ tipo }) {
       {[['Grátis', 'R$ 0', 'Para começar'], ['Básico', reais(precos['pago/mes']), 'Para o dia a dia'], ['Premium', reais(precos['premium/mes']), 'Para acompanhar cada estudante']].map(([n, v, f]) => <div key={n} className={n === 'Básico' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>{v === 'R$ 0' ? 'sempre' : 'por mês'}</small><span>{f}</span></div>)}
     </div>
   )
-  if (tipo === 'programas') return (
-    <div className="bn-planos">
-      {[['CoCriador', '50', 'Premium grátis por 24 meses'], ['Tester', '500', 'Básico grátis por 30 dias e Passes para convidar'], ['Fundador', '7.500', 'Básico grátis por 30 dias e preço especial']].map(([n, v, f]) => <div key={n} className={n === 'Tester' ? 'meio' : ''}><b>{n}</b><strong>{v}</strong><small>vagas</small><span>{f}</span></div>)}
-    </div>
-  )
   if (tipo === 'prova') return (
     <div className="bn-prova">
       <div className="bn-folha"><b>Matemática</b><i /><i /><i className="m" /><i /><i className="m" /><span><Icone d={IC.qr} t={44} /></span></div>
@@ -165,16 +164,17 @@ function Arte({ tipo }) {
 
 // Carrossel de divulgação do topo: setas, pontos, gesto no celular e troca a cada 3 segundos (pedido do usuário).
 // Pausa só com o mouse sobre um botão ou com foco do teclado. Com as animações do sistema desligadas, troca sem transição.
-function Banners({ logado, entrar }) {
+function Banners({ logado, entrar, programas }) {
+  const slides = BANNERS.filter((b) => !b.programa || b.programa !== (cocriadorEsgotado(programas) ? 'cocriador' : 'fundador'))
   const [n, setN] = useState(0)
   const [pausa, setPausa] = useState(false)
   const toque = useRef(null)
-  const ir = (d) => setN((x) => (x + d + BANNERS.length) % BANNERS.length)
+  const ir = (d) => setN((x) => (x + d + slides.length) % slides.length)
   useEffect(() => {
     if (pausa) return
     const t = setTimeout(() => ir(1), 3000)
     return () => clearTimeout(t)
-  }, [pausa, n])
+  }, [pausa, n, slides.length])
   const botao = (b) => {
     const cls = 'lp2-btn grande claro'
     if (b.destino === 'conta') return <Link to={logado ? entrar : '/entrar?cadastro'} className={cls}>{logado ? 'Acessar plataforma' : b.botao}</Link>
@@ -193,20 +193,20 @@ function Banners({ logado, entrar }) {
         toque.current = null
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) ir(dx < 0 ? 1 : -1)
       }}>
-      {BANNERS.map((b, i) => {
+      {slides.map((b, i) => {
         const T = i === 0 ? 'h1' : 'h2'
         return (
           <div key={b.titulo} className={'bn-slide ' + b.cor + (i === n ? ' ativo' : '')} inert={i !== n}>
-            <div className="bn-texto"><span className="bn-selo">{b.selo}</span><T>{b.titulo}</T><p>{b.texto}</p>{botao(b)}</div>
+            <div className="bn-texto"><span className="bn-selo">{b.programa ? 'Programa por convite · ' + (programas.find((p) => p.codigo === b.programa)?.aberto ? 'Aberto' : 'Em breve') : b.selo}</span><T>{b.titulo}</T><p>{b.texto}</p>{botao(b)}</div>
             <div className="bn-arte">
-              {b.tela ? <figure className="bn-tela"><span className="lp2-janela"><i /><i /><i /></span><img src={b.tela[0]} alt={b.tela[1]} loading={i > 1 ? 'lazy' : undefined} /><figcaption><Icone d={IC.check} t={18} /> {b.nota}</figcaption></figure> : <Arte tipo={b.arte} />}
+              {b.programa ? <figure className="bn-programa"><img src={`/selos/${b.programa}.webp`} alt={'Selo ' + b.titulo.replace(/^Seja |\nda DUCAI\.$/g, '')} width="320" height="320" /><figcaption>{b.nota}</figcaption></figure> : b.tela ? <figure className="bn-tela"><span className="lp2-janela"><i /><i /><i /></span><img src={b.tela[0]} alt={b.tela[1]} loading={i > 1 ? 'lazy' : undefined} /><figcaption><Icone d={IC.check} t={18} /> {b.nota}</figcaption></figure> : <Arte tipo={b.arte} />}
             </div>
           </div>
         )
       })}
       <button type="button" className="bn-seta esq" onClick={() => ir(-1)} aria-label="Anterior">‹</button>
       <button type="button" className="bn-seta dir" onClick={() => ir(1)} aria-label="Próximo">›</button>
-      <span className="lp2-pontos bn-pontos">{BANNERS.map((b, i) => <button type="button" key={i} className={i === n ? 'ativo' : ''} onClick={() => setN(i)} aria-label={(i + 1) + ': ' + b.titulo} />)}</span>
+      <span className="lp2-pontos bn-pontos">{slides.map((b, i) => <button type="button" key={i} className={i === n ? 'ativo' : ''} onClick={() => setN(i)} aria-label={(i + 1) + ': ' + b.titulo} />)}</span>
     </section>
   )
 }
@@ -249,6 +249,8 @@ export default function Inicial({ logado }) {
   const rotulo = logado ? 'Acessar plataforma' : 'Entrar'
   const [amplia, setAmplia] = useState(null)
   const [menu, setMenu] = useState(false)
+  const [programas, setProgramas] = useState([])
+  useEffect(() => { supabase.rpc('vagas_programas').then(({ data }) => setProgramas(data || [])) }, [])
   const passar = (d) => setAmplia((a) => {
     if (!a) return a
     const i = TODAS.findIndex((x) => x[0] === a[0])
@@ -276,7 +278,7 @@ export default function Inicial({ logado }) {
         </nav>
       </header>
 
-      <Banners logado={logado} entrar={entrar} />
+      <Banners logado={logado} entrar={entrar} programas={programas} />
       <ul className="lp2-garantias bn-garantias">
         <li><Icone d={IC.check} t={18} /> Sem custo para começar</li>
         <li><Icone d={IC.check} t={18} /> Funciona no computador e no celular</li>
@@ -288,7 +290,7 @@ export default function Inicial({ logado }) {
         <p>Planejar com intenção, avaliar para compreender e acompanhar cada estudante até a aprendizagem acontecer.</p>
       </section>
 
-      <ProgramasConvite />
+      <ProgramasConvite inicial />
 
       <section id="conta-professor" className="lp2-secao lp2-conta">
         <div>

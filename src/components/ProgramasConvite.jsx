@@ -6,8 +6,11 @@ import { CONDICOES } from './Programa'
 
 const numero = (n) => Number(n).toLocaleString('pt-BR')
 
+// A divulgação de Fundador só começa quando as vagas de CoCriador acabam
+export const cocriadorEsgotado = (programas) => programas.find((p) => p.codigo === 'cocriador')?.restantes === 0
+
 // Explicação dos programas, busca de convite e inscrição de Tester (página /convite e página inicial)
-export default function ProgramasConvite() {
+export default function ProgramasConvite({ inicial }) {
   const [programas, setProgramas] = useState([])
   const [busca, setBusca] = useState({ uf: 'ES', cidade: '' })
   const [achados, setAchados] = useState(null)
@@ -15,6 +18,8 @@ export default function ProgramasConvite() {
   const [msg, setMsg] = useState('')
   useEffect(() => { supabase.rpc('vagas_programas').then(({ data }) => setProgramas(data || [])) }, [])
   const tester = programas.find((p) => p.codigo === 'tester')
+  // Na página inicial (divulgação), Fundador entra só depois de CoCriador; /convite mostra os três
+  const mostrar = inicial && !cocriadorEsgotado(programas) ? programas.filter((p) => p.codigo !== 'fundador') : programas
   async function buscar(e) {
     e.preventDefault()
     const { data, error } = await supabase.rpc('buscar_convites', { p_uf: busca.uf, p_municipio: busca.cidade })
@@ -30,8 +35,8 @@ export default function ProgramasConvite() {
     <section id="programas" className="lp2-secao">
       <h2>Programas por convite</h2>
       <p className="fc-intro lp2-sub">Para professores(as) com Conta Pessoal. A entrada é feita com um Passe.</p>
-      <div className="lp2-perfis lp2-precos">
-        {programas.map((p) => <div key={p.codigo} className="lp2-perfil">
+      <div className={'lp2-perfis lp2-precos' + (mostrar.length === 2 ? ' dois' : '')}>
+        {mostrar.map((p) => <div key={p.codigo} className="lp2-perfil">
           <h3>{p.nome}</h3>
           <p className="preco"><b>{numero(p.restantes)}</b> de {numero(p.vagas)} vagas</p>
           <p><b>{p.aberto ? 'Aberto' : 'Em breve'}</b></p>

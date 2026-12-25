@@ -652,6 +652,11 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .lp2-topo nav.aberto { display: flex; }
   .lp2-acoes .lp2-btn { width: 100%; }
 }
+/* Programas por convite: dois cartões alinhados às caixas dos formulários; selo no carrossel */
+@media (min-width: 901px) { .lp2-perfis.dois { grid-template-columns: 1fr 1fr; max-width: 980px; margin-left: auto; margin-right: auto; gap: 1rem; } }
+.bn-programa { margin: 0; display: grid; justify-items: center; gap: 1rem; }
+.lp2 .bn-programa img { width: clamp(170px, 24vw, 320px); height: auto; aspect-ratio: 1; object-fit: contain; }
+.bn-programa figcaption { background: #ffc83d; color: #12306b; font-weight: 700; padding: .6rem 1rem; border-radius: 10px; text-align: center; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); }
 /* Página inicial: menu com mais itens vira botão antes de quebrar em duas linhas */
 @media (max-width: 1150px) {
   .lp2-topo.cheio .lp2-hamb { display: block; }
