@@ -1452,3 +1452,7 @@ header nav:has(a.ir-escola) { align-items: center; }
 .filtros-contas { align-items: flex-end; } .filtros-contas .campo:first-child { flex: 1 1 260px; }
 tr.clicavel { cursor: pointer; }
 .usuarios .duas-colunas { margin-bottom: 1rem; }
+/* Segunda etapa do login */
+.segunda-etapa { margin-top: 1rem; } .retaguarda-cartoes { margin-bottom: 1rem; } .segunda-etapa.centro .acoes-etapa { justify-content: center; } .segunda-etapa form .campo { max-width: 260px; } .segunda-etapa.centro form .campo { margin-inline: auto; }
+.qr-etapa { display: block; width: 200px; height: 200px; margin: .5rem 0; background: #fff; padding: 8px; border: 1px solid #d5dbe3; border-radius: 8px; }
+.segunda-etapa code { user-select: all; word-break: break-all; }

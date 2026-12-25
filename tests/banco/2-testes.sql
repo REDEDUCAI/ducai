@@ -721,6 +721,25 @@ select definir_plano('profB@teste.local', 'premium', null) \g /dev/null
 select definir_plano('profB@teste.local', 'gratis', null) \g /dev/null
 select t.ok('retaguarda: ações ficam registradas', jsonb_array_length(conta_ficha(t.i('profB'))->'acoes') = 4, (conta_ficha(t.i('profB'))->'acoes')::text);
 
+-- Segunda etapa do administrador (migration 0328): sem fator, nada muda; com fator, exige o código
+select t.ok('segunda etapa: sem autenticador o administrador segue como antes', eh_admin());
+reset role;
+insert into auth.mfa_factors (user_id, status) values (t.i('admin'), 'unverified');
+set role authenticated;
+select t.ok('segunda etapa: cadastro não concluído não tranca o administrador', eh_admin());
+reset role;
+update auth.mfa_factors set status = 'verified';
+set role authenticated;
+select t.ok('segunda etapa: ativada, só a senha não dá poderes de administração', not eh_admin());
+select t.recusa('segunda etapa: ativada, lista de contas recusada sem o código', $$select * from contas_lista()$$, 'administração');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false) \g /dev/null
+select t.ok('segunda etapa: com o código, administração liberada', eh_admin());
+reset role;
+delete from auth.mfa_factors;
+select set_config('request.jwt.claims', '', false) \g /dev/null
+set role authenticated;
+select t.ok('segunda etapa: removido o fator (recuperação), volta a entrar só com a senha', eh_admin());
+
 reset role;
 
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;

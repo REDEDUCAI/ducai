@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { TURNOS } from '../lib/turnos'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
@@ -7,8 +7,9 @@ import Turnstile, { temCaptcha } from '../components/Turnstile'
 // Retaguarda › Contas: lista única (Conta Pessoal e rede) e ficha da conta. Só dados da conta, nunca dados de alunos.
 const PAPEIS = { pendente: 'Aguardando autorização', professor: 'Professor', pedagogo: 'Pedagogo', admin: 'Administrador' }
 const PLANOS = { gratis: 'Grátis', pago: 'Básico', premium: 'Premium' }
-const FILTROS = { todas: 'Todas as situações', pendente: 'Aguardando autorização', confirmar: 'E-mail não confirmado', bloqueada: 'Bloqueadas' }
+const FILTROS = { todas: 'Todas as situações', novas: 'Novas (7 dias)', pendente: 'Aguardando autorização', confirmar: 'E-mail não confirmado', bloqueada: 'Bloqueadas' }
 const dia = (v) => (v ? new Date(v.length === 10 ? v + 'T12:00' : v).toLocaleDateString('pt-BR') : '—')
+export const seteDias = () => new Date(Date.now() - 7 * 864e5).toISOString()
 const selos = (c) => <>
   {c.bloqueado && <span className="selo alerta">bloqueada</span>}
   {!c.confirmado && <span className="selo alerta">e-mail não confirmado</span>}
@@ -21,11 +22,14 @@ export default function Contas() {
   const irPara = useNavigate()
   const [lista, setLista] = useState(null)
   const [contest, setContest] = useState([])
-  const [f, setF] = useState({ busca: '', tipo: 'todas', situacao: 'todas' })
+  const [params] = useSearchParams()
+  const [f, setF] = useState({ busca: '', tipo: 'todas', situacao: FILTROS[params.get('situacao')] ? params.get('situacao') : 'todas' })
+  const [novas, setNovas] = useState(new Set())
   const [msg, setMsg] = useState('')
 
   async function carregar() {
-    const [l, c] = await Promise.all([supabase.rpc('contas_lista'), supabase.rpc('contestacoes_detalhe')])
+    const [l, c, n] = await Promise.all([supabase.rpc('contas_lista'), supabase.rpc('contestacoes_detalhe'), supabase.from('perfis').select('id').gte('criado_em', seteDias())])
+    setNovas(new Set((n.data || []).map((x) => x.id)))
     if (l.error) setMsg('Erro: ' + l.error.message)
     setLista(l.data || []); setContest((c.data || []).filter((x) => x.status === 'aberta'))
   }
@@ -42,7 +46,7 @@ export default function Contas() {
   const q = f.busca.trim().toLowerCase()
   const vistas = lista.filter((c) => (!q || `${c.nome} ${c.email} ${c.escola || ''}`.toLowerCase().includes(q))
     && (f.tipo === 'todas' || (f.tipo === 'pessoal') === c.pessoal)
-    && (f.situacao === 'todas' || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
+    && (f.situacao === 'todas' || (f.situacao === 'novas' && novas.has(c.id)) || (f.situacao === 'pendente' && c.papel === 'pendente') || (f.situacao === 'confirmar' && !c.confirmado) || (f.situacao === 'bloqueada' && c.bloqueado)))
   return (
     <section className="usuarios">
       <div className="topo-pagina"><h2>Contas</h2></div>
