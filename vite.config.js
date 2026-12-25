@@ -7,5 +7,7 @@ export default defineConfig({
     if (id.includes('node_modules/@supabase')) return 'supabase'
     if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react'
     if (id.includes('node_modules/jsqr')) return 'jsqr'
+    if (id.includes('node_modules/maplibre-gl') && id.endsWith('.mjs') && !id.includes('worker')) return 'maplibre'
+    if (id.includes('node_modules/three')) return 'three'
   } } } },
 })
