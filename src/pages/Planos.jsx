@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PainelPulso } from '../components/Pulso'
 import { supabase } from '../lib/supabase'
+import { ProgramasAdmin } from '../components/Programa'
 import PainelAssinaturas from '../components/PainelAssinaturas'
 
 // Administração › Planos: liga ou desliga os limites, marca o que cada plano (e as redes) acessa e define o plano de uma conta. Sem cobrança.
@@ -102,6 +103,7 @@ export function PaginaPlanos() {
     <section className="ret-assin">
       <div className="topo-pagina"><h2>Contas · Configuração dos planos</h2></div>
       <ConfigPlanos />
+      <ProgramasAdmin />
     </section>
   )
 }

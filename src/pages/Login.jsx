@@ -7,6 +7,9 @@ import EntrarGoogle, { erroGoogle } from '../components/EntrarGoogle'
 
 
 export default function Login() {
+  // Convite: o Passe fica guardado neste aparelho até a ativação em Meu perfil
+  const passe = new URLSearchParams(location.search).get('passe')
+  if (passe) localStorage.setItem('ducai-passe', passe.slice(0, 20))
   const [modo, setModo] = useState(new URLSearchParams(location.search).has('cadastro') ? 'criar' : 'entrar')
   const [f, setF] = useState({ nome: '', email: '', senha: '', componentes: [], cpf: '', nascimento: '', cpf_uf: '', mensagem: '' })
   const [token, setToken] = useState('')
@@ -87,6 +90,7 @@ export default function Login() {
         <>
           <input placeholder="Nome completo" value={f.nome} onChange={muda('nome')} required />
           <p className="dica"><b>Conta Pessoal do(a) professor(a).</b> Você cadastra as escolas onde atua e as suas turmas, e planeja com autonomia. Pedagogos e professores de uma rede ou escola que usa a DUCAI recebem o acesso pelo cadastro da própria escola.</p>
+          {passe && <p className="aviso">Você recebeu um Passe: <b>{passe}</b>. Depois de entrar e completar o cadastro, ative em Meu perfil.</p>}
           <p className="dica">🔒 Depois de entrar, você terá 7 dias para informar CPF, data de nascimento e Estado (uma conta por pessoa).</p>
           {(
             <fieldset className="opcoes">
