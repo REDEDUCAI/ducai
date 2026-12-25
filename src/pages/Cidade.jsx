@@ -4,6 +4,8 @@ import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ordenarRanking, pontuar } from '../lib/cidade'
+import AvisoCodigos from '../components/AvisoCodigos'
+import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import { NIVEIS } from '../lib/cidadeNiveis'
 import '../components/cidade/cidade.css'
@@ -54,6 +56,7 @@ export default function Cidade() {
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/cidade/teste?nivel=${nivel}`}>Testar o jogo (não grava)</Link>
         </div>
+        <CodigosTurma turma={turma} nomeTurma={turmas?.find((t) => t.id === turma)?.nome} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · Nível {s.nivel} · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
@@ -68,13 +71,13 @@ function Painel({ s, mudar }) {
   const [msg, setMsg] = useState('')
   const link = `${location.origin}/cidade/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
-  const buscar = () => supabase.from('cidade_participantes').select('aluno_id,token,missoes,descobertas,lixo,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
+  const buscar = () => supabase.from('cidade_participantes').select('aluno_id,aparelho,bloqueios,token,missoes,descobertas,lixo,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
   useEffect(() => {
     QRCode.toDataURL(link, { width: 220, margin: 1 }).then(setQr)
     supabase.from('alunos').select('id,numero,nome').eq('turma_id', s.turma_id).eq('ativo', true).order('numero').then(({ data }) => setAlunos(data || []))
     buscar()
     if (!aberta) return
-    const t = setInterval(buscar, 10000); return () => clearInterval(t)
+    const t = setInterval(() => document.hidden || buscar(), 30000); return () => clearInterval(t) // poupa servidor e tráfego
   }, [s.id, aberta])
   const copiar = (t) => navigator.clipboard.writeText(t).then(() => setMsg('Link copiado.'), () => setMsg(t))
   async function individual(aluno) {
@@ -103,7 +106,8 @@ function Painel({ s, mudar }) {
       {jogando.length ? <table className="cc-tabela"><thead><tr><th>Posição</th><th>Estudante</th><th>Situação</th><th>Missões</th><th>Acertos</th><th>Pontos</th></tr></thead>
         <tbody>{jogando.map((p, i) => { const r = pontuar(p.missoes, p.descobertas, p.lixo); return <tr key={p.aluno_id}><td>{i + 1}º</td><td>{nome(p.aluno_id)}</td><td>{p.concluido_em ? '✅ Concluiu' : Date.now() - new Date(p.visto_em) < 70000 ? '🟢 Online' : '⚪ Offline'}</td><td>{r.concluidas}/10</td><td>{r.certas}</td><td><b>{p.pontos}</b></td></tr> })}</tbody></table>
         : <p className="dica">Ninguém entrou ainda.</p>}
+      <AvisoCodigos tipo="cidade" sessao={s.id} parts={parts} alunos={alunos} depois={buscar} />
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
-      <p className="dica">O aluno entra com o primeiro e o último nome. A sessão vale por 7 dias. Se dois alunos tiverem o mesmo nome, envie a cada um o link individual (lista “Ainda não entraram”).</p>
+      <p className="dica">O aluno entra com o código dele, sem login (lista em “Códigos dos alunos desta turma”) ou pelo link individual (lista “Ainda não entraram”). A sessão vale por 7 dias.</p>
     </div>)
 }

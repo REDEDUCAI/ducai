@@ -1,0 +1,29 @@
+.fr-pagina { min-height: 100dvh; box-sizing: border-box; padding: .6rem; color: #1c1917; background: linear-gradient(#7dd3fc 0, #e0f2fe 40%, #fde68a 40%, #fbbf24); }
+.fr-pagina > * { max-width: 46rem; margin: 0 auto .6rem; }
+.fr-pagina button { font: inherit; font-weight: 700; background: #14532d; color: #fff; border: 2px solid #14532d; border-radius: 10px; padding: .65rem 1rem; cursor: pointer; }
+.fr-pagina button:disabled { opacity: .55; cursor: default; }
+.fr-pagina button:focus-visible { outline: 3px solid #b45309; }
+.fr-pagina input { font: inherit; padding: .65rem; border: 2px solid #9ca3af; border-radius: 10px; min-width: 0; }
+.fr-pagina button.fr-sec { background: #fff; color: #14532d; }
+.fr-topo { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.fr-topo h1 { margin: 0; font-size: 1.3rem; }
+.fr-cartao { background: #fff; border-radius: 16px; padding: 1rem; display: flex; flex-direction: column; gap: .7rem; }
+.fr-entrada { max-width: 22rem !important; margin-top: 15dvh !important; text-align: center; }
+.fr-feira { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .6rem; }
+.fr-pagina button.fr-barraca { display: flex; flex-direction: column; align-items: center; gap: .2rem; background: #fff; color: #1c1917; border: 0; border-top: 1.4rem solid transparent; border-image: repeating-linear-gradient(90deg, #dc2626 0 1rem, #fff 1rem 2rem) 22 0 0 0; box-shadow: 0 3px 0 #92400e; }
+.fr-barraca span { font-size: 2.2rem; }
+.fr-pergunta { font-size: 1.15rem; margin: 0; }
+.fr-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; }
+.fr-pagina .fr-opcoes button { background: #fff; color: #1c1917; border-color: #9ca3af; }
+.fr-resposta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.fr-resposta input { flex: 1; } .fr-resposta b { font-size: 1.4rem; margin-right: auto; }
+.fr-dinheiro { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.fr-pagina button.fr-nota { background: #bbf7d0; color: #14532d; border-radius: 6px; padding: .6rem .2rem; }
+.fr-pagina button.fr-moeda { background: #fde68a; color: #713f12; border-color: #a16207; border-radius: 999px; padding: .6rem .2rem; }
+.fr-certo { background: #dcfce7; border-radius: 8px; padding: .6rem; } .fr-erro { background: #fef3c7; border-radius: 8px; padding: .6rem; }
+.fr-grafico { margin: 0; } .fr-grafico figcaption { font-weight: 700; margin-bottom: .4rem; }
+.fr-barras { display: flex; gap: .5rem; align-items: flex-end; }
+.fr-barras div { flex: 1; display: flex; flex-direction: column; align-items: center; } .fr-barras i { width: 100%; max-width: 3rem; background: #15803d; border-radius: 4px 4px 0 0; }
+.fr-setores { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; } .fr-setores > div { width: 9rem; height: 9rem; border-radius: 50%; }
+.fr-setores ul { list-style: none; padding: 0; } .fr-setores li i { display: inline-block; width: .9rem; height: .9rem; margin-right: .4rem; border-radius: 3px; }
+.fr-tabela { border-collapse: collapse; } .fr-tabela th, .fr-tabela td { border: 1px solid #9ca3af; padding: .35rem .8rem; text-align: left; }

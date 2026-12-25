@@ -1171,7 +1171,7 @@ reset role;
 -- ===== Cidade Cidadã =====
 reset role;
 set session_replication_role = replica;
-insert into alunos(turma_id, numero, nome) values (t.i('t6'), 20, 'José Antônio da Conceição');
+insert into alunos(turma_id, numero, nome, codigo_acesso) values (t.i('t6'), 20, 'José Antônio da Conceição', 'J20C-T7QX');
 insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('t6'), t.i('MA')) on conflict do nothing;
 reset session_replication_role;
 insert into t.id(k) values ('cid');
@@ -1183,11 +1183,26 @@ select t.aceita('cidade: professor abre sessão', $$insert into cidade_sessoes(i
 reset role; set role anon;
 select t.recusa('cidade: visitante não lê participantes', $$select * from cidade_participantes$$, 'permission');
 select t.recusa('cidade: visitante não lê alunos da sessão', $$select * from cidade_sessoes$$, 'permission');
-select t.recusa('cidade: nome fora da turma', $$select cidade_entrar('abc123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
-select t.recusa('cidade: nomes iguais pedem link individual', $$select cidade_entrar('abc123', 'Aluno', 'Aluno')$$, 'dois colegas');
-select t.ok('cidade: entra sem acento e sem o nome do meio', cidade_entrar('ABC123', 'jose', 'conceicao')->>'aluno' = 'José');
+select t.recusa('cidade: código de fora da turma', $$select cidade_entrar_codigo('abc123', 'Z9Z-ZZZZ', 'ap1')$$, 'Código não encontrado');
+reset role;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
+set role anon;
+select t.ok('cidade: entra pelo código, sem hífen e minúsculo', cidade_entrar_codigo('ABC123', lower(replace(current_setting('t.cod'), '-', '')), 'ap1')->>'aluno' = 'José');
+select t.ok('cidade: outro aparelho não usa o mesmo código', cidade_entrar_codigo('abc123', current_setting('t.cod'), 'ap2')->>'erro' like '%outro aparelho%');
+select t.ok('cidade: o mesmo aparelho volta', cidade_entrar_codigo('abc123', current_setting('t.cod'), 'ap1')->>'token' is not null);
 reset role;
 insert into t.id select 'tk', token from cidade_participantes where sessao_id = t.i('cid');
+set role anon;
+reset role; alter table alunos disable trigger trava_ano; -- a turma de teste está num ano já encerrado
+set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('cidade: professor libera o aparelho', $$select liberar_aparelho('cidade', t.i('cid'), (select aluno_id from cidade_participantes where sessao_id = t.i('cid') limit 1))$$);
+select t.ok('professor troca o código do aluno', novo_codigo_aluno((select aluno_id from cidade_participantes where sessao_id = t.i('cid') limit 1)) <> current_setting('t.cod'));
+reset role; set role anon;
+select t.recusa('cidade: código antigo não vale', $$select cidade_entrar_codigo('abc123', current_setting('t.cod'), 'ap3')$$, 'Código não encontrado');
+select t.recusa('visitante não troca código', $$select novo_codigo_aluno(t.i('cid'))$$, 'permission');
+reset role; alter table alunos enable trigger trava_ano;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
 set role anon;
 select t.ok('cidade: máximo 1000', (cidade_salvar(t.i('tk'), (select jsonb_object_agg(n, '{"a":true}'::jsonb) from generate_series(1, 12) n), array(select generate_series(1, 30)), array(select generate_series(1, 30)))->>'pontos')::int = 1000);
 select t.ok('cidade: não refaz missão', cidade_salvar(t.i('tk'), '{"1":{"a":false,"d":true}}')->>'pontos' = '1000');
@@ -1200,7 +1215,7 @@ select t.sou('profB') \g /dev/null
 select t.ok('cidade: outro professor não vê', t.conta('cidade_participantes') = 0 and t.conta('cidade_sessoes') = 0);
 select t.recusa('cidade: outro professor não gera link', $$select cidade_link_individual(t.i('cid'), t.i('a1'))$$, 'não encontrada');
 reset role; set role anon;
-select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar('abc123', 'José', 'Conceição')$$, 'não está aberta');
+select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar_codigo('abc123', current_setting('t.cod'), 'ap1')$$, 'não está aberta');
 reset role;
 insert into t.id(k) values ('exq');
 set role authenticated;
@@ -1211,9 +1226,13 @@ select t.aceita('expedição: professor abre sessão', $$insert into expedicao_s
 reset role; set role anon;
 select t.recusa('expedição: visitante não lê participantes', $$select * from expedicao_participantes$$, 'permission');
 select t.recusa('expedição: visitante não lê alunos da sessão', $$select * from expedicao_sessoes$$, 'permission');
-select t.recusa('expedição: nome fora da turma', $$select expedicao_entrar('exp123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
-select t.recusa('expedição: nomes iguais pedem link individual', $$select expedicao_entrar('exp123', 'Aluno', 'Aluno')$$, 'dois colegas');
-select t.ok('expedição: entra sem acento e sem o nome do meio', expedicao_entrar('EXP123', 'jose', 'conceicao')->>'aluno' = 'José');
+select t.recusa('expedição: código de fora da turma', $$select expedicao_entrar_codigo('exp123', 'Z9Z-ZZZZ', 'ap1')$$, 'Código não encontrado');
+reset role;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
+set role anon;
+select t.ok('expedição: entra pelo código, sem hífen e minúsculo', expedicao_entrar_codigo('EXP123', lower(replace(current_setting('t.cod'), '-', '')), 'ap1')->>'aluno' = 'José');
+select t.ok('expedição: outro aparelho não usa o mesmo código', expedicao_entrar_codigo('exp123', current_setting('t.cod'), 'ap2')->>'erro' like '%outro aparelho%');
+select t.ok('expedição: o mesmo aparelho volta', expedicao_entrar_codigo('exp123', current_setting('t.cod'), 'ap1')->>'token' is not null);
 reset role;
 insert into t.id select 'etk', token from expedicao_participantes where sessao_id = t.i('exq');
 set role anon;
@@ -1255,7 +1274,7 @@ select t.ok('expedição: outra disciplina da turma lê as Conexões', t.conta('
 select t.recusa('expedição: código do aluno não é lido', 'select token from expedicao_participantes', 'permission');
 reset role;
 reset role; set role anon;
-select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar('exp123', 'José', 'Conceição')$$, 'não está aberta');
+select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar_codigo('exp123', current_setting('t.cod'), 'ap1')$$, 'não está aberta');
 reset role;
 reset role;
 select t.ok('0125: excluir o perfil não apaga sessão (sem cascade a partir de perfis)',
@@ -1283,6 +1302,32 @@ reset role;
 select t.ok('biblioteca: série do Médio não vira ano', com_nivel('1ª série', 'Matutino') = 10 and com_nivel('2ª série', 'Noturno') = 14 and com_nivel('6º ano', 'Matutino') = 6);
 reset role;
 
+
+-- 0355: Feira da Cidade
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.aceita('feira: professor abre sessão', $$insert into feira_sessoes(id, turma_id, codigo, ano, tri) values (t.i('exq') , t.i('t6'), 'fei123', 6, 1)$$);
+reset role; set role anon;
+select t.recusa('feira: visitante não lê participantes', $$select * from feira_participantes$$, 'permission');
+select t.recusa('feira: nome fora da turma', $$select feira_entrar_codigo('fei123', 'Z9Z-ZZZZ', 'ap1')$$, 'Código não encontrado');
+reset role;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
+set role anon;
+select t.ok('feira: entra pelo código', feira_entrar_codigo('FEI123', current_setting('t.cod'), 'ap1')->>'aluno' = 'José');
+select t.ok('feira: outro aparelho não usa o mesmo código', feira_entrar_codigo('fei123', current_setting('t.cod'), 'ap2')->>'erro' like '%outro aparelho%');
+reset role;
+insert into t.id select 'ftk', token from feira_participantes where sessao_id = t.i('exq');
+set role anon;
+select t.ok('feira: grava', feira_salvar(t.i('ftk'), '10--------')->>'feitas' = '10--------');
+select t.ok('feira: não refaz missão', feira_salvar(t.i('ftk'), '011-------')->>'feitas' = '101-------');
+reset role; set role authenticated;
+select t.sou('profA') \g /dev/null
+select t.ok('feira: professor vê o resultado', t.conta($$feira_participantes where feitas = '101-------'$$) = 1);
+select t.recusa('feira: código do aluno não é lido', 'select token from feira_participantes', 'permission');
+select t.recusa('feira: ninguém apaga sessão', $$delete from feira_sessoes$$, 'permission');
+select t.sou('profB') \g /dev/null
+reset role;
+reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
 do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;

@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { BARRACAS, TOTAL, acertou, lerNumero, missoesDe } from '../lib/feira'
+import { aparelho } from '../lib/aparelho'
+import '../components/feira/feira.css'
+
+const guardar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) } catch { return null } }
+const juntar = (a, b = '') => Array.from({ length: TOTAL }, (_, i) => (a[i] && a[i] !== '-' ? a[i] : b[i] || '-')).join('')
+const VAZIO = '-'.repeat(TOTAL)
+
+// Tela pública do aluno (/feira/<código>). "teste" abre sem gravar nada.
+// Pouco tráfego: uma chamada para entrar; as respostas ficam no aparelho e são enviadas na 5ª, na última e ao sair da tela.
+export default function FeiraJogo() {
+  const codigo = useLocation().pathname.split('/')[2] || ''
+  const teste = codigo === 'teste'
+  const chave = 'ducai-feira-' + codigo
+  const q = new URLSearchParams(location.search)
+  const [aluno, setAluno] = useState(teste ? { semente: String(Date.now()), ano: Number(q.get('ano')) || 6, tri: Number(q.get('tri')) || 1, aberta: true, feitas: VAZIO } : null)
+  const [carregando, setCarregando] = useState(!teste)
+  const [codAluno, setCodAluno] = useState('')
+  const [msg, setMsg] = useState('')
+  const [aberta, setAberta] = useState(null)
+  const enviado = useRef(VAZIO)
+  const atual = useRef(null); atual.current = aluno
+
+  async function enviar() {
+    const a = atual.current
+    if (teste || !a?.token || a.feitas === enviado.current) return
+    const { data, error } = await supabase.rpc('feira_salvar', { p_token: a.token, p_feitas: a.feitas })
+    if (error || !data) return setMsg('Sem conexão. Suas respostas estão guardadas neste aparelho e serão enviadas depois.')
+    enviado.current = data.feitas; setMsg(data.aberta ? '' : 'A sessão foi encerrada pelo professor.')
+    setAluno((x) => ({ ...x, aberta: data.aberta, feitas: juntar(data.feitas, x.feitas) }))
+  }
+  function entrou(data) {
+    guardar(chave, data.token); enviado.current = data.feitas
+    setAluno({ ...data, feitas: juntar(data.feitas, guardar(chave + data.token) || '') })
+  }
+  useEffect(() => {
+    document.title = 'Feira da Cidade'
+    if (teste) return
+    const token = location.hash.slice(1) || guardar(chave)
+    if (!token) return setCarregando(false)
+    supabase.rpc('feira_salvar', { p_token: token }).then(({ data }) => { if (data) entrou(data); setCarregando(false) })
+  }, [])
+  useEffect(() => {
+    const sair = () => document.visibilityState === 'hidden' && enviar()
+    document.addEventListener('visibilitychange', sair); addEventListener('online', enviar)
+    return () => { document.removeEventListener('visibilitychange', sair); removeEventListener('online', enviar) }
+  }, [])
+
+  const missoes = useMemo(() => (aluno ? missoesDe(aluno.ano, aluno.tri, aluno.semente) : []), [aluno?.semente])
+
+  async function entrar(e) {
+    e.preventDefault(); setMsg('')
+    const { data, error } = await supabase.rpc('feira_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno, p_aparelho: aparelho() })
+    if (error || data.erro) return setMsg(error?.message || data.erro)
+    entrou(data)
+  }
+  function responder(i, certa) {
+    const feitas = juntar(aluno.feitas, VAZIO.slice(0, i) + (certa ? '1' : '0'))
+    const novo = { ...aluno, feitas }
+    setAluno(novo); atual.current = novo
+    if (!teste) { guardar(chave + aluno.token, feitas); const n = feitas.replaceAll('-', '').length; if (n === 5 || n === TOTAL) enviar() }
+  }
+
+  if (!aluno) return (
+    <div className="fr-pagina">
+      <form className="fr-cartao fr-entrada" onSubmit={entrar}>
+        <h1>🎪 Feira da Cidade</h1>
+        {carregando ? <p>Carregando...</p> : <>
+          <input placeholder="Seu código (ex.: M12S-K7QX)" aria-label="Seu código de aluno" autoComplete="off" maxLength={10} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
+          <button>Entrar na feira</button>
+        </>}
+        {msg && <p className="fr-erro" role="status">{msg}</p>}
+      </form>
+    </div>)
+
+  const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
+  return (
+    <div className="fr-pagina">
+      <header className="fr-topo"><h1>🎪 Feira da Cidade</h1><span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano, {aluno.tri}º tri</span><b>🪙 {certas * 100}</b></header>
+      {msg && <p className="fr-erro" role="status">{msg}</p>}
+      {aberta === null ? <>
+        {fim && <p className="fr-cartao">🎉 Você visitou todas as barracas e acertou {certas} de {TOTAL}.</p>}
+        {!aluno.aberta && <p className="fr-cartao">Esta sessão está encerrada.</p>}
+        <div className="fr-feira">{missoes.map((m, i) => (
+          <button key={m.id} className={'fr-barraca' + (feitas[i] === '-' ? '' : feitas[i] === '1' ? ' certa' : ' errada')} disabled={feitas[i] !== '-' || !aluno.aberta} onClick={() => setAberta(i)}>
+            <span>{feitas[i] === '-' ? BARRACAS[i] : feitas[i] === '1' ? '✅' : '❌'}</span>Barraca {m.id}
+          </button>))}</div>
+      </> : <Missao key={aberta} m={missoes[aberta]} responder={(c) => responder(aberta, c)} voltar={() => setAberta(null)} />}
+    </div>)
+}
+
+const DINHEIRO = [200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.25, 0.1, 0.05]
+const reais = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+
+function Missao({ m, responder, voltar }) {
+  const [texto, setTexto] = useState('')
+  const [pago, setPago] = useState([])
+  const [certa, setCerta] = useState(null)
+  const total = Math.round(pago.reduce((s, v) => s + v, 0) * 100) / 100
+  function conferir(resposta) { const c = acertou(m, resposta); setCerta(c); responder(c) }
+  return (
+    <div className="fr-cartao">
+      <p className="fr-pergunta">{m.texto}</p>
+      {m.grafico && <Grafico {...m.grafico} />}
+      {m.tabela && <table className="fr-tabela"><thead><tr>{m.tabela.cab.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{m.tabela.linhas.map((l) => <tr key={l[0]}>{l.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table>}
+      {certa === null ? <>
+        {m.tipo === 'o' && <div className="fr-opcoes">{m.opcoes.map((o) => <button key={o} onClick={() => conferir(o)}>{o}</button>)}</div>}
+        {m.tipo === 'n' && <form className="fr-resposta" onSubmit={(e) => { e.preventDefault(); if (lerNumero(texto) !== null) conferir(texto) }}>
+          <button type="button" className="fr-sec" aria-label="Trocar o sinal" onClick={() => setTexto(texto.startsWith('-') ? texto.slice(1) : '-' + texto)}>±</button>
+          <input inputMode="decimal" aria-label="Sua resposta" placeholder="Sua resposta" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <button disabled={lerNumero(texto) === null}>Responder</button>
+        </form>}
+        {m.tipo === 't' && <>
+          <div className="fr-dinheiro">{DINHEIRO.map((v) => <button key={v} className={v >= 2 ? 'fr-nota' : 'fr-moeda'} onClick={() => setPago([...pago, v])}>{v >= 1 ? 'R$ ' + v : Math.round(v * 100) + ' c'}</button>)}</div>
+          <div className="fr-resposta"><b>{reais(total)}</b><button className="fr-sec" onClick={() => setPago(pago.slice(0, -1))} disabled={!pago.length}>Desfazer</button><button disabled={!pago.length} onClick={() => conferir(total)}>Entregar</button></div>
+        </>}
+        <button className="fr-sec" onClick={voltar}>← Voltar à feira</button>
+      </> : <>
+        <p className={certa ? 'fr-certo' : 'fr-erro'} role="status">{certa ? 'Muito bem! ' : 'Não foi dessa vez. '}{m.porque}</p>
+        <button onClick={voltar}>Continuar na feira</button>
+      </>}
+    </div>)
+}
+
+const CORES = ['#15803d', '#c2410c', '#1d4ed8', '#7e22ce', '#a16207']
+function Grafico({ tipo, titulo, dados }) {
+  const max = Math.max(...dados.map((d) => d[1]))
+  let ini = 0
+  const fatias = dados.map((d, i) => `${CORES[i]} ${ini}% ${(ini += d[1])}%`).join(', ')
+  return (
+    <figure className="fr-grafico">
+      <figcaption>{titulo}</figcaption>
+      {tipo === 'barras'
+        ? <div className="fr-barras">{dados.map(([r, v]) => <div key={r}><b>{v}</b><i style={{ height: (v / max) * 8 + 'rem' }} /><span>{r}</span></div>)}</div>
+        : <div className="fr-setores"><div style={{ background: `conic-gradient(${fatias})` }} /><ul>{dados.map(([r, v], i) => <li key={r}><i style={{ background: CORES[i] }} />{r}: {v}%</li>)}</ul></div>}
+    </figure>)
+}
