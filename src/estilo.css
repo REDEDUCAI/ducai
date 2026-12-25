@@ -1528,3 +1528,15 @@ button.link.perigo { color: #b42318; border-color: #b42318; align-self: flex-sta
 .rede-ajudou { border-left: 4px solid #1e8e3e; }
 .rede-denunciar { font-size: .85rem; padding: .3rem; }
 .rede-compartilhar { display: flex; flex-direction: column; gap: .4rem; flex-basis: 100%; text-align: left; }
+
+/* Retaguarda: voltar ao setor e telas de celular */
+.voltar-setor { margin: 0 0 .6rem; }
+@media screen and (max-width: 820px) {
+  .ret-painel .retaguarda-cartoes, .ret-assin .retaguarda-cartoes, .retaguarda-cartoes.ret-divisoes { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .usuarios .ret-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .usuarios .ret-filtros .campo:first-child { grid-column: 1 / -1; }
+  .usuarios .ret-filtros .campo, .usuarios .ret-filtros select { min-width: 0; width: 100%; }
+  .usuarios .duas-colunas { grid-template-columns: minmax(0, 1fr); }
+  .usuarios .cartao { min-width: 0; overflow-wrap: anywhere; }
+  main textarea { max-width: 100%; box-sizing: border-box; }
+}

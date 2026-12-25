@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ConfigurarSegundaEtapa } from '../components/SegundaEtapa'
-import { seteDias } from './Contas'
+import { seteDias, listaDeContas } from './Contas'
 import { fatorAtivo } from '../lib/segundaEtapa'
 
 const mb = (v) => (v / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB'
@@ -18,7 +18,7 @@ function useNumeros() {
   useEffect(() => {
     const contar = (t) => supabase.from(t).select('*', { count: 'exact', head: true })
     Promise.all([
-      supabase.rpc('contas_lista'),
+      listaDeContas(),
       contar('perfis').gte('criado_em', seteDias()),
       supabase.rpc('contestacoes_detalhe'),
       contar('contatos').eq('lida', false),
@@ -38,7 +38,7 @@ function useNumeros() {
         erro: r.some((x) => x.error),
         contas: contas?.length, novas: n.count, pendentes: q2((x) => x.papel === 'pendente'), bloqueadas: q2((x) => x.bloqueado),
         deRede: q2((x) => !x.pessoal || x.papel === 'admin' || x.papel === 'pendente'),
-        pessoais: q2((x) => x.pessoal && x.papel !== 'admin'), pagantes: q2((x) => x.pessoal && x.papel !== 'admin' && x.plano !== 'gratis'),
+        pessoais: q2((x) => x.usaPessoal && x.papel !== 'admin'), pagantes: q2((x) => x.usaPessoal && x.papel !== 'admin' && x.plano !== 'gratis'),
         contestacoes: c.data?.filter((x) => x.status === 'aberta').length, mensagens: m.count,
         recebido: plano?.recebido_mes, ativas: plano?.contas.filter((x) => !x.ate || x.ate >= hoje).length,
         vencendo: plano?.contas.filter((x) => x.ate && x.ate >= hoje && x.ate <= limite).length,
