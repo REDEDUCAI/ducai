@@ -67,7 +67,7 @@ export default function Planos() {
   return (
     <section className="ret-assin">
       <div className="topo-pagina">
-        <h2>Assinaturas</h2>
+        <h2>Financeiro</h2>
       </div>
       <PainelAssinaturas key={versao} />
       <div className="cartao">

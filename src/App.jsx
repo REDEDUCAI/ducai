@@ -25,7 +25,19 @@ const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
 const Retaguarda = carregar(() => import('./pages/Retaguarda'))
-const ROTAS_RETAGUARDA = ['/retaguarda', '/usuarios', '/planos', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']
+const SetorAdministrativo = carregar(() => import('./pages/Retaguarda').then((m) => ({ default: m.SetorAdministrativo })))
+const SetorRedes = carregar(() => import('./pages/Retaguarda').then((m) => ({ default: m.SetorRedes })))
+const SetorSistema = carregar(() => import('./pages/Retaguarda').then((m) => ({ default: m.SetorSistema })))
+// Setores da retaguarda: [página, nome no menu, telas que pertencem ao setor]
+const SETORES = [
+  ['/planos', 'Financeiro', ['/planos']],
+  ['/administrativo', 'Administrativo', ['/administrativo', '/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos']],
+  ['/redes', 'Redes', ['/redes', '/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede']],
+  ['/contas-pessoais', 'Contas pessoais', ['/contas-pessoais']],
+  ['/usuarios', 'Usuários', ['/usuarios']],
+  ['/sistema', 'Sistema', ['/sistema']],
+]
+const ROTAS_RETAGUARDA = ['/retaguarda', ...SETORES.flatMap((s) => s[2])]
 const AcompanhamentoAvaliacoes = carregar(() => import('./pages/AcompanhamentoAvaliacoes'))
 const Aprendizagem = carregar(() => import('./pages/Aprendizagem'))
 const SalaOffline = carregar(() => import('./pages/SalaOffline'))
@@ -205,23 +217,7 @@ export default function App() {
         <nav className={menu ? 'aberto' : ''} onClick={(e) => e.target.tagName === 'A' && setMenu(false)}>
           {retaguarda ? <>
             <NavLink to="/retaguarda" end>Painel</NavLink>
-            <NavLink to="/usuarios">Contas</NavLink>
-            <NavLink to="/planos">Assinaturas</NavLink>
-            {sub('Redes e escolas', ['/rede', '/escolas', '/semed', '/ativacao', '/ano-letivo', '/regras-rede'], <>
-              <NavLink to="/rede">Rede</NavLink>
-              <NavLink to="/escolas">Escolas</NavLink>
-              <NavLink to="/semed">Equipe da rede</NavLink>
-              <NavLink to="/ativacao">Ativar rede e escolas</NavLink>
-              <NavLink to="/ano-letivo">Ano letivo</NavLink>
-              <NavLink to="/regras-rede">Regras da rede (trimestres e pontos)</NavLink>
-            </>)}
-            {sub('Sistema', ['/mensagens', '/avisos-gerais', '/revisar-questoes', '/registro-acoes', '/editar-termos'], <>
-              <NavLink to="/mensagens">Mensagens do Fale conosco</NavLink>
-              <NavLink to="/avisos-gerais">Aviso geral</NavLink>
-              <NavLink to="/revisar-questoes">Questões para revisar</NavLink>
-              <NavLink to="/registro-acoes">Registro de ações</NavLink>
-              <NavLink to="/editar-termos">Termos de Uso</NavLink>
-            </>)}
+            {SETORES.map(([para, nome, rotas]) => <NavLink key={para} to={para} className={rotas.some((r) => rota === r || rota.startsWith(r + '/')) ? 'active' : undefined}>{nome}</NavLink>)}
             <NavLink to="/areadetrabalho" className="botao ir-escola" onClick={() => sessionStorage.setItem('ducai-escola', '1')}>Ir para a escola →</NavLink>
           </> : <>
           <NavLink to="/areadetrabalho" end>Início</NavLink>
@@ -317,6 +313,10 @@ export default function App() {
         <Suspense fallback={<p className="centro">Carregando...</p>}><Routes>
           <Route path="/areadetrabalho" element={<Inicio />} />
           {admin && <Route path="/retaguarda" element={<Retaguarda />} />}
+          {admin && <Route path="/administrativo" element={<SetorAdministrativo />} />}
+          {admin && <Route path="/redes" element={<SetorRedes />} />}
+          {admin && <Route path="/sistema" element={<SetorSistema />} />}
+          {admin && <Route path="/contas-pessoais" element={<Usuarios key="pessoais" pessoais />} />}
           {!autonomo && <Route path="/turmas" element={<Turmas />} />}
           {(gestor || secr || perfil.coordenacao) && <Route path="/busca-ativa" element={<BuscaAtiva />} />}
           {admin && <Route path="/mensagens" element={<Mensagens />} />}

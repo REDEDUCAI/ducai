@@ -1470,3 +1470,9 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 .foto-perfil .botao-arquivo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .foto-perfil .botao-arquivo:focus-within { outline: 2px solid #1a9e9a; outline-offset: 2px; }
 .foto-perfil .dica { margin: .5rem 0 0; }
+
+/* Retaguarda em setores */
+.ret-painel h3 { margin: 1.2rem 0 .5rem; } .ret-painel h3 a { color: #12306b; text-decoration: none; } .ret-painel .retaguarda-cartoes { margin-bottom: 0; }
+.ret-atalho strong { color: #12306b; font-size: 1.05rem; } .ret-painel .retaguarda-cartoes + table, .ret-painel .cartao { margin-top: 1rem; }
+@media (min-width: 821px) { .ret-painel .retaguarda-cartoes { grid-template-columns: repeat(3, 1fr); } }
+.ret-divisoes { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
