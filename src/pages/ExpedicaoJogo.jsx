@@ -12,7 +12,7 @@ export default function ExpedicaoJogo() {
   const teste = codigo === 'teste'
   const chave = 'ducai-expedicao-' + codigo
   const [sessao, setSessao] = useState(undefined)
-  const [aluno, setAluno] = useState(teste ? { missoes: {}, situacao: 'ativa' } : null)
+  const [aluno, setAluno] = useState(teste ? { missoes: {}, situacao: 'ativa', ano: Number(new URLSearchParams(location.search).get('ano')) || 6, tri: Number(new URLSearchParams(location.search).get('tri')) || 2 } : null)
   const [nome, setNome] = useState({ primeiro: '', ultimo: '' })
   const [msg, setMsg] = useState('')
   const [indo, setIndo] = useState(false)
@@ -48,7 +48,7 @@ export default function ExpedicaoJogo() {
     if (!teste) enviar(aluno.token, { ...aluno.missoes, [id]: r }).then(({ error }) => error && setMsg('Sem conexão. Vamos tentar gravar de novo.'))
   }
 
-  if (aluno) return <div className="ex-pagina">{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
+  if (aluno) return <div className="ex-pagina">{msg && <p className="ex-errado" role="status">{msg}</p>}<Jogo ano={aluno.ano} tri={aluno.tri} missoes={aluno.missoes} salvar={salvar} pausado={aluno.situacao !== 'ativa'} /></div>
   return (
     <div className="ex-pagina">
       <form className="ex-entrada" onSubmit={entrar}>

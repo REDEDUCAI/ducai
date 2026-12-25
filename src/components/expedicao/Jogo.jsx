@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { MISSOES, embaralhar, km, pontuar } from '../../lib/expedicao'
+import { embaralhar, km, missoesDe, pontuar } from '../../lib/expedicao'
 import Mapa from './Mapa'
 
 const LUGARES = [['Guarapari', [-40.4997, -20.6713], 12], ['Espírito Santo', [-40.6, -19.6], 6.5], ['Brasil', [-53, -14], 3.2], ['Mundo', [0, 10], 1]]
@@ -11,7 +11,8 @@ const Curvas = () => <svg viewBox="0 0 300 180" className="ex-curvas" role="img"
   <path d="M8 90H272" stroke="#c1121f" strokeWidth="2" strokeDasharray="6 4" /><text x="4" y="82">A</text><text x="268" y="82">B</text></svg>
 
 // salvar(id, {a, d}) grava; missoes = o que já foi respondido
-export default function Jogo({ missoes, salvar, pausado }) {
+export default function Jogo({ ano, tri, missoes, salvar, pausado }) {
+  const MISSOES = useMemo(() => missoesDe(ano, tri), [ano, tri])
   const [aba, setAba] = useState('missoes')
   const proxima = MISSOES.find((m) => !missoes[m.id])
   const [id, setId] = useState(proxima?.id || null)
@@ -23,30 +24,33 @@ export default function Jogo({ missoes, salvar, pausado }) {
         <button className={aba === 'explorar' ? 'ativo' : ''} onClick={() => setAba('explorar')}>Explorar</button>
         <b>{pontuar(missoes)} pontos</b>
       </nav>
-      {aba === 'explorar' ? <Explorar /> : m ? <Missao key={m.id} m={m} feita={missoes[m.id]} salvar={salvar} pausado={pausado} seguir={() => setId(MISSOES.find((x) => !missoes[x.id] && x.id !== m.id)?.id || null)} />
-        : <div className="ex-cartao"><h2>Expedição concluída! 🏁</h2><p>Você acertou {Object.values(missoes).filter((x) => x.a).length} de {MISSOES.length} missões e fez {pontuar(missoes)} de 600 pontos.</p><p>Use a aba Explorar para continuar viajando pelo mapa.</p></div>}
+      {aba === 'explorar' ? <Explorar /> : m ? <Missao key={m.id} total={MISSOES.length} m={m} feita={missoes[m.id]} salvar={salvar} pausado={pausado} seguir={() => setId(MISSOES.find((x) => !missoes[x.id] && x.id !== m.id)?.id || null)} />
+        : <div className="ex-cartao"><h2>Expedição concluída! 🏁</h2><p>Você acertou {Object.values(missoes).filter((x) => x.a).length} de {MISSOES.length} missões e fez {pontuar(missoes)} de {MISSOES.length * 100} pontos.</p><p>Use a aba Explorar para continuar viajando pelo mapa.</p></div>}
     </div>)
 }
 
-function Missao({ m, feita, salvar, pausado, seguir }) {
+function Missao({ total, m, feita, salvar, pausado, seguir }) {
   const opcoes = useMemo(() => m.opcoes && (m.relevo ? m.opcoes : embaralhar(m.opcoes)), [m])
   const perfis = useMemo(() => m.relevo && embaralhar(m.opcoes), [m])
   const [toque, setToque] = useState(null)
+  const [area, setArea] = useState('')
   const [dica, setDica] = useState(false)
   const [certo, setCerto] = useState(null)
   const responder = (a) => { setCerto(a); salvar(m.id, { a, d: dica }) }
   const fim = certo !== null || !!feita
   return (
     <div className="ex-cartao">
-      <h3>Missão {m.id} de {MISSOES.length}: {m.nome}</h3>
+      <h3>Missão {m.id} de {total}: {m.nome}</h3>
       <p>{m.texto}</p>
       {m.mapa && <Mapa {...m.mapa} marcado={toque} toque={m.alvo && !fim && !pausado ? setToque : undefined} />}
       {m.relevo && <Curvas />}
+      {m.toque && <Mapa camada={m.toque.camada} escolhido={area} toqueArea={!fim && !pausado ? setArea : undefined} />}
       {!fim && <>
-        {m.alvo ? <button disabled={!toque || pausado} onClick={() => responder(km(toque, m.alvo) <= 25)}>Confirmar o ponto marcado</button>
+        {m.toque ? <button disabled={!area || pausado} onClick={() => responder(area === m.toque.codigo)}>Confirmar o lugar marcado</button>
+          : m.alvo ? <button disabled={!toque || pausado} onClick={() => responder(km(toque, m.alvo) <= 25)}>Confirmar o ponto marcado</button>
           : m.relevo ? <div className="ex-opcoes">{perfis.map((o, i) => <button key={o} disabled={pausado} aria-label={'Perfil ' + (i + 1)} onClick={() => responder(o === m.ok)}><Perfil d={PERFIS[o]} /></button>)}</div>
             : <div className="ex-opcoes">{opcoes.map((o) => <button key={o} disabled={pausado} onClick={() => responder(o === m.ok)}>{o}</button>)}</div>}
-        {dica ? <p className="ex-dica">{m.dica}</p> : <button className="ex-sec" onClick={() => setDica(true)}>Pedir dica (a missão passa a valer 70)</button>}
+        {m.dica && (dica ? <p className="ex-dica">{m.dica}</p> : <button className="ex-sec" onClick={() => setDica(true)}>Pedir dica (a missão passa a valer 70)</button>)}
       </>}
       {pausado && !fim && <p className="ex-dica">O professor pausou a sessão. Aguarde.</p>}
       {fim && <><p className={(certo ?? feita.a) ? 'ex-certo' : 'ex-errado'} role="status">{(certo ?? feita.a) ? 'Muito bem! ' : 'Não foi desta vez. '}{m.porque}</p><button onClick={seguir}>Continuar</button></>}

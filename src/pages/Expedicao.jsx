@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
-import { HABILIDADES, resultado } from '../lib/expedicao'
+import { ANOS, missoesDe, resultado, rotuloHab } from '../lib/expedicao'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 
@@ -16,8 +16,11 @@ export default function Expedicao() {
   const [lista, setLista] = useState(null)
   const [id, setId] = useState('')
   const [msg, setMsg] = useState('')
+  const [escolhaAno, setAno] = useState(0)
+  const [tri, setTri] = useState(1)
+  const ano = escolhaAno || Number(turmas?.find((t) => t.id === turma)?.nome?.match(/^[6-9]/)?.[0]) || 6
   const sessao = lista?.find((s) => s.id === id)
-  const carregar = () => supabase.from('expedicao_sessoes').select('id,codigo,turma_id,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(30)
+  const carregar = () => supabase.from('expedicao_sessoes').select('id,codigo,turma_id,ano,tri,situacao,criado_em,expira_em,turmas(nome)').order('criado_em', { ascending: false }).limit(30)
     .then(({ data, error }) => { setLista(data || []); if (error) setMsg('Não foi possível carregar as sessões. Atualize a página.') })
   useEffect(() => { carregar() }, [])
   async function criar() {
@@ -25,7 +28,7 @@ export default function Expedicao() {
     if (!turma) return setMsg('Escolha a turma.')
     const { count } = await supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('turma_id', turma).eq('ativo', true)
     if (!count) return setMsg('Essa turma ainda não tem estudantes cadastrados.')
-    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma }).select('id').single()
+    const { data, error } = await supabase.from('expedicao_sessoes').insert({ turma_id: turma, ano, tri }).select('id').single()
     if (error) return setMsg('Não foi possível criar a sessão: ' + error.message)
     await carregar(); setId(data.id)
   }
@@ -38,17 +41,19 @@ export default function Expedicao() {
     <section>
       <p><Link to="/sala">← DUCAI Sala</Link></p>
       <h2>DUCAI Expedição</h2>
-      <p className="dica">Mapas para Geografia: 6 missões de cartografia do 6º ano e um mapa para explorar. A pontuação não vira nota.</p>
+      <p className="dica">Mapas para Geografia: 10 missões por trimestre, do 6º ao 9º ano, e um mapa para explorar. A pontuação não vira nota.</p>
       <div className="cartao">
         <h3>Nova sessão</h3>
         <div className="linha cc-nova">
           <SeletorTurma turmas={turmas} turma={turma} onChange={setTurma} vazio="Escolha a turma" />
+          <label className="campo-rotulo">Ano<select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a} value={a}>{a}º ano</option>)}</select></label>
+          <label className="campo-rotulo">Trimestre<select value={tri} onChange={(e) => setTri(Number(e.target.value))}>{[1, 2, 3].map((t) => <option key={t} value={t}>{t}º</option>)}</select></label>
           <button onClick={criar}>Criar sessão</button>
-          <Link to="/expedicao/teste">Testar (não grava)</Link>
+          <Link to={`/expedicao/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
-      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
+      {lista?.length > 0 && <label className="campo-rotulo">Sessões<select value={id} onChange={(e) => setId(e.target.value)}><option value="">Escolha uma sessão</option>{lista.map((s) => <option key={s.id} value={s.id}>{s.turmas?.nome} · {s.ano}º ano, {s.tri}º tri · {new Date(s.criado_em).toLocaleDateString('pt-BR')} · {SITUACAO[s.situacao]}</option>)}</select></label>}
       {sessao && <Painel key={sessao.id} s={sessao} mudar={mudar} />}
     </section>)
 }
@@ -58,6 +63,7 @@ function Painel({ s, mudar }) {
   const [parts, setParts] = useState([])
   const [qr, setQr] = useState('')
   const [msg, setMsg] = useState('')
+  const lista = missoesDe(s.ano, s.tri)
   const link = `${location.origin}/expedicao/${s.codigo}`
   const aberta = s.situacao !== 'encerrada' && new Date(s.expira_em) > new Date()
   const buscar = () => supabase.from('expedicao_participantes').select('aluno_id,missoes,pontos,visto_em,entrou_em,concluido_em').eq('sessao_id', s.id).then(({ data }) => data && setParts(data))
@@ -78,7 +84,7 @@ function Painel({ s, mudar }) {
   const fora = alunos.filter((a) => !jogando.some((p) => p.aluno_id === a.id))
   return (
     <div className="cartao">
-      <h3>{s.turmas?.nome} · {aberta ? SITUACAO[s.situacao] : 'Encerrada'}</h3>
+      <h3>{s.turmas?.nome} · {s.ano}º ano, {s.tri}º tri · {aberta ? SITUACAO[s.situacao] : 'Encerrada'}</h3>
       {aberta && <>
         <p><a href={link} target="_blank" rel="noreferrer">{link}</a></p>
         {qr && <img src={qr} width="220" height="220" alt="QR Code do link da sessão" />}
@@ -90,8 +96,8 @@ function Painel({ s, mudar }) {
       </>}
       {msg && <p className="aviso" role="status">{msg}</p>}
       <h4>Relatório por aluno e habilidade ({jogando.length})</h4>
-      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{Object.entries(HABILIDADES).map(([h, n]) => <th key={h}>{n}<br /><small>{h}</small></th>)}<th>Pontos</th></tr></thead>
-        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
+      {jogando.length ? <div style={{ overflowX: 'auto' }}><table className="cc-tabela"><thead><tr><th>Nº</th><th>Estudante</th>{[...new Set(lista.map((m) => m.hab))].map((h) => <th key={h}><small>{rotuloHab(s.ano, h)}</small></th>)}<th>Pontos</th></tr></thead>
+        <tbody>{jogando.map((p) => <tr key={p.aluno_id}><td>{p.a?.numero}</td><td>{p.a?.nome}{p.concluido_em ? ' ✅' : ''}</td>{Object.entries(resultado(lista, p.missoes)).map(([h, r]) => <td key={h}>{r.feitas ? `${r.certas} de ${r.total}` : '—'}</td>)}<td><b>{p.pontos}</b></td></tr>)}</tbody></table></div>
         : <p className="dica">Ninguém entrou ainda.</p>}
       {jogando.length > 0 && <p><button onClick={() => window.print()}>Imprimir relatório</button></p>}
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
