@@ -40,7 +40,7 @@ export default function MeuPlano() {
       <h3>Meu plano</h3>
       <p><b>{vigente ? NOMES[d.a.plano] : 'Grátis'}</b>{vigente && d.a.ate && ` até ${dia(d.a.ate)}`} · <Link to="/precos">Ver planos</Link></p>
       <p className="dica">Baixar os dados gera um arquivo com as suas turmas, alunos, planos, notas, provas e materiais. Guarde-o em local seguro.</p>
-      <div className="abas">
+      <div className="abas" style={{ marginTop: 12 }}>
         <button disabled={indo} onClick={baixar}>Baixar os meus dados</button>
         {d.cartao && <button className="link" disabled={indo} onClick={cancelar}>Cancelar renovação no cartão</button>}
       </div>
