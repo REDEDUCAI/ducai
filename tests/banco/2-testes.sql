@@ -1171,7 +1171,7 @@ reset role;
 -- ===== Cidade Cidadã =====
 reset role;
 set session_replication_role = replica;
-insert into alunos(turma_id, numero, nome) values (t.i('t6'), 20, 'José Antônio da Conceição');
+insert into alunos(turma_id, numero, nome, codigo_acesso) values (t.i('t6'), 20, 'José Antônio da Conceição', 'J20C-T7');
 insert into vinculos(professor_id, turma_id, componente_id) values (t.i('profA'), t.i('t6'), t.i('MA')) on conflict do nothing;
 reset session_replication_role;
 insert into t.id(k) values ('cid');
@@ -1183,9 +1183,11 @@ select t.aceita('cidade: professor abre sessão', $$insert into cidade_sessoes(i
 reset role; set role anon;
 select t.recusa('cidade: visitante não lê participantes', $$select * from cidade_participantes$$, 'permission');
 select t.recusa('cidade: visitante não lê alunos da sessão', $$select * from cidade_sessoes$$, 'permission');
-select t.recusa('cidade: nome fora da turma', $$select cidade_entrar('abc123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
-select t.recusa('cidade: nomes iguais pedem link individual', $$select cidade_entrar('abc123', 'Aluno', 'Aluno')$$, 'dois colegas');
-select t.ok('cidade: entra sem acento e sem o nome do meio', cidade_entrar('ABC123', 'jose', 'conceicao')->>'aluno' = 'José');
+select t.recusa('cidade: código de fora da turma', $$select cidade_entrar_codigo('abc123', 'Z9Z-ZZ')$$, 'Código não encontrado');
+reset role;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
+set role anon;
+select t.ok('cidade: entra pelo código, sem hífen e minúsculo', cidade_entrar_codigo('ABC123', lower(replace(current_setting('t.cod'), '-', '')))->>'aluno' = 'José');
 reset role;
 insert into t.id select 'tk', token from cidade_participantes where sessao_id = t.i('cid');
 set role anon;
@@ -1200,7 +1202,7 @@ select t.sou('profB') \g /dev/null
 select t.ok('cidade: outro professor não vê', t.conta('cidade_participantes') = 0 and t.conta('cidade_sessoes') = 0);
 select t.recusa('cidade: outro professor não gera link', $$select cidade_link_individual(t.i('cid'), t.i('a1'))$$, 'não encontrada');
 reset role; set role anon;
-select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar('abc123', 'José', 'Conceição')$$, 'não está aberta');
+select t.recusa('cidade: sessão encerrada não recebe aluno', $$select cidade_entrar_codigo('abc123', current_setting('t.cod'))$$, 'não está aberta');
 reset role;
 insert into t.id(k) values ('exq');
 set role authenticated;
@@ -1211,9 +1213,11 @@ select t.aceita('expedição: professor abre sessão', $$insert into expedicao_s
 reset role; set role anon;
 select t.recusa('expedição: visitante não lê participantes', $$select * from expedicao_participantes$$, 'permission');
 select t.recusa('expedição: visitante não lê alunos da sessão', $$select * from expedicao_sessoes$$, 'permission');
-select t.recusa('expedição: nome fora da turma', $$select expedicao_entrar('exp123', 'Aluno', 'Inexistente')$$, 'Não encontrei');
-select t.recusa('expedição: nomes iguais pedem link individual', $$select expedicao_entrar('exp123', 'Aluno', 'Aluno')$$, 'dois colegas');
-select t.ok('expedição: entra sem acento e sem o nome do meio', expedicao_entrar('EXP123', 'jose', 'conceicao')->>'aluno' = 'José');
+select t.recusa('expedição: código de fora da turma', $$select expedicao_entrar_codigo('exp123', 'Z9Z-ZZ')$$, 'Código não encontrado');
+reset role;
+select set_config('t.cod', codigo_acesso, false) from alunos where nome ilike 'Jos%Concei%' and turma_id = t.i('t6') limit 1 \g /dev/null
+set role anon;
+select t.ok('expedição: entra pelo código, sem hífen e minúsculo', expedicao_entrar_codigo('EXP123', lower(replace(current_setting('t.cod'), '-', '')))->>'aluno' = 'José');
 reset role;
 insert into t.id select 'etk', token from expedicao_participantes where sessao_id = t.i('exq');
 set role anon;
@@ -1247,7 +1251,7 @@ select t.ok('expedição: outra disciplina da turma lê as Conexões', t.conta('
 select t.recusa('expedição: código do aluno não é lido', 'select token from expedicao_participantes', 'permission');
 reset role;
 reset role; set role anon;
-select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar('exp123', 'José', 'Conceição')$$, 'não está aberta');
+select t.recusa('expedição: sessão encerrada não recebe aluno', $$select expedicao_entrar_codigo('exp123', current_setting('t.cod'))$$, 'não está aberta');
 reset role;
 reset role;
 select t.ok('0125: excluir o perfil não apaga sessão (sem cascade a partir de perfis)',

@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { ANOS, JOGOS, missoesDe, nomeTri, resultado, rotuloHab } from '../lib/expedicao'
+import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 import Mapa from '../components/expedicao/Mapa'
@@ -56,6 +57,7 @@ export default function Expedicao() {
           <button onClick={criar}>Criar sessão</button>
           <Link to={`/expedicao/teste?ano=${ano}&tri=${tri}`}>Testar (não grava)</Link>
         </div>
+        <CodigosTurma turma={turma} nomeTurma={turmas?.find((t) => t.id === turma)?.nome} />
         <MinhaCaca pontos={caca} mudar={setCaca} />
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
@@ -115,7 +117,7 @@ function Painel({ s, mudar }) {
       {jogando.length > 0 && <p><button onClick={() => window.print()}>Imprimir relatório</button></p>}
       {jogando.filter((p) => p.extras?.cidade).map((p) => <details key={p.aluno_id}><summary>Cidade de {p.a?.nome}</summary><div style={{ maxWidth: '20rem' }}><Desenho grade={p.extras.cidade.grade} /></div><p>{p.extras.cidade.texto}</p></details>)}
       {fora.length > 0 && <details><summary>Ainda não entraram ({fora.length})</summary><ul>{fora.map((a) => <li key={a.id}>{a.numero}. {a.nome} {aberta && <button className="link" onClick={() => individual(a.id)}>Copiar link individual</button>}</li>)}</ul></details>}
-      <p className="dica">O aluno entra com o primeiro e o último nome, sem login. A sessão vale por 7 dias. Se dois alunos tiverem o mesmo nome, use o link individual.</p>
+      <p className="dica">O aluno entra com o código dele, sem login (lista em “Códigos dos alunos desta turma”) ou pelo link individual. A sessão vale por 7 dias.</p>
     </div>)
 }
 

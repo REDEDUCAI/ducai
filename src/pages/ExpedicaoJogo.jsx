@@ -13,7 +13,7 @@ export default function ExpedicaoJogo() {
   const chave = 'ducai-expedicao-' + codigo
   const [sessao, setSessao] = useState(undefined)
   const [aluno, setAluno] = useState(teste ? { missoes: {}, situacao: 'ativa', ano: Number(new URLSearchParams(location.search).get('ano')) || 6, tri: Number(new URLSearchParams(location.search).get('tri')) || 2 } : null)
-  const [nome, setNome] = useState({ primeiro: '', ultimo: '' })
+  const [codAluno, setCodAluno] = useState('')
   const [msg, setMsg] = useState('')
   const [indo, setIndo] = useState(false)
   const enviar = (token, missoes) => supabase.rpc('expedicao_salvar', { p_token: token, p_missoes: missoes })
@@ -38,7 +38,7 @@ export default function ExpedicaoJogo() {
 
   async function entrar(e) {
     e.preventDefault(); setMsg(''); setIndo(true)
-    const { data, error } = await supabase.rpc('expedicao_entrar', { p_codigo: codigo, p_primeiro: nome.primeiro, p_ultimo: nome.ultimo })
+    const { data, error } = await supabase.rpc('expedicao_entrar_codigo', { p_codigo: codigo, p_aluno: codAluno })
     setIndo(false)
     if (error) return setMsg(error.message)
     guardar(chave, data.token); setAluno(data)
@@ -62,8 +62,7 @@ export default function ExpedicaoJogo() {
         <h1>🧭 DUCAI Expedição</h1>
         {sessao === undefined ? <p>Carregando...</p> : !sessao?.aberta ? <p>Esta sessão não está aberta. Fale com o professor.</p> : <>
           <p>Turma {sessao.turma}</p>
-          <input placeholder="Primeiro nome" aria-label="Primeiro nome" value={nome.primeiro} onChange={(e) => setNome({ ...nome, primeiro: e.target.value })} />
-          <input placeholder="Último nome" aria-label="Último nome" value={nome.ultimo} onChange={(e) => setNome({ ...nome, ultimo: e.target.value })} />
+          <input placeholder="Seu código (ex.: M12S-K7)" aria-label="Seu código de aluno" autoComplete="off" maxLength={9} required value={codAluno} onChange={(e) => setCodAluno(e.target.value.toUpperCase())} />
           <button disabled={indo}>Começar</button>
           {msg && <p className="ex-errado" role="status">{msg}</p>}
         </>}
