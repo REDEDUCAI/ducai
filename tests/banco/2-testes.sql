@@ -1362,6 +1362,11 @@ select t.aceita('máquina: professor abre sessão', $$insert into feira_sessoes(
 reset role; set role anon;
 select t.ok('máquina: aluno entra pelo código', feira_entrar_codigo('maq123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'jogo' = 'maquina');
 reset role;
+select t.sou('profA') \g /dev/null
+select t.aceita('laboratório: professor abre sessão', $$insert into feira_sessoes(turma_id, codigo, ano, tri, jogo) values (t.i('t6'), 'lab123', 6, 1, 'laboratorio')$$);
+reset role; set role anon;
+select t.ok('laboratório: aluno entra pelo código', feira_entrar_codigo('lab123', current_setting('t.cod'), 'ap1', array['Março','7'])->>'jogo' = 'laboratorio');
+reset role;
 reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;

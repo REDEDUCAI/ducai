@@ -7,12 +7,13 @@ import { carregarBncc } from '../lib/bncc'
 import { ANOS, descritoresDe, habilidadesDe, nomeTri, resultado } from '../lib/feira'
 import * as jornal from '../lib/jornal'
 import * as maquina from '../lib/maquina'
+import * as laboratorio from '../lib/laboratorio'
 import AvisoCodigos from '../components/AvisoCodigos'
 import CodigosTurma from '../components/CodigosTurma'
 import { useTurmas, useTurmaEscolhida, SeletorTurma } from '../components/sala/placar'
 import '../components/cidade/cidade.css'
 
-// As duas atividades usam o mesmo painel; aqui fica só o que muda entre elas
+// As atividades usam o mesmo painel; aqui fica só o que muda entre elas
 const JOGOS = {
   feira: {
     nome: 'Feira da Cidade', curriculo: 'MA',
@@ -42,6 +43,16 @@ const JOGOS = {
     descs: (_, ano, tri) => maquina.descritoresDe(ano, tri),
     calcular: (_, ano, tri, feitas) => {
       const r = maquina.resultado(ano, tri, feitas)
+      return { r: r.habilidades, porDesc: Object.fromEntries(Object.entries(r.descritores).map(([d, x]) => [d, [x.certas, x.feitas]])) }
+    },
+  },
+  laboratorio: {
+    nome: 'Laboratório de Ciências', curriculo: 'CI',
+    sobre: 'Ciências do 6º ao 9º ano: 10 experiências por trimestre, pelas Orientações Curriculares 2026 da SEDU-ES. A turma recebe as mesmas experiências, com a ordem e as alternativas embaralhadas para cada estudante. A pontuação não vira nota.',
+    habs: (ano, tri) => [...new Set(laboratorio.habilidadesDe(ano, tri))],
+    descs: (_, ano, tri) => laboratorio.descritoresDe(ano, tri),
+    calcular: (_, ano, tri, feitas) => {
+      const r = laboratorio.resultado(ano, tri, feitas)
       return { r: r.habilidades, porDesc: Object.fromEntries(Object.entries(r.descritores).map(([d, x]) => [d, [x.certas, x.feitas]])) }
     },
   },

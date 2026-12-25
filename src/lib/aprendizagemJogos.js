@@ -4,6 +4,7 @@ import { missoesDe } from './expedicao.js'
 import { resultado as resultadoFeira } from './feira.js'
 import { resultado as resultadoJornal } from './jornal.js'
 import { resultado as resultadoMaquina } from './maquina.js'
+import { resultado as resultadoLaboratorio } from './laboratorio.js'
 
 const codigo = (ano, h) => (h.startsWith('EF') ? h : `EF0${ano}${h}`)
 
@@ -44,8 +45,8 @@ export function registrosDaFeira(sessoes = []) {
   const grupos = new Map()
   for (const s of sessoes) for (const p of s.feira_participantes || []) {
     const data = (p.visto_em || p.entrou_em || s.criado_em).slice(0, 10)
-    // Redação do Jornal e Máquina do Tempo usam as mesmas tabelas da Feira
-    const [nome, calcular] = { jornal: ['Redação do Jornal', resultadoJornal], maquina: ['Máquina do Tempo', resultadoMaquina] }[s.jogo] || ['Feira da Cidade']
+    // Redação do Jornal Máquina do Tempo e Laboratório de Ciências usam as mesmas tabelas da Feira
+    const [nome, calcular] = { jornal: ['Redação do Jornal', resultadoJornal], maquina: ['Máquina do Tempo', resultadoMaquina], laboratorio: ['Laboratório de Ciências', resultadoLaboratorio] }[s.jogo] || ['Feira da Cidade']
     const feitas = Object.fromEntries([...p.feitas].map((c, i) => [i + 1, c === '-' ? null : { a: c === '1' }]))
     for (const [h, r] of Object.entries(calcular ? calcular(s.ano, s.tri, p.feitas).habilidades : resultadoFeira(s.ano, s.tri, feitas))) {
       if (!r.feitas) continue
