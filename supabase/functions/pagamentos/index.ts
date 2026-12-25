@@ -153,6 +153,15 @@ Deno.serve(async (req) => {
       const pendentes = r.falhas ? ativas.map((x) => x.id_externo) : []
       return resp({ canceladas: r.canceladas, falhas: r.falhas + falhas, pendentes })
     }
+    // A própria pessoa exclui a conta: o banco confere, e só depois a cobrança no cartão é cancelada
+    if (corpo.acao === 'excluir_minha_conta') {
+      const { ativas, falhas } = await assinaturasCartao(eu.user.id, ['authorized', 'paused', 'pending'])
+      if (falhas) return resp({ erro: 'Não foi possível conferir a cobrança no cartão. A conta não foi excluída. Tente novamente.' }, 502)
+      const { error } = await quem.rpc('excluir_minha_conta', { p_email: corpo.email })
+      if (error) return resp({ erro: error.message }, 400)
+      const r = await cancelar(ativas)
+      return resp({ excluida: true, falhas: r.falhas })
+    }
     if (corpo.acao === 'cancelar') {
       const { ativas, falhas } = await assinaturasCartao(eu.user.id)
       const r = await cancelar(ativas)

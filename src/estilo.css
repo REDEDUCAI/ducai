@@ -404,7 +404,7 @@ a.botao.link { background: none; color: #12306b; border: 1px solid #12306b; }
 .gr-linha { display: flex; align-items: center; gap: .25rem; } .gr-linha b { width: 1.6rem; text-align: right; }
 .gr-op { width: 2rem; height: 2rem; border-radius: 50%; padding: 0; background: #fff; color: #333; border: 1px solid #9aa5b1; }
 .gr-op.marcada { background: #12306b; color: #fff; }
-.lista-alunos { list-style: none; padding: 0; max-height: 60vh; overflow: auto; } .lista-alunos button { text-align: left; width: 100%; }
+.lista-alunos { list-style: none; padding: 0; max-height: 60vh; overflow: auto; } .lista-alunos > li > button { text-align: left; width: 100%; }
 .camera video, .camera canvas { width: 100%; max-width: 640px; border-radius: 8px; }
 .pv { font-family: Arial, sans-serif; font-size: 10.5pt; color: #000; }
 .pv-pag { break-after: page; padding: 4mm 0; }
@@ -1501,3 +1501,19 @@ button.pe-card { font: inherit; text-align: left; align-items: flex-start; curso
 .foto-perfil.topo-perfil { flex-direction: column; text-align: center; }
 .topo-perfil h3, .topo-perfil p { margin: 0; max-width: 32rem; }
 .topo-perfil .abas { justify-content: center; }
+
+/* Celular: nada passa da largura da tela (teste de 25/12) */
+fieldset { min-width: 0; }
+select { max-width: 100%; }
+.q-paralela input[type=checkbox] { width: auto; flex: none; }
+.horario-rolagem { overflow-x: auto; }
+@media print { .horario-rolagem { overflow: visible; } }
+
+/* Página de convites e exclusão de conta */
+.convite-caixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; max-width: 980px; margin: 1.5rem auto; text-align: left; align-items: start; }
+.convite-caixas .cartao { display: flex; flex-direction: column; gap: .6rem; margin: 0; }
+.convite-caixas .campo, .convite-caixas input:not([type=checkbox]), .convite-caixas select { width: 100%; box-sizing: border-box; }
+.convite-aceite { display: flex; gap: .5rem; align-items: flex-start; } .convite-aceite input { width: auto; flex: none; margin-top: .25rem; }
+button.link.perigo { color: #b42318; border-color: #b42318; align-self: flex-start; }
+.lista-alunos li > .cartao { margin: .5rem 0 .8rem; }
+@media (max-width: 640px) { .lista-alunos { max-height: none; overflow: visible; } }

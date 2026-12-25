@@ -83,6 +83,7 @@ const RegistroRapido = carregar(() => import('./pages/Nota10').then((m) => ({ de
 const Guia = carregar(() => import('./pages/Guia'))
 const ProfessorAutonomo = carregar(() => import('./pages/ProfessorAutonomo'))
 const Precos = carregar(() => import('./pages/Precos'))
+const Convite = carregar(() => import('./pages/Convite'))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
 const Ranking = carregar(() => import('./pages/Ranking'))
 const Responder = carregar(() => import('./pages/Responder'))
@@ -155,6 +156,7 @@ export default function App() {
   if (rota === '/privacidade') return <Privacidade />
   if (rota === '/precos') return <Precos logado={!!sessao} />
   if (rota === '/termos') return <TermosUso />
+  if (rota === '/convite') return <Convite logado={!!sessao} />
   if (!sessao) return rota === '/entrar' ? <Login /> : <Navigate to="/entrar" replace />
   if (rota === '/entrar') return <Navigate to="/areadetrabalho" replace />
   if (!perfil) return <p className="centro">Carregando perfil...</p>

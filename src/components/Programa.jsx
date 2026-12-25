@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { reais } from '../lib/precos'
+import UfCidade from './UfCidade'
 
 // Programas CoCriador, Tester e Fundador na conta da pessoa: ativar o Passe, ver o selo e os Passes do Tester
 const dia = (d) => new Date(d).toLocaleDateString('pt-BR')
@@ -74,7 +75,52 @@ export default function Programa({ aoAtivar }) {
           <tbody>{p.passes.map((x) => <tr key={x.codigo}><td>{x.codigo}</td><td>{x.usado ? 'Ativado' : 'Disponível'}</td>
             <td>{!x.usado && <div className="abas"><button className="link" onClick={() => navigator.clipboard.writeText(linkDe(x.codigo)).then(() => setMsg('Link copiado.'))}>Copiar link</button><button className="link" onClick={() => trocar(x.codigo)}>Trocar</button></div>}</td></tr>)}</tbody></table></div>
       </>}
+      {p?.programa === 'tester' && <Aparecer />}
       {msg && <p className="aviso" role="status">{msg}</p>}
+    </div>
+  )
+}
+
+// Tester: aparecer (ou não) na busca de convites da sua cidade, com o contato que ele escolher
+function Aparecer() {
+  const [c, setC] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { supabase.rpc('meu_convite').then(({ data }) => setC({ uf: data?.uf || 'ES', cidade: data?.municipio || '', contato: data?.contato || '' })) }, [])
+  if (!c) return null
+  async function salvar(contato) {
+    const { error } = await supabase.rpc('publicar_convite', { p_uf: c.uf, p_municipio: c.cidade, p_contato: contato })
+    setMsg(error ? error.message : contato ? 'Pronto: você aparece na busca da sua cidade.' : 'Você não aparece mais na busca.')
+    if (!error && !contato) setC({ ...c, contato: '' })
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); salvar(c.contato) }}>
+      <h3>Aparecer na busca de convites</h3>
+      <p className="dica">Opcional. O seu nome e o contato que você escrever ficam visíveis a quem procurar convite na sua cidade.</p>
+      <div className="linha">
+        <UfCidade uf={c.uf} cidade={c.cidade} onChange={(uf, cidade) => setC({ ...c, uf, cidade })} />
+        <label className="campo">Contato (e-mail ou rede social)<input value={c.contato} maxLength={120} onChange={(e) => setC({ ...c, contato: e.target.value })} required /></label>
+      </div>
+      <div className="abas"><button disabled={!c.cidade}>Aparecer</button><button type="button" className="link" onClick={() => salvar('')}>Não aparecer</button></div>
+      {msg && <p className="aviso" role="status">{msg}</p>}
+    </form>
+  )
+}
+
+// Inscrições de Tester feitas pelo site
+function Inscricoes() {
+  const [d, setD] = useState(null)
+  const carregar = () => supabase.rpc('inscricoes_painel').then(({ data }) => setD(data || null))
+  useEffect(() => { carregar() }, [])
+  if (!d) return null
+  const rpc = async (nome, args) => { await supabase.rpc(nome, args); carregar() }
+  return (
+    <div className="cartao">
+      <h3>Inscrições de Tester pelo site <span className={'selo ' + (d.abertas ? 'ok' : '')}>{d.abertas ? 'Recebendo' : 'Encerradas'}</span></h3>
+      <p><a href="/convite" target="_blank" rel="noreferrer">Ver a página pública</a></p>
+      <button onClick={() => rpc('receber_inscricoes', { p_abertas: !d.abertas })}>{d.abertas ? 'Parar de receber' : 'Voltar a receber'}</button>
+      {d.lista.length === 0 ? <p className="dica">Nenhuma inscrição ainda.</p> : <div className="rolagem"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Data</th><th>Ações</th></tr></thead>
+        <tbody>{d.lista.map((i) => <tr key={i.id}><td>{i.nome}</td><td>{i.email}</td><td>{i.municipio}/{i.uf}</td><td>{dia(i.aceite_em)}</td>
+          <td><button className="link" onClick={() => window.confirm('Excluir esta inscrição?') && rpc('excluir_inscricao', { p_id: i.id })}>Excluir</button></td></tr>)}</tbody></table></div>}
     </div>
   )
 }
@@ -97,6 +143,7 @@ export function ProgramasAdmin() {
   return (
     <>
       <h3>Programas e Passes</h3>
+      <Inscricoes />
       {msg && <p className="aviso" role="status">{msg}</p>}
       {d.programas.map((x) => <div key={x.codigo} className="cartao">
         <h3>{x.nome} <span className={'selo ' + (x.aberto ? 'ok' : '')}>{x.aberto ? 'Aberto' : 'Fechado'}</span></h3>

@@ -113,6 +113,10 @@ function CorrecaoManual({ linhas, q, p, onSalvo }) {
   const [sel, setSel] = useState(null)
   const [resp, setResp] = useState([])
   const [msg, setMsg] = useState('')
+  // No celular, as respostas abrem logo abaixo do nome do aluno
+  const [estreito, setEstreito] = useState(() => window.matchMedia('(max-width: 640px)').matches)
+  useEffect(() => { const m = window.matchMedia('(max-width: 640px)'); const f = () => setEstreito(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  useEffect(() => { if (estreito && sel) document.getElementById('aluno-' + sel.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [estreito, sel?.id])
   // respostas guardadas apontam para o banco; a grade trabalha na ordem da prova do aluno
   const abrir = (x) => { setSel(x); setResp((x.respostas || []).map((r, i) => (r == null ? null : mapaDe(x, questaoDo(x, q, i)).indexOf(r)))); setMsg('') }
   async function salvar() {
@@ -121,12 +125,13 @@ function CorrecaoManual({ linhas, q, p, onSalvo }) {
     setMsg(`${sel.aluno.nome}: ${data} acerto(s).`); await onSalvo()
     const i = linhas.findIndex((l) => l.id === sel.id); const prox = linhas[i + 1]; if (prox) abrir(prox); else setSel(null)
   }
+  const cartao = sel && <div className="cartao"><h3>{sel.aluno.nome} · {sel.codigo}</h3><GradeRespostas x={sel} q={q} p={p} resp={resp} setResp={setResp} /><div className="linha"><button className="verde" onClick={salvar}>✓ Corrigir e ir para o próximo</button></div></div>
   return (
     <div className="duas">
       <div><p className="dica">Escolha o aluno e marque a alternativa que ele assinalou em cada questão (na ordem da prova dele). Nas questões abertas, marque C (certa), P (parcial, meio ponto) ou E (errada).</p>
-        <ul className="lista-alunos">{linhas.map((x) => <li key={x.id}><button className={sel?.id === x.id ? '' : 'link'} onClick={() => abrir(x)}>{x.aluno.numero}. {x.aluno.nome} {x.corrigido_em ? `✓ ${x.acertos}` : ''}</button></li>)}</ul></div>
-      <div>{sel && <div className="cartao"><h3>{sel.aluno.nome} · {sel.codigo}</h3><GradeRespostas x={sel} q={q} p={p} resp={resp} setResp={setResp} /><div className="linha"><button className="verde" onClick={salvar}>✓ Corrigir e ir para o próximo</button></div></div>}
-        {msg && <p className="aviso">{msg}</p>}</div>
+        <ul className="lista-alunos">{linhas.map((x) => <li key={x.id} id={'aluno-' + x.id}><button className={sel?.id === x.id ? '' : 'link'} onClick={() => abrir(x)}>{x.aluno.numero}. {x.aluno.nome} {x.corrigido_em ? `✓ ${x.acertos}` : ''}</button>{estreito && sel?.id === x.id && <>{cartao}{msg && <p className="aviso">{msg}</p>}</>}</li>)}</ul></div>
+      <div>{!estreito && cartao}
+        {msg && (!estreito || !sel) && <p className="aviso">{msg}</p>}</div>
     </div>
   )
 }

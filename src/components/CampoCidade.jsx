@@ -7,6 +7,8 @@ export default function CampoCidade({ cidades, valor, onChange, placeholder = 'D
   const id = useId()
   const [txt, setTxt] = useState(valor || '')
   useEffect(() => { setTxt(valor || '') }, [valor])
+  // Quem digitou antes de a lista chegar também vale
+  useEffect(() => { if (!valor && txt && cidades.length) digitar(txt) }, [cidades])
   function digitar(v) {
     setTxt(v)
     const achada = cidades.find((c) => norm(c) === norm(v))
