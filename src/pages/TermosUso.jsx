@@ -18,7 +18,7 @@ export default function TermosUso() {
       <ul>
         <li>Há três planos: Grátis, Básico e Premium. Grátis (R$ 0), Básico (R$ 9,70 por mês, R$ 27,65 por trimestre ou R$ 104,76 por ano) e Premium (R$ 19,70 por mês, R$ 56,15 por trimestre ou R$ 212,76 por ano). Os recursos e as quantidades de cada um estão na <a href="/precos">página de planos</a>.</li>
         <li>Mudanças de preço ou de limites são avisadas por e-mail com pelo menos 30 dias de antecedência e não valem para o período já pago.</li>
-        <li>Você pode mudar de plano em Meu perfil, em “Migrar Plano”. Na troca entre planos pagos, os dias que sobraram do plano atual viram dias do novo, na proporção do preço mensal.</li>
+        <li>Você pode mudar de plano em Meu perfil, em “Mudar de plano”. Na troca entre planos pagos, os dias que sobraram do plano atual viram dias do novo, na proporção do preço mensal.</li>
         <li>Se você mudar para um plano menor, não será possível criar itens acima do novo limite. Se deixar de pagar, vale a regra dos 60 dias do item 4.</li>
       </ul>
       <h2>4. Pagamento, arrependimento e cancelamento</h2>

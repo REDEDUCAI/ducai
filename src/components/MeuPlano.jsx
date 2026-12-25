@@ -7,6 +7,7 @@ const NOMES = { pago: 'Básico', premium: 'Premium' }
 const PERIODOS = { mes: 'Mensal', tri: 'Trimestral', ano: 'Anual' }
 const MEIOS = { pix: 'Pix', cartao: 'Cartão' }
 const BANDEIRAS = { visa: 'Visa', master: 'Mastercard', amex: 'American Express', elo: 'Elo', hipercard: 'Hipercard' }
+const OUTROS = { gratis: ['Assinar o Básico', 'Assinar o Premium'], pago: ['Subir para o Premium'], premium: ['Passar para o Básico'] }
 const dia = (d) => new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR')
 const reais = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -69,10 +70,10 @@ export default function MeuPlano({ sempre }) {
 
       <h4>Mudar de plano</h4>
       <div className="tres-botoes">
-        <Link to="/precos" className="botao">Migrar Plano</Link>
+        {OUTROS[vigente ? d.a.plano : 'gratis'].map((r) => <Link key={r} to="/precos" className="botao">{r}</Link>)}
         {vigente && d.a.ate && <button className="link" disabled={indo} onClick={voltarGratis}>Voltar ao Grátis</button>}
       </div>
-      {vigente && <p className="dica">Em Migrar Plano você escolhe o novo plano. Ao pagar, a troca é na hora e os dias que sobraram do atual viram dias do novo, na proporção do preço: você não paga duas vezes. Nada do que você criou é apagado.</p>}
+      {vigente && <p className="dica">Ao pagar o novo plano, a troca é na hora e os dias que sobraram do atual viram dias do novo, na proporção do preço: você não paga duas vezes. Nada do que você criou é apagado.</p>}
       {msg && <p className="aviso" role="status">{msg}</p>}
 
       {d.hist?.length > 0 && <>
