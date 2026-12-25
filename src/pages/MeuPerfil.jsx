@@ -60,7 +60,7 @@ export default function MeuPerfil() {
         {!podeRede(perfil) && <p className="dica">Você não tem vínculo com uma rede na DUCAI, então trabalha na Conta Pessoal.</p>}
         {modoDe(perfil) === 'autonomo' && <p><Link to="/vinculo">Gerenciar minhas escolas</Link> · <Link to="/minhas-turmas">Minhas turmas</Link></p>}
       </div>
-      {podeAutonomo(perfil) && <MeuPlano />}
+      <MeuPlano sempre={podeAutonomo(perfil)} />
       {msg && <p className="aviso">{msg}</p>}
     </section>
   )
