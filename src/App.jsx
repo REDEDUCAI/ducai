@@ -93,6 +93,7 @@ const Notas = carregar(() => import('./pages/Notas'))
 const Relatorios = carregar(() => import('./pages/Relatorios'))
 const Panorama = carregar(() => import('./pages/Relatorios').then((m) => ({ default: m.Panorama })))
 const ImprimirRelatorio = carregar(() => import('./pages/ImprimirRelatorio'))
+const RequerimentoAvanco = carregar(() => import('./pages/RequerimentoAvanco'))
 const BuscaAtiva = carregar(() => import('./pages/BuscaAtiva'))
 const Semed = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Semed })))
 const Ativacao = carregar(() => import('./pages/AdminRede').then((m) => ({ default: m.Ativacao })))
@@ -196,6 +197,7 @@ export default function App() {
   const retaguarda = admin && ROTAS_RETAGUARDA.some((r) => rota === r || rota.startsWith(r + '/'))
   const inicio = retaguarda ? '/retaguarda' : '/areadetrabalho'
   if (location.pathname.startsWith('/provas/imprimir/')) return <Routes><Route path="/provas/imprimir/:id" element={<ProvaImpressao />} /></Routes>
+  if (location.pathname === '/requerimento-avanco') return <Suspense fallback={<p className="centro">Carregando...</p>}><RequerimentoAvanco /></Suspense>
   if (location.pathname.startsWith('/relatorios/imprimir')) return <Suspense fallback={<p className="centro">Carregando...</p>}><Routes><Route path="/relatorios/imprimir" element={<SoPlano recurso="boletim_pdf"><ImprimirRelatorio /></SoPlano>} /></Routes></Suspense>
   if (location.pathname.startsWith('/plano-de-ensino/')) return <Routes><Route path="/plano-de-ensino/:id" element={<PlanoEnsinoPdf />} /></Routes>
   const sub = (titulo, rotas, filhos) => (
@@ -280,7 +282,7 @@ export default function App() {
             <NavLink to="/atividades">Atividades e conquistas</NavLink>
             <NavLink to="/indicadores">Indicadores da escola</NavLink>
             <NavLink to="/vinculo">Minhas escolas</NavLink>
-          </>) : sub('Escola', ['/turmas', '/atividades', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
+          </>) : sub('Escola', ['/turmas', '/atividades', '/horario', '/professores', '/alunos', '/estrutura', '/virada', '/matricula', '/requerimento-avanco', '/educacao-especial', '/timbrado', '/pedagogos', '/coordenadores'], <>
             <NavLink to="/turmas">Turmas</NavLink>
             {perfil.papel === 'professor' && <NavLink to="/atividades">Atividades e conquistas</NavLink>}
             <NavLink to="/alunos">Alunos</NavLink>
@@ -291,6 +293,7 @@ export default function App() {
             <NavLink to="/estrutura">Estrutura da escola</NavLink>
             <NavLink to="/educacao-especial">Educação especial (PEI)</NavLink>
             {(admin || secr) && <NavLink to="/matricula">Nova matrícula</NavLink>}
+            {(admin || secr) && <NavLink to="/requerimento-avanco">Emitir solicitação de avanço</NavLink>}
             {(admin || secr) && <NavLink to="/virada">Virada do ano letivo</NavLink>}
             {(admin || secr) && <NavLink to="/timbrado">Timbrado da escola</NavLink>}
           </>)}

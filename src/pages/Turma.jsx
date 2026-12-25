@@ -255,6 +255,7 @@ export default function Turma() {
       {saida && <div className="modal" onClick={(e) => e.target === e.currentTarget && setSaida(null)}><div className="modal-caixa">
         <div className="modal-barra"><b>{{ transferido: 'Transferir', desistente: 'Desistente', abandono: 'Abandono' }[saida.tipo] || 'Avanço e classificação'} · {saida.aluno.nome}</b><button className="link" onClick={() => setSaida(null)}>Fechar</button></div>
         {MUDANCAS[saida.tipo] && <div className="linha"><label className="campo">Tipo<select value={saida.tipo} onChange={(e) => abrirSaida(e.target.value, saida.aluno)}>{tipos.map((k) => <option key={k} value={k}>{MUDANCAS[k].nome}</option>)}</select></label></div>}
+        {saida.tipo === 'avancado' && <p><Link className="botao link" target="_blank" to={`/requerimento-avanco?aluno=${saida.aluno.id}`}>🖨 Emitir solicitação de avanço</Link></p>}
         {saida.tipo !== 'transferido' && <p className="dica">{regras[saida.tipo]?.regra || 'Siga o regimento da sua rede.'}</p>}
         {!SAIDAS[saida.tipo] && !saida.turmas.length ? <p className="dica">{saida.tipo === 'transferido' ? 'Nenhuma outra escola da rede tem turma desta série neste ano.' : 'Não há turma permitida para este tipo nesta escola.'}</p> : <div className="linha">
           <label className="campo">Data do fato<input type="date" value={saida.data} max={turma.data_simulada || hoje()} onChange={(e) => setSaida({ ...saida, data: e.target.value })} /></label>
