@@ -1,0 +1,24 @@
+.ex-pagina { min-height: 100dvh; background: #0f2a3f; color: #111; padding: .6rem; box-sizing: border-box; }
+.ex-jogo { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: .6rem; }
+.ex-jogo button, .ex-entrada button { font: inherit; font-weight: 700; background: #14532d; color: #fff; border: 2px solid #14532d; border-radius: 10px; padding: .65rem 1rem; cursor: pointer; }
+.ex-jogo button:disabled { opacity: .5; cursor: default; }
+.ex-jogo button:focus-visible { outline: 3px solid #ffb000; }
+.ex-jogo .ex-sec { background: #fff; color: #14532d; }
+.ex-abas { display: flex; gap: .5rem; align-items: center; color: #fff; flex-wrap: wrap; }
+.ex-abas button { border-color: #fff; background: transparent; } .ex-abas .ativo { background: #fff; color: #14532d; }
+.ex-abas b { margin-left: auto; }
+.ex-cartao { background: #fff; border-radius: 16px; padding: 1rem; display: flex; flex-direction: column; gap: .6rem; }
+.ex-cartao h2, .ex-cartao h3, .ex-cartao p { margin: 0; }
+.ex-mapa { width: 100%; height: min(55dvh, 480px); border-radius: 10px; overflow: hidden; }
+.ex-ponto { display: flex; align-items: center; gap: 4px; font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.ex-ponto::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #1d4ed8; border: 2px solid #fff; }
+.ex-grau { font-size: .75rem; font-weight: 700; color: #12306b; background: #fff; border-radius: 4px; padding: 0 3px; }
+.ex-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+.ex-jogo .ex-opcoes button { background: #fff; color: #111; border-color: #9ca3af; }
+.ex-botoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ex-curvas { width: 100%; max-width: 30rem; align-self: center; font-weight: 700; }
+.ex-certo { background: #dcfce7; border-radius: 8px; padding: .6rem; } .ex-errado { background: #fef3c7; border-radius: 8px; padding: .6rem; } .ex-dica { background: #e0f2fe; border-radius: 8px; padding: .6rem; }
+.ex-entrada { max-width: 24rem; margin: 3rem auto; background: #fff; border-radius: 18px; padding: 1.4rem; display: flex; flex-direction: column; gap: .7rem; text-align: center; }
+.ex-entrada h1 { margin: 0; font-size: 1.5rem; color: #14532d; } .ex-entrada p { margin: 0; }
+.ex-entrada input { font: inherit; padding: .7rem; border: 2px solid #9ca3af; border-radius: 10px; }
+.ex-jogo .maplibregl-ctrl-group button { background: #fff; border: 0; border-radius: 0; padding: 0; }

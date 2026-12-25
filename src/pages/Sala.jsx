@@ -46,6 +46,7 @@ export default function Sala() {
         <Link to="/sala/turma?ver=equipes"><span>🏆</span><b>Equipes e placar</b><small>Formar grupos e marcar pontos</small></Link>
         <Link to="/sala/atividade/nova"><span>➕</span><b>Nova atividade</b><small>Uma lista serve para os quatro jogos</small></Link>
         <Link to="/sala/cidade"><span>🏙️</span><b>Cidade Cidadã</b><small>Jogo 3D de cidadania para a turma</small></Link>
+        <Link to="/sala/expedicao"><span>🧭</span><b>DUCAI Expedição</b><small>Mapas e missões de Geografia</small></Link>
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista && <PrepararOffline atividades={lista.filter((a) => !a.modelo)} turmas={turmas} />}
