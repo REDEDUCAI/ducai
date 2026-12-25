@@ -1161,10 +1161,6 @@ select t.sou('profA2') \g /dev/null
 select t.ok('material: colega vê e recebe a cópia', com_abrir(t.i('m1'))->'anexo'->'palavras'->0->>'palavra' = 'metade' and com_feed('todas', 'material')->0->'material'->>'tipo' = 'atividade' and com_feed('todas', 'material')->0->'anexo' is null);
 reset role;
 
-select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
-select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
-do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
-
 -- ===== Biblioteca de materiais (0344) =====
 reset role;
 insert into t.id(k) values ('b1'), ('b2');
@@ -1182,3 +1178,8 @@ select t.sou('cx') \g /dev/null
 select t.recusa('biblioteca: conta não liberada não lê', 'select com_biblioteca()', 'liberada');
 reset role;
 select t.ok('biblioteca: série do Médio não vira ano', com_nivel('1ª série', 'Matutino') = 10 and com_nivel('2ª série', 'Noturno') = 14 and com_nivel('6º ano', 'Matutino') = 6);
+reset role;
+
+select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
+select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;
+do $$ begin if exists (select 1 from t.resultado where not ok) then raise exception 'Há testes com erro.'; end if; end $$;
