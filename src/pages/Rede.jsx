@@ -114,7 +114,7 @@ export default function Rede() {
             <select value={ano} onChange={(e) => setAno(Number(e.target.value))}>{ANOS.map((a) => <option key={a}>{a}</option>)}</select>
           </label>
         </div>
-        <table>
+        <table className="em-cartoes">
           <thead><tr><th>Trimestre</th><th>Início</th><th>Fim</th></tr></thead>
           <tbody>{tris.map((t, i) => (
             <tr key={t.numero}><td><b>{t.numero}º trimestre</b></td>
