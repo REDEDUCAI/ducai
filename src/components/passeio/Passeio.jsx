@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { criarMapa } from './mapa'
-import { distancias, longe, tempo } from '../../lib/passeio'
+import { distancias, longe, tempo, meio } from '../../lib/passeio'
 import { url } from './desenhos'
 import { Missao } from '../museu/Museu'
 import '../museu/museu.css'
@@ -40,6 +40,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const [naCidade, setNaCidade] = useState(false)
   const [ponto, setPonto] = useState(null) // índice do ponto com a ficha aberta
   const [dist, setDist] = useState([]) // metros desde o ponto anterior
+  const [meios, setMeios] = useState([]) // trechos de mar
   const [municipio, setMunicipio] = useState(null)
   const [album, setAlbum] = useState(null) // número da foto aberta
   const [pergunta, setPergunta] = useState(null)
@@ -54,6 +55,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
       mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
       setDist(distancias(cidade))
+      setMeios(cidade.poi.map((_, i) => meio(cidade, i - 1, i)))
       setPronto(true)
     }).catch(() => setErro(true))
     return () => { saiu = true; window.speechSynthesis?.cancel(); mapa.current?.fim() }
@@ -105,7 +107,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <div className="ps-acao">{naCidade ? <button onClick={voltar}>← Mapa do Estado</button> : <button className="ps-forte" onClick={entrar}>Entrar em {sala.nome}</button>}</div>
           <nav className="ps-pontos" aria-label="Pontos do passeio">{pontos.map((o, i) => {
             const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
-            return <button key={o.id} onClick={() => ir(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], sala.cenario === 'guarapari-natureza' && i === pontos.length - 1)}</em>}<small>{r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ')}</small></span></button>
+            return <button key={o.id} onClick={() => ir(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ')}</small></span></button>
           })}</nav>
           {fim && <div className="ps-fim"><b>🎉 Passeio concluído: {certas} de 10!</b>
             {trilha.length > 0 && (falta.length ? aluno.aberta && <button onClick={abrirRetomada}>🔁 Trilha de Retomada</button>
@@ -125,7 +127,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           </>}
           <p><b>{ponto + 1}. {p.titulo}</b><br /><i>{p.autor}</i></p>
           <p>{p.sobre}</p>
-          {dist[ponto + 1] > 0 && <p className="ps-km">📏 Daqui até {pontos[ponto + 1].titulo}: cerca de {longe(dist[ponto + 1])} {sala.cenario === 'guarapari-natureza' ? 'pelo caminho' : 'em linha reta'}, {tempo(dist[ponto + 1], sala.cenario === 'guarapari-natureza' && ponto === pontos.length - 2)}.</p>}
+          {dist[ponto + 1] > 0 && <p className="ps-km">📏 Daqui até {pontos[ponto + 1].titulo}: cerca de {longe(dist[ponto + 1])} {sala.cenario === 'guarapari-natureza' ? 'pelo caminho' : 'em linha reta'}, {tempo(dist[ponto + 1], meios[ponto + 1])}.</p>}
           {!aluno.aberta && <p>Esta sessão está encerrada.</p>}
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}

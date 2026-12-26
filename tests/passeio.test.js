@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { passeio, PONTOS, distancias, longe, tempo } from '../src/lib/passeio.js'
+import { passeio, PONTOS, distancias, longe, tempo, meio } from '../src/lib/passeio.js'
 import { itens } from '../src/lib/retomada.js'
 import { registrosDaFeira } from '../src/lib/aprendizagemJogos.js'
 
@@ -74,7 +74,8 @@ test('distâncias entre os pontos saem da escala do mapa', () => {
   assert.equal(longe(1240), '1,2 km')
   assert.equal(tempo(400), '5 min a pé')
   assert.equal(tempo(4000), '6 min de carro')
-  assert.equal(tempo(4000, true), 'carro até Perocão e barco')
+  assert.equal(tempo(4000, meio({ porto: [0, 0], embarque: 1 }, 0, 1)), 'carro até Perocão e barco')
+  assert.equal(meio({ porto: [0, 0], embarque: 1 }, 1, 2), 'de barco')
   assert.equal(distancias({ poi: [[0, 0], [100, 0]], porto: [0, 100], areas: [], rota: [[[0, 0], [0, 100], [100, 0]]] })[1], (100 + Math.hypot(100, 100)) * 8)
 })
 

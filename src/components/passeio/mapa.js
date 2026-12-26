@@ -1,4 +1,4 @@
-import { comprimento, distancias, longe, tempo } from '../../lib/passeio'
+import { comprimento, distancias, longe, tempo, meio } from '../../lib/passeio'
 import { VIAJANTES } from './viajantes'
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
 // Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
@@ -193,6 +193,10 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (cidade.areas) { // a leste o mapa termina no mar: continua o mar até a borda da tela
       const leste = S(Math.max(...cidade.water.flat(2).map((p) => p[0])), 0)[0] - 26
       if (leste < W) { c.fillStyle = '#84b6b6'; c.fillRect(leste, 0, W - leste, H) }
+      if (cidade.sul) { // e ao sul, onde o barco vai até o navio afundado
+        const [x0, , y] = cidade.sul, [sx, sy] = S(x0 + 30, y - 30)
+        if (sy < H) { c.fillStyle = '#84b6b6'; c.fillRect(sx, sy, W - sx, H - sy) }
+      }
     }
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     onde = espalhar()
@@ -247,7 +251,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const aqui = parado ? onde[andando.no] : S(...andando.p), navegando = parado ? barco(andando.no) : andando.mar
       viajante(navegando ? [aqui[0], aqui[1] - 8] : aqui, navegando ? 0 : andando.t, andando.lado)
       if (navegando) barquinho(aqui, andando.lado, andando.t)
-      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, barco(andando.no))}`)
+      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, andando.meio)}`, andando.mar ? 112 : 78)
     }
     escala()
   }
@@ -261,6 +265,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       if (!cidade.porto) { trechos.push([[onde[i - 1], onde[i]], longe(metros[i])]); continue }
       const via = cidade.rota[i - 1], tela = (l) => l.map((p) => S(...p))
       if (!barco(i)) { trechos.push([tela(via), longe(metros[i])]); continue }
+      if (i > cidade.embarque) { trechos.push([tela(via), `⛵ ${longe(metros[i])} de barco`]); continue }
       const terra = via.slice(0, -cidade.mar), mar = via.slice(-(cidade.mar + 1))
       trechos.push([tela(terra), `${longe(comprimento(terra) * 8)} de carro`], [tela(mar), `⛵ ${longe(comprimento(mar) * 8)} de barco`])
     }
@@ -304,19 +309,33 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     }
     return placas
   }
-  const barco = (i) => Boolean(cidade.porto) && i === cidade.poi.length - 1 // Três Ilhas
+  const barco = (i) => Boolean(cidade.porto) && i >= cidade.embarque // das Três Ilhas em diante
   // pontos do caminho que ficam no mar (o fim do último trecho)
-  const noMar = () => new Set(cidade.porto ? cidade.rota.at(-1).slice(-(cidade.mar + 1)).map(String) : [])
+  const noMar = () => new Set(cidade.porto ? [...cidade.rota[cidade.embarque - 1].slice(-(cidade.mar + 1)), ...cidade.rota.slice(cidade.embarque).flat()].map(String) : [])
+  // escuna de dois mastros, vista de lado, com a proa para onde vai
   function barquinho([x, y], lado, t) {
-    c.save(); c.translate(x, y + Math.sin(t * 4) * 2); c.scale(1.8 * lado, 1.8)
-    c.lineWidth = 1.2; c.strokeStyle = INK
-    c.fillStyle = '#b3261e'; c.beginPath(); c.moveTo(-20, -8); c.lineTo(22, -8); c.lineTo(14, 3); c.lineTo(-14, 3); c.closePath(); c.fill(); c.stroke()
-    c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-24, 5); c.quadraticCurveTo(-12, 1, 0, 5); c.quadraticCurveTo(12, 9, 24, 4); c.stroke()
+    const forma = (pts, cor) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.fillStyle = cor; c.fill(); c.stroke() }
+    c.save(); c.translate(x, y + Math.sin(t * 4) * 2); c.scale(1.8 * lado, 1.8); c.lineJoin = c.lineCap = 'round'
+    c.strokeStyle = '#4a3320'
+    c.lineWidth = 1.6
+    for (const [mx, alto] of [[-13, 46], [13, 52]]) { c.beginPath(); c.moveTo(mx, -6); c.lineTo(mx, -alto); c.stroke() }
+    c.beginPath(); c.moveTo(26, -10); c.lineTo(40, -17); c.stroke() // gurupés
+    c.lineWidth = .9
+    for (const [mx, alto] of [[-13, 46], [13, 52]]) { // velas cheias de vento, atrás de cada mastro
+      c.beginPath(); c.moveTo(mx - 1, -alto + 5); c.quadraticCurveTo(mx - 14, -alto + 20, mx - 17, -14); c.quadraticCurveTo(mx - 9, -11, mx - 1, -13); c.closePath(); c.fillStyle = '#fdf6e3'; c.fill(); c.stroke()
+      forma([[mx, -alto], [mx + 9, -alto + 3], [mx, -alto + 6]], '#b3261e') // bandeirola
+    }
+    forma([[15, -46], [39, -17], [15, -14]], '#f6e7c1') // vela de proa
+    c.beginPath(); c.moveTo(-31, -15); c.lineTo(-22, -11); c.lineTo(20, -10); c.lineTo(33, -13); c.quadraticCurveTo(28, 1, 16, 4); c.lineTo(-18, 4); c.quadraticCurveTo(-28, 0, -31, -15); c.closePath()
+    c.fillStyle = '#8a4b23'; c.fill(); c.lineWidth = 1.2; c.stroke()
+    c.strokeStyle = '#f4d285'; c.lineWidth = 2; c.beginPath(); c.moveTo(-27, -7); c.quadraticCurveTo(0, -3, 29, -7); c.stroke()
+    c.fillStyle = '#4a3320'; for (const px of [-16, -6, 4, 14]) { c.beginPath(); c.arc(px, -1, 1.4, 0, 7); c.fill() }
+    c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-38, 5); c.quadraticCurveTo(-20, 0, -4, 5); c.quadraticCurveTo(14, 10, 38, 3); c.stroke()
     c.restore()
   }
-  function balao([x, y], t) {
+  function balao([x, y], t, alto = 78) {
     c.font = '700 15px Georgia,serif'; c.textAlign = 'center'
-    const w = c.measureText(t).width + 24, cx = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x)), base = Math.max(48, y - 78)
+    const w = c.measureText(t).width + 24, cx = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x)), base = Math.max(48, y - alto)
     c.shadowColor = '#0007'; c.shadowBlur = 8; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(cx - w / 2, base - 32, w, 32, 12); c.fill(); c.shadowColor = 'transparent'
     c.beginPath(); c.moveTo(x - 8, base - 1); c.lineTo(x, base + 11); c.lineTo(x + 8, base - 1); c.fill()
     c.fillStyle = '#7a1a14'; c.fillText(t, cx, base - 11)
@@ -327,7 +346,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const i = indo ? andando.no : andando ? andando.no + 1 : 1
     if (i >= cidade.poi.length) return 'Você está no último ponto'
     const m = indo ? andando.falta : metros[i]
-    return `${andando ? 'Até o' : 'Do ponto 1 ao'} ponto ${i + 1}: ${longe(indo ? m * (1 - andando.s) : m)} · ${tempo(m, barco(i))}`
+    return `${andando ? 'Até o' : 'Do ponto 1 ao'} ponto ${i + 1}: ${longe(indo ? m * (1 - andando.s) : m)} · ${tempo(m, indo ? andando.meio : meio(cidade, i - 1, i))}`
   }
   // escala no canto do mapa, para mostrar o tamanho real dos caminhos
   function escala() {
@@ -386,7 +405,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
     const falta = distancias(cidade).slice(Math.min(de, i) + 1, Math.max(de, i) + 1).reduce((a, b) => a + b, 0)
-    andando = { no: i, p: t[0], t: 0, s: 0, falta, lado: andando?.lado || 1 }
+    andando = { no: i, p: t[0], t: 0, s: 0, falta, meio: meio(cidade, de, i), lado: andando?.lado || 1 }
     v.z = Math.max(v.z, (W < 600 ? .9 : 1.25) * (cidade.areas ? 1.6 : 1)); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const mar = noMar()

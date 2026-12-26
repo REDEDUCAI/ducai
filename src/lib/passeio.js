@@ -338,6 +338,12 @@ const NATUREZA = [
       materia('https://iema.es.gov.br/media/Not%C3%ADcias/Tr%C3%AAs%20Ilhas%20-%20Carnaval%202024%20%284%29-1.jpeg', 'IEMA (Governo do ES)', 'Barco no mar verde das Três Ilhas'),
       materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg', 'IEMA (Governo do ES)', 'Placa com o que é proibido nas ilhas'),
     ] },
+  { id: 'victory', titulo: 'Naufrágio do Victory 8B', autor: 'Recife artificial, afundado em 2003', desenho: 'naufragio',
+    sobre: 'Navio cargueiro afundado de propósito para servir de abrigo à vida marinha, entre as ilhas Rasas e a ilha Escalvada.',
+    historia: ['O Victory 8B era um navio cargueiro de cerca de 90 metros, construído em 1975. Depois de apreendido pela Justiça, foi afundado de forma controlada em 3 de julho de 2003, para formar um recife artificial. O casco repousa a cerca de 34 metros de profundidade.',
+      'Peixes e outros seres marinhos passaram a viver no navio. Guarapari tem, pela Lei federal nº 15.004, de 2024, o título de Capital Nacional da Biodiversidade Marinha. O título é do município, e não só deste ponto.'],
+    fonte: 'Naufrágios do Brasil, Brasil Mergulho e Lei federal nº 15.004/2024',
+    links: [['O navio no site Naufrágios do Brasil', 'https://www.naufragiosdobrasil.com.br/naufragio/naufragio-do-victory-8b/'], ['Lei nº 15.004/2024 no Planalto', 'https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Lei/L15004.htm']], fotos: [] },
 ]
 const obraDe = (id) => {
   const p = [...PONTOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
@@ -382,6 +388,7 @@ const MISSOES_NATUREZA = [
   ['ilhas',
     [ECO, 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.'],
     [UC, 'O que é um mergulho contemplativo?', 'Observar sem retirar nada', 'Pescar com arpão no fundo', 'Recolher conchas e corais', 'Riscar as pedras do fundo', 'Contemplar é olhar com atenção, sem mexer.', 'A palavra lembra observar.']],
+  ['victory'],
 ]
 
 const MISSOES_SUL = [
@@ -515,6 +522,12 @@ export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES
 // Com porto (trilha da natureza), a distância acompanha o caminho desenhado: estradas e, até as ilhas, o mar.
 export const comprimento = (linha) => linha.slice(1).reduce((t, q, n) => t + Math.hypot(q[0] - linha[n][0], q[1] - linha[n][1]), 0)
 export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? comprimento(cidade.porto ? cidade.rota[i - 1] : [cidade.poi[i - 1], p]) * (cidade.areas ? 8 : 1) : 0))
+// Como se vai de um ponto a outro quando há trecho de mar: o embarque fica no caminho até o ponto `cidade.embarque`.
+export const meio = (cidade, de, ate) => {
+  const a = Math.min(de, ate), b = Math.max(de, ate), e = cidade.embarque
+  if (!cidade.porto || b < e) return null
+  return a < e ? 'carro até Perocão e barco' : 'de barco'
+}
 // Tempo estimado: trechos em metros a pé (cerca de 5 km/h); em quilômetros, de carro (cerca de 40 km/h). Até as ilhas se vai de barco.
-export const tempo = (m, barco) => (barco ? 'carro até Perocão e barco' : m < 975 ? `${Math.max(1, Math.round(m / 80))} min a pé` : `${Math.max(2, Math.round(m / 670))} min de carro`)
+export const tempo = (m, meio) => meio || (m < 975 ? `${Math.max(1, Math.round(m / 80))} min a pé` : `${Math.max(2, Math.round(m / 670))} min de carro`)
 export const longe = (m) => (m < 975 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`)
