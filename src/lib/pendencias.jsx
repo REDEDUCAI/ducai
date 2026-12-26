@@ -81,7 +81,15 @@ export function PendenciasProvider({ perfil, children }) {
     n.denuncias = den.data || 0
     setP({ ...n, total: n.respostasRede.length + (n.denuncias ? 1 : 0) + n.lembretes.length + n.recomposicoes.length + n.cadastros.length + n.paraAprovar.length + n.devolvidos.length + n.aprovados.length + n.ocorrencias.length + (n.relatorio ? 1 : 0) + n.alertas.length + n.inconsistencias.length + (n.buscaAtiva ? 1 : 0) + n.paralelas.length + n.encPendentes + n.encDevolutivas + n.plHoje.length + n.docsNovos.length + (n.plAtrasados ? 1 : 0) })
   }
-  useEffect(() => { recarregar(); const t = setInterval(recarregar, 120000); return () => clearInterval(t) }, [perfil.id, autonomo, perfil.escola_ativa_id])
+  // Com a aba escondida não consulta o banco; ao voltar, atualiza se passou o intervalo
+  useEffect(() => {
+    let ultima = Date.now()
+    const ler = () => { if (document.hidden || Date.now() - ultima < 115000) return; ultima = Date.now(); recarregar() }
+    recarregar()
+    const t = setInterval(ler, 120000)
+    document.addEventListener('visibilitychange', ler)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', ler) }
+  }, [perfil.id, autonomo, perfil.escola_ativa_id])
   return <Ctx.Provider value={{ ...p, recarregar }}>{children}</Ctx.Provider>
 }
 export const marcarAprovadosVistos = (ids) => localStorage.setItem('ducai-aprovados-vistos', JSON.stringify([...new Set([...JSON.parse(localStorage.getItem('ducai-aprovados-vistos') || '[]'), ...ids])].slice(-200)))
