@@ -50,7 +50,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     Promise.all([ler('/passeio/es.json'), ler(`/passeio/${sala.cenario}.json`)]).then(([es, cidade]) => {
       if (saiu) return
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
-      mapa.current = criarMapa(tela.current, { es, cidade, fundo }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
+      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
       setPronto(true)
     }).catch(() => setErro(true))
     return () => { saiu = true; window.speechSynthesis?.cancel(); mapa.current?.fim() }

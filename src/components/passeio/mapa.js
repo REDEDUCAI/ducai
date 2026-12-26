@@ -1,3 +1,4 @@
+import { VIAJANTES } from './viajantes'
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
 // Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
 import { url, NOMES } from './desenhos.js'
@@ -42,7 +43,7 @@ const CIDADES = [['Vitória', 'em breve', 'palacio'], ['Vila Velha', 'em breve',
 // posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
 const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
 
-export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
+export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
   const c = cv.getContext('2d')
   let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
   const dedos = new Map(); let arrasto = null
@@ -176,13 +177,9 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   }
   function viajante([x, y], t) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
-    c.save(); c.translate(x, y); c.scale(1.5, 1.5); c.lineCap = 'round'
+    c.save(); c.translate(x, y); c.scale(1.8, 1.8); c.lineCap = 'round'; c.lineJoin = 'round'
     c.fillStyle = '#0004'; c.beginPath(); c.ellipse(0, 0, 10, 3.5, 0, 0, 7); c.fill()
-    c.strokeStyle = '#3d2a1c'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-2, -9); c.lineTo(-2 + passo * 4, -1); c.moveTo(2, -9); c.lineTo(2 - passo * 4, -1); c.stroke()
-    P(c, [[-6, -8 - sobe], [-4.5, -20 - sobe], [4.5, -20 - sobe], [6, -8 - sobe]], '#1f5f7a', '#14333f')
-    P(c, [[3, -19 - sobe], [8, -18 - sobe], [8, -11 - sobe], [4, -11 - sobe]], '#a4492a', '#3d2a1c')
-    c.fillStyle = '#a9714b'; c.beginPath(); c.arc(0, -24.5 - sobe, 4.8, 0, 7); c.fill()
-    c.fillStyle = '#e8c35f'; c.strokeStyle = '#3d2a1c'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -27.5 - sobe, 8.5, 3, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -28 - sobe, 4.2, Math.PI, 0); c.fill(); c.stroke()
+    ;(VIAJANTES[personagem] || VIAJANTES.guarapari)(c, passo, sobe)
     c.restore()
   }
 
