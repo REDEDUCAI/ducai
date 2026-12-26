@@ -7,6 +7,9 @@ import { montar, ANOS } from './museu.js'
 // fotos de uso livre do Wikimedia Commons, carregadas ao abrir a ficha
 const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · CC BY-SA 4.0 · Wikimedia Commons` })
 
+// fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
+const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', ibge: true })
+
 export const PONTOS = [
   { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium',
     sobre: 'O prédio do Radium Hotel e o seu entorno são tombados pelo Conselho Estadual de Cultura do Espírito Santo. Entorno é a área em volta, que também recebe cuidado.',
@@ -16,6 +19,8 @@ export const PONTOS = [
     ],
     fonte: 'Governo do Estado do ES (es.gov.br) e jornal A Gazeta',
     fotos: [
+      antiga(37440, 'Antiga: a entrada do hotel'),
+      antiga(37419, 'Antiga: o hotel e o jardim'),
       foto('b/b0/Radium_Hotel_-_Guarapari.jpg/960px-Radium_Hotel_-_Guarapari.jpg', 'Túllio F', 'Fachada, durante obras'),
     ] },
   { id: 'ruinas', titulo: 'Ruínas da Igreja de Guarapari', autor: 'Tombadas pelo Estado (CEC), 11/1989', desenho: 'ruinas',
@@ -32,6 +37,7 @@ export const PONTOS = [
       foto('3/3f/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_da_torre.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_da_torre.jpg', 'José Luiz Pizzol', 'Detalhe da torre'),
       foto('f/f3/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg', 'José Luiz Pizzol', 'As paredes de pedra'),
       foto('3/3b/Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG/960px-Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG', 'Túllio F', 'Vista da rua'),
+      antiga(37424, 'Antiga: a fachada e a torre'),
     ] },
   { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja',
     sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.',
@@ -58,6 +64,7 @@ export const PONTOS = [
     ],
     fonte: 'Secult-ES e Prefeitura de Guarapari, reunidas no iPatrimônio',
     fotos: [
+      antiga(37417, 'Antiga: o poço e sua cúpula'),
     ] },
 ]
 const obraDe = (id) => {
