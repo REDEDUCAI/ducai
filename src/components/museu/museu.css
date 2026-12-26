@@ -36,6 +36,8 @@
 .mu .mu-pista { position: absolute; border-radius: 50%; width: 2.8rem; height: 2.8rem; padding: 0; background: rgba(255,255,255,.14); backdrop-filter: blur(2px); animation: mu-flutua 3.5s ease-in-out infinite; z-index: 2; }
 .mu-balao { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(22rem, 85%); margin: 0; background: #fff; color: #1e1b4b; border-radius: 18px; padding: .9rem; font-weight: 700; text-align: center; z-index: 3; cursor: pointer; box-shadow: 0 0 40px rgba(196,181,253,.8); }
 @media (max-width: 40rem) { .mu-ficha { top: 5.4rem; } .mu-msg { top: 5.4rem; } .mu-fim { top: 6rem; } .mu-topo { font-size: .9rem; } }
+/* No celular o nome da sala ocupa a primeira linha; ano, pontos e botões ficam juntos na segunda */
+@media (max-width: 40rem) { .mu-topo { gap: .25rem .6rem; } .mu-topo > b { flex-basis: 100%; text-align: center; } }
 .mu-lanterna { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 6.5rem at var(--x) var(--y), transparent 60%, rgba(0,0,0,.94) 100%); }
 .fr-pagina.mu-entrada { background: radial-gradient(circle at 50% 20%, #4c1d95, #0c0a1d 70%); }
 @keyframes mu-pulsa { 50% { box-shadow: 0 0 28px #f9a8d4; } }
