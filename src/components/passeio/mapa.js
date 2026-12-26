@@ -103,7 +103,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   // As ruas e os prédios são desenhados uma vez só numa folha à parte; andar e arrastar só copiam a folha (fica suave)
   function preparar() {
     if (camada) return camada
-    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1])]
+    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1]), ...(cidade.areas ? cidade.water.flat(2) : [])]
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
     for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
     x0 -= 40; y0 -= 60; x1 += 40; y1 += 40
