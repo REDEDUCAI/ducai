@@ -2,6 +2,13 @@
 // Dados do Supabase nunca são guardados aqui.
 const CACHE = 'ducai-v3'
 const SALA = 'ducai-sala' // conteúdo da Sala sem internet: não é apagado na troca de versão
+const ATUAIS = [] // arquivos de /assets/ desta versão (preenchido na publicação, em vite.config.js)
+// Apaga do aparelho o código de versões antigas, que se acumulava a cada atualização
+const limpar = () => caches.open(CACHE).then(async (c) => {
+  if (!ATUAIS.length) return
+  const atuais = new Set(ATUAIS)
+  for (const req of await c.keys()) { const p = new URL(req.url).pathname; if (p.startsWith('/assets/') && !atuais.has(p)) await c.delete(req) }
+})
 // Durante a troca de versão, o servidor pode devolver a página inicial (HTML) no lugar de um arquivo que ainda não chegou.
 // Essa resposta nunca é guardada: o arquivo é pedido de novo, por fora de qualquer cópia antiga.
 const certo = (r) => r.ok && !(r.headers.get('content-type') || '').includes('text/html')
@@ -17,7 +24,7 @@ async function arquivo(req) {
   return r
 }
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/icone-192.png', '/logo-horizontal.jpg']))) })
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== SALA).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== SALA).map((k) => caches.delete(k)))).then(limpar).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/agenda/')) return
