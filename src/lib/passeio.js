@@ -512,5 +512,9 @@ const porAno = Object.fromEntries(ANOS.flatMap((a) => TRILHAS.map((t, i) => [`${
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }
 
 // Distâncias em linha reta entre os pontos. No mapa das trilhas de natureza e praias, 1 unidade = 8 m; no cultural, 1 m.
-export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? Math.hypot(p[0] - cidade.poi[i - 1][0], p[1] - cidade.poi[i - 1][1]) * (cidade.areas ? 8 : 1) : 0))
+// Com porto (trilha da natureza), a distância acompanha o caminho desenhado: estradas e, até as ilhas, o mar.
+export const comprimento = (linha) => linha.slice(1).reduce((t, q, n) => t + Math.hypot(q[0] - linha[n][0], q[1] - linha[n][1]), 0)
+export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? comprimento(cidade.porto ? cidade.rota[i - 1] : [cidade.poi[i - 1], p]) * (cidade.areas ? 8 : 1) : 0))
+// Tempo estimado: trechos em metros a pé (cerca de 5 km/h); em quilômetros, de carro (cerca de 40 km/h). Até as ilhas se vai de barco.
+export const tempo = (m, barco) => (barco ? 'carro até Perocão e barco' : m < 975 ? `${Math.max(1, Math.round(m / 80))} min a pé` : `${Math.max(2, Math.round(m / 670))} min de carro`)
 export const longe = (m) => (m < 975 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`)
