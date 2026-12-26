@@ -42,11 +42,19 @@ test('nenhuma foto se repete nos carrosséis', () => {
   assert.equal(new Set(todas).size, todas.length)
 })
 
+const ciGe = [...ler('curriculo/CI.json'), ...ler('curriculo/GE.json')]
+
+test('Passeio: nenhuma foto se repete entre as duas trilhas', () => {
+  const todas = [1, 2].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
+  assert.equal(new Set(todas).size, todas.length)
+})
+
 test('Passeio Natureza: pontos no mapa, 10 missões e história com fonte', () => {
   const cidade = ler('passeio/guarapari-natureza.json')
   for (const ano of [6, 7, 8, 9]) {
     assert.equal(passeio.BANCO[`${ano}-2`].length, 10)
     const sala = passeio.salaDe(ano, 2)
+    for (const h of passeio.habilidadesDe(ano, 2)) assert.ok(ciGe.some((x) => x.c === h && x.a.includes(ano)), `${h} ${ano}`)
     assert.equal(cidade.poi.length, sala.obras.length)
     assert.equal(cidade.rota.length, cidade.poi.length - 1)
     for (const p of sala.obras.map(passeio.obraDe)) assert.ok(p.historia.length === 2 && p.fonte)

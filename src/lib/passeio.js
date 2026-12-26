@@ -1,4 +1,4 @@
-// Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Atividade de Arte.
+// Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Trilha Cultural (Arte) e trilha Natural (Ciências e Geografia).
 // Fatos das missões: IPHAN (bens tombados no ES), Secult-ES (lista do Conselho Estadual de Cultura, 30/03/2023) e Decreto-Lei 25/1937.
 import { montar, ANOS } from './museu.js'
 
@@ -116,12 +116,55 @@ export const PONTOS = [
 ]
 // Segundo passeio: a natureza protegida. Nomes, leis e números vêm das fontes citadas em cada ponto.
 const NATUREZA = [
+  { id: 'meaipe', titulo: 'Praia de Meaípe', autor: 'Antiga aldeia de pescadores', desenho: 'praia',
+    sobre: 'Praia de ondas fracas e areia grossa, margeada por castanheiras.',
+    historia: ['Meaípe nasceu como aldeia de pescadores. O mar tem ondas fracas, a areia é grossa e a orla é acompanhada por castanheiras.',
+      'O lugar mostra como a natureza e o trabalho das pessoas se encontram: o mar dá sustento e também atrai visitantes, por isso a praia precisa de cuidado o ano inteiro.'],
+    fonte: 'Governo do Espírito Santo (es.gov.br, turismo)',
+    links: [['Guarapari no portal do Governo do ES', 'https://www.es.gov.br/turismo/regiao-metropolitana']],
+    fotos: [
+      foto('e/ea/Praia_de_Mea%C3%ADpe_-_Guarapari.jpg/960px-Praia_de_Mea%C3%ADpe_-_Guarapari.jpg', 'Túllio F', 'A praia de Meaípe'),
+      foto('4/4f/Praia_de_Mea%C3%ADpe.jpg/960px-Praia_de_Mea%C3%ADpe.jpg', 'Túllio F', 'O mar de Meaípe no fim do dia'),
+    ] },
+  { id: 'enseada', titulo: 'Enseada Azul', autor: 'Guaibura, Bacutia, Mucunã e Peracanga', desenho: 'praia',
+    sobre: 'Conjunto de praias de areia branca e fina e água muito cristalina.',
+    historia: ['A Enseada Azul reúne as praias de Guaibura, Bacutia, Mucunã e Peracanga, com areia branca e fina e água muito clara.',
+      'A cerca de 300 metros da areia está o naufrágio de um navio cargueiro alemão, de 1942. O fundo do mar também guarda história.'],
+    fonte: 'Governo do Espírito Santo (es.gov.br, turismo)',
+    links: [['Guarapari no portal do Governo do ES', 'https://www.es.gov.br/turismo/regiao-metropolitana']],
+    fotos: [
+      foto('b/be/VitorJubini_PraiadaBacutia_Guarapari_ES_%2841584941572%29.jpg/960px-VitorJubini_PraiadaBacutia_Guarapari_ES_%2841584941572%29.jpg', 'Vitor Jubini / MTur Destinos', 'Areia, mar e morro na Bacutia', 'Domínio público'),
+      foto('6/68/MarceloMoryan_Bacutia_Guarapari_ES_%2840200276914%29.jpg/960px-MarceloMoryan_Bacutia_Guarapari_ES_%2840200276914%29.jpg', 'Marcelo Moryan / MTur Destinos', 'A curva da praia vista do alto', 'Domínio público'),
+      foto('2/2c/Ref%C3%BAgio_em_Guarapari.jpg/960px-Ref%C3%BAgio_em_Guarapari.jpg', 'Luana Coelho Felix', 'Coqueiro e mar calmo', 'CC BY-SA 3.0'),
+      foto('2/21/MarceloMoryan_EnseadaAzul_Guarapari_ES_%2840909065661%29.jpg/960px-MarceloMoryan_EnseadaAzul_Guarapari_ES_%2840909065661%29.jpg', 'Marcelo Moryan / MTur Destinos', 'A Enseada Azul vista do céu', 'Domínio público'),
+    ] },
+  { id: 'areiapreta', titulo: 'Areia Preta, Castanheiras e Namorados', autor: 'Praias do centro de Guarapari', desenho: 'praia',
+    sobre: 'Praias vizinhas, com areia monazítica, pedras e piscinas naturais na maré baixa.',
+    historia: ['A Praia da Areia Preta tem ondas fracas e areia dourada e escura. É a principal praia de areia monazítica da cidade.',
+      'As praias das Castanheiras e dos Namorados são separadas por pedras grandes, que formam piscinas naturais com peixinhos na maré baixa.'],
+    fonte: 'Governo do Espírito Santo (es.gov.br, turismo)',
+    links: [['Guarapari no portal do Governo do ES', 'https://www.es.gov.br/turismo/regiao-metropolitana']],
+    fotos: [
+      foto('7/73/MarceloMoryan_PraiaDasCastanheiras_PraiaDaAreiaPreta_Guarapari_ES_%2840200273404%29.jpg/960px-MarceloMoryan_PraiaDasCastanheiras_PraiaDaAreiaPreta_Guarapari_ES_%2840200273404%29.jpg', 'Marcelo Moryan / MTur Destinos', 'Castanheiras e Areia Preta vistas do alto', 'Domínio público'),
+      foto('1/18/Praia_das_Castanheiras_by_Diego_Baravelli.jpg/960px-Praia_das_Castanheiras_by_Diego_Baravelli.jpg', 'Diego Baravelli', 'Piscinas naturais nas Castanheiras'),
+      foto('0/01/Praia_das_Castanheiras.jpg/960px-Praia_das_Castanheiras.jpg', 'Gutoaz', 'Sombra das castanheiras', 'CC BY 4.0'),
+    ] },
   { id: 'concha', titulo: "Reserva Concha D'Ostra", autor: 'Reserva de Desenvolvimento Sustentável, Lei estadual 8.464/2007', desenho: 'mangue',
     sobre: 'Manguezal e trechos de Mata Atlântica protegidos, onde comunidades tradicionais vivem da pesca e da coleta.',
     historia: ['A reserva foi criada pela Lei estadual nº 8.464, de 2007, e tem cerca de 953 hectares. O manguezal funciona como berçário natural de peixes e crustáceos.',
       'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
     fonte: 'Governo do Espírito Santo e IEMA',
     links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [] },
+  { id: 'praiadomorro', titulo: 'Praia do Morro', autor: 'Cerca de 4 quilômetros de praia', desenho: 'praia',
+    sobre: 'Praia extensa, de areia clara e fina, ao lado do Morro da Pescaria.',
+    historia: ['A Praia do Morro tem cerca de 4 quilômetros, com areia clara, fina e solta.',
+      'Em uma ponta as ondas são fortes e na outra as águas são calmas. Com muitos visitantes, o cuidado com o lixo é de todos.'],
+    fonte: 'Governo do Espírito Santo (es.gov.br, turismo)',
+    links: [['Guarapari no portal do Governo do ES', 'https://www.es.gov.br/turismo/regiao-metropolitana']],
+    fotos: [
+      foto('0/04/Praia_do_Morro.jpg/960px-Praia_do_Morro.jpg', 'Bruno Matos', 'Areia e mar na Praia do Morro', 'CC BY-SA 3.0'),
+      foto('1/12/MarceloMoryan_PraiadoMorro_Guarapari_ES03_%2840733208525%29.jpg/960px-MarceloMoryan_PraiadoMorro_Guarapari_ES03_%2840733208525%29.jpg', 'Marcelo Moryan / MTur Destinos', 'A praia no verão, vista do alto', 'Domínio público'),
+    ] },
   { id: 'pescaria', titulo: 'Morro da Pescaria', autor: 'Parque Natural Municipal de Guarapari', desenho: 'morro',
     sobre: 'Parque municipal na ponta da Praia do Morro, com mata, costões e pequenas praias.',
     historia: ['O Parque Natural Municipal Morro da Pescaria fica na Praia do Morro e é administrado pelo município. O plano de manejo, que organiza o cuidado e o uso do parque, foi aprovado pela Instrução Normativa nº 004/2019 da Secretaria Municipal de Meio Ambiente.',
@@ -191,24 +234,33 @@ const MISSOES = [
     ['34', 'Qual atitude ajuda a preservar um monumento assim?', 'Não riscar e não jogar lixo', 'Escrever o nome na parede', 'Levar uma pedra de lembrança', 'Subir na cúpula para a foto', 'Preservar o patrimônio é tarefa de toda a comunidade.', 'Pense no que mantém o lugar inteiro.']],
 ]
 
+// Habilidade de Ciências ou de Geografia do ano do estudante (códigos das Orientações Curriculares 2026 da SEDU-ES)
+const ECO = { 6: 'EF06GE11/ES', 7: 'EF07CI07', 8: 'EF08CI16', 9: 'EF09CI12/ES' }
+const UC = { 6: 'EF06GE11/ES', 7: 'EF07GE12/ES', 8: 'EF08CI16', 9: 'EF09CI13' }
+const PAISAGEM = { 6: 'EF06GE01/ES', 7: 'EF07GE11/ES', 8: 'EF08CI16', 9: 'EF09CI13' }
+
 const MISSOES_NATUREZA = [
+  ['meaipe',
+    [PAISAGEM, 'Meaípe nasceu como que tipo de lugar?', 'Uma aldeia de pescadores', 'Uma cidade industrial', 'Uma fazenda de gado', 'Uma vila de mineradores', 'O modo de vida ligado ao mar faz parte da paisagem.', 'Pense no que o mar oferece.']],
+  ['enseada',
+    [PAISAGEM, 'O que há no fundo do mar perto da Enseada Azul?', 'O naufrágio de um cargueiro', 'Um vulcão em atividade', 'Uma mina de carvão', 'Uma geleira antiga', 'É um navio alemão que afundou em 1942.', 'Leia a história do ponto.']],
+  ['areiapreta',
+    [ECO, 'O que se forma entre as pedras na maré baixa?', 'Piscinas naturais', 'Dunas de neve', 'Cachoeiras de rio', 'Campos de capim', 'A água fica presa entre as pedras e abriga peixinhos.', 'Pense no que sobra quando o mar recua.']],
   ['concha',
-    ['34', 'O saber de catar caranguejo e pescar, passado entre gerações, é o quê?', 'Parte da cultura do lugar', 'Coisa sem nenhum valor', 'Um costume de outro país', 'Uma regra só das escolas', 'Modos de fazer e de viver também são patrimônio cultural.', 'Patrimônio não é só prédio.'],
-    ['31', 'O que significa desenvolvimento sustentável nessa reserva?', 'Usar sem destruir o ambiente', 'Pescar tudo de uma só vez', 'Aterrar o mangue e construir', 'Proibir as famílias de viver ali', 'A ideia é unir o sustento das famílias à preservação.', 'Pense no amanhã.']],
+    [UC, 'O que significa desenvolvimento sustentável nessa reserva?', 'Usar sem destruir o ambiente', 'Pescar tudo de uma só vez', 'Aterrar o mangue e construir', 'Proibir as famílias de viver ali', 'A ideia é unir o sustento das famílias à preservação.', 'Pense no amanhã.']],
+  ['praiadomorro',
+    [PAISAGEM, 'Qual atitude evita que o lixo chegue ao mar?', 'Recolher o próprio lixo', 'Enterrar o lixo na areia', 'Deixar para a maré levar', 'Jogar atrás das pedras', 'O lixo na areia vai para o mar e prejudica os animais.', 'Pense no caminho da água.']],
   ['pescaria',
-    ['34', 'Quem administra o Parque do Morro da Pescaria?', 'O município de Guarapari', 'O governo de outro país', 'Uma escola de outra cidade', 'Os turistas de cada verão', 'É um Parque Natural Municipal.', 'Leia a linha abaixo do nome do ponto.'],
-    ['34', 'Qual atitude preserva um parque natural?', 'Levar o lixo de volta', 'Levar conchas para casa', 'Abrir um atalho na mata', 'Alimentar os bichos soltos', 'Cuidar do patrimônio natural é tarefa de todos.', 'Pense no que não deixa marcas.']],
+    [UC, 'Qual atitude preserva um parque natural?', 'Levar o lixo de volta', 'Levar conchas para casa', 'Abrir um atalho na mata', 'Alimentar os bichos soltos', 'Cuidar do patrimônio natural é tarefa de todos.', 'Pense no que não deixa marcas.']],
   ['setiba',
-    ['34', 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.']],
+    [UC, 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.']],
   ['vinha',
-    ['34', 'Que vegetação o Parque Paulo César Vinha protege?', 'A restinga', 'A caatinga', 'A geleira', 'O pampa', 'A restinga cresce nos terrenos arenosos junto ao mar.', 'Ela fica perto da praia.'],
-    ['34', 'A Constituição inclui no patrimônio cultural quais sítios?', 'Os de valor paisagístico e ecológico', 'Apenas os que têm igreja antiga', 'Somente os que ficam nas capitais', 'Nenhum lugar ao ar livre do país', 'O artigo 216 cita sítios de valor paisagístico e ecológico.', 'A natureza também guarda memória.'],
-    ['31', 'Como a arte pode ajudar a proteger uma paisagem?', 'Mostrando sua beleza e valor', 'Riscando nomes nas pedras', 'Pintando as árvores com tinta', 'Trocando a mata por cartazes', 'Fotos, desenhos e canções fazem as pessoas conhecer e cuidar.', 'Pense em uma exposição.']],
+    [ECO, 'Que vegetação o Parque Paulo César Vinha protege?', 'A restinga', 'A caatinga', 'A geleira', 'O pampa', 'A restinga cresce nos terrenos arenosos junto ao mar.', 'Ela fica perto da praia.'],
+    [UC, 'Para que serve um parque estadual como este?', 'Proteger a vida e o ambiente', 'Construir prédios à beira-mar', 'Extrair areia para as obras', 'Criar gado perto das lagoas', 'Unidades de conservação protegem a biodiversidade.', 'Pense nas plantas e nos animais.']],
   ['ilhas',
-    ['31', 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.'],
-    ['34', 'O que é um mergulho contemplativo?', 'Observar sem retirar nada', 'Pescar com arpão no fundo', 'Recolher conchas e corais', 'Riscar as pedras do fundo', 'Contemplar é olhar com atenção, sem mexer.', 'A palavra lembra observar.']],
+    [ECO, 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.']],
 ]
 
-export const CIDADES = [[1, 'Guarapari · Centro histórico'], [2, 'Guarapari · Natureza']]
-const porAno = Object.fromEntries(ANOS.flatMap((a) => [[`${a}-1`, ['Guarapari', 'guarapari', MISSOES]], [`${a}-2`, ['Guarapari · Natureza', 'guarapari-natureza', MISSOES_NATUREZA]]]))
+export const CIDADES = [[1, 'Guarapari · Trilha Cultural'], [2, 'Guarapari · Trilha Natural']]
+const porAno = Object.fromEntries(ANOS.flatMap((a) => [[`${a}-1`, ['Guarapari · Trilha Cultural', 'guarapari', MISSOES]], [`${a}-2`, ['Guarapari · Trilha Natural', 'guarapari-natureza', MISSOES_NATUREZA]]]))
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }
