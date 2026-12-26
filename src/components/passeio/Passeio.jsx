@@ -189,7 +189,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
               <img key={p.id} className={'ps-foto' + (p.fotos[0].antiga ? ' ps-antiga' : '')} crossOrigin={p.fotos[0].direta ? undefined : 'anonymous'} src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
               <span>📷 {p.fotos.length === 1 ? 'Ampliar' : `${p.fotos.length} fotos`}</span>
             </button>
-            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}>{f.pesada ? <span>📷 {i + 1}</span> : <img className={f.antiga ? 'ps-antiga' : ''} crossOrigin={f.direta ? undefined : 'anonymous'} loading="lazy" src={f.src} alt="" />}</button>)}</div>}
+            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}><img className={f.antiga ? 'ps-antiga' : ''} crossOrigin={f.direta ? undefined : 'anonymous'} loading="lazy" src={f.src} alt="" /></button>)}</div>}
             <p><small>{p.credito}</small></p>
           </> : <>
             <img key={p.id} className="ps-foto" src={url(p.desenho)} alt={`Ilustração: ${p.titulo}`} />

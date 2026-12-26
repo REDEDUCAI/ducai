@@ -28,3 +28,5 @@
 /passeio/es.webp
   ! Cache-Control
   Cache-Control: public, max-age=2592000
+/passeio/fotos/*
+  Cache-Control: public, max-age=2592000
