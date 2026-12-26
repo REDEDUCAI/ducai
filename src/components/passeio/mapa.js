@@ -117,6 +117,8 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     g.lineJoin = g.lineCap = 'round'
     g.fillStyle = '#d9c08a'; g.strokeStyle = '#e3cc95'; g.lineWidth = 26 * k; agua()
     g.fillStyle = '#84b6b6'; g.strokeStyle = '#4f8288'; g.lineWidth = 2.2 * k; agua()
+    // parques e reservas: mancha verde com o contorno
+    for (const [, aneis] of cidade.areas || []) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fillStyle = '#6f9a4a99'; g.fill('evenodd'); g.strokeStyle = '#3f6b35'; g.lineWidth = 1.6 * k; g.stroke() }
     const larga = (t) => /primary|secondary|tertiary|trunk/.test(t), pe = (t) => /foot|path|steps|pedestr/.test(t)
     for (const passo of [0, 1]) for (const [tipo, , linha] of cidade.st) {
       const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * k
@@ -154,6 +156,11 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     c.fillStyle = '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
+    c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
+    for (const [nome, aneis] of cidade.areas || []) {
+      const a = aneis.reduce((m, x) => (x.length > m.length ? x : m)), q = S(a.reduce((t, x) => t + x[0], 0) / a.length, a.reduce((t, x) => t + x[1], 0) / a.length)
+      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
+    }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
     for (const i of ordem) {
       const q = S(...cidade.poi[i]), larg = largPonto(i)

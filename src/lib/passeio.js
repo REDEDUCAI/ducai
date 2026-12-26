@@ -5,7 +5,7 @@ import { montar, ANOS } from './museu.js'
 // desenho = ilustração do ponto (components/passeio/desenhos.js); historia e fonte = texto conferido em fontes públicas.
 // A ordem é a do caminho a pé, do sul para o norte.
 // fotos de uso livre do Wikimedia Commons, carregadas ao abrir a ficha
-const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · CC BY-SA 4.0 · Wikimedia Commons` })
+const foto = (caminho, autor, legenda, licenca = 'CC BY-SA 4.0') => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · ${licenca} · Wikimedia Commons` })
 
 // fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
 const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true, antiga: true })
@@ -114,8 +114,57 @@ export const PONTOS = [
       materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
     ] },
 ]
+// Segundo passeio: a natureza protegida. Nomes, leis e números vêm das fontes citadas em cada ponto.
+const NATUREZA = [
+  { id: 'concha', titulo: "Reserva Concha D'Ostra", autor: 'Reserva de Desenvolvimento Sustentável, Lei estadual 8.464/2007', desenho: 'mangue',
+    sobre: 'Manguezal e trechos de Mata Atlântica protegidos, onde comunidades tradicionais vivem da pesca e da coleta.',
+    historia: ['A reserva foi criada pela Lei estadual nº 8.464, de 2007, e tem cerca de 953 hectares. O manguezal funciona como berçário natural de peixes e crustáceos.',
+      'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
+    fonte: 'Governo do Espírito Santo e IEMA',
+    links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [] },
+  { id: 'pescaria', titulo: 'Morro da Pescaria', autor: 'Parque Natural Municipal de Guarapari', desenho: 'morro',
+    sobre: 'Parque municipal na ponta da Praia do Morro, com mata, costões e pequenas praias.',
+    historia: ['O Parque Natural Municipal Morro da Pescaria fica na Praia do Morro e é administrado pelo município. O plano de manejo, que organiza o cuidado e o uso do parque, foi aprovado pela Instrução Normativa nº 004/2019 da Secretaria Municipal de Meio Ambiente.',
+      'Quem visita um parque natural conhece a natureza sem retirar nada dela: segue a trilha, leva o lixo de volta e não leva plantas, conchas ou animais.'],
+    fonte: 'Prefeitura de Guarapari (plano de manejo)',
+    links: [['Plano de manejo na Prefeitura de Guarapari', 'https://www.guarapari.es.gov.br/uploads/files/semag/morro-da-pescaria/in-004-2019-plano-de-manejo.pdf']],
+    fotos: [
+      foto('f/fc/Parque_Morro_da_Pescaria_Paula_Campos_de_Oliveira_%2804%29.jpg/960px-Parque_Morro_da_Pescaria_Paula_Campos_de_Oliveira_%2804%29.jpg', 'Paula Campos de Oliveira', 'Mar claro e pedras ao pé do morro'),
+      foto('3/3a/Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2804%29.jpg/960px-Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2804%29.jpg', 'Lucianodaniel 01', 'Vista ampla da enseada'),
+      foto('6/66/Morro_da_Pescaria_e_Praia_da_Cerca_-_panoramio.jpg/960px-Morro_da_Pescaria_e_Praia_da_Cerca_-_panoramio.jpg', 'edudesena', 'O morro e a Praia da Cerca', 'CC BY-SA 3.0'),
+      foto('4/4f/Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2803%29.jpg/960px-Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2803%29.jpg', 'Lucianodaniel 01', 'Pedras, areia e a cidade ao fundo'),
+      foto('9/91/Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2802%29.jpg/960px-Parque_Natural_Municipal_Morro_da_Pescaria_-_Luciano_Daniel_%2802%29.jpg', 'Lucianodaniel 01', 'A praia ao entardecer'),
+    ] },
+  { id: 'setiba', titulo: 'APA de Setiba', autor: 'Área de Proteção Ambiental, Lei estadual 5.561/1998', desenho: 'praia',
+    sobre: 'Área protegida de praias, restingas e mar, onde fica o arquipélago das Três Ilhas.',
+    historia: ['A proteção começou em 1994, como APA das Três Ilhas. Em 1998, a Lei estadual nº 5.561 deu à área o nome de APA Paulo César Vinha, conhecida como APA de Setiba. Ela alcança Guarapari e Vila Velha.',
+      'Uma APA permite que pessoas morem e trabalhem na área, desde que respeitem regras de proteção. Nas Três Ilhas não se pode acampar, acender fogo, pescar com anzol, fazer caça submarina nem retirar plantas e animais.'],
+    fonte: 'Governo do Espírito Santo, IEMA e Lei federal nº 9.985/2000',
+    links: [['Regras das Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']],
+    fotos: [
+      foto('3/38/Praia_de_Setiba.jpg/960px-Praia_de_Setiba.jpg', 'Wellington-fer', 'A enseada de Setiba', 'domínio público'),
+      foto('4/46/Guarapari%2C_praia_de_setiba%2C_ES.jpg/960px-Guarapari%2C_praia_de_setiba%2C_ES.jpg', 'Wiljribeiro', 'A areia e o mar calmo'),
+      foto('a/a1/Restinga_de_Setiba_-_panoramio.jpg/960px-Restinga_de_Setiba_-_panoramio.jpg', 'edudesena', 'A restinga sobre as pedras', 'CC BY-SA 3.0'),
+      foto('f/f9/Pedras_a_beira_da_Prainha_em_Setiba_-_panoramio.jpg/960px-Pedras_a_beira_da_Prainha_em_Setiba_-_panoramio.jpg', 'edudesena', 'As pedras da Prainha', 'CC BY-SA 3.0'),
+      foto('7/71/Praia_de_Setiba%2C_Guarapari_ES.JPG/960px-Praia_de_Setiba%2C_Guarapari_ES.JPG', 'HVL', 'A praia e o morro ao fundo', 'CC BY 4.0'),
+    ] },
+  { id: 'vinha', titulo: 'Parque Estadual Paulo César Vinha', autor: 'Parque estadual, Decreto 2.993-N/1990', desenho: 'lagoa',
+    sobre: 'Parque de restinga, praias e lagoas, entre elas a Lagoa de Caraís.',
+    historia: ['O parque foi criado pelo Decreto nº 2.993-N, de 1990, como Parque Estadual de Setiba, e depois recebeu o nome de Paulo César Vinha. Fica às margens da Rodovia do Sol e é cuidado pelo IEMA.',
+      'Ele protege a restinga, um dos ambientes mais ameaçados da Mata Atlântica. Um parque estadual serve para preservar a natureza e permite visitação, pesquisa e educação ambiental.'],
+    fonte: 'Governo do Espírito Santo, IEMA e Lei federal nº 9.985/2000',
+    links: [['O parque no portal do Governo do ES', 'https://www.es.gov.br/Noticia/parque-estadual-paulo-cesar-vinha-celebra-35-anos-no-dia-mundial-do-meio-ambiente']],
+    fotos: [
+      foto('d/d8/PE_Paulo_C%C3%A9sar_Vinha_-_Sovernigo%28001%29.jpg/960px-PE_Paulo_C%C3%A9sar_Vinha_-_Sovernigo%28001%29.jpg', 'Sovernigo', 'A praia, a lagoa e a restinga'),
+      foto('2/22/PARQUE_ESTADUAL_PAULO_C%C3%89SAR_VINHA_-_VITOR_B._BARBOSA_-_FOTO_01.jpg/960px-PARQUE_ESTADUAL_PAULO_C%C3%89SAR_VINHA_-_VITOR_B._BARBOSA_-_FOTO_01.jpg', 'VITORBBARBOSA', 'O encontro da lagoa com o mar, visto do alto'),
+      foto('1/14/Parque_Estadual_Paulo_C%C3%A9sar_Vinha.-ES.jpg/960px-Parque_Estadual_Paulo_C%C3%A9sar_Vinha.-ES.jpg', 'Christianne Bitencourt', 'A passarela sobre a água'),
+      foto('d/d0/Lagoa_de_Cara%C3%ADs.jpg/960px-Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'A Lagoa de Caraís e a vegetação'),
+      foto('2/27/Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg/960px-Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg', 'Leonardo Merçon', 'A lagoa ao lado da praia'),
+      foto('a/a5/Peixes_na_Lagoa_de_Cara%C3%ADs.jpg/960px-Peixes_na_Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'Peixes na Lagoa de Caraís'),
+    ] },
+]
 const obraDe = (id) => {
-  const p = PONTOS.find((x) => x.id === id)
+  const p = [...PONTOS, ...NATUREZA].find((x) => x.id === id)
   return { ...p, src: p.fotos[0]?.src || null, credito: p.fotos[0]?.credito || '' }
 }
 
@@ -136,6 +185,23 @@ const MISSOES = [
     ['34', 'Qual atitude ajuda a preservar um monumento assim?', 'Não riscar e não jogar lixo', 'Escrever o nome na parede', 'Levar uma pedra de lembrança', 'Subir na cúpula para a foto', 'Preservar o patrimônio é tarefa de toda a comunidade.', 'Pense no que mantém o lugar inteiro.']],
 ]
 
-export const CIDADES = [[1, 'Guarapari']]
-const porAno = Object.fromEntries(ANOS.map((a) => [`${a}-1`, ['Guarapari', 'guarapari', MISSOES]]))
+const MISSOES_NATUREZA = [
+  ['concha',
+    ['34', 'Que ambiente a Reserva Concha D\'Ostra protege?', 'O manguezal e a mata', 'As dunas de um deserto', 'Uma geleira do polo sul', 'Um campo de plantar soja', 'O manguezal é um berçário natural de peixes e crustáceos.', 'Pense onde vivem os caranguejos.'],
+    ['34', 'O saber de catar caranguejo e pescar, passado entre gerações, é o quê?', 'Parte da cultura do lugar', 'Coisa sem nenhum valor', 'Um costume de outro país', 'Uma regra só das escolas', 'Modos de fazer e de viver também são patrimônio cultural.', 'Patrimônio não é só prédio.'],
+    ['31', 'O que significa desenvolvimento sustentável nessa reserva?', 'Usar sem destruir o ambiente', 'Pescar tudo de uma só vez', 'Aterrar o mangue e construir', 'Proibir as famílias de viver ali', 'A ideia é unir o sustento das famílias à preservação.', 'Pense no amanhã.']],
+  ['pescaria',
+    ['34', 'Quem administra o Parque do Morro da Pescaria?', 'O município de Guarapari', 'O governo de outro país', 'Uma escola de outra cidade', 'Os turistas de cada verão', 'É um Parque Natural Municipal.', 'Leia a linha abaixo do nome do ponto.'],
+    ['34', 'Qual atitude preserva um parque natural?', 'Levar o lixo de volta', 'Levar conchas para casa', 'Abrir um atalho na mata', 'Alimentar os bichos soltos', 'Cuidar do patrimônio natural é tarefa de todos.', 'Pense no que não deixa marcas.']],
+  ['setiba',
+    ['34', 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.'],
+    ['31', 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.']],
+  ['vinha',
+    ['34', 'Que vegetação o Parque Paulo César Vinha protege?', 'A restinga', 'A caatinga', 'A geleira', 'O pampa', 'A restinga cresce nos terrenos arenosos junto ao mar.', 'Ela fica perto da praia.'],
+    ['34', 'A Constituição inclui no patrimônio cultural quais sítios?', 'Os de valor paisagístico e ecológico', 'Apenas os que têm igreja antiga', 'Somente os que ficam nas capitais', 'Nenhum lugar ao ar livre do país', 'O artigo 216 cita sítios de valor paisagístico e ecológico.', 'A natureza também guarda memória.'],
+    ['31', 'Como a arte pode ajudar a proteger uma paisagem?', 'Mostrando sua beleza e valor', 'Riscando nomes nas pedras', 'Pintando as árvores com tinta', 'Trocando a mata por cartazes', 'Fotos, desenhos e canções fazem as pessoas conhecer e cuidar.', 'Pense em uma exposição.']],
+]
+
+export const CIDADES = [[1, 'Guarapari · Centro histórico'], [2, 'Guarapari · Natureza']]
+const porAno = Object.fromEntries(ANOS.flatMap((a) => [[`${a}-1`, ['Guarapari', 'guarapari', MISSOES]], [`${a}-2`, ['Guarapari · Natureza', 'guarapari-natureza', MISSOES_NATUREZA]]]))
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }

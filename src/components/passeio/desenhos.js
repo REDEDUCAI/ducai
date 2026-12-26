@@ -111,6 +111,23 @@ const navio = svg(90, 80, `<path d="M6 56q39 8 78-2q-6 16-20 18H28q-16-2-22-16z"
   + '<path d="M16 16q16-4 28 0q6 14 0 28q-14-4-28 0q6-14 0-28zM46 12q12-3 22 0q6 17 0 34q-10-4-22 0q6-17 0-34z" fill="url(#p)"/>'
   + '<path d="M56 6l12 3-12 4z" fill="url(#t)"/><path d="M2 74q8-5 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>')
 
-const FONTES = { igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
+// Natureza: mangue, morro com trilha, praia com ilhas e lagoa junto ao mar
+const mar = (y, w) => `<path d="M4 ${y}q${w / 8} -8 ${w / 4} 0t${w / 4} 0t${w / 4} 0t${w / 4} 0v16H4z" fill="url(#az)" opacity=".9"/>`
+const mangue = svg(150, 112, chao(75, 104, 70) + mar(84, 142)
+  + rep(5, (i) => { const x = 20 + i * 27, y = 62 - (i % 2) * 12; return `<path d="M${x} ${y}v24M${x} ${y + 16}q-9 4-10 18M${x} ${y + 16}q9 4 10 18M${x} ${y + 22}q-3 6-4 14" fill="none" stroke="#6b4a2c" stroke-width="2"/>` + mato(x, y + 6, 17, i % 2 ? '#3f6b35' : '#557a3c') })
+  + '<path d="M64 92q5-6 12 0q-5 6-12 0zM62 88l-5-4M78 88l5-4M63 95l-6 3M77 95l6 3" fill="#c8643c"/>')
+const morro = svg(150, 112, chao(75, 104, 70)
+  + '<path d="M8 96Q40 26 78 30Q120 34 142 96z" fill="#557a3c"/><path d="M36 96Q62 58 96 52Q122 62 142 96z" fill="#678f45"/>'
+  + '<path d="M40 92q20-4 16-20t18-24t6-14" fill="none" stroke="#f4ecd9" stroke-width="2.4" stroke-dasharray="3 4"/>'
+  + mato(34, 84, 9) + mato(108, 82, 11, '#3f6b35') + mato(70, 44, 8, '#3f6b35') + palmeira(126, 96, .8) + mar(90, 142))
+const praia = svg(150, 112, chao(75, 104, 70)
+  + '<path d="M78 58q14-18 28 0zM112 60q10-12 22 0z" fill="#557a3c"/>' + mar(56, 142) + mar(68, 142)
+  + '<path d="M4 80q40-14 76 2t66 6v16H4z" fill="url(#am)"/>' + palmeira(24, 90, 1.1) + palmeira(40, 94, .8) + mato(122, 92, 11))
+const lagoa = svg(150, 112, chao(75, 104, 70) + mar(34, 142)
+  + '<path d="M4 50q70-10 142 4v10H4z" fill="url(#am)"/><path d="M4 62h142v36H4z" fill="#678f45"/>'
+  + '<path d="M28 74q18-14 52-6t44 6q-8 18-48 16t-48-16z" fill="#7a3c24"/><path d="M48 76h22M82 82h18" stroke="#d99a6a" fill="none"/>'
+  + mato(22, 70, 11) + mato(132, 74, 10, '#3f6b35') + mato(40, 98, 9, '#3f6b35') + mato(110, 98, 10))
+
+const FONTES = { mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
 export const url = (nome) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FONTES[nome])
 export const NOMES = Object.keys(FONTES)

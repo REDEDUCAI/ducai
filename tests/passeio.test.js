@@ -41,3 +41,18 @@ test('nenhuma foto se repete nos carrosséis', () => {
   const todas = PONTOS.flatMap((p) => p.fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, '')))
   assert.equal(new Set(todas).size, todas.length)
 })
+
+test('Passeio Natureza: 4 pontos no mapa, 10 missões e história com fonte', () => {
+  const cidade = ler('passeio/guarapari-natureza.json')
+  for (const ano of [6, 7, 8, 9]) {
+    assert.equal(passeio.BANCO[`${ano}-2`].length, 10)
+    const sala = passeio.salaDe(ano, 2)
+    assert.equal(cidade.poi.length, sala.obras.length)
+    assert.equal(cidade.rota.length, cidade.poi.length - 1)
+    for (const p of sala.obras.map(passeio.obraDe)) assert.ok(p.historia.length === 2 && p.fonte)
+    for (const p of passeio.BANCO[`${ano}-2`]) {
+      assert.equal(new Set(p.slice(4, 8)).size, 4, p[3])
+      assert.ok(p[4].length <= Math.max(...p.slice(5, 8).map((x) => x.length)) + 6, p[3])
+    }
+  }
+})
