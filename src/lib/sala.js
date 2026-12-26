@@ -52,7 +52,7 @@ export function montarQuiz(atividade, questoes, nivel = 'medio') {
     // Quando a imagem traz a questão inteira, as letras precisam ficar na ordem original
     const inteira = /^\/itens\/encceja-20/.test(q.imagem || '')
     const alts = q.alternativas.map((texto, i) => ({ texto, certa: i === q.correta }))
-    return { texto: inteira ? '' : q.enunciado, imagem: q.imagem, fonte: q.fonte, alternativas: inteira || q.alternativas.every((a) => VF.test(a.trim())) ? alts : embaralhar(alts) }
+    return { texto: inteira ? '' : q.enunciado, imagem: q.imagem, fonte: q.fonte, habilidade: q.habilidade, alternativas: inteira || q.alternativas.every((a) => VF.test(a.trim())) ? alts : embaralhar(alts) }
   })
   const pares = comDica(atividade.palavras)
   const dasDicas = pares.length < 3 ? [] : pares.map((p) => {
@@ -60,6 +60,14 @@ export function montarQuiz(atividade, questoes, nivel = 'medio') {
     return { texto: p.dicas[0], alternativas: embaralhar([{ texto: p.palavra, certa: true }, ...outras.map((x) => ({ texto: x.palavra, certa: false }))]) }
   })
   return embaralhar([...doBanco, ...dasDicas])
+}
+
+// O que o quiz pode registrar na Aprendizagem: habilidades das questões do banco em que a turma errou.
+// res[k]: true acertou, false errou, null = o professor não marcou resposta (não conta)
+export function errosPorHabilidade(lista, res) {
+  const h = {}
+  lista.forEach((q, k) => { if (!q.habilidade || res[k] == null) return; const x = (h[q.habilidade] ||= { habilidade: q.habilidade, erros: 0, total: 0 }); x.total++; if (!res[k]) x.erros++ })
+  return Object.values(h).filter((x) => x.erros).map((x) => ({ ...x, nivel: (x.total - x.erros) / x.total >= 0.6 ? 'parcial' : 'retomar' }))
 }
 
 // Cruzadinha: encaixa cada palavra onde ela mais cruza com as outras. Mesma lista = mesmo diagrama.

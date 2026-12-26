@@ -38,11 +38,13 @@
 .sl-teclado { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; max-width: 780px; align-self: center; }
 .sl-teclado button { width: 3rem; height: 3rem; padding: 0; font-size: 1.3rem; font-weight: 700; } .sl-teclado button:disabled { opacity: 1; } .sl-teclado .certa { background: #1e7a3c; } .sl-teclado .errada { background: #cbd5e0; color: #4a5568; text-decoration: line-through; }
 .sl-baloes { display: flex; justify-content: center; gap: .3rem; flex-wrap: wrap; } .sl-baloes svg { width: clamp(28px, 8vw, 54px); } .sl-baloes .estourou { opacity: .13; filter: grayscale(1); }
-.sl-roda { display: flex; flex-direction: column; align-items: center; gap: .6rem; } .sl-roda svg { width: min(92vw, 430px); cursor: pointer; }
+.sl-roda { display: flex; flex-direction: column; align-items: center; gap: .6rem; } .sl-roda svg { width: min(92vw, 430px, max(260px, 40vh)); cursor: pointer; }
 .sl-sorteado { text-align: center; font-size: clamp(1.8rem, 6vw, 3.4rem); font-weight: 800; color: #12306b; }
 .sl-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0; } .sl-chips button { background: #fff; color: #1f2933; border: 1px solid #c3cdd7; } .sl-chips .fora { background: #e2e8f0; color: #4a5568; text-decoration: line-through; }
 .sl-pergunta { font-size: 1.5rem; font-weight: 600; white-space: pre-line; line-height: 1.35; } .sl-pergunta.longa { font-size: 1.1rem; font-weight: 500; }
-.sl-alts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: .6rem; }
+.sl-alts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.sl-alts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) { .sl-alts, .sl-alts:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); } }
 .sl-alts button { background: #fff; color: #1f2933; border: 2px solid #c3cdd7; text-align: left; font-size: 1.2rem; padding: .8rem 1rem; border-radius: 10px; } .sl-alts button:disabled { opacity: 1; }
 .sl-alts .sel { border-color: #12306b; background: #e6edf9; } .sl-alts .certa { border-color: #1e7a3c; background: #ddf3e4; } .sl-alts .errada { border-color: #b42318; background: #fdecea; }
 .sl-tempo { margin: 0; align-items: center; } .sl-tempo strong { font-size: 1.5rem; } .sl-tempo .pouco { color: #b42318; }
@@ -80,6 +82,7 @@
 
 /* Sala sem internet */
 .sl-off { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+.sl-off button.link { height: auto; white-space: normal; line-height: 1.3; }
 .sl-off-logo { max-width: 180px; height: auto; }
 .sl-situacao { font-weight: 700; }
 .sl-offline { margin-bottom: 1rem; }

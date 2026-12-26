@@ -46,19 +46,22 @@ export async function guardarTelas() {
   const daPagina = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|png|jpg|webmanifest))[^"]*"/g)].map((m) => m[1])
   const usados = performance.getEntriesByType('resource').map((e) => new URL(e.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith('/assets/')).map((u) => u.pathname)
   const c = await caches.open('ducai-sala')
-  await c.addAll([...new Set(['/', '/sala.webmanifest', '/logo-horizontal.jpg', ...daPagina, ...usados])])
-  return c
+  const telas = [...new Set(['/', '/sala.webmanifest', '/logo-horizontal.jpg', ...daPagina, ...usados])]
+  await c.addAll(telas) // tudo ou nada: se falhar, o que estava guardado continua
+  return { c, telas }
 }
 
 // Telas e imagens das questões escolhidas
 async function guardarArquivos(imagens) {
-  await caches.delete('ducai-sala')
-  const c = await guardarTelas()
+  // Nada é apagado antes: se a internet cair no meio, a aula guardada continua abrindo
+  const { c, telas } = await guardarTelas()
   const falhas = []
   for (const url of imagens) {
-    try { if (!url.startsWith('/')) throw new Error(); const r = await fetch(url); if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) throw new Error(); await c.put(url, r) } catch { falhas.push(url) }
+    try { if (!url.startsWith('/')) throw new Error(); const r = await fetch(url); if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) throw new Error(); await c.put(url, r) } catch { if (!(await c.match(url))) falhas.push(url) }
   }
-  return falhas
+  const manter = new Set([...telas, ...imagens].map((u) => new URL(u, location.origin).href))
+  const limpar = async () => { for (const r of await c.keys()) if (!manter.has(r.url)) await c.delete(r) }
+  return { falhas, limpar }
 }
 
 // Monta o pacote. Placar com mudança ainda não enviada é mantido como está.
@@ -80,7 +83,7 @@ export async function preparar({ dono, atividades, turmas, compartilhado }) {
     if (error) throw new Error('Não foi possível baixar a turma ' + t.nome + '.')
     listas.push({ id: t.id, nome: t.nome, alunos: data.map((a) => ({ id: a.id, numero: a.numero, nome: nomeCurto(a.nome) })) })
   }
-  const falhas = await guardarArquivos([...new Set(questoes.map((q) => q.imagem).filter(Boolean))])
+  const { falhas, limpar } = await guardarArquivos([...new Set(questoes.map((q) => q.imagem).filter(Boolean))])
   const fora = questoes.filter((q) => falhas.includes(q.imagem)).map((q) => q.id)
   for (const turma of ['', ...turmas.map((t) => t.id)]) {
     if ((await lerPlacar(turma))?.pendente) continue
@@ -95,6 +98,7 @@ export async function preparar({ dono, atividades, turmas, compartilhado }) {
     questoes: questoes.filter((q) => !fora.includes(q.id)),
   }
   await gravar('pacote', pacote)
+  await limpar().catch(() => {}) // só agora sai o que não é mais usado
   navigator.storage?.persist?.()
   return { pacote, semImagem: fora.length }
 }

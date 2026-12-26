@@ -75,7 +75,7 @@ export function TurmaTela({ ver, irPara, turmas, buscarAlunos, armazem, voltar }
       {ver === 'equipes' && <>
         <div className="linha nao-projetar sl-opcoes">
           <label className="campo-rotulo">Quantas equipes<select value={n} onChange={(e) => setN(Number(e.target.value))}>{[2, 3, 4, 5, 6, 7, 8].map((x) => <option key={x}>{x}</option>)}</select></label>
-          <button className="verde" disabled={presentes.length < n} onClick={sortear}>🎲 Sortear equipes</button>
+          <button className="verde" disabled={presentes.length < n || !placar.pronto} onClick={sortear}>🎲 Sortear equipes</button>
           <button className="link" disabled={eqs.length >= 8 || !placar.pronto} onClick={() => placar.mudar([...eqs, { nome: 'Equipe ' + 'ABCDEFGH'[eqs.length], pontos: 0, alunos: [] }])}>+ Equipe sem sorteio</button>
           <button className="link" disabled={!eqs.length} onClick={() => placar.mudar(eqs.map((e) => ({ ...e, pontos: 0 })))}>Zerar pontos</button>
           <StatusPlacar placar={placar} />

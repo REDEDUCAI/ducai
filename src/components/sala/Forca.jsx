@@ -11,11 +11,12 @@ export default function Forca({ atividade, nivel, placar }) {
   const [usadas, setUsadas] = useState([])
   const [dicas, setDicas] = useState(NIVEIS[nivel].dicas)
   const [mostrar, setMostrar] = useState(false)
+  const [dado, setDado] = useState('')
   const p = lista[i], letras = letrasDe(p.palavra)
   const erros = usadas.filter((x) => !letras.includes(x)).length
   const ganhou = letras.every((x) => usadas.includes(x)), perdeu = erros >= max, fim = ganhou || perdeu || mostrar
   const usar = (x) => { if (!fim && !usadas.includes(x)) setUsadas([...usadas, x]) }
-  const abrir = (k) => { setI(k); setUsadas([]); setDicas(NIVEIS[nivel].dicas); setMostrar(false) }
+  const abrir = (k) => { setI(k); setUsadas([]); setDicas(NIVEIS[nivel].dicas); setMostrar(false); setDado('') }
   useEffect(() => {
     const f = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const x = e.key.toUpperCase(); if (/^[A-Z]$/.test(x)) usar(x) }
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f)
@@ -27,7 +28,7 @@ export default function Forca({ atividade, nivel, placar }) {
       <Letreiro palavra={p.palavra} reveladas={fim ? letras : usadas} />
       <Dicas dicas={p.dicas} n={dicas} />
       {fim ? <div className="sl-fim"><b className={ganhou ? 'ok' : ''}>{ganhou ? '🎉 Acertou!' : perdeu ? 'Os balões acabaram. A palavra era esta.' : 'A palavra era esta.'}</b>
-        {ganhou && <PontoDaVez key={i} placar={placar} />}
+        {ganhou && <PontoDaVez placar={placar} dado={dado} aoDar={setDado} />}
         {i + 1 < lista.length ? <button className="sl-grande" onClick={() => { abrir(i + 1); placar.proxima() }}>Próxima palavra ›</button> : <button className="sl-grande" onClick={() => abrir(0)}>Jogar de novo</button>}
       </div> : <>
         <div className="sl-teclado">{ALFABETO.map((x) => <button key={x} disabled={usadas.includes(x)} className={usadas.includes(x) ? (letras.includes(x) ? 'certa' : 'errada') : ''} onClick={() => usar(x)}>{x}</button>)}</div>

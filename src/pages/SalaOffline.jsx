@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useSessao } from '../lib/sessao'
 import { CORES, JOGOS, podeJogar } from '../lib/sala'
 import { apagarTudo, armazemLocal, guardarTelas, lerPacote, pendentes, sincronizar, vencido } from '../lib/salaOffline'
-import { FERRAMENTAS } from '../components/sala/Ferramentas'
+import { FERRAMENTAS, Ferramenta } from '../components/sala/Ferramentas'
 import { Jogo } from './SalaJogo'
 import { TurmaTela } from './SalaTurma'
 import { useProjecao } from '../lib/projecao'
@@ -52,7 +52,7 @@ export default function SalaOffline() {
     if (a && JOGOS[jogo]) return <main className="sl-off"><Jogo key={id} a={a} qs={pacote.questoes.filter((q) => a.questoes.includes(q.id))} jogo={jogo} turmas={pacote.turmas} armazem={armazemLocal} voltar={voltar} irPara={(k) => setSp({ tela: `jogo:${id}:${k}` }, { replace: true })} /></main>
   }
   if (pronto && (ver === 'roleta' || ver === 'equipes')) return <main className="sl-off"><TurmaTela ver={ver} irPara={(k) => setSp({ tela: k }, { replace: true })} turmas={pacote.turmas} buscarAlunos={(t) => Promise.resolve(pacote.turmas.find((x) => x.id === t)?.alunos || [])} armazem={armazemLocal} voltar={voltar} /></main>
-  if (FERRAMENTAS[ver]) return <main className="sl-off"><Ferramenta k={ver} voltar={voltar} /></main>
+  if (FERRAMENTAS[ver]) return <main className="sl-off"><Ferramenta key={ver} k={ver} voltar={voltar} /></main>
 
   const situacao = !estado.online ? '🔵 Modo sem internet' : estado.indo ? '🔄 Sincronizando' : estado.conflitos.length || estado.erro === 'falha' ? '⚠ Não foi possível sincronizar' : estado.faltam ? '🟡 Alterações aguardando envio' : '🟢 Online, sincronizado'
   return (
@@ -89,7 +89,7 @@ export default function SalaOffline() {
           </div>
         </>}
         {!pronto && <div className="cartao">
-          {outro ? <p>O conteúdo guardado neste aparelho é de outra conta.</p> : pacote ? <p>O prazo do conteúdo guardado venceu. Conecte-se à internet e prepare a aula de novo.</p> : <p>Para levar suas atividades, turmas e sorteios, entre na sua conta com internet, abra a DUCAI Sala e toque em <b>Usar sem internet</b>. Por enquanto, a DUCAI Sala está disponível na Conta Pessoal.</p>}
+          {outro ? <p>O conteúdo guardado neste aparelho é de outra conta.</p> : pacote ? <p>O prazo do conteúdo guardado venceu. Conecte-se à internet e prepare a aula de novo.</p> : <p>Para levar suas atividades, turmas e sorteios, entre na sua conta com internet, abra a DUCAI Sala e toque em <b>Usar sem internet</b>.</p>}
           <div className="linha"><Link className="botao" to={sessao ? '/sala' : '/entrar'}>{sessao ? 'Abrir a DUCAI Sala' : 'Entrar ou criar conta'}</Link>{pacote && <button className="link" onClick={apagar}>Apagar o que está guardado</button>}</div>
         </div>}
 
@@ -120,18 +120,6 @@ function Baixar({ instalar, baixado }) {
         <details key={k} open={k === meu && !instalar.pedir}><summary>{titulo}</summary><ol>{passos.map((x) => <li key={x}>{x}</li>)}</ol></details>))}
       {baixado && <p className="dica" role="status">✓ As ferramentas já estão guardadas e abrem sem internet. Para levar atividades e turmas, use “Usar sem internet” na DUCAI Sala.</p>}
     </div>
-  )
-}
-
-function Ferramenta({ k, voltar }) {
-  const [icone, nome, Tela] = FERRAMENTAS[k]
-  const proj = useProjecao()
-  return (
-    <section ref={proj.ref} className={'sl-tela' + (proj.on ? ' projetando' : '')}>
-      {voltar}
-      <div className="linha sl-entre sl-topo"><h2>{icone} {nome}</h2><button onClick={proj.alternar}>{proj.on ? '✕ Sair da projeção' : '📺 Projetar'}</button></div>
-      <Tela />
-    </section>
   )
 }
 
