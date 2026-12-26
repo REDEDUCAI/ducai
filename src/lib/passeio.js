@@ -57,6 +57,8 @@ export const PONTOS = [
     fonte: 'IBGE (histórico de Guarapari), IPHAN e Secult-ES, reunidas também no iPatrimônio',
     links: [
       ['Curiosidades da Antiga Matriz na Rede Zitta', 'https://redezitta.com.br/curiosidades-da-antiga-matriz-de-guarapari-igreja-nossa-senhora-da-conceicao/'],
+      ['Registro raro da fachada na TV Guarapari (Instagram)', 'https://www.instagram.com/p/DWTn8opEU2v/'],
+      ['Foto antiga da igreja no Portal 27', 'https://www.portal27.com.br/wp-content/uploads/2013/09/igreja-velha.png'],
     ],
     fotos: [
       foto('c/c2/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg', 'José Luiz Pizzol', 'Fachada e cruzeiro'),
