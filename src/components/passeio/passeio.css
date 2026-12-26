@@ -86,3 +86,6 @@
 .ps-guarapari-praias .ps-folha{background:radial-gradient(ellipse at 100% 50%,#fff8e1,#f3d999 55%,#4fb3c4)}.ps-guarapari-praias .ps-dir{background:radial-gradient(ellipse at 0 50%,#fff8e1,#f3d999 55%,#4fb3c4)}
 .ps.ps-guarapari-praias button.ps-forte{background:linear-gradient(#2f9fb3,#176a7d)}
 .ps-guarapari-praias .ps-trilha{color:#0f6478}
+/* selo de cera: verde nos patrimônios naturais, amarelo nas praias */
+.ps.ps-guarapari-natureza .ps-selo button{background:radial-gradient(circle at 35% 35%,#7fbf5a,#2f6b27 70%);color:#f4ffe8}
+.ps.ps-guarapari-praias .ps-selo button{background:radial-gradient(circle at 35% 35%,#ffe680,#e0a800 70%);color:#5a3a00}

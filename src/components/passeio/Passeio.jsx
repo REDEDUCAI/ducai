@@ -50,7 +50,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     Promise.all([ler('/passeio/es.json'), ler(`/passeio/${sala.cenario}.json`)]).then(([es, cidade]) => {
       if (saiu) return
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
-      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
+      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
       setPronto(true)
     }).catch(() => setErro(true))
     return () => { saiu = true; window.speechSynthesis?.cancel(); mapa.current?.fim() }
@@ -74,7 +74,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const doPonto = p ? missoes.filter((m) => m.obra === p.id) : []
 
   return (
-    <div className={`ps ps-${sala.cenario}${aberto ? ' ps-aberto' : ''}`}>
+    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}`}>
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
@@ -126,6 +126,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
             <button onClick={() => ouvir(p)}>🔊 Ouvir</button>
+            {ponto > 0 && <button onClick={() => ir(ponto - 1)}>⬅ Voltar</button>}
             {ponto < pontos.length - 1 && <button onClick={() => ir(ponto + 1)}>Seguir ➜</button>}
             <button onClick={fechar}>Fechar</button>
           </div>

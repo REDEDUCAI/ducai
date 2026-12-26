@@ -39,6 +39,8 @@ function rosa(c, x, y, z) {
   c.fillStyle = INK; c.font = '700 15px Georgia,serif'; c.textAlign = 'center'; c.fillText('N', 0, -58); c.restore()
 }
 
+// as trilhas das praias (por região) usam o mesmo mapa, cores e personagem
+const base = (n = '') => n.replace(/(-praias)-.*/, '$1')
 const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'em breve']]
 // Cada trilha tem o seu mapa do Estado: desenhos das cidades, cores, título e o que aparece no mar
 const TEMAS = {
@@ -49,9 +51,10 @@ const TEMAS = {
 // posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
 const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
 
-export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
+export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
   const c = cv.getContext('2d')
-  const tema = TEMAS[personagem] || TEMAS.guarapari
+  const tema = TEMAS[base(personagem)] || TEMAS.guarapari
+  const muitos = cidade.poi.length > 6 ? .6 : 1
   let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
   const dedos = new Map(); let arrasto = null
   const img = {}
@@ -68,7 +71,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
   const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
-  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto()
+  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos
 
   function prender() {
     v.z = Math.min(modo === 'es' ? 2.6 : 3.2, Math.max(minimo(), v.z))
@@ -175,12 +178,21 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
       c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
     }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
+    const rotulos = [] // nomes dos pontos, sem um escrever por cima do outro
     for (const i of ordem) {
       const q = S(...cidade.poi[i]), larg = largPonto(i)
       figura(desenhos[i], q[0], q[1] + 6, larg)
       const i2 = img[desenhos[i]], alt = larg * (i2.naturalHeight || 1) / (i2.naturalWidth || 1), y = q[1] - alt - 8
       c.shadowColor = '#0006'; c.shadowBlur = 5; c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y, 13, 0, 7); c.fill(); c.shadowColor = 'transparent'
       c.strokeStyle = '#f6e7c1'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '700 14px Georgia,serif'; c.textAlign = 'center'; c.fillText(i + 1, q[0], y + 5)
+      if (cidade.areas && nomes[i]) {
+        const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
+        c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
+        const caixa = [q[0] + 17, y - 9, q[0] + 17 + w, y + 7]
+        if (!rotulos.some((r) => caixa[0] < r[2] && caixa[2] > r[0] && caixa[1] < r[3] && caixa[3] > r[1])) {
+          rotulos.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], y + 4); c.fillStyle = INK; c.fillText(t, caixa[0], y + 4)
+        }
+      }
     }
     if (andando) viajante(S(...andando.p), andando.t)
   }
@@ -188,7 +200,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
     c.save(); c.translate(x, y); c.scale(1.8, 1.8); c.lineCap = 'round'; c.lineJoin = 'round'
     c.fillStyle = '#0004'; c.beginPath(); c.ellipse(0, 0, 10, 3.5, 0, 0, 7); c.fill()
-    ;(VIAJANTES[personagem] || VIAJANTES.guarapari)(c, passo, sobe)
+    ;(VIAJANTES[base(personagem)] || VIAJANTES.guarapari)(c, passo, sobe)
     c.restore()
   }
 
@@ -206,6 +218,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
     } else {
       const ys = cidade.poi.map((p) => p[1]), xs = cidade.poi.map((p) => p[0])
       v = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - 60, z: Math.min(W / 800, H / 900) * 1.05 }
+      // trilhas da natureza e das praias: enquadra todos os pontos, ocupando a tela
+      if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + 380), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
     }
     desenhar()
   }
