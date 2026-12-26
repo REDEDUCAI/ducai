@@ -1,0 +1,22 @@
+# Uso único (autorizado em 26/12): copia as imagens de uso livre da Wikimedia para public/livres. Removido depois da cópia.
+name: copiar-imagens
+on:
+  push:
+    branches: [claude/project-thread-pu8j2a]
+    paths: [.github/workflows/copiar-imagens.yml]
+permissions:
+  contents: write
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - run: timeout 1500 python3 -u .github/imagens/copiar.py || true
+      - run: |
+          git config user.name "copiar-imagens"
+          git config user.email "noreply@anthropic.com"
+          git add public/livres .github/imagens/man.json
+          git commit -qm "Imagens de uso livre copiadas" || exit 0
+          git push -q
