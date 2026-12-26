@@ -77,7 +77,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
   const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : praia ? .3 : cidade.areas ? Math.min(.45, W / 2600) : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
-  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos * (/^(quilombo|tambor|farinha)$/.test(desenhos[i]) ? 1.6 : 1)
+  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos * (/^(quilombo|tambor|farinha)$/.test(desenhos[i]) ? 1.6 : cidade.serra ? 1.25 : 1)
 
   function prender() {
     v.z = Math.min(modo === 'es' ? 2.6 : 3.2, Math.max(minimo(), v.z))
