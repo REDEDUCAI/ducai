@@ -7,13 +7,15 @@ import { viagensDe } from '../lib/maquina'
 import { experienciasDe } from '../lib/laboratorio'
 import { itens, posicoes } from '../lib/retomada'
 import * as museu from '../lib/museu'
-import { brasil, roteiro } from '../lib/galerias'
+import { brasil, roteiro, tipos } from '../lib/galerias'
+import { passeio } from '../lib/passeio'
 import Verificacao from '../components/Verificacao'
 import { aparelho, sairDaAtividade } from '../lib/aparelho'
 import '../components/feira/feira.css'
 
 // O mundo em 3D só é baixado por quem abre o museu
 const Museu = lazy(() => import('../components/museu/Museu'))
+const Passeio = lazy(() => import('../components/passeio/Passeio'))
 
 const guardar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) } catch { return null } }
 // Quem está jogando vale só para esta aba: em aparelho da escola, o próximo aluno não cai no jogo do anterior
@@ -21,9 +23,11 @@ const quem = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v)
 const juntar = (a, b = '') => Array.from({ length: TOTAL }, (_, i) => (a[i] && a[i] !== '-' ? a[i] : b[i] || '-')).join('')
 const VAZIO = '-'.repeat(TOTAL)
 
-// As três atividades em 3D usam o mesmo componente; muda o acervo
-const ACERVOS = { museu, brasil, roteiro }
+// As atividades de mapa e em 3D usam o mesmo componente; muda o acervo
+const ACERVOS = { museu, brasil, roteiro, tipos, passeio }
 const JOGOS = {
+  passeio: { nome: 'Passeio Capixaba', icone: '📜', classe: ' mu-entrada', entrar: 'Começar o passeio', lista: passeio.missoesDe },
+  tipos: { nome: 'Tipos de Arte', icone: '🎨', classe: ' mu-entrada', entrar: 'Entrar', lista: tipos.missoesDe },
   brasil: { nome: 'Museu Brasileiro', icone: '🇧🇷', classe: ' mu-entrada', entrar: 'Entrar no museu', lista: brasil.missoesDe },
   roteiro: { nome: 'Roteiro Cultural do ES', icone: '🗺️', classe: ' mu-entrada', entrar: 'Começar o roteiro', lista: roteiro.missoesDe },
   museu: { nome: 'Museu Virtual', icone: '🏛️', classe: ' mu-entrada', entrar: 'Entrar no museu', lista: museu.missoesDe },
@@ -33,7 +37,7 @@ const JOGOS = {
   laboratorio: { nome: 'Laboratório de Ciências', icone: '🔬', classe: ' lb-pagina', entrar: 'Entrar no laboratório', voltar: 'Voltar ao laboratório', continuar: 'Continuar no laboratório', item: 'Experiência', icones: Array(TOTAL).fill('🧪'), lista: experienciasDe, pontos: (c) => `🔬 ${c} de ${TOTAL}`, fim: 'Relatório pronto: você fez todas as experiências' },
 }
 
-// Tela pública do aluno (/feira, /jornal, /maquina, /laboratorio, /museu, /brasil ou /roteiro/<código>). "teste" abre sem gravar nada.
+// Tela pública do aluno (/feira, /jornal, /maquina, /laboratorio, /museu, /brasil, /roteiro, /tipos ou /passeio/<código>). "teste" abre sem gravar nada.
 // Pouco tráfego: uma chamada para entrar; as respostas ficam no aparelho e são enviadas na 5ª, na última e ao sair da tela.
 export default function FeiraJogo() {
   const [, jogo, codigo = ''] = useLocation().pathname.split('/')
@@ -119,6 +123,11 @@ export default function FeiraJogo() {
         {msg && <p className="fr-erro" role="status">{msg}</p>}
       </form>
     </div>)
+
+  if (jogo === 'passeio') return (
+    <Suspense fallback={<p className="centro">Abrindo o mapa...</p>}>
+      <Passeio acervo={passeio} aluno={aluno} missoes={missoes} trilha={trilha} msg={msg} responder={responder} retomar={retomar} pendente={pendente} sair={teste ? null : sair} />
+    </Suspense>)
 
   if (ACERVOS[jogo]) return (
     <Suspense fallback={<p className="centro">Abrindo o museu...</p>}>

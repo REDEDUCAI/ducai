@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { criarMundo, CENARIOS } from './mundo'
 import { ligarSom, tocar, silencio, volume, acerto } from './som'
 import './museu.css'
+import { SOBRE_CENARIO } from './cenariosSobre'
 
 // Convites para olhar melhor: ajudam a pensar sem dar a resposta
 const OLHARES = [
@@ -23,6 +24,12 @@ const HOMENAGENS = [
   ['Anita Malfatti', '1889–1964', 'https://enciclopedia.itaucultural.org.br/pessoas/2349-anita-malfatti'],
 ]
 
+// o que o cenário ensina
+function Cenario({ nome }) {
+  const [titulo, texto, olhe] = SOBRE_CENARIO[nome]
+  return <div className="mu-cenario"><b>🌿 {titulo}</b><p>{texto}</p><p>👀 <i>{olhe}</i></p></div>
+}
+
 export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
   const { obraDe } = acervo
   const sala = acervo.salaDe(aluno.ano, aluno.tri)
@@ -37,6 +44,8 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
   const [som, setSom] = useState(true)
   const [lanterna, setLanterna] = useState(null)
   const [balao, setBalao] = useState('')
+  const [aprender, setAprender] = useState(false)
+  const [verCenario, setVerCenario] = useState(false)
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
   const falta = trilha.filter((m) => aluno.retomada[m.id - 1] === '-')
 
@@ -53,7 +62,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
 
   function comecar() { ligarSom(); tocar(CENARIOS[sala.cenario][6]); setComecou(true) }
   function entrar(o) {
-    ligarSom(); setDentro(o); setBalao(''); setLanterna(null); setPergunta(null)
+    ligarSom(); setDentro(o); setBalao(''); setAprender(!!o.sobre); setLanterna(null); setPergunta(null)
     mundo.current?.entrar(o); tocar(o.som)
   }
   function voltar() {
@@ -89,14 +98,28 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         <b>🏛️ {sala.nome}</b>
         <span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano</span>
         <span>🎨 {certas} de 10</span>
+        {comecou && !dentro && <button onClick={() => setVerCenario(!verCenario)} aria-expanded={verCenario}>🌿 Cenário</button>}
         <button onClick={() => { volume(!som); setSom(!som) }} aria-label={som ? 'Desligar o som' : 'Ligar o som'}>{som ? '🔊' : '🔇'}</button>
         {sair && <button onClick={sair}>Sair / próximo aluno</button>}
+        {dentro && !pergunta && <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>}
       </header>
       {msg && <p className="mu-msg" role="status">{msg}</p>}
 
+      {verCenario && comecou && !dentro && <div className="mu-cartao mu-meio">
+        <Cenario nome={sala.cenario} />
+        <button className="mu-forte" onClick={() => setVerCenario(false)}>Voltar ao salão</button>
+      </div>}
+
       {!comecou && <div className="mu-cartao mu-meio">
         <h1>{sala.nome}</h1>
-        <p>Caminhe pelo salão, chegue perto de um quadro e <b>entre nele</b>. Lá dentro há duas missões, pistas e uma lanterna.</p>
+        <Cenario nome={sala.cenario} />
+        <ol className="mu-passos">
+          <li>Toque em um dos números, embaixo, para ir até a obra.</li>
+          <li>Toque em <b>✨ Entrar no quadro</b>.</li>
+          <li>Observe a obra. Os <b>✨</b> dão ideias do que olhar (não precisa responder).</li>
+          <li>Toque em <b>❓ Missão 1</b> e <b>❓ Missão 2</b> e escolha a resposta.</li>
+          <li>Volte ao salão e siga para a próxima. São 10 missões.</li>
+        </ol>
         <p><small>Arraste para olhar. Use as setas para andar, ou toque nos números para voar até a obra.</small></p>
         {homenagem && <details className="mu-homenagem"><summary>🕊️ Homenagem a artistas que não estão nas paredes</summary>
           <p><small>As obras deles ainda são protegidas por direito autoral (Lei 9.610/98, art. 41), por isso não são reproduzidas aqui. Conheça em fontes oficiais:</small></p>
@@ -122,7 +145,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         <nav className="mu-obras" aria-label="Obras do salão">{obras.map((o, i) => {
           const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
           return <button key={o.id} onClick={() => (sem3d ? entrar(o) : mundo.current?.irPara(i))} title={o.titulo}>
-            <img crossOrigin="anonymous" src={o.src} alt="" /><span>{i + 1} {r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
+            <img crossOrigin="anonymous" src={o.src} alt="" /><span>{i + 1} {!r.length ? '🖼️' : r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join('')}</span></button>
         })}</nav>
       </>}
 
@@ -130,11 +153,13 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
         {!pergunta && <>
           {[[22, 34], [68, 27], [45, 62]].map(([x, y], i) => <button key={dentro.id + '-' + i} className="mu-pista" style={{ left: x + '%', top: y + '%', animationDelay: i + 's' }} aria-label="Pista para observar"
             onClick={() => setBalao(OLHARES[(sala.obras.indexOf(dentro.id) * 3 + i) % OLHARES.length])}>✨</button>)}
-          {balao && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}</p>}
-          <div className="mu-ficha"><b>{dentro.titulo}</b><small>{dentro.autor}, {dentro.data} · {dentro.credito}</small></div>
+          {aprender && dentro.sobre && <p className="mu-balao mu-aprender" role="status" onClick={() => setAprender(false)}>📖 {dentro.sobre}<small>Toque aqui para fechar e ver a obra.</small></p>}
+          {balao && !aprender && <p className="mu-balao" role="status" onClick={() => setBalao('')}>👀 {balao}<small>Só observe, não precisa responder. Toque aqui para fechar.</small></p>}
           <div className="mu-barra">
+            <p className="mu-guia" role="status">{!doQuadro.length ? '🖼️ Obra para apreciar, sem missão.' : doQuadro.some((m) => feitas[m.id - 1] === '-') && aluno.aberta ? '👇 Observe a obra e toque em uma Missão para responder.' : '👇 Toque em ⬅ Salão e escolha outra obra.'}</p>
             <button onClick={voltar}>⬅ Salão</button>
             {doQuadro.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'mu-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => setPergunta(m)}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
+            {dentro.sobre && <button onClick={() => setAprender(!aprender)}>📖 Aprender</button>}
             <button onClick={() => setLanterna(lanterna ? null : { x: innerWidth / 2, y: innerHeight / 2 })} aria-pressed={!!lanterna}>🔦 Lanterna</button>
             <button onClick={() => mundo.current?.zoom(1.35)} aria-label="Aproximar">🔍＋</button>
             <button onClick={() => mundo.current?.zoom(1 / 1.35)} aria-label="Afastar">🔍－</button>
@@ -147,7 +172,7 @@ export default function Museu({ acervo, homenagem, aluno, missoes, trilha, msg, 
     </div>)
 }
 
-function Missao({ m, retomada, responder, voltar }) {
+export function Missao({ m, retomada, responder, voltar, ver = '👁️ Ver o quadro' }) {
   const [certa, setCerta] = useState(null)
   const [dica, setDica] = useState(false)
   const [espiar, setEspiar] = useState(false)
@@ -161,7 +186,7 @@ function Missao({ m, retomada, responder, voltar }) {
         {dica && <p className="mu-dica" role="status">💡 {m.dica}</p>}
         <div className="mu-linha">
           <button onClick={() => setDica(true)} disabled={dica}>💡 Dica</button>
-          <button onClick={() => setEspiar(true)}>👁️ Ver o quadro</button>
+          <button onClick={() => setEspiar(true)}>{ver}</button>
           <button onClick={() => voltar(false)}>✖ Depois</button>
         </div>
       </> : <>

@@ -1,7 +1,9 @@
 // Mundo do museu em Three.js: o salão onde se caminha e o "dentro do quadro".
 import * as THREE from 'three'
+import { montarJardim } from './jardim'
+import { montarCenario } from './cenarios'
 
-// céu (alto, horizonte), chão, luz das molduras, partícula [cor, tamanho, queda], enfeite, som do salão
+// cores de referência, luz das molduras, partícula [cor, tamanho, queda], som do salão (o desenho está em jardim.js e cenarios.js)
 export const CENARIOS = {
   estrelas: ['#05030f', '#2a1a5e', '#140d33', '#ffd76a', ['#ffffff', .09, 0], 'ilhas', 'caixinha'],
   aguas: ['#02131f', '#0e7490', '#06415a', '#7dd3fc', ['#bae6fd', .12, -.4], 'arcos', 'agua'],
@@ -15,8 +17,9 @@ export const CENARIOS = {
   aurora: ['#020617', '#0f766e', '#0b1f2a', '#c4b5fd', ['#a7f3d0', .1, -.2], 'ilhas', 'sinos'],
   mar: ['#0c4a6e', '#fdba74', '#075985', '#fef3c7', ['#ffffff', .07, -.1], 'arcos', 'mar'],
 }
-export const POSICOES = [-2, -1, 0, 1, 2].map((i) => { const a = i * .62; return { a, x: Math.sin(a) * 9, z: -Math.cos(a) * 9 } })
+export const posicoesDe = (n) => Array.from({ length: n }, (_, i) => { const a = (i - (n - 1) / 2) * .62; return { a, x: Math.sin(a) * 9, z: -Math.cos(a) * 9 } })
 
+const BRANCO = new THREE.Color('#ffffff')
 const acaso = (a, b) => a + Math.random() * (b - a)
 function particulas(cor, tam, queda, n, raio, alto) {
   const p = new Float32Array(n * 3)
@@ -36,27 +39,6 @@ function particulas(cor, tam, queda, n, raio, alto) {
 }
 const malha = (geo, cor, extra) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, ...extra }))
 
-function enfeitar(cena, tipo, chao, luz) {
-  const moveis = []
-  const por = (o, x, y, z) => { o.position.set(x, y, z); cena.add(o); return o }
-  const sombra = (c, f) => new THREE.Color(c).multiplyScalar(f)
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2 + .1, r = acaso(14, 22), x = Math.sin(a) * r, z = Math.cos(a) * r
-    if (tipo === 'colunas') { por(malha(new THREE.CylinderGeometry(.5, .6, 7, 8), sombra(luz, i % 2 ? .45 : .6)), x, 3.5, z); por(malha(new THREE.BoxGeometry(1.5, .4, 1.5), sombra(luz, .7)), x, 7.2, z) }
-    else if (tipo === 'arvores') { por(malha(new THREE.CylinderGeometry(.18, .3, 2.4, 6), '#4a2c17'), x, 1.2, z); por(malha(new THREE.ConeGeometry(acaso(1.2, 2), acaso(3, 5), 7), sombra(chao === '#dbeafe' ? '#14532d' : luz, acaso(.35, .7))), x, 4, z) }
-    else if (tipo === 'arcos') moveis.push(por(malha(new THREE.TorusGeometry(acaso(2, 3.5), .18, 8, 24, Math.PI), sombra(luz, .6)), x, 0, z)), moveis.at(-1).lookAt(0, 0, 0)
-    else if (tipo === 'cortinas') por(malha(new THREE.CylinderGeometry(1.4, 1.4, 11, 10, 1, true), sombra('#7f1d1d', i % 2 ? .8 : 1.1), { side: THREE.DoubleSide }), Math.sin(a) * 17, 5.5, Math.cos(a) * 17)
-    else if (tipo === 'lanternas') moveis.push(por(malha(new THREE.SphereGeometry(.45, 10, 8), ['#f97316', '#e11d48', '#facc15', '#8b5cf6'][i % 4]), x * .7, acaso(4.5, 8), z * .7))
-    else { // ilhas flutuantes e portais
-      const ilha = por(new THREE.Group(), x, acaso(1, 9), z)
-      const pedra = malha(new THREE.DodecahedronGeometry(acaso(.6, 1.6)), sombra(luz, acaso(.18, .4))); pedra.scale.y = .6; ilha.add(pedra)
-      if (i % 4 === 0) ilha.add(malha(new THREE.TorusGeometry(1.8, .06, 6, 32), luz))
-      moveis.push(ilha)
-    }
-  }
-  return (t) => moveis.forEach((o, i) => { if (tipo !== 'arcos') o.position.y += Math.sin(t * .7 + i) * .004; if (tipo === 'ilhas') o.rotation.y = t * .1 + i })
-}
-
 function placa(texto) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96
   const x = c.getContext('2d')
@@ -67,49 +49,31 @@ function placa(texto) {
   return malha(new THREE.PlaneGeometry(2.6, .49), '#ffffff', { map: t, transparent: true })
 }
 
-// Dentro do quadro: a tela vira um relevo que se mexe; o que está perto "salta" e acompanha o olhar
-const VERT = `attribute float alto; uniform float relevo, t, onda; varying vec2 v;
-void main(){ v = uv; vec3 p = position; p.z += alto * relevo + sin(p.x * 2.2 + t * 1.6) * onda * (1.0 - uv.y) * .12; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`
-const FRAG = `uniform sampler2D mapa; uniform float t, onda, brilho; varying vec2 v;
-void main(){ vec2 q = v; q.x += sin(q.y * 38.0 + t * 1.8) * .0035 * onda * (1.0 - smoothstep(.3, .65, q.y));
-vec3 c = texture2D(mapa, q).rgb; gl_FragColor = vec4(c * brilho, 1.0); }`
-export function alturaEm(u, v, relevo) { // u, v a partir do alto à esquerda
-  let h = .25 * v // o que está embaixo costuma estar mais perto
-  for (const [x, y, rx, ry, d] of relevo) {
-    const r = Math.hypot((u - x) / rx, (v - y) / ry), s = Math.min(1, Math.max(0, (1.35 - r) / .7))
-    h = Math.max(h, d * s * s * (3 - 2 * s))
-  }
-  return h
-}
-
+// Dentro do quadro: a obra fica plana e fiel, sem deformar; só um leve movimento de aproximação
 export function criarMundo(tela, sala, obras, avisar) {
-  const [topo, horizonte, chao, luz, [corP, tamP, queda], enfeite] = CENARIOS[sala.cenario]
+  const [, , , luz, [corP, tamP, queda]] = CENARIOS[sala.cenario]
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: devicePixelRatio < 2, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   const camera = new THREE.PerspectiveCamera(65, 1, .1, 100)
   const carregador = new THREE.TextureLoader()
+  const POSICOES = posicoesDe(obras.length)
 
   // ----- salão -----
   const salao = new THREE.Scene()
-  const ceu = new THREE.SphereGeometry(60, 24, 16), cores = []
-  const a = new THREE.Color(horizonte), b = new THREE.Color(topo)
-  for (let i = 0; i < ceu.attributes.position.count; i++) { const k = Math.max(0, ceu.attributes.position.getY(i) / 60); const c = a.clone().lerp(b, Math.min(1, k * 2)); cores.push(c.r, c.g, c.b) }
-  ceu.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3))
-  salao.add(new THREE.Mesh(ceu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })))
-  salao.fog = new THREE.Fog(horizonte, 16, 45)
-  const piso = malha(new THREE.CircleGeometry(30, 48), chao); piso.rotation.x = -Math.PI / 2; salao.add(piso)
-  for (const r of [4, 7, 12]) { const anel = malha(new THREE.RingGeometry(r, r + .05, 64), luz, { transparent: true, opacity: .35 }); anel.rotation.x = -Math.PI / 2; anel.position.y = .01; salao.add(anel) }
-  const mexer = enfeitar(salao, enfeite, chao, luz)
-  const chuva = particulas(corP, tamP, queda, 420, 16, 12); salao.add(chuva)
+  // cada tema tem seu cenário, desenhado no próprio aparelho
+  const cenario = sala.cenario === 'jardim' ? montarJardim(salao, POSICOES) : montarCenario(sala.cenario, salao, POSICOES)
+  const mexer = cenario.mexer
+  const chuva = particulas(corP, tamP, queda, sala.cenario === 'jardim' ? 260 : 420, 16, 12); salao.add(chuva)
+  Object.assign(chuva.material, { map: cenario.petala, alphaTest: .3, size: Math.max(.08, tamP) })
 
   const texturas = [], quadros = obras.map((o, i) => {
     const g = new THREE.Group(), p = POSICOES[i]
     g.position.set(p.x, 2.15, p.z); g.rotation.y = -p.a
-    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), luz), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
+    const moldura = malha(new THREE.BoxGeometry(1, 1, .1), '#c99a3e'), fundo = malha(new THREE.BoxGeometry(1, 1, .14), '#1c1206'), pintura = malha(new THREE.PlaneGeometry(1, 1), '#777777')
     pintura.position.z = .08; g.add(moldura, fundo, pintura)
     const nome = placa(`${i + 1}. ${o.titulo}`); nome.position.set(0, -1.6, .1); g.add(nome)
-    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), luz, { transparent: true, side: THREE.DoubleSide })
+    const halo = malha(new THREE.RingGeometry(.9, 1.05, 40), '#ffe08a', { transparent: true, side: THREE.DoubleSide })
     halo.rotation.x = -Math.PI / 2; halo.position.set(p.x * .72, .03, p.z * .72); salao.add(halo)
     texturas[i] = carregador.load(o.src, (t) => {
       t.colorSpace = THREE.SRGBColorSpace
@@ -163,14 +127,14 @@ export function criarMundo(tela, sala, obras, avisar) {
       chuva.userData.cair(dt, t); mexer(t)
       renderer.render(salao, camera)
     } else if (tela3d) {
-      const u = tela3d.material.uniforms
-      u.t.value = t; u.relevo.value += (.95 - u.relevo.value) * Math.min(1, dt * 1.2); u.brilho.value += (1 - u.brilho.value) * Math.min(1, dt * 2)
+      tela3d.material.color.lerp(BRANCO, Math.min(1, dt * 2))
       mira.x += (pan.x - mira.x) * .08; mira.y += (pan.y - mira.y) * .08
       const { w, h } = tela3d.userData, meio = Math.tan((camera.fov * Math.PI) / 360)
-      const longe = Math.max(h / 2 / meio, (w / 2 / meio / camera.aspect) * (camera.aspect < 1 ? .86 : 1)) * 1.03 + .7
-      const passeio = Math.sin(t * .35) * .22
-      camera.position.set(mira.x * w * (.18 + .3 * (1 - 1 / zoom)) + passeio, mira.y * h * (.18 + .3 * (1 - 1 / zoom)) + Math.cos(t * .27) * .1, longe / zoom)
-      camera.lookAt(mira.x * w * .5 * (1 - 1 / zoom), mira.y * h * .5 * (1 - 1 / zoom), .2)
+      const longe = Math.max(h / 2 / meio, w / 2 / meio / camera.aspect) * 1.03 + .7
+      const respiro = 1 + Math.sin(t * .35) * .012
+      const cx = mira.x * w * .5 * (1 - 1 / zoom), cy = mira.y * h * .5 * (1 - 1 / zoom)
+      camera.position.set(cx, cy, (longe * respiro) / zoom)
+      camera.lookAt(cx, cy, 0)
       po.userData.cair(dt, t)
       renderer.render(dentro, camera)
     }
@@ -201,20 +165,17 @@ export function criarMundo(tela, sala, obras, avisar) {
       carregador.load(o.src, (tex) => {
         if (obra !== o.id) return tex.dispose()
         const k = tex.image.width / tex.image.height, w = k > 1 ? 5.4 : 4.6 * k, h = w / k
-        const geo = new THREE.PlaneGeometry(w, h, 140, 140), uv = geo.attributes.uv
-        const alto = new Float32Array(uv.count).map((_, i) => alturaEm(uv.getX(i), 1 - uv.getY(i), o.relevo) * Math.min(1, Math.min(uv.getX(i), 1 - uv.getX(i), uv.getY(i), 1 - uv.getY(i)) / .09))
-        geo.setAttribute('alto', new THREE.BufferAttribute(alto, 1))
-        const onda = ['mar', 'agua'].includes(o.som) ? 1 : ['vento', 'floresta'].includes(o.som) ? .35 : 0
-        tela3d = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { mapa: { value: tex }, t: { value: 0 }, relevo: { value: 0 }, brilho: { value: 0 }, onda: { value: onda } } }))
+        tela3d = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: '#000000' }))
+        tex.colorSpace = THREE.SRGBColorSpace
         tela3d.userData = { w, h }
         po = particulas(o.som === 'chuva' ? '#bfdbfe' : poeira, o.som === 'chuva' ? .02 : .028, o.som === 'chuva' ? 3 : .08, 160, 3.2, 5)
-        po.position.set(0, -2.5, 1.5); po.scale.z = .3
+        po.position.set(0, -2.5, -1.5); po.scale.z = .3
         dentro.add(tela3d, po)
       })
     },
     sair() {
       obra = -1
-      if (tela3d) { dentro.remove(tela3d, po); tela3d.material.uniforms.mapa.value.dispose(); tela3d.material.dispose(); tela3d.geometry.dispose(); po.geometry.dispose(); po.material.dispose(); tela3d = po = null }
+      if (tela3d) { dentro.remove(tela3d, po); tela3d.material.map.dispose(); tela3d.material.dispose(); tela3d.geometry.dispose(); po.geometry.dispose(); po.material.dispose(); tela3d = po = null }
     },
     concluir() { salao.add(particulas('#fde047', .22, 1.2, 300, 10, 10), particulas('#f472b6', .18, .9, 200, 10, 10)); salao.children.slice(-2).forEach((c) => { const f = () => { if (vivo) { c.userData.cair(.016, t); requestAnimationFrame(f) } }; f() }) },
     fim() { vivo = false; removeEventListener('resize', medir); this.sair(); texturas.forEach((x) => x.dispose()); renderer.dispose() },
