@@ -567,6 +567,8 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .lp2-btn { display: inline-block; background: var(--verde); color: #fff; padding: .6rem 1.1rem; border-radius: 10px; font-weight: 600; text-decoration: none; border: 2px solid var(--verde); transition: transform .15s, box-shadow .15s; text-align: center; }
 .lp2-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(26,163,154,.3); }
 .lp2-btn.contorno { background: transparent; color: var(--azul); border-color: #c9d4e5; }
+/* Entrar visível no topo quando o menu vira botão (celular) */
+.lp2-topo .lp2-entrar { display: none; margin: 0 .6rem 0 auto; padding: .4rem .9rem; }
 .lp2-btn.claro { background: #fff; color: var(--azul); border-color: #fff; }
 .lp2-btn.grande { padding: .9rem 1.6rem; font-size: 1.05rem; }
 .lp2-hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 5vw, 4rem); background: radial-gradient(1200px 500px at 85% 10%, #e6f6f4 0, transparent 60%), linear-gradient(180deg, #f4f8fd 0, #fff 100%); }
@@ -651,6 +653,8 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .lp2-topo nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #eaf1f9; padding: 1rem; border-bottom: 1px solid #e6ebf2; gap: .9rem; }
   .lp2-topo nav.aberto { display: flex; }
   .lp2-acoes .lp2-btn { width: 100%; }
+  .lp2-topo .lp2-entrar { display: inline-block; }
+  .lp2-topo nav .lp2-no-menu { display: none; }
 }
 /* Programas por convite: dois cartões alinhados às caixas dos formulários; selo no carrossel */
 @media (min-width: 901px) { .lp2-perfis.dois { grid-template-columns: 1fr 1fr; max-width: 980px; margin-left: auto; margin-right: auto; gap: 1rem; } }
@@ -662,6 +666,8 @@ td.baixa { color: #c0392b; font-weight: 700; }
   .lp2-topo.cheio .lp2-hamb { display: block; }
   .lp2-topo.cheio nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #eaf1f9; padding: 1rem; border-bottom: 1px solid #e6ebf2; gap: .9rem; }
   .lp2-topo.cheio nav.aberto { display: flex; }
+  .lp2-topo.cheio .lp2-entrar { display: inline-block; }
+  .lp2-topo.cheio nav .lp2-no-menu { display: none; }
 }
 /* Atalho rápido no topo e atalhos do dia na Início */
 .btn-rapido { background: #f5b000; color: #12306b; font-weight: 700; font-size: .8rem; padding: .4rem .75rem; border-radius: 6px; white-space: nowrap; text-decoration: none; }

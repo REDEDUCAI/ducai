@@ -48,10 +48,11 @@ export default function ProfessorAutonomo({ logado }) {
     <div className="lp2">
       <header className="lp2-topo">
         <Link to="/" title="Página inicial"><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></Link>
+        <Link to={logado ? destino : '/entrar'} className="lp2-btn contorno lp2-entrar">{logado ? 'Acessar plataforma' : 'Entrar'}</Link>
         <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
           <a href="#recursos">O que você faz</a><a href="#como-funciona">Como começar</a><a href="#duvidas">Dúvidas</a><a href="#contato">Contato</a>
-          <Link to={logado ? destino : '/entrar'} className="lp2-btn contorno">{logado ? 'Acessar plataforma' : 'Entrar'}</Link>
+          <Link to={logado ? destino : '/entrar'} className="lp2-btn contorno lp2-no-menu">{logado ? 'Acessar plataforma' : 'Entrar'}</Link>
           {!logado && <Link to={destino} className="lp2-btn">Comece grátis</Link>}
         </nav>
       </header>

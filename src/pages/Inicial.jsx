@@ -270,10 +270,11 @@ export default function Inicial({ logado }) {
     <div className="lp2">
       <header className="lp2-topo cheio">
         <a href="/" title="Página inicial" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><img src="/logo-horizontal.jpg" alt="DUCAI" className="lp2-logo" /></a>
+        <Link to={entrar} className="lp2-btn contorno lp2-entrar">{rotulo}</Link>
         <button className="lp2-hamb" onClick={() => setMenu(!menu)} aria-label="Abrir menu">☰</button>
         <nav className={menu ? 'aberto' : ''} onClick={() => setMenu(false)}>
           <a href="#recursos">Recursos</a><a href="#para-quem">Para quem</a><a href="#programas">Programas</a><Link to="/professor">Sou professor(a)</Link><Link to="/precos">Planos</Link><a href="#como-funciona">Como funciona</a><a href="#contato">Contato</a>
-          <Link to={entrar} className="lp2-btn contorno">{rotulo}</Link>
+          <Link to={entrar} className="lp2-btn contorno lp2-no-menu">{rotulo}</Link>
           {!logado && <Link to="/entrar?cadastro" className="lp2-btn">Comece grátis</Link>}
         </nav>
       </header>
