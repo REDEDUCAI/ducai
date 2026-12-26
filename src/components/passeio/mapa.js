@@ -111,9 +111,11 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     areas = []
     es.city.forEach((p, i) => {
       const [nome, sub] = CIDADES[i], d = tema.cidades[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
+      c.globalAlpha = sub === 'em breve' ? .72 : 1 // sem passeio: apagada, não parece botão
       areas.push([nome, figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)],
         [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * (W < 600 ? 1.3 : .95), tema.fita)] /* o banner é o botão: maior no celular */, [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
       c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
+      c.globalAlpha = 1
     })
     const [fx, fy] = S(vx - 330, vy - 330) // o título nunca sai cortado da tela
     faixa(c, 'ESPÍRITO SANTO', tema.titulo, Math.max(fx, 135 * z * 1.35), Math.max(fy, 24 * z), z * 1.35, tema.fita)
@@ -575,7 +577,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   cv.onpointerdown = (e) => { dedos.set(e.pointerId, local(e)); arrasto = { andou: dedos.size > 1 ? 99 : 0 }; cv.setPointerCapture(e.pointerId) }
   cv.onpointermove = (e) => {
     const antes = dedos.get(e.pointerId)
-    if (!antes) { cv.style.cursor = modo === 'es' && cidadeEm(...local(e)) ? 'pointer' : ''; return }
+    if (!antes) { cv.style.cursor = modo === 'es' && cidadeEm(...local(e)) === 'Guarapari' ? 'pointer' : ''; return } // mãozinha só onde há passeio
     const p = local(e)
     if (dedos.size === 2) { // pinça para aproximar
       const o = [...dedos].find(([id]) => id !== e.pointerId)[1]
@@ -593,8 +595,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (modo === 'es') {
       const nome = cidadeEm(x, y)
       if (nome === 'Guarapari') return aoEntrar()
-      if (nome) return aoMunicipio(es.mun.find((m) => m.n === nome) || null)
-      const perto = es.mun.map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
+      if (nome) return // cidade ainda sem passeio: o toque não faz nada
+      const perto = es.mun.filter((m) => !CIDADES.some((c) => c[0] === m.n)).map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
       aoMunicipio(perto[0] < 30 ? perto[1] : null)
     } else {
       const cartao = praia && cartoes.find((k) => x >= k.x && x <= k.x + k.w && Math.abs(y - k.y) <= k.h / 2)
