@@ -213,7 +213,7 @@ const PRAIAS = [
     'Pela região da Cerca.', []),
   praia('aldeia', 'Praia da Aldeia', 'Entre a Cerca e os Adventistas', 'Pequena praia cercada por costões e outras enseadas.',
     'A sequência de praias agrada quem gosta de caminhar e descobrir recantos.',
-    'Pela região da Aldeia da Praia.', []),
+    'Pela região da Aldeia da Praia.', [['1/13/Praia_da_Aldeia_-_Guarapari.jpg/500px-Praia_da_Aldeia_-_Guarapari.jpg', 'Julianammo', 'Os costões da Praia da Aldeia']]),
   praia('adventistas', 'Praia dos Adventistas', 'Perto de Perocão', 'Praia cercada por vegetação e costões.',
     'É uma das mais conhecidas dessa parte da costa.',
     'Pelo litoral norte, próximo a Perocão.', [['b/bf/Praia_dos_Adventistas_-_Guarapari.jpg/960px-Praia_dos_Adventistas_-_Guarapari.jpg', 'Julianammo', 'A praia e as ondas', 'CC BY-SA 4.0'], ['a/a8/Praia_dos_Adventistas_%288454879284%29.jpg/960px-Praia_dos_Adventistas_%288454879284%29.jpg', 'Antonio Correa', 'A ponta com coqueiros', 'CC BY 2.0']]),
@@ -508,11 +508,11 @@ const MISSOES_SETIBA = [
 // [número guardado na sessão, nome, arquivo do mapa, missões]
 const TRILHAS = [
   ['Guarapari · Trilha Cultural', 'guarapari', MISSOES], ['Guarapari · Patrimônios Naturais', 'guarapari-natureza', MISSOES_NATUREZA],
-  ['Guarapari · Praias do Sul', 'guarapari-praias-sul', MISSOES_SUL],
-  ['Guarapari · Praias do Centro', 'guarapari-praias-centro', MISSOES_CENTRO],
-  ['Guarapari · Praias da Pescaria e da Cerca', 'guarapari-praias-pescaria', MISSOES_PESCARIA],
-  ['Guarapari · Praias do Norte', 'guarapari-praias-norte', MISSOES_NORTE],
-  ['Guarapari · Praias de Setiba e Caraís', 'guarapari-praias-setiba', MISSOES_SETIBA],
+  ['Guarapari · Praias Sul', 'guarapari-praias-sul', MISSOES_SUL],
+  ['Guarapari · Praias Centro', 'guarapari-praias-centro', MISSOES_CENTRO],
+  ['Guarapari · Praias Norte 1: Pescaria e Cerca', 'guarapari-praias-pescaria', MISSOES_PESCARIA],
+  ['Guarapari · Praias Norte 2: Adventistas e Perocão', 'guarapari-praias-norte', MISSOES_NORTE],
+  ['Guarapari · Praias Norte 3: Setiba e Caraís', 'guarapari-praias-setiba', MISSOES_SETIBA],
 ]
 export const CIDADES = TRILHAS.map(([nome], i) => [i + 1, nome])
 const porAno = Object.fromEntries(ANOS.flatMap((a) => TRILHAS.map((t, i) => [`${a}-${i + 1}`, t])))
