@@ -90,8 +90,6 @@ export const PONTOS = [
       foto('d/d6/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg', 'José Luiz Pizzol', 'Painel de azulejos'),
       foto('f/fd/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg', 'YASouza', 'Placa de patrimônio na parede'),
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Igreja-Nossa-Senhora-da-Concei%C3%A7%C3%A3o-de-Guarapari-Imagem-SeCult-ES4.jpg', legenda: 'A igreja e a torre, vistas da rua', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
-      materia('https://www.portal27.com.br/wp-content/uploads/2013/09/igreja-velha.png', 'Portal 27 · autor não identificado', 'A antiga Matriz e o cruzeiro, à beira do canal', true),
-      materia('https://www.portal27.com.br/wp-content/uploads/2013/09/GEDC0026-1.jpg', 'Portal 27', 'A igreja e a placa do roteiro histórico'),
       materia('https://redezitta.com.br/wp-content/uploads/2024/05/Matriz-Velha-Guarapari-1.jpg', 'Rede Zitta', 'A fachada e o cruzeiro em dia de sol'),
       materia('https://redezitta.com.br/wp-content/uploads/2024/05/Igreja_Matriz_de_Nossa_Senhora_da_Conceicao_Guarapari.jpg', 'Rede Zitta', 'A igreja vista de lado, da rua de pedras'),
     ] },
