@@ -1406,6 +1406,20 @@ select t.ok('agendamento: vai para o planner do professor', t.conta('compromisso
 select t.aceita('agendamento: recusado libera a data', $$select solicitar_agendamento(t.i('tagd'), 'auditorio', hoje_br() + 3, 'Ensaio 2')$$);
 select t.aceita('agendamento: professor cancela', $$select cancelar_agendamento((select id from agendamentos where espaco = 'biblioteca'))$$);
 select t.ok('agendamento: cancelado no planner e no histórico', t.conta($$compromissos where agendamento_id is not null and situacao = 'cancelado'$$) = 1 and t.conta($$agendamentos where situacao = 'cancelado'$$) = 1);
+-- Atividades de substituição (0371)
+select t.sou('profA') \g /dev/null
+select t.aceita('substituição: professor cria', $$insert into atividades_substituicao (escola_id, turma_id, componente_id, serie, ano_letivo, numero, professor_nome, titulo, atividade, status, enviado_em)
+  select v.escola_id, v.id, l.componente_id, 6, 2026, 1, 'Prof A', 'Revisão', 'Questões', 'enviado', now() from turmas v join vinculos l on l.turma_id = v.id where v.id = t.i('tagd') and l.professor_id = auth.uid() limit 1$$);
+select t.ok('substituição: autor vê', t.conta('atividades_substituicao') = 1);
+select t.recusa('substituição: professor não se aprova', $$update atividades_substituicao set status = 'aprovado'$$, 'row-level security');
+select t.recusa('substituição: professor não apaga', $$delete from atividades_substituicao$$, 'permission denied');
+select t.recusa('substituição: professor não decide', $$select decidir_substituicao((select id from atividades_substituicao), true)$$, 'Pedagogo Supervisor');
+select t.sou('profB') \g /dev/null
+select t.ok('substituição: outra escola não vê', t.conta('atividades_substituicao') = 0);
+select t.sou('ped') \g /dev/null
+select t.ok('substituição: pedagogo vê a enviada', t.conta('atividades_substituicao') = 1);
+select t.recusa('substituição: devolver exige observação', $$select decidir_substituicao((select id from atividades_substituicao), false)$$, 'ajustado');
+select t.aceita('substituição: supervisor aprova', $$select decidir_substituicao((select id from atividades_substituicao), true)$$);
 reset role;
 select case when ok then '  ok   ' else '  ERRO ' end || nome || case when ok then '' else ' → ' || coalesce(detalhe, '') end from t.resultado order by ok desc, n;
 select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram.' from t.resultado;

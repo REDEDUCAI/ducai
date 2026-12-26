@@ -47,6 +47,7 @@ const MODULOS = [
   { g: 'Dia a dia', id: 'relatorios', nome: 'Documentos', desc: 'Pastas e textos, com compartilhamento', rota: '/documentos' },
   { g: 'Dia a dia', id: 'planner', nome: 'Planner', desc: 'Prioridades da semana e calendário da rede', rota: '/planner' },
   { g: 'Planejamento', id: 'trimestral', nome: 'Plano trimestral', desc: 'Habilidades do Currículo do ES e da BNCC', rota: '/plano-trimestral' },
+  { g: 'Planejamento', id: 'trimestral', nome: 'Atividades de substituição', desc: '3 por disciplina e ano, para o caso de ausência', rota: '/substituicao' },
   { g: 'Planejamento', id: 'aplicacao', nome: 'Planos para aprovar', desc: 'Conferir, aprovar ou devolver com observação', rota: '/para-aprovar', gestor: true },
   { g: 'Planejamento', id: 'painel', nome: 'Acompanhamento da aplicação', desc: 'O planejado foi aplicado?', rota: '/acompanhamento', gestor: true },
   { g: 'Planejamento', id: 'agenda', nome: 'Agenda da turma', desc: 'PDF colorido por disciplina para a sala', rota: '/agenda', rede: true },

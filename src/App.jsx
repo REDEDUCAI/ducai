@@ -21,6 +21,7 @@ import { useFoto } from './lib/foto'
 // Cada tela é baixada só quando é aberta. Se o site foi atualizado e a parte antiga sumiu, recarrega uma vez.
 const carregar = (f) => lazy(() => f().catch((e) => { if (!sessionStorage.getItem('ducai-recarga')) { sessionStorage.setItem('ducai-recarga', '1'); location.reload() } throw e }))
 const ParaAprovar = carregar(() => import('./pages/ParaAprovar'))
+const Substituicao = carregar(() => import('./pages/Substituicao'))
 const MinhasTurmas = carregar(() => import('./pages/MinhasTurmas'))
 const Vinculo = carregar(() => import('./pages/Vinculo'))
 const Mensagens = carregar(() => import('./pages/Mensagens'))
@@ -271,10 +272,11 @@ export default function App() {
             <NavLink to="/boletim">Emitir boletim</NavLink>
             {gestor && <NavLink to="/notas-iniciais">Notas e faltas externas</NavLink>}
           </>)}
-          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/acompanhamento', '/habilidades-pendentes'], <>
+          {sub('Planejamento', ['/plano-', '/planner', '/jornada', '/documentos', '/agenda', '/para-aprovar', '/substituicao', '/acompanhamento', '/habilidades-pendentes'], <>
             {(autonomo || perfil.papel === 'professor') && <NavLink to="/jornada">Minha Jornada</NavLink>}
             <NavLink to="/plano-semanal">Plano semanal</NavLink>
             <NavLink to="/plano-trimestral">Plano trimestral</NavLink>
+            <NavLink to="/substituicao">Atividades de substituição</NavLink>
             <NavLink to="/planner">Planner</NavLink>
             {!autonomo && <NavLink to="/agenda">Agenda da turma</NavLink>}
             {gestor && <NavLink to="/para-aprovar">Planos para aprovar</NavLink>}
@@ -366,6 +368,7 @@ export default function App() {
           {!autonomo && <Route path="/agendamentos" element={<Agendamentos />} />}
           <Route path="/plano-trimestral" element={<PlanoTrimestral />} />
           <Route path="/plano-semanal" element={<PlanoSemanal />} />
+          <Route path="/substituicao" element={<Substituicao />} />
           {!autonomo && <Route path="/estrutura" element={<Estrutura />} />}
           {gestor && <Route path="/professores" element={<Professores />} />}
           {(gestor || secr) && <Route path="/pedagogos" element={<Pedagogos />} />}
