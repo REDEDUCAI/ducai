@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pillow && python3 .github/tmp-fotos/candidatas.py
+      - run: pip install -q pillow && python3 .github/tmp-fotos/baixar.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
