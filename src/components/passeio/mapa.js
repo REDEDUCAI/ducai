@@ -44,7 +44,7 @@ function rosa(c, x, y, z) {
 // as trilhas das praias (por região) usam o mesmo mapa, cores e personagem
 const base = (n = '') => n.replace(/(-praias)-.*/, '$1')
 const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'em breve']]
-const REGIOES = { sul: 'Praias do Sul', centro: 'Praias do Centro', pescaria: 'Praias da Pescaria e Cerca', norte: 'Praias do Norte', setiba: 'Praias de Setiba e Caraís' }
+const REGIOES = { sul: 'Praias Sul', centro: 'Praias Centro', pescaria: 'Norte 1: Pescaria e Cerca', norte: 'Norte 2: Adventistas e Perocão', setiba: 'Norte 3: Setiba e Caraís' }
 const curto = (n) => n.replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
 // Cada trilha tem o seu mapa do Estado: desenhos das cidades, cores, título e o que aparece no mar
 const TEMAS = {
@@ -174,19 +174,20 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
 
   // mar das praias: água clara junto da areia, espuma e ondinhas
   function marinha(g, T, k) {
-    const mar = new Path2D(), costa = new Path2D()
-    for (const aneis of cidade.water) for (const anel of aneis) {
+    const mares = [], costa = new Path2D() // um desenho por massa de água: juntas, as que se sobrepõem virariam terra
+    for (const aneis of cidade.water) { const mar = new Path2D(); mares.push(mar); for (const anel of aneis) {
       anel.forEach((a, i) => (i ? mar.lineTo(...T(...a)) : mar.moveTo(...T(...a)))); mar.closePath()
       anel.forEach((a, i) => { // as bordas retas são o limite do mapa, não são litoral
         const b = anel[(i + 1) % anel.length], dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1])
         if ((dx < 1 || dy < 1) && dx + dy > 25) return
         costa.moveTo(...T(...a)); costa.lineTo(...T(...b))
       })
-    }
+    } }
     g.lineWidth = 36 * k; g.strokeStyle = '#f7da8c'; g.stroke(costa) // areia
-    g.fillStyle = MAR; g.fill(mar, 'evenodd')
-    g.save(); g.clip(mar, 'evenodd')
-    for (const [w, cor] of [[96, '#5cb6c6'], [58, '#7fcdd0'], [28, '#a9e2da']]) { g.lineWidth = w * k; g.strokeStyle = cor; g.stroke(costa) }
+    g.fillStyle = MAR; for (const mar of mares) g.fill(mar, 'evenodd')
+    for (const [w, cor] of [[96, '#5cb6c6'], [58, '#7fcdd0'], [28, '#a9e2da']]) for (const mar of mares) { g.save(); g.clip(mar, 'evenodd'); g.lineWidth = w * k; g.strokeStyle = cor; g.stroke(costa); g.restore() }
+    const tudo = new Path2D(); for (const mar of mares) tudo.addPath(mar)
+    g.save(); g.clip(tudo, 'nonzero')
     g.lineWidth = 1.6 * k; g.strokeStyle = '#ffffffaa'
     const c0 = g.canvas
     for (let i = 0; i < 1400; i++) {
