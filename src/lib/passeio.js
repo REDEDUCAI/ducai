@@ -168,7 +168,12 @@ const NATUREZA = [
     historia: ['A reserva foi criada pela Lei estadual nº 8.464, de 2007, e tem cerca de 953 hectares. O manguezal funciona como berçário natural de peixes e crustáceos.',
       'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
     fonte: 'Governo do Espírito Santo e IEMA',
-    links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [] },
+    links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [
+      materia('https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG', 'IEMA (Governo do ES)', 'A água calma e a mata na reserva'),
+      materia('https://iema.es.gov.br/media/Importacao/Noticias/rds_caca_lima.jpg', 'IEMA (Governo do ES)', 'O manguezal e a montanha ao fundo'),
+      materia('https://iema.es.gov.br/media/Importacao/Noticias/ManguezaldeGuarapari.jpg', 'IEMA (Governo do ES)', 'O manguezal e a cidade vistos do alto'),
+      materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/caranguejo-uca-credito-divulgacao-esbrasil.jpg', 'IEMA · divulgação ES Brasil', 'Caranguejo-uçá, morador do mangue'),
+    ] },
   { id: 'pescaria', titulo: 'Morro da Pescaria', autor: 'Parque Natural Municipal de Guarapari', desenho: 'morro',
     sobre: 'Parque municipal na ponta da Praia do Morro, com mata, costões e pequenas praias.',
     historia: ['O Parque Natural Municipal Morro da Pescaria fica na Praia do Morro e é administrado pelo município. O plano de manejo, que organiza o cuidado e o uso do parque, foi aprovado pela Instrução Normativa nº 004/2019 da Secretaria Municipal de Meio Ambiente.',
@@ -208,13 +213,22 @@ const NATUREZA = [
       foto('d/d0/Lagoa_de_Cara%C3%ADs.jpg/960px-Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'A Lagoa de Caraís e a vegetação'),
       foto('2/27/Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg/960px-Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg', 'Leonardo Merçon', 'A lagoa ao lado da praia'),
       foto('a/a5/Peixes_na_Lagoa_de_Cara%C3%ADs.jpg/960px-Peixes_na_Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'Peixes na Lagoa de Caraís'),
+      materia('https://iema.es.gov.br/media/Not%C3%ADcias/PEPCV%20-%20Leonardo%20Mer%C3%A7on%20-%20Instituto%20%C3%9Altimos%20Ref%C3%BAgios%20(6).JPG', 'IEMA · Leonardo Merçon, Instituto Últimos Refúgios', 'O parque em foto de Leonardo Merçon'),
+      foto('8/88/Brejo_01_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg/960px-Brejo_01_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg', 'Germano', 'Brejo com plantas altas'),
+      foto('f/f0/Restinga_03_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg/960px-Restinga_03_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg', 'Germano', 'A vegetação de restinga'),
+      foto('3/37/Soldadinhos.jpg/960px-Soldadinhos.jpg', 'Leonardo Merçon', 'Gafanhotos-soldadinhos no parque'),
     ] },
   { id: 'ilhas', titulo: 'Três Ilhas, área de mergulho', autor: 'Natureza protegida pela APA de Setiba', desenho: 'mergulho',
     sobre: 'Arquipélago de águas rasas e claras, procurado para o mergulho de observação.',
     historia: ['As Três Ilhas ficam na parte marinha da APA de Setiba, a cerca de três quilômetros do Parque Paulo César Vinha, que responde pelo arquipélago. As águas rasas e claras favorecem o mergulho contemplativo, aquele em que só se observa.',
       'Para proteger a vida marinha, não se pode acampar, fazer churrasco ou fogueira, pescar com anzol, praticar caça submarina nem coletar plantas e animais.'],
     fonte: 'Governo do Espírito Santo (IEMA)',
-    links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [] },
+    links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [
+      materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG', 'IEMA (Governo do ES)', 'Pedras e mar claro, com ilha ao fundo'),
+      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg', 'IEMA (Governo do ES)', 'Costões das Três Ilhas'),
+      materia('https://iema.es.gov.br/media/Not%C3%ADcias/Tr%C3%AAs%20Ilhas%20-%20Carnaval%202024%20%284%29-1.jpeg', 'IEMA (Governo do ES)', 'Barco no mar verde das Três Ilhas'),
+      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg', 'IEMA (Governo do ES)', 'Placa com o que é proibido nas ilhas'),
+    ] },
 ]
 const obraDe = (id) => {
   const p = [...PONTOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
