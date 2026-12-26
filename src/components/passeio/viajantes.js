@@ -12,11 +12,12 @@ function linha(c, pontos, cor, l) {
 }
 function pernas(c, passo, cor, l = 3.2) {
   linha(c, [[-2, -9], [-2 + passo * 4, -1]], cor, l); linha(c, [[2, -9], [2 - passo * 4, -1]], cor, l)
+  for (const x of [-2 + passo * 4, 2 - passo * 4]) linha(c, [[x, -0.8], [x + 2.6, -0.8]], TRACO, 2.4) // pés para a frente
 }
 function rosto(c, y) {
   bola(c, 0, y, 4.8, 4.8, PELE)
-  c.fillStyle = TRACO; for (const x of [-1.7, 1.7]) { c.beginPath(); c.arc(x, y - 0.4, 0.7, 0, 7); c.fill() }
-  c.beginPath(); c.arc(0, y + 1.2, 1.6, 0.3, 2.8); c.strokeStyle = TRACO; c.lineWidth = 0.7; c.stroke()
+  c.fillStyle = TRACO; for (const x of [-0.3, 2.6]) { c.beginPath(); c.arc(x, y - 0.4, 0.7, 0, 7); c.fill() }
+  c.beginPath(); c.arc(1.2, y + 1.2, 1.5, 0.3, 2.8); c.strokeStyle = TRACO; c.lineWidth = 0.7; c.stroke()
 }
 
 // Trilha Cultural: artista de boina, cachecol e caderno de desenho

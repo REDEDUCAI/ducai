@@ -4,6 +4,7 @@ import { VIAJANTES } from './viajantes'
 import { url, NOMES } from './desenhos.js'
 
 const INK = '#4a3320'
+const area = (r) => Math.abs(r.reduce((t, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return t + x * b - a * y }, 0))
 function P(c, pts, fill, st, w) {
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath()
   if (fill) { c.fillStyle = fill; c.fill() }
@@ -171,11 +172,14 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
     for (const [nome, aneis] of cidade.areas || []) {
-      // o nome fica no meio do trecho do parque que aparece na tela
-      const a = aneis.flat().map((x) => S(...x)).filter(([x, y]) => x > 0 && x < W && y > 0 && y < H)
-      if (!a.length) continue
-      const q = [Math.min(W - 90, Math.max(90, a.reduce((t, x) => t + x[0], 0) / a.length)), a.reduce((t, x) => t + x[1], 0) / a.length]
-      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
+      // o nome fica no maior pedaço da área (não nas ilhotas) e só se couber inteiro; o ponto já nomeado não repete
+      if (nomes.some((n) => n.includes(nome.split(' ').pop()))) continue
+      if (!aneis.some((r) => r.length)) continue
+      const maior = aneis.filter((r) => r.length).reduce((m, r) => (area(r) > area(m) ? r : m))
+      const [x, y] = S(maior.reduce((t, p) => t + p[0], 0) / maior.length, maior.reduce((t, p) => t + p[1], 0) / maior.length)
+      const meia = c.measureText(nome).width / 2
+      if (x < meia + 6 || x > W - meia - 6 || y < 20 || y > H - 30) continue
+      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, x, y + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, x, y + 24)
     }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
     const rotulos = [] // nomes dos pontos, sem um escrever por cima do outro
@@ -188,17 +192,18 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       if (cidade.areas && nomes[i]) {
         const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
         c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
-        const caixa = [q[0] + 17, y - 9, q[0] + 17 + w, y + 7]
+        const lado = q[0] + 17 + w > W - 6 ? q[0] - 17 - w : q[0] + 17
+        const caixa = [lado, y - 9, lado + w, y + 7]
         if (!rotulos.some((r) => caixa[0] < r[2] && caixa[2] > r[0] && caixa[1] < r[3] && caixa[3] > r[1])) {
           rotulos.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], y + 4); c.fillStyle = INK; c.fillText(t, caixa[0], y + 4)
         }
       }
     }
-    if (andando) viajante(S(...andando.p), andando.t)
+    if (andando) viajante(S(...andando.p), andando.t, andando.lado)
   }
-  function viajante([x, y], t) {
+  function viajante([x, y], t, lado = 1) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
-    c.save(); c.translate(x, y); c.scale(1.8, 1.8); c.lineCap = 'round'; c.lineJoin = 'round'
+    c.save(); c.translate(x, y); c.scale(1.8 * lado, 1.8); c.lineCap = 'round'; c.lineJoin = 'round'
     c.fillStyle = '#0004'; c.beginPath(); c.ellipse(0, 0, 10, 3.5, 0, 0, 7); c.fill()
     ;(VIAJANTES[base(personagem)] || VIAJANTES.guarapari)(c, passo, sobe)
     c.restore()
@@ -238,7 +243,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     cancelAnimationFrame(quadro)
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
-    andando = { no: i, p: t[0], t: 0 }
+    andando = { no: i, p: t[0], t: 0, lado: andando?.lado || 1 }
     v.z = Math.max(v.z, W < 600 ? .9 : 1.25); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const passo = (agora) => {
@@ -246,6 +251,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const s = Math.max(0, Math.min(1, (agora - ini) / 1000 / dura)), d = s * total
       let n = 1; while (n < t.length - 1 && dist[n] < d) n++
       const a = t[n - 1], b = t[n] || a, f = b === a ? 0 : (d - dist[n - 1]) / (dist[n] - dist[n - 1] || 1)
+      if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) * .15) andando.lado = b[0] < a[0] ? -1 : 1 // vira para onde vai
       andando.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; andando.t = (agora - ini) / 1000
       v.x += (andando.p[0] - v.x) * .08; v.y += (andando.p[1] - 40 - v.y) * .08
       desenhar()
