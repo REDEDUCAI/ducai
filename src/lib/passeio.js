@@ -41,6 +41,7 @@ export const PONTOS = [
     fonte: 'Secult-ES e Secretaria de Turismo do ES, reunidas também no iPatrimônio',
     links: [
       ['As antigas ruínas, em publicação no Instagram', 'https://www.instagram.com/p/DVQhMhbACe8/'],
+      ['Foto no Guarapari Virtual', 'https://www.guaraparivirtual.com.br/administrativo/fotos-artigos/30/m800-guaraparivirtual_64f8165273eee.jpg'],
     ],
     fotos: [
       foto('9/98/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg', 'José Luiz Pizzol', 'Vista de frente'),
@@ -50,6 +51,7 @@ export const PONTOS = [
       foto('f/f3/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg', 'José Luiz Pizzol', 'As paredes de pedra'),
       foto('3/3b/Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG/960px-Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG', 'Túllio F', 'Vista da rua'),
       antiga(37424, 'Antiga: a fachada e a torre'),
+      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Ru%C3%ADnas-da-Igreja-de-Guarapari-Imagem-SeCult-ES2.jpg', legenda: 'As ruínas', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
     ] },
   { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja',
     sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.',
