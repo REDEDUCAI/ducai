@@ -132,6 +132,8 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <h4>📜 A história</h4>
           {p.historia.map((t) => <p key={t}>{t}</p>)}
           <p><small>Fontes: {p.fonte}.</small></p>
+          {p.links && <><h4>🔗 Veja também</h4>
+            {p.links.map(([t, u]) => <p key={u}><a href={u} target="_blank" rel="noopener noreferrer">{t}</a></p>)}</>}
         </div>}
         {pergunta && <Missao key={(retomada ? 'r' : '') + pergunta.id} m={pergunta} retomada={retomada} ver="👁️ Ver o mapa"
           responder={(c) => (retomada ? retomar : responder)(pergunta.id - 1, c)}

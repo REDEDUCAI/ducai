@@ -18,6 +18,10 @@ export const PONTOS = [
       'Com o tempo, o hotel entrou em decadência e o prédio foi fechado em 1992. Em 1998 ele foi tombado. Em 2025, o Governo do Estado assinou a ordem de serviço para restaurar o prédio e transformá-lo em um centro de inovação, tecnologia e cultura.',
     ],
     fonte: 'Governo do Estado do ES (es.gov.br) e jornal A Gazeta',
+    links: [
+      ['Foto antiga na TV Guarapari (Instagram)', 'https://www.instagram.com/p/DV8cl3_AK9-/'],
+      ['Fotos do tempo do cassino em A Gazeta', 'https://www.agazeta.com.br/es/cotidiano/a-historia-do-hotel-cassino-no-es-que-dara-lugar-a-escola-tecnica-0722'],
+    ],
     fotos: [
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Radium-Hotel-Imagem-SeCult-ES.jpg', legenda: 'O Radium Hotel', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/ipatrimonio-Guarapari-Radium-Hotel.jpg', legenda: 'A fachada e a praça', credito: 'Foto: SECTUR (guarapari.es.gov.br), publicada no iPatrimônio', direta: true },
@@ -62,14 +66,22 @@ export const PONTOS = [
       foto('f/fd/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg', 'YASouza', 'Placa de patrimônio na parede'),
     ] },
   { id: 'poco', titulo: 'Poço dos Jesuítas', autor: 'Monumento histórico do século XVI, em processo de tombamento', desenho: 'poco',
-    sobre: 'Perto da Praia da Fonte, o poço é coberto por uma cúpula branca.',
+    sobre: 'Também chamado de Fonte dos Jesuítas, o poço fica junto à Praia da Fonte e é coberto por uma cúpula.',
     historia: [
       'Os jesuítas construíram poços para guardar água na antiga aldeia. Este é o único que restou, erguido no século XVI, na encosta do Morro do Atalaia, junto à Praia da Fonte. É coberto por uma cúpula de pedras unidas com barro, areia, conchas trituradas e óleo de baleia.',
       'A população usava a água para cozinhar, lavar roupas e louças e até tomar banho, principalmente quando faltava água na cidade. O poço está em processo de tombamento, ou seja, ainda não é um bem tombado.',
     ],
     fonte: 'Secult-ES e Prefeitura de Guarapari, reunidas no iPatrimônio',
+    links: [
+      ['Foto rara na TV Guarapari (Instagram)', 'https://www.instagram.com/p/DVLV315gPuK/'],
+      ['Poço dos Jesuítas no Guarapari Virtual', 'https://www.guaraparivirtual.com.br/33/poco-jesuitas'],
+      ['Poço dos Jesuítas na revista ES Brasil', 'https://esbrasil.com.br/poco-dos-jesuitas-testemunho-historico-no-centro-de-gurapari/'],
+      ['Praia da Fonte e o Poço, no perfil Dicas Guarapari (Instagram)', 'https://www.instagram.com/p/CyoDEuGOQR9/'],
+      ['Fotos de visitantes no Tripadvisor', 'https://www.tripadvisor.com.br/Attraction_Review-g941641-d8604141-Reviews-Poco_dos_Jesuitas-Guarapari_State_of_Espirito_Santo.html'],
+    ],
     fotos: [
       antiga(37417, 'Antiga: o poço e sua cúpula'),
+      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/11/ipatrimonio_Guarapari-Fonte-dos-Jesu%C3%ADtas_imagem_camara-municipal.jpg', legenda: 'A Fonte, ou Poço, dos Jesuítas', credito: 'Foto: Câmara Municipal de Guarapari, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
     ] },
 ]
 const obraDe = (id) => {
