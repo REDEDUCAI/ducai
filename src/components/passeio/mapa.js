@@ -1,22 +1,24 @@
+import { VIAJANTES } from './viajantes'
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
 // Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
 import { url, NOMES } from './desenhos.js'
 
 const INK = '#4a3320'
+const area = (r) => Math.abs(r.reduce((t, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return t + x * b - a * y }, 0))
 function P(c, pts, fill, st, w) {
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath()
   if (fill) { c.fillStyle = fill; c.fill() }
   if (st) { c.strokeStyle = st; c.lineWidth = w || 1; c.stroke() }
 }
-function faixa(c, t, sub, x, y, f) {
+function faixa(c, t, sub, x, y, f, [papel, ponta, tinta] = ['#f6e7c1', '#b8955a', INK]) {
   c.save(); c.translate(x, y); c.scale(f, f); c.font = '700 17px Georgia,serif'; c.textAlign = 'center'
   const w = c.measureText(t).width / 2 + 14
   c.shadowColor = '#0005'; c.shadowBlur = 6; c.shadowOffsetY = 3
-  for (const d of [-1, 1]) P(c, [[d * (w - 4), -7], [d * (w + 18), -7], [d * (w + 10), 6], [d * (w + 18), 19], [d * (w - 4), 19]], '#b8955a', INK)
-  P(c, [[-w, -13], [w, -13], [w, 13], [-w, 13]], '#f6e7c1', INK, 1.3)
-  c.shadowColor = 'transparent'; c.strokeStyle = '#b8955a'; c.lineWidth = .8; c.strokeRect(-w + 3, -10, 2 * w - 6, 20)
-  c.fillStyle = INK; c.fillText(t, 0, 6)
-  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f6e7c1'; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
+  for (const d of [-1, 1]) P(c, [[d * (w - 4), -7], [d * (w + 18), -7], [d * (w + 10), 6], [d * (w + 18), 19], [d * (w - 4), 19]], ponta, tinta)
+  P(c, [[-w, -13], [w, -13], [w, 13], [-w, 13]], papel, tinta, 1.3)
+  c.shadowColor = 'transparent'; c.strokeStyle = ponta; c.lineWidth = .8; c.strokeRect(-w + 3, -10, 2 * w - 6, 20)
+  c.fillStyle = tinta; c.fillText(t, 0, 6)
+  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = papel; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
   c.restore()
   return [x - (w + 18) * f, y - 13 * f, x + (w + 18) * f, y + (sub ? 38 : 19) * f]
 }
@@ -38,12 +40,22 @@ function rosa(c, x, y, z) {
   c.fillStyle = INK; c.font = '700 15px Georgia,serif'; c.textAlign = 'center'; c.fillText('N', 0, -58); c.restore()
 }
 
-const CIDADES = [['Vitória', 'em breve', 'palacio'], ['Vila Velha', 'em breve', 'penha'], ['Guarapari', 'toque para entrar', 'igreja'], ['Anchieta', 'em breve', 'santuario']]
+// as trilhas das praias (por região) usam o mesmo mapa, cores e personagem
+const base = (n = '') => n.replace(/(-praias)-.*/, '$1')
+const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'em breve']]
+// Cada trilha tem o seu mapa do Estado: desenhos das cidades, cores, título e o que aparece no mar
+const TEMAS = {
+  guarapari: { titulo: 'mapa do patrimônio cultural', cidades: ['palacio', 'penha', 'igreja', 'santuario'], mar: ['navio', 'navio', 'navio'], tintas: [], fita: ['#f6e7c1', '#b8955a', INK] },
+  'guarapari-natureza': { titulo: 'mapa dos patrimônios naturais', cidades: ['mangue', 'morro', 'tartaruga', 'garca'], mar: ['tartaruga', 'peixes', 'peixes'], tintas: [['soft-light', '#1f8a2e', .85], ['multiply', '#8fcf7a', .35]], fita: ['#eef3d2', '#5f8a3c', '#23421c'] },
+  'guarapari-praias': { titulo: 'mapa das praias', cidades: ['jangada', 'farol', 'guardasol', 'praia'], mar: ['veleiro', 'peixes', 'veleiro'], tintas: [['soft-light', '#ffb347', .75], ['overlay', '#19c3d6', .28]], fita: ['#fff3d6', '#2f9fb3', '#0f4d5c'] },
+}
 // posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
 const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
 
-export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
+export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
   const c = cv.getContext('2d')
+  const tema = TEMAS[base(personagem)] || TEMAS.guarapari
+  const muitos = cidade.poi.length > 6 ? .6 : 1
   let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
   const dedos = new Map(); let arrasto = null
   const img = {}
@@ -60,7 +72,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
   const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
-  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto()
+  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos
 
   function prender() {
     v.z = Math.min(modo === 'es' ? 2.6 : 3.2, Math.max(minimo(), v.z))
@@ -73,6 +85,8 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     prender()
     c.fillStyle = '#7aa0a2'; c.fillRect(0, 0, W, H)
     if (fundo.complete && fundo.naturalWidth) c.drawImage(fundo, ...S(0, 0), es.w * v.z, es.h * v.z)
+    for (const [modoCor, cor, forca] of tema.tintas) { c.globalCompositeOperation = modoCor; c.globalAlpha = forca; c.fillStyle = cor; c.fillRect(0, 0, W, H) }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1
     c.lineCap = c.lineJoin = 'round'
     for (const m of es.mun) { caminho(c, m.l.map((p) => S(...p))); c.strokeStyle = '#6b4a2a88'; c.lineWidth = .9; c.setLineDash([4, 3]); c.stroke() }
     c.setLineDash([])
@@ -88,15 +102,15 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
       if (v.z > .8) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f3e2b8cc'; c.strokeText(m.n, q[0], q[1] - 8); c.fillStyle = INK; c.fillText(m.n, q[0], q[1] - 8) }
     }
     const [vx, vy] = es.city[2]
-    for (const [dx, dy, k] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]]) figura('navio', ...S(vx + dx, vy + dy), 70 * z * k)
+    for (const [i, [dx, dy, k]] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]].entries()) figura(tema.mar[i], ...S(vx + dx, vy + dy), 70 * z * k)
     areas = []
     es.city.forEach((p, i) => {
-      const [nome, sub, d] = CIDADES[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
+      const [nome, sub] = CIDADES[i], d = tema.cidades[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
       areas.push([nome, figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)],
-        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
+        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95, tema.fita)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
       c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
     })
-    faixa(c, 'ESPÍRITO SANTO', 'mapa do patrimônio', ...S(vx - 330, vy - 330), z * 1.35)
+    faixa(c, 'ESPÍRITO SANTO', tema.titulo, ...S(vx - 330, vy - 330), z * 1.35, tema.fita)
     rosa(c, ...S(vx + 370, vy + 250), z)
   }
 
@@ -158,31 +172,40 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
     for (const [nome, aneis] of cidade.areas || []) {
-      // o nome fica no meio do trecho do parque que aparece na tela
-      const a = aneis.flat().map((x) => S(...x)).filter(([x, y]) => x > 0 && x < W && y > 0 && y < H)
-      if (!a.length) continue
-      const q = [Math.min(W - 90, Math.max(90, a.reduce((t, x) => t + x[0], 0) / a.length)), a.reduce((t, x) => t + x[1], 0) / a.length]
-      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
+      // o nome fica no maior pedaço da área (não nas ilhotas) e só se couber inteiro; o ponto já nomeado não repete
+      if (nomes.some((n) => n.includes(nome.split(' ').pop()))) continue
+      if (!aneis.some((r) => r.length)) continue
+      const maior = aneis.filter((r) => r.length).reduce((m, r) => (area(r) > area(m) ? r : m))
+      const [x, y] = S(maior.reduce((t, p) => t + p[0], 0) / maior.length, maior.reduce((t, p) => t + p[1], 0) / maior.length)
+      const meia = c.measureText(nome).width / 2
+      if (x < meia + 6 || x > W - meia - 6 || y < 20 || y > H - 30) continue
+      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, x, y + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, x, y + 24)
     }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
+    const rotulos = [] // nomes dos pontos, sem um escrever por cima do outro
     for (const i of ordem) {
       const q = S(...cidade.poi[i]), larg = largPonto(i)
       figura(desenhos[i], q[0], q[1] + 6, larg)
       const i2 = img[desenhos[i]], alt = larg * (i2.naturalHeight || 1) / (i2.naturalWidth || 1), y = q[1] - alt - 8
       c.shadowColor = '#0006'; c.shadowBlur = 5; c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y, 13, 0, 7); c.fill(); c.shadowColor = 'transparent'
       c.strokeStyle = '#f6e7c1'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '700 14px Georgia,serif'; c.textAlign = 'center'; c.fillText(i + 1, q[0], y + 5)
+      if (cidade.areas && nomes[i]) {
+        const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
+        c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
+        const lado = q[0] + 17 + w > W - 6 ? q[0] - 17 - w : q[0] + 17
+        const caixa = [lado, y - 9, lado + w, y + 7]
+        if (!rotulos.some((r) => caixa[0] < r[2] && caixa[2] > r[0] && caixa[1] < r[3] && caixa[3] > r[1])) {
+          rotulos.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], y + 4); c.fillStyle = INK; c.fillText(t, caixa[0], y + 4)
+        }
+      }
     }
-    if (andando) viajante(S(...andando.p), andando.t)
+    if (andando) viajante(S(...andando.p), andando.t, andando.lado)
   }
-  function viajante([x, y], t) {
+  function viajante([x, y], t, lado = 1) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
-    c.save(); c.translate(x, y); c.scale(1.5, 1.5); c.lineCap = 'round'
+    c.save(); c.translate(x, y); c.scale(1.8 * lado, 1.8); c.lineCap = 'round'; c.lineJoin = 'round'
     c.fillStyle = '#0004'; c.beginPath(); c.ellipse(0, 0, 10, 3.5, 0, 0, 7); c.fill()
-    c.strokeStyle = '#3d2a1c'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-2, -9); c.lineTo(-2 + passo * 4, -1); c.moveTo(2, -9); c.lineTo(2 - passo * 4, -1); c.stroke()
-    P(c, [[-6, -8 - sobe], [-4.5, -20 - sobe], [4.5, -20 - sobe], [6, -8 - sobe]], '#1f5f7a', '#14333f')
-    P(c, [[3, -19 - sobe], [8, -18 - sobe], [8, -11 - sobe], [4, -11 - sobe]], '#a4492a', '#3d2a1c')
-    c.fillStyle = '#a9714b'; c.beginPath(); c.arc(0, -24.5 - sobe, 4.8, 0, 7); c.fill()
-    c.fillStyle = '#e8c35f'; c.strokeStyle = '#3d2a1c'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -27.5 - sobe, 8.5, 3, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -28 - sobe, 4.2, Math.PI, 0); c.fill(); c.stroke()
+    ;(VIAJANTES[base(personagem)] || VIAJANTES.guarapari)(c, passo, sobe)
     c.restore()
   }
 
@@ -200,6 +223,8 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     } else {
       const ys = cidade.poi.map((p) => p[1]), xs = cidade.poi.map((p) => p[0])
       v = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - 60, z: Math.min(W / 800, H / 900) * 1.05 }
+      // trilhas da natureza e das praias: enquadra todos os pontos, ocupando a tela
+      if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + 380), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
     }
     desenhar()
   }
@@ -218,7 +243,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     cancelAnimationFrame(quadro)
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
-    andando = { no: i, p: t[0], t: 0 }
+    andando = { no: i, p: t[0], t: 0, lado: andando?.lado || 1 }
     v.z = Math.max(v.z, W < 600 ? .9 : 1.25); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const passo = (agora) => {
@@ -226,6 +251,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
       const s = Math.max(0, Math.min(1, (agora - ini) / 1000 / dura)), d = s * total
       let n = 1; while (n < t.length - 1 && dist[n] < d) n++
       const a = t[n - 1], b = t[n] || a, f = b === a ? 0 : (d - dist[n - 1]) / (dist[n] - dist[n - 1] || 1)
+      if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) * .15) andando.lado = b[0] < a[0] ? -1 : 1 // vira para onde vai
       andando.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; andando.t = (agora - ini) / 1000
       v.x += (andando.p[0] - v.x) * .08; v.y += (andando.p[1] - 40 - v.y) * .08
       desenhar()

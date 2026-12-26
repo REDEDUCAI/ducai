@@ -45,12 +45,12 @@ test('nenhuma foto se repete nos carrosséis', () => {
 const ciGe = [...ler('curriculo/CI.json'), ...ler('curriculo/GE.json')]
 
 test('Passeio: nenhuma foto se repete entre as duas trilhas', () => {
-  const todas = [1, 2, 3].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
+  const todas = [1, 2, 3, 4, 5, 6, 7].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
   assert.equal(new Set(todas).size, todas.length)
 })
 
 test('Passeio Natureza e Praias: pontos no mapa, 10 missões e história com fonte', () => {
-  for (const [tri, nome] of [[2, 'natureza'], [3, 'praias']]) {
+  for (const [tri, nome] of [[2, 'natureza'], [3, 'praias-sul'], [4, 'praias-centro'], [5, 'praias-pescaria'], [6, 'praias-norte'], [7, 'praias-setiba']]) {
   const cidade = ler(`passeio/guarapari-${nome}.json`)
   for (const ano of [6, 7, 8, 9]) {
     assert.equal(passeio.BANCO[`${ano}-${tri}`].length, 10)
