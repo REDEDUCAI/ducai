@@ -222,8 +222,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const q = onde[i], real = S(...cidade.poi[i])
       if (Math.hypot(q[0] - real[0], q[1] - real[1]) < 8) continue
       c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.beginPath(); c.moveTo(...real); c.lineTo(q[0], q[1]); c.stroke()
-      c.lineWidth = 1.5; c.strokeStyle = '#8a2f1d'; c.stroke()
-      c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(real[0], real[1], 3, 0, 7); c.fill()
+      c.lineWidth = 1.5; c.strokeStyle = INK; c.stroke()
+      c.fillStyle = INK; c.beginPath(); c.arc(real[0], real[1], 3, 0, 7); c.fill()
     }
     for (const i of ordem) {
       const q = onde[i], larg = largPonto(i)
@@ -275,15 +275,6 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = '#b3261e'; c.stroke()
       trechos.unshift([[[x, y], [x, y + 1]], '⚓ Embarque: Perocão'])
     }
-    for (const [a, b] of trechos) {
-      for (const [larg, cor] of [[6, '#fff'], [3, '#b3261e']]) { c.setLineDash([9, 8]); c.lineWidth = larg; c.strokeStyle = cor; caminho(c, [a, b]); c.stroke() }
-      c.setLineDash([])
-    }
-    if (cidade.porto) {
-      const [x, y] = S(...cidade.porto)
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = '#b3261e'; c.stroke()
-      trechos.push([[x, y], [x, y + 1], '⚓ Embarque: Perocão'])
-    }
     for (const [linha, t] of trechos) {
       // a placa fica no meio do caminho (pelo comprimento)
       let resto = comprimento(linha) / 2, k = 1
@@ -301,7 +292,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       }
       if (!lugar) continue
       const [x, y, fora, f] = lugar
-      if (fora) { c.lineWidth = 1.5; c.strokeStyle = '#b3261e'; caminho(c, [[x, y], [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]); c.stroke() }
+      if (fora) { c.lineWidth = 1.5; c.strokeStyle = INK; caminho(c, [[x, y], [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]); c.stroke() }
       placas.push([x, y, t, w])
     }
     return placas
