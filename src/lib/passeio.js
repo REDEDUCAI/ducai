@@ -8,7 +8,7 @@ import { montar, ANOS } from './museu.js'
 const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · CC BY-SA 4.0 · Wikimedia Commons` })
 
 // fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
-const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true })
+const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true, antiga: true })
 
 export const PONTOS = [
   { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium',
@@ -41,6 +41,7 @@ export const PONTOS = [
     fonte: 'Secult-ES e Secretaria de Turismo do ES, reunidas também no iPatrimônio',
     links: [
       ['As antigas ruínas, em publicação no Instagram', 'https://www.instagram.com/p/DVQhMhbACe8/'],
+      ['Ruínas em publicação de Karla Rodrigues (Instagram)', 'https://www.instagram.com/p/DSDjlSZkre3/'],
       ['Foto no Guarapari Virtual', 'https://www.guaraparivirtual.com.br/administrativo/fotos-artigos/30/m800-guaraparivirtual_64f8165273eee.jpg'],
     ],
     fotos: [
@@ -67,6 +68,7 @@ export const PONTOS = [
       ['Outra foto no Portal 27', 'https://www.portal27.com.br/wp-content/uploads/2013/09/GEDC0026-1.jpg'],
     ],
     fotos: [
+      { src: '/passeio/fotos/matriz-antiga.webp', legenda: 'Antiga: a matriz no alto do morro', credito: 'Página Capixaba História (Facebook) · autor e data não identificados', direta: true, antiga: true },
       foto('c/c2/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg', 'José Luiz Pizzol', 'Fachada e cruzeiro'),
       foto('7/77/Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg/960px-Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg', 'Diegojavarinivix', 'A frente da igreja'),
       foto('2/20/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_fronto-lateral_direita.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_fronto-lateral_direita.jpg', 'José Luiz Pizzol', 'Vista de lado, com a torre'),
