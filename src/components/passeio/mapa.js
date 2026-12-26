@@ -158,7 +158,10 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
     for (const [nome, aneis] of cidade.areas || []) {
-      const a = aneis.reduce((m, x) => (x.length > m.length ? x : m)), q = S(a.reduce((t, x) => t + x[0], 0) / a.length, a.reduce((t, x) => t + x[1], 0) / a.length)
+      // o nome fica no meio do trecho do parque que aparece na tela
+      const a = aneis.flat().map((x) => S(...x)).filter(([x, y]) => x > 0 && x < W && y > 0 && y < H)
+      if (!a.length) continue
+      const q = [Math.min(W - 90, Math.max(90, a.reduce((t, x) => t + x[0], 0) / a.length)), a.reduce((t, x) => t + x[1], 0) / a.length]
       c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
     }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
