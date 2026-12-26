@@ -75,7 +75,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const achatar = () => (modo === 'es' ? 1 : .82)
   const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * achatar() + H / 2]
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
-  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : praia ? .3 : cidade.areas ? Math.min(.45, W / 2600) : Math.min(Math.max(W / 1500, H / 1500), .7))
+  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : W < 600 && cidade.areas ? .06 : praia ? .3 : cidade.areas ? Math.min(.45, W / 2600) : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
   const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos * (/^(quilombo|tambor|farinha)$/.test(desenhos[i]) ? 1.6 : cidade.serra ? 1.25 : 1)
 
@@ -178,11 +178,19 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   // mar das praias: água clara junto da areia, espuma e ondinhas
   function marinha(g, T, k) {
     const mares = [], costa = new Path2D() // um desenho por massa de água: juntas, as que se sobrepõem virariam terra
+    const dentro = ([x, y], r) => r.reduce((c, [a, b], i) => { const [d, e] = r[(i + 1) % r.length]; return (b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a ? !c : c }, false)
+    const molhado = (p) => cidade.water.some((aneis) => aneis.filter((r) => dentro(p, r)).length % 2)
+    const emAlto = (a, b) => { // água dos dois lados: é emenda de duas massas de água, não é litoral
+      const n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (n < 40) return false
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, ox = (a[1] - b[1]) / n * 6, oy = (b[0] - a[0]) / n * 6
+      return molhado([x + ox, y + oy]) && molhado([x - ox, y - oy])
+    }
     for (const aneis of cidade.water) { const mar = new Path2D(); mares.push(mar); for (const anel of aneis) {
       anel.forEach((a, i) => (i ? mar.lineTo(...T(...a)) : mar.moveTo(...T(...a)))); mar.closePath()
       anel.forEach((a, i) => { // as bordas retas são o limite do mapa, não são litoral
         const b = anel[(i + 1) % anel.length], dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1])
         if ((dx < 1 || dy < 1) && dx + dy > 25) return
+        if (emAlto(a, b)) return
         costa.moveTo(...T(...a)); costa.lineTo(...T(...b))
       })
     } }
@@ -227,7 +235,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       for (let q = 0; q <= n; q++) costa.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n])
     }
     // no celular, com muitos pontos juntos, o nome aparece só no ponto em que o passeio está
-    cartoes = vis.map((i, n) => [i, n]).filter(([i]) => !cel || vis.length < 10 || andando?.no === i).map(([i, n]) => {
+    cartoes = vis.map((i, n) => [i, n]).filter(([i]) => !cel || vis.length < 9 || andando?.no === i).map(([i, n]) => {
       const t = curto(nomes[i] || '')
       c.font = `700 ${cel ? 12 : 14}px Georgia,serif`
       const w = h + c.measureText(t).width + 12, y = ys[n]
@@ -306,7 +314,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   function ruas() {
     prender()
     const { f, x0, y0, k } = preparar()
-    c.fillStyle = praia ? '#d5e3a3' : cidade.areas ? '#c6d59c' : '#e6d4a6'; c.fillRect(0, 0, W, H)
+    c.fillStyle = praia ? '#d5e3a3' : cidade.areas ? '#cfdcA6' : '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
     if (praia) { // o mar continua além do fim dos dados, em cima e embaixo
       const pts = cidade.water.flat(2), ys = pts.map((p) => p[1])
@@ -471,11 +479,11 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   function escala(ocupado) {
     const porPx = (cidade.areas ? 8 : 1) / v.z // metros por pixel
     const m = [5000, 2000, 1000, 500, 200, 100, 50, 20].find((n) => n / porPx <= (W < 600 ? 140 : 220)) || 20, w = m / porPx
-    const ate = proximo(), f = W < 600 ? 13 : 16
-    // no celular o texto quebra em duas linhas, para a caixa caber do lado do mar
-    const linhas = [...(W < 600 ? ate.replace(': ', ':\n').split('\n') : [ate]), `Escala: ${m < 1000 ? `${m} m` : `${m / 1000} km`}`]
+    const ate = proximo(), f = W < 600 ? 11 : 16
+    // no celular a caixa é baixa e fica no canto de baixo, para não cobrir os pontos
+    const linhas = [ate, `Escala: ${m < 1000 ? `${m} m` : `${m / 1000} km`}`]
     c.font = `700 ${f}px Georgia,serif`; c.textAlign = 'left'
-    const bw = Math.min(W - 12, Math.max(w, ...linhas.map((l) => c.measureText(l).width)) + 20), bh = linhas.length * (f + 5) + 22
+    const bw = Math.min(W - 12, Math.max(w, ...linhas.map((l) => c.measureText(l).width)) + 20), bh = linhas.length * (f + 5) + (W < 600 ? 16 : 22)
     const [bx, by] = lugarDaCaixa(bw, bh, ocupado), x = bx + 10
     c.shadowColor = '#0007'; c.shadowBlur = 6; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(bx, by, bw, bh, 10); c.fill(); c.shadowColor = 'transparent'
     linhas.forEach((l, i) => { c.fillStyle = i === linhas.length - 1 ? INK : '#7a1a14'; c.fillText(l, x, by + (i + 1) * (f + 5), bw - 20) })
@@ -487,7 +495,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   // o mar fica a leste: a caixa procura primeiro o lado direito e nunca fica sobre um ponto quando há espaço livre
   function lugarDaCaixa(w, h, ocupado) {
     const dir = W - w - 8, meio = (H - h) / 2
-    const lugares = [[dir - 62, H - h - 8], [dir, H - h - 190], [dir, 8], [dir, meio], [(W - w) / 2, 8], [(W - w) / 2, H - h - 8], [8, 8], [8, H - h - 8]]
+    const lugares = [...(W < 600 ? [[8, H - h - 8]] : []), [dir - 62, H - h - 8], [dir, H - h - 190], [dir, 8], [dir, meio], [(W - w) / 2, 8], [(W - w) / 2, H - h - 8], [8, 8], [8, H - h - 8]]
       .filter(([x, y]) => x >= 4 && y >= 4)
     const coberto = ([x, y]) => ocupado.reduce((t, r) => t + Math.max(0, Math.min(x + w, r[2]) - Math.max(x, r[0])) * Math.max(0, Math.min(y + h, r[3]) - Math.max(y, r[1])), 0)
     return lugares.reduce((melhor, l) => (coberto(l) < coberto(melhor) ? l : melhor), lugares[0] || [4, 4])
@@ -531,7 +539,13 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         const z = Math.max(minimo(), Math.min(3, util / (larg || 1), (H - (W < 600 ? 160 : 120)) / (alt || 1)))
         const sobra = Math.max(0, util - larg * z) / 2
         v = { x: Math.min(...xs) + (W / 2 - 34 - sobra) / z, y: (Math.min(...ys) + Math.max(...ys)) / 2 + (W < 600 ? 28 : 8) / z, z }
-      } else if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + (W < 600 ? (cidade.serra ? 420 : 170) : 380)), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
+      } else if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + 380), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
+      if (W < 600) { // celular: sobram as margens da escala (embaixo), dos botões (direita) e dos desenhos (em cima)
+        const [esq, dir, cima, baixo] = praia ? [28, 160, 56, 86] : [44, 74, cidade.serra ? 100 : 90, 86], a = achatar()
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+        const z = Math.max(minimo(), Math.min(3, (W - esq - dir) / (x1 - x0 || 1), (H - cima - baixo) / ((y1 - y0) * a || 1)))
+        v = { x: (x0 + x1) / 2 + (dir - esq) / 2 / z, y: (y0 + y1) / 2 - (cima - baixo) / 2 / (z * a), z }
+      }
     }
     desenhar()
   }

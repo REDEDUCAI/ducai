@@ -12,7 +12,8 @@ const foto = (caminho, autor, legenda, licenca = 'CC BY-SA 4.0') => ({ src: loca
 const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true, antiga: true })
 // Fotos de matérias e portais, incluídas a pedido do responsável, sempre com o crédito de onde saíram.
 const materia = (src, site, legenda, velha) => ({ src, legenda, credito: `Reprodução: ${site}`, direta: true, ...(velha && { antiga: true }) })
-const gazeta = (n, nome, legenda) => materia('https://files.ndeal.app/api/images/proxy?quality=100&src=' + encodeURIComponent(`https://www.netdeal.com.br/api/images/producao.spayce.com.br/${n}_2022_07_21_${nome}.jpg`), 'A Gazeta · fotógrafo não identificado', legenda, true)
+const pesada = (f) => ({ ...f, pesada: true }) // arquivo grande na origem: só baixa quando o aluno abre
+const gazeta = (n, nome, legenda) => pesada(materia('https://files.ndeal.app/api/images/proxy?quality=100&src=' + encodeURIComponent(`https://www.netdeal.com.br/api/images/producao.spayce.com.br/${n}_2022_07_21_${nome}.jpg`), 'A Gazeta · fotógrafo não identificado', legenda, true))
 const longo = 'radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_'
 const virtual = (c) => 'https://www.guaraparivirtual.com.br/administrativo/fotos-artigos/' + c
 const esb = (c) => 'https://cdn.esbrasil.com.br/wp-content/uploads/2025/08/' + c
@@ -108,8 +109,8 @@ export const PONTOS = [
       ['Fotos de visitantes no Tripadvisor', 'https://www.tripadvisor.com.br/Attraction_Review-g941641-d8604141-Reviews-Poco_dos_Jesuitas-Guarapari_State_of_Espirito_Santo.html'],
     ],
     fotos: [
-      antiga(37417, 'Antiga: o poço e sua cúpula'),
       materia(virtual('33/m800-guaraparivirtual_64f8147c813d5.jpg'), 'Guarapari Virtual', 'A cúpula branca no gramado'),
+      pesada(antiga(37417, 'Antiga: o poço e sua cúpula')),
       materia(virtual('33/guaraparivirtual_5fabffd0160b1.jpg'), 'Guarapari Virtual', 'O poço de perto'),
       materia(esb('Obra-em-local-historico-gera-preocupacoes-em-Guarapari-2-1-1024x768-1.jpeg'), 'ES Brasil (divulgação)', 'O poço entre os coqueiros e o mar'),
       materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
@@ -379,8 +380,8 @@ const NATUREZA = [
       'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
     fonte: 'Governo do Espírito Santo e IEMA',
     links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [
-      materia('https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG', 'IEMA (Governo do ES)', 'A água calma e a mata na reserva'),
       materia('https://iema.es.gov.br/media/Importacao/Noticias/rds_caca_lima.jpg', 'IEMA (Governo do ES)', 'O manguezal e a montanha ao fundo'),
+      pesada(materia('https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG', 'IEMA (Governo do ES)', 'A água calma e a mata na reserva')),
       materia('https://iema.es.gov.br/media/Importacao/Noticias/ManguezaldeGuarapari.jpg', 'IEMA (Governo do ES)', 'O manguezal e a cidade vistos do alto'),
       materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/caranguejo-uca-credito-divulgacao-esbrasil.jpg', 'IEMA · divulgação ES Brasil', 'Caranguejo-uçá, morador do mangue'),
     ] },
@@ -423,7 +424,7 @@ const NATUREZA = [
       foto('d/d0/Lagoa_de_Cara%C3%ADs.jpg/960px-Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'A Lagoa de Caraís e a vegetação'),
       foto('2/27/Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg/960px-Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg', 'Leonardo Merçon', 'A lagoa ao lado da praia'),
       foto('a/a5/Peixes_na_Lagoa_de_Cara%C3%ADs.jpg/960px-Peixes_na_Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'Peixes na Lagoa de Caraís'),
-      materia('https://iema.es.gov.br/media/Not%C3%ADcias/PEPCV%20-%20Leonardo%20Mer%C3%A7on%20-%20Instituto%20%C3%9Altimos%20Ref%C3%BAgios%20(6).JPG', 'IEMA · Leonardo Merçon, Instituto Últimos Refúgios', 'O parque em foto de Leonardo Merçon'),
+      pesada(materia('https://iema.es.gov.br/media/Not%C3%ADcias/PEPCV%20-%20Leonardo%20Mer%C3%A7on%20-%20Instituto%20%C3%9Altimos%20Ref%C3%BAgios%20(6).JPG', 'IEMA · Leonardo Merçon, Instituto Últimos Refúgios', 'O parque em foto de Leonardo Merçon')),
       foto('8/88/Brejo_01_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg/960px-Brejo_01_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg', 'Germano', 'Brejo com plantas altas'),
       foto('f/f0/Restinga_03_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg/960px-Restinga_03_-_Parque_Estadual_Paulo_C%C3%A9sar_Vinha.jpg', 'Germano', 'A vegetação de restinga'),
       foto('3/37/Soldadinhos.jpg/960px-Soldadinhos.jpg', 'Leonardo Merçon', 'Gafanhotos-soldadinhos no parque'),
@@ -434,10 +435,10 @@ const NATUREZA = [
       'Para proteger a vida marinha, não se pode acampar, fazer churrasco ou fogueira, pescar com anzol, praticar caça submarina nem coletar plantas e animais.'],
     fonte: 'Governo do Espírito Santo (IEMA)',
     links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [
-      materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG', 'IEMA (Governo do ES)', 'Pedras e mar claro, com ilha ao fundo'),
-      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg', 'IEMA (Governo do ES)', 'Costões das Três Ilhas'),
       materia('https://iema.es.gov.br/media/Not%C3%ADcias/Tr%C3%AAs%20Ilhas%20-%20Carnaval%202024%20%284%29-1.jpeg', 'IEMA (Governo do ES)', 'Barco no mar verde das Três Ilhas'),
-      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg', 'IEMA (Governo do ES)', 'Placa com o que é proibido nas ilhas'),
+      pesada(materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg', 'IEMA (Governo do ES)', 'Costões das Três Ilhas')),
+      pesada(materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG', 'IEMA (Governo do ES)', 'Pedras e mar claro, com ilha ao fundo')),
+      pesada(materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg', 'IEMA (Governo do ES)', 'Placa com o que é proibido nas ilhas')),
     ] },
   { id: 'victory', titulo: 'Naufrágio do Victory 8B', autor: 'Recife artificial, afundado em 2003', desenho: 'naufragio',
     sobre: 'Navio cargueiro afundado de propósito para servir de abrigo à vida marinha, entre as ilhas Rasas e a ilha Escalvada.',
@@ -638,14 +639,14 @@ const MISSOES_MONTANHAS = [
     [ECO, 'Por que a mata perto das nascentes e cachoeiras é importante?', 'Protege a água e o solo', 'Faz a água ficar salgada', 'Impede a chuva de cair', 'Serve apenas de enfeite', 'A vegetação segura o solo e protege os cursos d’água.', 'Pense nas raízes.']],
   ['saobento',
     [PAISAGEM, 'Qual é o papel de uma igreja rural como esta na comunidade?', 'Reunir as pessoas e manter tradições', 'Substituir as lavouras da região', 'Servir de porto para os barcos', 'Impedir a visita de outras pessoas', 'É um lugar de encontro e de memória.', 'Pense em festas e encontros.']],
-  ['pernambuco',
-    [UC, 'O que fazer antes de ir a um lugar de acesso difícil?', 'Confirmar o caminho e as condições', 'Sair à noite sem avisar ninguém', 'Abrir uma estrada nova na mata', 'Contar somente com a sorte', 'Planejar evita acidentes e danos.', 'Pense em segurança.']],
-  ['bravin',
-    [ECO, 'Para onde a água da cachoeira segue?', 'Para as áreas mais baixas', 'Para o alto do morro', 'Para dentro das nuvens na hora', 'Ela fica parada no lugar', 'A água corre pela força da gravidade.', 'Água desce ou sobe?']],
-  ['morosini',
-    [UC, 'Qual atitude preserva o lugar em volta de um poço natural?', 'Levar o lixo de volta', 'Lavar roupa com sabão', 'Deixar restos de comida', 'Riscar as pedras', 'O lixo e o sabão poluem a água e prejudicam os animais.', 'Pense no que não deixa marcas.']],
   ['saojoao',
     [PAISAGEM, 'A aparência desta igreja se inspira em que construções?', 'Nas construções dos jesuítas', 'Nos arranha-céus modernos', 'Nas estações de trem', 'Nos galpões de fábrica', 'A arquitetura guarda referências da história.', 'Leia a descrição do ponto.']],
+  ['morosini',
+    [UC, 'Qual atitude preserva o lugar em volta de um poço natural?', 'Levar o lixo de volta', 'Lavar roupa com sabão', 'Deixar restos de comida', 'Riscar as pedras', 'O lixo e o sabão poluem a água e prejudicam os animais.', 'Pense no que não deixa marcas.']],
+  ['bravin',
+    [ECO, 'Para onde a água da cachoeira segue?', 'Para as áreas mais baixas', 'Para o alto do morro', 'Para dentro das nuvens na hora', 'Ela fica parada no lugar', 'A água corre pela força da gravidade.', 'Água desce ou sobe?']],
+  ['pernambuco',
+    [UC, 'O que fazer antes de ir a um lugar de acesso difícil?', 'Confirmar o caminho e as condições', 'Sair à noite sem avisar ninguém', 'Abrir uma estrada nova na mata', 'Contar somente com a sorte', 'Planejar evita acidentes e danos.', 'Pense em segurança.']],
 ]
 
 // [número guardado na sessão, nome, arquivo do mapa, missões]

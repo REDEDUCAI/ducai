@@ -3,6 +3,7 @@ import { criarMapa } from './mapa'
 import { itens, posicoes } from '../../lib/retomada'
 import { distancias, longe, tempo, meio } from '../../lib/passeio'
 import { url } from './desenhos'
+import { Passaporte, useCarimbos } from './Passaporte'
 import { Missao } from '../museu/Museu'
 import '../museu/museu.css'
 import './passeio.css'
@@ -76,6 +77,10 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
   const [retomada, setRetomada] = useState(false)
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
   const falta = trilha.filter((m) => aluno.retomada[m.id - 1] === '-')
+  const [carimbos, carimbar] = useCarimbos(aluno)
+  const [passaporte, setPassaporte] = useState(false)
+  useEffect(() => { if (ponto !== null && !inicio) carimbar(pontos[ponto].id) }, [ponto])
+  const carimbados = pontos.filter((o) => carimbos[o.id]).length
 
   useEffect(() => {
     let saiu = false
@@ -170,8 +175,9 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
           {naCidade && <div className="ps-acao"><button className="ps-forte" onClick={trilhar}>{rotulo}</button></div>}
           <nav className="ps-pontos" aria-label="Pontos do passeio">{pontos.map((o, i) => {
             const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
-            return <button key={o.id} onClick={() => ver(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.length ? r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ') : !livre && missoes.length > 0 && 'ponto para conhecer'}</small></span></button>
+            return <button key={o.id} onClick={() => ver(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{carimbos[o.id] && <span className="ps-visto">🛂 </span>}{r.length ? r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ') : !livre && missoes.length > 0 && 'ponto para conhecer'}</small></span></button>
           })}</nav>
+          <div className="ps-acao"><button onClick={() => setPassaporte(true)}>{carimbados === pontos.length ? '🎓 Ver meu certificado' : `🛂 Passaporte: ${carimbados} de ${pontos.length} carimbos`}</button></div>
           {fim && <div className="ps-fim"><b>🎉 Passeio concluído: {certas} de 10!</b>
             {trilha.length > 0 && (falta.length ? aluno.aberta && <button onClick={abrirRetomada}>🔁 Trilha de Retomada</button>
               : <span>🔁 Retomada concluída: {trilha.filter((m) => aluno.retomada[m.id - 1] === '1').length} de {trilha.length}.</span>)}</div>}
@@ -183,7 +189,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
               <img key={p.id} className={'ps-foto' + (p.fotos[0].antiga ? ' ps-antiga' : '')} crossOrigin={p.fotos[0].direta ? undefined : 'anonymous'} src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
               <span>📷 {p.fotos.length === 1 ? 'Ampliar' : `${p.fotos.length} fotos`}</span>
             </button>
-            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}><img className={f.antiga ? 'ps-antiga' : ''} crossOrigin={f.direta ? undefined : 'anonymous'} loading="lazy" src={f.src} alt="" /></button>)}</div>}
+            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}>{f.pesada ? <span>📷 {i + 1}</span> : <img className={f.antiga ? 'ps-antiga' : ''} crossOrigin={f.direta ? undefined : 'anonymous'} loading="lazy" src={f.src} alt="" />}</button>)}</div>}
             <p><small>{p.credito}</small></p>
           </> : <>
             <img key={p.id} className="ps-foto" src={url(p.desenho)} alt={`Ilustração: ${p.titulo}`} />
@@ -216,6 +222,8 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
           <small>Mapa: © OpenStreetMap e Overture Maps · Relevo: Terrain Tiles · Municípios: IBGE · Desenhos: DUCAI</small>
         </div>
       </aside>
+
+      {passaporte && <Passaporte acervo={acervo} aluno={aluno} carimbos={carimbos} circuito={circuito} fechar={() => setPassaporte(false)} />}
 
       {album !== null && p && <Album fotos={p.fotos} inicio={album} titulo={p.titulo} fechar={() => setAlbum(null)} />}
 
