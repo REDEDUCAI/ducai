@@ -83,6 +83,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   function ver(i) { fechar(); setNaCidade(true); mapa.current.mostrar(i); setPonto(i) } // conhecer um local, sem andar
   const trilhar = () => ir(passo ?? 0)
   const rotulo = passo === null ? '▶ Começar a trilha' : `▶ Continuar a trilha (ponto ${passo + 1})`
+  function aoMapa() { fechar(); mapa.current.ver('cidade') } // volta à vista de todos os pontos, sem mexer na trilha
   function ouvir(p) {
     const s = window.speechSynthesis; if (!s) return
     s.cancel(); const f = new SpeechSynthesisUtterance(`${p.titulo}. ${p.autor}. ${p.sobre} ${p.historia.join(' ')}`); f.lang = 'pt-BR'; s.speak(f)
@@ -135,6 +136,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
               : <span>🔁 Retomada concluída: {trilha.filter((m) => aluno.retomada[m.id - 1] === '1').length} de {trilha.length}.</span>)}</div>}
         </>}
         {p && !pergunta && <div className="ps-ficha">
+          <button onClick={aoMapa}>← Voltar ao mapa</button>
           {p.fotos.length ? <>
             <button className="ps-capa-foto" onClick={() => setAlbum(0)} aria-label={`Abrir as fotos de ${p.titulo}`}>
               <img key={p.id} className={'ps-foto' + (p.fotos[0].antiga ? ' ps-antiga' : '')} crossOrigin={p.fotos[0].direta ? undefined : 'anonymous'} src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
@@ -157,7 +159,6 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
               {ponto > 0 && <button onClick={() => ir(ponto - 1)}>⬅ Voltar</button>}
               {ponto < pontos.length - 1 && <button onClick={() => ir(ponto + 1)}>Seguir ➜</button>}
             </> : <button onClick={trilhar}>{passo === null ? '▶ Começar a trilha no ponto 1' : rotulo}</button>}
-            <button onClick={fechar}>Fechar</button>
           </div>
           <h4>📜 A história</h4>
           {p.historia.map((t) => <p key={t}>{t}</p>)}
