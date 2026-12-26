@@ -70,7 +70,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const achatar = () => (modo === 'es' ? 1 : .82)
   const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * achatar() + H / 2]
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
-  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : Math.min(Math.max(W / 1500, H / 1500), .7))
+  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : cidade.areas ? .45 : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
   const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos
 
@@ -164,12 +164,40 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     return camada
   }
 
+  let onde = [] // onde cada ponto foi desenhado
+  function espalhar() {
+    const d = cidade.poi.map((p) => S(...p))
+    if (!cidade.areas) return d
+    for (let volta = 0; volta < 80; volta++) {
+      let mexeu = false
+      for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++) {
+        const dx = d[j][0] - d[i][0], dy = d[j][1] - d[i][1], mx = (largPonto(i) + largPonto(j)) * .46 + 6, my = 62
+        const ox = mx - Math.abs(dx), oy = my - Math.abs(dy)
+        if (ox <= 0 || oy <= 0) continue
+        mexeu = true
+        const e = ox / mx < oy / my ? 0 : 1, m = ((e ? oy : ox) / 2 + .5) * ((e ? dy : dx) < 0 ? -1 : 1)
+        d[i][e] -= m; d[j][e] += m
+      }
+      if (!mexeu) break
+    }
+    return d
+  }
+  const bate = (a, lista) => lista.some((r) => a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1])
+
   function ruas() {
     prender()
     const { f, x0, y0, k } = preparar()
     c.fillStyle = cidade.areas ? '#c6d59c' : '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
+    if (cidade.areas) { // a leste o mapa termina no mar: continua o mar até a borda da tela
+      const leste = S(Math.max(...cidade.water.flat(2).map((p) => p[0])), 0)[0] - 26
+      if (leste < W) { c.fillStyle = '#84b6b6'; c.fillRect(leste, 0, W - leste, H) }
+    }
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
+    onde = espalhar()
+    const altura = (i) => largPonto(i) * (img[desenhos[i]].naturalHeight || 1) / (img[desenhos[i]].naturalWidth || 1)
+    const ocupado = [] // o que já está desenhado, para nenhum nome escrever por cima
+    onde.forEach(([x, y], i) => { const l = largPonto(i), alt = altura(i); ocupado.push([x - l / 2, y + 6 - alt, x + l / 2, y + 6], [x - 13, y - alt - 21, x + 13, y - alt + 5]) })
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
     for (const [nome, aneis] of cidade.areas || []) {
       // o nome fica no maior pedaço da área (não nas ilhotas) e só se couber inteiro; o ponto já nomeado não repete
@@ -178,28 +206,40 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const maior = aneis.filter((r) => r.length).reduce((m, r) => (area(r) > area(m) ? r : m))
       const [x, y] = S(maior.reduce((t, p) => t + p[0], 0) / maior.length, maior.reduce((t, p) => t + p[1], 0) / maior.length)
       const meia = c.measureText(nome).width / 2
-      if (x < meia + 6 || x > W - meia - 6 || y < 20 || y > H - 30) continue
-      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, x, y + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, x, y + 24)
+      const alto = [24, -20, 60].find((d) => x > meia + 6 && x < W - meia - 6 && y + d > 20 && y + d < H - 8 && !bate([x - meia, y + d - 12, x + meia, y + d + 4], ocupado))
+      if (alto === undefined) continue
+      ocupado.push([x - meia, y + alto - 12, x + meia, y + alto + 4])
+      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, x, y + alto); c.fillStyle = '#2f4f24'; c.fillText(nome, x, y + alto)
     }
-    const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
-    const rotulos = [] // nomes dos pontos, sem um escrever por cima do outro
+    const ordem = cidade.poi.map((p, i) => i).sort((a, b) => onde[a][1] - onde[b][1])
+    for (const i of ordem) { // traço do desenho afastado até o lugar certo
+      const q = onde[i], real = S(...cidade.poi[i])
+      if (Math.hypot(q[0] - real[0], q[1] - real[1]) < 8) continue
+      c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.beginPath(); c.moveTo(...real); c.lineTo(q[0], q[1]); c.stroke()
+      c.lineWidth = 1.5; c.strokeStyle = '#8a2f1d'; c.stroke()
+      c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(real[0], real[1], 3, 0, 7); c.fill()
+    }
     for (const i of ordem) {
-      const q = S(...cidade.poi[i]), larg = largPonto(i)
+      const q = onde[i], larg = largPonto(i)
       figura(desenhos[i], q[0], q[1] + 6, larg)
-      const i2 = img[desenhos[i]], alt = larg * (i2.naturalHeight || 1) / (i2.naturalWidth || 1), y = q[1] - alt - 8
+      const y = q[1] - altura(i) - 8
       c.shadowColor = '#0006'; c.shadowBlur = 5; c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y, 13, 0, 7); c.fill(); c.shadowColor = 'transparent'
       c.strokeStyle = '#f6e7c1'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '700 14px Georgia,serif'; c.textAlign = 'center'; c.fillText(i + 1, q[0], y + 5)
-      if (cidade.areas && nomes[i]) {
-        const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
-        c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
-        const lado = q[0] + 17 + w > W - 6 ? q[0] - 17 - w : q[0] + 17
-        const caixa = [lado, y - 9, lado + w, y + 7]
-        if (!rotulos.some((r) => caixa[0] < r[2] && caixa[2] > r[0] && caixa[1] < r[3] && caixa[3] > r[1])) {
-          rotulos.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], y + 4); c.fillStyle = INK; c.fillText(t, caixa[0], y + 4)
-        }
-      }
     }
-    if (andando) viajante(S(...andando.p), andando.t, andando.lado)
+    if (cidade.areas) for (const i of ordem) { // nomes: à direita, à esquerda, embaixo ou em cima
+      if (!nomes[i]) continue
+      const [x, base] = onde[i], y = base - altura(i) - 8
+      const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
+      c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
+      const caixa = [[x + 17, y], [x - 17 - w, y], [x - w / 2, base + 18], [x - w / 2, y - 23]]
+        .map(([cx, cy]) => [cx, cy - 9, cx + w, cy + 7]).find((r) => r[0] > 4 && r[2] < W - 4 && r[1] > 2 && r[3] < H - 2 && !bate(r, ocupado))
+      if (!caixa) continue
+      ocupado.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], caixa[1] + 13); c.fillStyle = INK; c.fillText(t, caixa[0], caixa[1] + 13)
+    }
+    if (andando) { // parado num ponto, o personagem fica junto do desenho dele
+      const p = cidade.poi[andando.no], parado = andando.p[0] === p[0] && andando.p[1] === p[1]
+      viajante(parado ? onde[andando.no] : S(...andando.p), andando.t, andando.lado)
+    }
   }
   function viajante([x, y], t, lado = 1) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
@@ -244,7 +284,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
     andando = { no: i, p: t[0], t: 0, lado: andando?.lado || 1 }
-    v.z = Math.max(v.z, W < 600 ? .9 : 1.25); v.x = t[0][0]; v.y = t[0][1] - 40
+    v.z = Math.max(v.z, (W < 600 ? .9 : 1.25) * (cidade.areas ? 1.6 : 1)); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const passo = (agora) => {
       if (!ini) ini = agora
@@ -291,7 +331,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const perto = es.mun.map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
       aoMunicipio(perto[0] < 30 ? perto[1] : null)
     } else {
-      const i = cidade.poi.findIndex((p, n) => { const s = S(...p), l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
+      const i = onde.findIndex((s, n) => { const l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
       if (i >= 0) irPara(i)
     }
   }
