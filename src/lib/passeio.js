@@ -1,11 +1,12 @@
 // Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Trilha Cultural (Arte) e trilhas de Patrimônios Naturais e das Praias (Ciências e Geografia).
 // Fatos das missões: IPHAN (bens tombados no ES), Secult-ES (lista do Conselho Estadual de Cultura, 30/03/2023) e Decreto-Lei 25/1937.
 import { montar, ANOS } from './museu.js'
+import { local } from './imagensLivres.js'
 
 // desenho = ilustração do ponto (components/passeio/desenhos.js); historia e fonte = texto conferido em fontes públicas.
 // A ordem é a do caminho a pé, do sul para o norte.
 // fotos de uso livre do Wikimedia Commons, carregadas ao abrir a ficha
-const foto = (caminho, autor, legenda, licenca = 'CC BY-SA 4.0') => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · ${licenca} · Wikimedia Commons` })
+const foto = (caminho, autor, legenda, licenca = 'CC BY-SA 4.0') => ({ src: local('https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho), legenda, credito: `Foto: ${autor} · ${licenca} · Wikimedia Commons` })
 
 // fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
 const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true, antiga: true })
