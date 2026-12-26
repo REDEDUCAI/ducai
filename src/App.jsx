@@ -121,6 +121,7 @@ const Sala = carregar(() => import('./pages/Sala'))
 const SalaAtividade = carregar(() => import('./pages/SalaAtividade'))
 const SalaJogo = carregar(() => import('./pages/SalaJogo'))
 const SalaTurma = carregar(() => import('./pages/SalaTurma'))
+const SalaFerramentas = carregar(() => import('./pages/SalaFerramentas'))
 const Cidade = carregar(() => import('./pages/Cidade'))
 const CidadeJogo = carregar(() => import('./pages/CidadeJogo'))
 const Feira = carregar(() => import('./pages/Feira'))
@@ -430,6 +431,7 @@ export default function App() {
           {!autonomo && <Route path="/encaminhamentos" element={<Encaminhamentos />} />}
           {temSala(perfil) && <Route path="/sala" element={<Sala />} />}
           {temSala(perfil) && <Route path="/sala/turma" element={<SalaTurma />} />}
+          {temSala(perfil) && <Route path="/sala/ferramentas" element={<SalaFerramentas />} />}
           {temSala(perfil) && <Route path="/sala/cidade" element={<Cidade />} />}
           {temSala(perfil) && <Route path="/sala/feira" element={<Feira />} />}
           {temSala(perfil) && <Route path="/sala/jornal" element={<Feira key="jornal" jogo="jornal" />} />}

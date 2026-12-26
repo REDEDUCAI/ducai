@@ -15,6 +15,7 @@ export default function RoletaPalavras({ atividade, nivel, placar }) {
   const [passado, setPassado] = useState([]) // para desfazer
   const [dicas, setDicas] = useState(nivel === 'facil' ? 1 : 0)
   const [msg, setMsg] = useState('')
+  const [dado, setDado] = useState('')
   const p = lista[i], letras = letrasDe(p.palavra)
   // Quantas dicas a palavra oferece depende da dificuldade
   const maxDicas = Math.min(p.dicas.length, { facil: 3, medio: 2, dificil: 1 }[nivel])
@@ -37,13 +38,13 @@ export default function RoletaPalavras({ atividade, nivel, placar }) {
     if (t === 'bonus') { placar.pontuar(placar.vez, 2); setMsg(`Bônus: +2 para ${placar.daVez.nome}!`) }
     if (t === 'desafio') setMsg('Desafio: em 30 segundos, explique o tema sem dizer a palavra.')
   }
-  const abrir = (k) => { setI(k); setReveladas([]); setPassado([]); setDicas(nivel === 'facil' ? 1 : 0); setMsg('') }
+  const abrir = (k) => { setI(k); setReveladas([]); setPassado([]); setDicas(nivel === 'facil' ? 1 : 0); setMsg(''); setDado('') }
   return (
     <div className="sl-jogo">
       <Letreiro palavra={p.palavra} reveladas={reveladas} aoTocar={(x) => mudar(reveladas.includes(x) ? reveladas.filter((y) => y !== x) : [...reveladas, x])} />
       <Dicas dicas={p.dicas} n={dicas} />
       {msg && !fim && <p className="sl-msg" role="status">{msg}</p>}
-      {fim ? <div className="sl-fim"><b className="ok">🎉 Palavra descoberta!</b><PontoDaVez key={i} placar={placar} />
+      {fim ? <div className="sl-fim"><b className="ok">🎉 Palavra descoberta!</b><PontoDaVez placar={placar} dado={dado} aoDar={setDado} />
         {i + 1 < lista.length ? <button className="sl-grande" onClick={() => { abrir(i + 1); placar.proxima() }}>Próxima palavra ›</button> : <button className="sl-grande" onClick={() => abrir(0)}>Jogar de novo</button>}</div>
         : <Roda itens={roda.map((t) => TIPOS[t])} escolher={escolher} aoParar={parou} />}
       {!fim && <div className="linha sl-centro">

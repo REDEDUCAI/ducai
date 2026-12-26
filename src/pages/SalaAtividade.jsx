@@ -25,6 +25,7 @@ export default function SalaAtividade() {
   const { opcoes } = useOpcoes(perfil)
   const [qs, setQs] = useState({})
   const [banco, setBanco] = useState(null)
+  const [textos, setTextos] = useState(null)
   const [busca, setBusca] = useState('')
   const [hab, setHab] = useState('')
   const [msg, setMsg] = useState('')
@@ -40,16 +41,34 @@ export default function SalaAtividade() {
       setA({ ...data, componente_id: data.componente_id || '', ano: data.ano || 6, palavras: data.palavras.length ? data.palavras.map((p) => ({ palavra: p.palavra, dicas: [...p.dicas, '', ''].slice(0, Math.max(2, p.dicas.length)) })) : [LINHA()] })
     })
   }, [id])
+  // Baixa pouco: primeiro só código e habilidade; o texto para a busca só se buscar; a questão inteira só das 20 na tela
+  const consulta = (campos) => {
+    const q = supabase.from('questoes').select(campos).eq('componente_id', a.componente_id).eq('ano', a.ano).eq('adaptada', false)
+    return (modoDe(perfil) === 'autonomo' ? q.or(`situacao.eq.aprovada,autor_id.eq.${perfil.id}`) : q.eq('situacao', 'aprovada')).order('habilidade').order('id').limit(1000)
+  }
+  const chave = a?.componente_id ? `${a.componente_id}/${a.ano}` : ''
   useEffect(() => {
-    if (!a?.componente_id) return setBanco([])
+    setTextos(null); setHab('')
+    if (!chave) return setBanco([])
     let vale = true
-    setBanco(null); setHab('')
-    const q = supabase.from('questoes').select('*').eq('componente_id', a.componente_id).eq('ano', a.ano).eq('adaptada', false)
-    ;(modoDe(perfil) === 'autonomo' ? q.or(`situacao.eq.aprovada,autor_id.eq.${perfil.id}`) : q.eq('situacao', 'aprovada')).order('habilidade').limit(1000)
-      .then(({ data }) => vale && setBanco((data || []).filter((x) => x.formato !== 'aberta')))
+    setBanco(null)
+    consulta('id,habilidade,formato').then(({ data }) => vale && setBanco((data || []).filter((x) => x.formato !== 'aberta')))
     return () => { vale = false }
-  }, [a?.componente_id, a?.ano])
-
+  }, [chave])
+  const buscando = !!busca.trim()
+  useEffect(() => {
+    if (!chave || !buscando || textos?.chave === chave) return
+    let vale = true
+    consulta('id,enunciado').then(({ data }) => vale && setTextos({ chave, por: Object.fromEntries((data || []).map((x) => [x.id, semAcento(x.enunciado || '')])) }))
+    return () => { vale = false }
+  }, [chave, buscando])
+  const esperaBusca = buscando && textos?.chave !== chave
+  const achadas = !a || !banco || esperaBusca ? [] : banco.filter((q) => !a.questoes.includes(q.id) && (!hab || q.habilidade === hab) && (!buscando || textos.por[q.id]?.includes(semAcento(busca.trim()))))
+  const naTela = achadas.slice(0, 20).map((q) => q.id)
+  const faltam = naTela.filter((x) => !qs[x])
+  useEffect(() => {
+    if (faltam.length) supabase.from('questoes').select('*').in('id', faltam).then(({ data }) => setQs((v) => ({ ...v, ...Object.fromEntries((data || []).map((q) => [q.id, q])) })))
+  }, [faltam.join()])
   async function salvar() {
     const palavras = palavrasValidas(a.palavras)
     if (!idRef.current && !a.titulo.trim() && !palavras.length && !a.questoes.length) return true
@@ -70,7 +89,6 @@ export default function SalaAtividade() {
 
   const habs = useMemo(() => [...new Set((banco || []).map((q) => q.habilidade))].sort(), [banco])
   if (!a) return <p>{msg || 'Carregando...'}</p>
-  const achadas = (banco || []).filter((q) => !a.questoes.includes(q.id) && (!hab || q.habilidade === hab) && (!busca.trim() || semAcento(q.enunciado).includes(semAcento(busca.trim()))))
   // Médio e EJA só aparecem para quem tem turma dessas séries ou etapas
   const anos = [...new Set([...ANOS_EF, ...(opcoes || []).map((o) => anoDaTurma(o.turma)), a.ano])].filter(Boolean).sort((x, y) => x - y)
   const compsVis = comps.filter((c) => c.fundamental || c.id === a.componente_id || (opcoes || []).some((o) => o.comp.id === c.id))
@@ -114,9 +132,9 @@ export default function SalaAtividade() {
       <h3>Banco de questões</h3>
       <div className="linha"><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no enunciado" aria-label="Buscar no enunciado" />
         <select value={hab} onChange={(e) => setHab(e.target.value)} aria-label="Habilidade"><option value="">Todas as habilidades</option>{habs.map((h) => <option key={h}>{h}</option>)}</select></div>
-      {!a.componente_id ? <p className="dica">Escolha a disciplina para ver as questões.</p> : !banco ? <p>Carregando...</p> : !achadas.length ? <p className="dica">Nenhuma questão encontrada.</p> : <>
+      {!a.componente_id ? <p className="dica">Escolha a disciplina para ver as questões.</p> : !banco || esperaBusca ? <p>Carregando...</p> : !achadas.length ? <p className="dica">Nenhuma questão encontrada.</p> : <>
         <p className="dica">{achadas.length === 1 ? '1 questão encontrada' : `${achadas.length} questões encontradas`}{achadas.length > 20 && '; mostrando as 20 primeiras. Use a busca ou a habilidade para filtrar'}.</p>
-        <ul className="q-lista">{achadas.slice(0, 20).map((q) => questao(q, <><button onClick={() => incluir(q)}>+ Incluir no quiz</button>{palavraDaQuestao(q) && <button className="link" onClick={() => virarPalavra(q)}>Usar a resposta como palavra</button>}</>))}</ul></>}
+        <ul className="q-lista">{naTela.map((x) => qs[x]).filter(Boolean).map((q) => questao(q, <><button onClick={() => incluir(q)}>+ Incluir no quiz</button>{palavraDaQuestao(q) && <button className="link" onClick={() => virarPalavra(q)}>Usar a resposta como palavra</button>}</>))}</ul></>}
     </section>
   )
 }

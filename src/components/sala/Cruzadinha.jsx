@@ -14,6 +14,7 @@ export default function Cruzadinha({ atividade, nivel, placar }) {
   const [erros, setErros] = useState([])
   const [msg, setMsg] = useState('')
   const [gab, setGab] = useState(false)
+  const [dado, setDado] = useState('')
   const refs = useRef({})
   const chaves = Object.keys(c.casas)
   const cheia = (p) => p.casas.every((k) => v[k] === c.casas[k].letra)
@@ -46,7 +47,7 @@ export default function Cruzadinha({ atividade, nivel, placar }) {
   return (
     <div className="sl-jogo sl-cruz-pag">
       <div className="so-impressao sl-cruz-cab"><h2>{atividade.titulo}{gab && ' · Gabarito'}</h2>{!gab && <p>Nome: _________________________________ Turma: ________ Data: ___/___/_____</p>}</div>
-      {pronta && <div className="sl-fim"><b className="ok">🎉 Cruzadinha completa!</b><PontoDaVez placar={placar} /></div>}
+      {pronta && <div className="sl-fim"><b className="ok">🎉 Cruzadinha completa!</b><PontoDaVez placar={placar} dado={dado} aoDar={setDado} /></div>}
       <div className="sl-cruz">
         <div className="sl-grade-rolagem"><div className="sl-grade" style={{ '--c': c.colunas }}>
           {Array.from({ length: c.linhas * c.colunas }, (_, x) => {
@@ -64,7 +65,7 @@ export default function Cruzadinha({ atividade, nivel, placar }) {
         <button onClick={verificar}>✓ Verificar</button>
         <button className="link" disabled={!casa} onClick={() => revelar([casa])}>Revelar letra</button>
         <button className="link" onClick={() => revelar(sel.casas)}>Revelar palavra</button>
-        <button className="link" onClick={() => { setV(dadas); setErros([]); setMsg('') }}>Recomeçar</button>
+        <button className="link" onClick={() => { setV(dadas); setErros([]); setMsg(''); setDado('') }}>Recomeçar</button>
         <button className="link nao-projetar" onClick={() => imprimir(false)}>🖨 Imprimir para os alunos</button>
         <button className="link nao-projetar" onClick={() => imprimir(true)}>🔑 Imprimir o gabarito</button>
       </div>

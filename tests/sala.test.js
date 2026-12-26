@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gerarCruzadinha, montarQuiz, palavraDaQuestao, sortearEquipes, podeJogar, soLetras, palavrasValidas } from '../src/lib/sala.js'
+import { gerarCruzadinha, montarQuiz, palavraDaQuestao, sortearEquipes, podeJogar, soLetras, palavrasValidas , errosPorHabilidade } from '../src/lib/sala.js'
 
 const P = ['Mercúrio', 'Vênus', 'Terra', 'Marte', 'Júpiter', 'Saturno', 'Urano', 'Netuno', 'Cometa', 'Órbita'].map((palavra) => ({ palavra, dicas: ['Dica de ' + palavra] }))
 
@@ -42,4 +42,9 @@ test('jogos só abrem com conteúdo suficiente', () => {
   assert.equal(podeJogar({ palavras: P.slice(0, 2) }, 'cruzadinha'), false)
   assert.equal(podeJogar({ palavras: P.slice(0, 1) }, 'forca'), true)
   assert.equal(palavrasValidas([{ palavra: ' ' }, {}]).length, 0)
+})
+
+test('quiz registra só as habilidades erradas, sem contar pergunta não marcada', () => {
+  const l = [{ habilidade: 'A' }, { habilidade: 'A' }, { habilidade: 'B' }, { habilidade: 'C' }, {}]
+  assert.deepEqual(errosPorHabilidade(l, [true, false, true, null, false]), [{ habilidade: 'A', erros: 1, total: 2, nivel: 'retomar' }])
 })

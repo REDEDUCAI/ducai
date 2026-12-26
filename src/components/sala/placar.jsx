@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAutoSalvar, StatusSalvo } from '../../lib/autosalvar'
 import { useOpcoes } from '../../lib/opcoes'
@@ -27,14 +27,24 @@ export function usePlacar(turma, armazem = armazemOnline) {
   const [equipes, setEquipes] = useState([])
   const [vez, setVez] = useState(0)
   const [pronto, setPronto] = useState(false)
-  const salvo = useAutoSalvar(() => armazem.gravar(turma, equipes), 500)
+  // Cada mudança fica guardada com a sua turma: trocar de turma logo depois não perde o ponto nem mexe no outro placar
+  const fila = useRef(new Map())
+  const salvo = useAutoSalvar(async () => {
+    for (const [t, l] of [...fila.current]) {
+      const r = await armazem.gravar(t, l)
+      if (r !== true) return r
+      if (fila.current.get(t) === l) fila.current.delete(t)
+    }
+    return true
+  }, 500)
   useEffect(() => {
     let vale = true
     setPronto(false); setVez(0); setEquipes([])
-    armazem.ler(turma).then((l) => { if (vale) { setEquipes(l); setPronto(true) } }).catch(() => {})
+    salvo.agora()
+    ;(fila.current.has(turma) ? Promise.resolve(fila.current.get(turma)) : armazem.ler(turma)).then((l) => { if (vale) { setEquipes(l); setPronto(true) } }).catch(() => {})
     return () => { vale = false }
   }, [turma])
-  const mudar = (l) => { setEquipes(l); if (vez >= l.length) setVez(0); salvo.agendar() }
+  const mudar = (l) => { fila.current.set(turma, l); setEquipes(l); if (vez >= l.length) setVez(0); salvo.agendar() }
   const pontuar = (i, n) => mudar(equipes.map((e, j) => (j === i ? { ...e, pontos: Math.max(0, (e.pontos || 0) + n) } : e)))
   return { equipes, mudar, pontuar, vez, setVez, pronto, salvo, proxima: () => equipes.length && setVez((vez + 1) % equipes.length), daVez: equipes[vez] }
 }
@@ -56,4 +66,5 @@ export function Placar({ placar }) {
   )
 }
 // Depois do acerto: ponto para a equipe da vez com um toque
-export const PontoDaVez = ({ placar, pontos = 1 }) => placar.daVez ? <button className="verde" onClick={() => { placar.pontuar(placar.vez, pontos); }}>+{pontos} para {placar.daVez.nome}</button> : null
+// Vale um toque só por acerto: quem chama guarda em `dado` o nome da equipe que já recebeu
+export const PontoDaVez = ({ placar, dado, aoDar }) => !placar.daVez ? null : <button className="verde" disabled={!!dado} onClick={() => { placar.pontuar(placar.vez, 1); aoDar(placar.daVez.nome) }}>{dado ? `✓ Ponto dado a ${dado}` : `+1 para ${placar.daVez.nome}`}</button>

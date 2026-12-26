@@ -41,10 +41,20 @@ export default function Sala() {
     <section>
       <h2>DUCAI Sala</h2>
       <p className="dica">Para usar durante a aula, no projetor, na TV, no computador ou no celular.</p>
+      <h3>Ferramentas de aula</h3>
       <div className="sl-ferramentas">
         <Link to="/sala/turma"><span>🎡</span><b>Roleta da turma</b><small>Sortear um aluno sem repetir</small></Link>
         <Link to="/sala/turma?ver=equipes"><span>🏆</span><b>Equipes e placar</b><small>Formar grupos e marcar pontos</small></Link>
+        <Link to="/sala/ferramentas"><span>⏱</span><b>Relógio e semáforo</b><small>Também cronômetro, temporizador e quadro</small></Link>
+      </div>
+      <h3>Jogos rápidos</h3>
+      <div className="sl-ferramentas">
         <Link to="/sala/atividade/nova"><span>➕</span><b>Nova atividade</b><small>Uma lista serve para os quatro jogos</small></Link>
+        <a href="#minhas-atividades"><span>📂</span><b>Minhas atividades</b><small>Jogar o que você criou</small></a>
+        <a href="#modelos-prontos"><span>📚</span><b>Modelos prontos</b><small>Quiz, forca, cruzadinha e roleta</small></a>
+      </div>
+      <h3>Atividades por disciplina</h3>
+      <div className="sl-ferramentas">
         <Link to="/sala/cidade"><span>🏙️</span><b>Cidade Cidadã</b><small>Jogo 3D de cidadania para a turma</small></Link>
         <Link to="/sala/feira"><span>🎪</span><b>Feira da Cidade</b><small>Missões de Matemática</small></Link>
         <Link to="/sala/jornal"><span>🗞️</span><b>Redação do Jornal</b><small>Pautas de Língua Portuguesa</small></Link>
@@ -59,9 +69,9 @@ export default function Sala() {
       </div>
       {msg && <p className="aviso" role="status">{msg}</p>}
       {lista && <PrepararOffline atividades={lista.filter((a) => !a.modelo)} turmas={turmas} />}
-      <h3>Minhas atividades</h3>
+      <h3 id="minhas-atividades">Minhas atividades</h3>
       {!lista ? <p>Carregando...</p> : minhas.length ? <ul className="sl-cartoes">{minhas.map(cartao)}</ul> : <p className="dica">Você ainda não criou atividades. Crie uma ou use uma cópia de um modelo pronto.</p>}
-      {modelos.length > 0 && <><div className="linha sl-entre"><h3>Modelos prontos</h3><label className="campo-rotulo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas</option>{comps.map((c) => <option key={c}>{c}</option>)}</select></label></div>
+      {modelos.length > 0 && <><div className="linha sl-entre"><h3 id="modelos-prontos">Modelos prontos</h3><label className="campo-rotulo">Disciplina<select value={comp} onChange={(e) => setComp(e.target.value)}><option value="">Todas</option>{comps.map((c) => <option key={c}>{c}</option>)}</select></label></div>
         <ul className="sl-cartoes">{modelos.filter((a) => !comp || a.componentes?.nome === comp).sort((a, b) => a.titulo.localeCompare(b.titulo)).map(cartao)}</ul></>}
     </section>
   )

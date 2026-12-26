@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useProjecao } from '../../lib/projecao'
 
 const hms = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].filter((x, i) => i || x).map((x) => String(x).padStart(2, '0')).join(':')
 
@@ -47,4 +48,17 @@ function Quadro() {
 export const FERRAMENTAS = {
   relogio: ['🕒', 'Relógio', Relogio], cronometro: ['⏱', 'Cronômetro', () => <Tempo />], temporizador: ['⏳', 'Temporizador', () => <Tempo regressivo />],
   semaforo: ['🚦', 'Semáforo', Semaforo], quadro: ['📝', 'Quadro', Quadro],
+}
+
+// Uma ferramenta em tela própria, com o botão de projetar (usada na Sala e na Sala sem internet)
+export function Ferramenta({ k, voltar }) {
+  const [icone, nome, Tela] = FERRAMENTAS[k]
+  const proj = useProjecao()
+  return (
+    <section ref={proj.ref} className={'sl-tela' + (proj.on ? ' projetando' : '')}>
+      {voltar}
+      <div className="linha sl-entre sl-topo"><h2>{icone} {nome}</h2><button onClick={proj.alternar}>{proj.on ? '✕ Sair da projeção' : '📺 Projetar'}</button></div>
+      <Tela />
+    </section>
+  )
 }

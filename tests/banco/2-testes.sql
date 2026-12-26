@@ -429,6 +429,7 @@ select t.recusa('Sala: não apaga modelo', $$delete from sala_atividades where m
 select t.aceita('Sala: placar sem turma', $$insert into sala_placares(equipes) values ('[]') on conflict (autor_id, turma_id) do update set equipes = excluded.equipes$$);
 select t.aceita('Sala: placar sem turma é um só', $$insert into sala_placares(equipes) values ('[{"nome":"A"}]') on conflict (autor_id, turma_id) do update set equipes = excluded.equipes$$);
 select t.ok('Sala: um placar gravado', t.conta('sala_placares') = 1);
+select t.ok('Sala: atividade fica se a conta do autor for excluída', (select confdeltype = 'n' from pg_constraint where conname = 'sala_atividades_autor_id_fkey'));
 select t.aceita('Sala: placar da própria turma', $$insert into sala_placares(turma_id) values (t.i('tauto'))$$);
 select t.recusa('Sala: placar de turma alheia não', $$insert into sala_placares(turma_id) values (t.i('tb'))$$, 'row-level security');
 select set_config('request.jwt.claim.sub', x::text, false), t.ok('Sala: outra conta não vê atividade nem placar', t.conta('sala_atividades where not modelo') = 0 and t.conta('sala_placares') = 0) from unnest(array[t.i('auto2')]) x \g /dev/null
