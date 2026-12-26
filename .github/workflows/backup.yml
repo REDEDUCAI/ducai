@@ -21,6 +21,7 @@ jobs:
       - name: Gerar cópia
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
+          CHAVE: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           test -n "$DB" || { echo "Falta o segredo SUPABASE_DB_URL"; exit 1; }
           # O GitHub não alcança a conexão direta (IPv6): troca pelo Session pooler (IPv4) de São Paulo
@@ -40,6 +41,13 @@ jobs:
             [ -n "$n" ] && [[ "$n" != *..* ]] && curl -fsS --create-dirs -o "imagens/$n" "https://cocbkbgskgvszsykxeds.supabase.co/storage/v1/object/public/questoes/$n" || echo "Não baixou: $n"
           done < lista.txt
           echo "Imagens copiadas: $(find imagens -type f | wc -l) de $(grep -c . lista.txt || true)"
+          # Imagens dos Documentos (Storage, pasta privada): precisam da chave secreta do servidor
+          /usr/lib/postgresql/17/bin/psql "$DB" -Atc "select name from storage.objects where bucket_id = 'documentos'" > docs.txt
+          while IFS= read -r n; do
+            [ -n "$n" ] && [[ "$n" != *..* ]] && [ -n "$CHAVE" ] && curl -fsS --create-dirs -o "imagens/documentos/$n" -H "apikey: $CHAVE" -H "Authorization: Bearer $CHAVE" "https://cocbkbgskgvszsykxeds.supabase.co/storage/v1/object/documentos/$n" || true
+          done < docs.txt
+          TEM=$(find imagens/documentos -type f 2>/dev/null | wc -l); TOTAL=$(grep -c . docs.txt || true)
+          echo "Imagens de documentos copiadas: $TEM de $TOTAL"; echo "$TOTAL $TEM" > conferencia-docs.txt
           tar -czf ducai-imagens-$D.tar.gz imagens
           /usr/lib/postgresql/17/bin/psql "$DB" -Atc "select 'usuarios ' || count(*) from auth.users union all select 'turmas ' || count(*) from turmas union all select 'alunos ' || count(*) from alunos union all select 'questoes ' || count(*) from questoes union all select 'notas ' || count(*) from notas_lancamentos order by 1" > contagem-original.txt
       - name: Testar a restauração da cópia
@@ -65,6 +73,10 @@ jobs:
             DB="${DB/@db.$REF.supabase.co/@aws-0-sa-east-1.pooler.supabase.com}"
           fi
           /usr/lib/postgresql/17/bin/psql "$DB" -c 'insert into public.backup_registro default values' || echo "Aviso: backup feito, mas não registrado."
+      - name: Conferir as imagens dos Documentos
+        run: |
+          read TOTAL TEM < conferencia-docs.txt
+          [ "$TEM" -ge "$TOTAL" ] || { echo "Faltam imagens dos Documentos na cópia ($TEM de $TOTAL). Confira o segredo SUPABASE_SERVICE_KEY."; exit 1; }
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

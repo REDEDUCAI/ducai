@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { baixarImagemDoc } from '../lib/documentos'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
@@ -52,6 +53,7 @@ export default function MeuPlano({ sempre }) {
     setIndo(false)
     if (error) return setMsg('Erro: ' + error.message)
     const foto = await baixarFoto(perfil.id)
+    for (const i of data.documento_imagens || []) i.dados = await baixarImagemDoc(i.arquivo)
     if (foto) data.foto_de_perfil = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(foto) })
     const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const l = document.createElement('a'); l.href = u; l.download = 'meus-dados-ducai.json'; l.click()

@@ -4,7 +4,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { useAutoSalvar, StatusSalvo } from '../lib/autosalvar'
-import { nomeArquivo, quando, rascunho, reduzirImagem } from '../lib/documentos'
+import { nomeArquivo, quando, rascunho, reduzirImagem, enviarImagemDoc, carregarImagens } from '../lib/documentos'
 import { extensoes } from '../components/documentos/extensoes'
 import Barra from '../components/documentos/Barra'
 import { Comentarios, Compartilhar, Versoes } from '../components/documentos/Paineis'
@@ -18,7 +18,8 @@ export default function Documento() {
   useEffect(() => {
     let vale = true
     setD(null)
-    supabase.rpc('abrir_documento', { p_id: id, p_sessao: sessao }).then(({ data, error }) => {
+    supabase.rpc('abrir_documento', { p_id: id, p_sessao: sessao }).then(async ({ data, error }) => {
+      if (data && vale) data.imagens = await carregarImagens(data.imagens)
       if (!vale) return void (data?.edicao?.ok && supabase.rpc('soltar_documento', { p_id: id, p_sessao: sessao }).then(() => {}))
       setD(error || !data ? { erro: error && !/uuid/.test(error.message) ? error.message : 'Documento não encontrado, ou você não tem mais acesso a ele.' } : data)
     })
@@ -92,10 +93,9 @@ function Folha({ d, sessao, reabrir }) {
     setMsg('Enviando a imagem...')
     try {
       const dados = await reduzirImagem(f)
-      const { data, error } = await supabase.from('documento_imagens').insert({ documento_id: d.id, dados }).select('id').single()
-      if (error) throw error
-      imagens.current = { ...imagens.current, [data.id]: dados }
-      editorRef.current.chain().focus().insertContent([{ type: 'imagem', attrs: { id: data.id, largura: 100 } }, { type: 'paragraph' }]).run(); setMsg('')
+      const novo = await enviarImagemDoc(d.id, perfil.id, dados)
+      imagens.current = { ...imagens.current, [novo]: dados }
+      editorRef.current.chain().focus().insertContent([{ type: 'imagem', attrs: { id: novo, largura: 100 } }, { type: 'paragraph' }]).run(); setMsg('')
     } catch (e) { setMsg('A imagem não foi incluída: ' + e.message) }
   }
   const editorRef = useRef(null); editorRef.current = editor

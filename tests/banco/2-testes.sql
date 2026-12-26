@@ -458,8 +458,11 @@ select t.aceita('documentos: cria documento na pasta', $$insert into documentos(
 select t.recusa('documentos: o texto não muda por fora da função', $$update documentos set conteudo = '{}'$$, 'permission denied');
 select t.ok('documentos: dono abre e pode editar', (abrir_documento(t.i('doc'), t.i('s1'))->'edicao'->>'ok')::boolean);
 select t.ok('documentos: salva', salvar_documento(t.i('doc'), t.i('s1'), 1, 'Relato', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"primeira versão do texto"}]}]}') = 2);
-select t.aceita('documentos: guarda imagem', $$insert into documento_imagens(documento_id, dados) values (t.i('doc'), 'data:image/webp;base64,AAAA')$$);
-select t.recusa('documentos: recusa imagem de endereço externo', $$insert into documento_imagens(documento_id, dados) values (t.i('doc'), 'https://exemplo.com/a.png')$$, 'check');
+select t.aceita('documentos: envia o arquivo na própria pasta', $$insert into storage.objects(bucket_id, name, metadata) values ('documentos', t.i('auto')::text || '/' || t.i('doc')::text, '{"size":1000}')$$);
+select t.recusa('documentos: não envia na pasta de outra pessoa', $$insert into storage.objects(bucket_id, name) values ('documentos', t.i('auto2')::text || '/' || t.i('doc')::text)$$, 'row-level security');
+select t.aceita('documentos: guarda imagem', $$insert into documento_imagens(documento_id, arquivo) values (t.i('doc'), t.i('auto')::text || '/' || t.i('doc')::text)$$);
+select t.recusa('documentos: recusa imagem de endereço externo', $$insert into documento_imagens(documento_id, arquivo) values (t.i('doc'), 'https://exemplo.com/a.png')$$);
+select t.ok('documentos: a imagem conta no espaço', (select sum(tamanho) = 1000 from documento_imagens));
 select t.recusa('documentos: não apaga sem passar pela lixeira', $$delete from documentos where id = t.i('doc')$$);
 select set_config('request.jwt.claim.sub', x::text, false), t.ok('documentos: outra conta e administrador não veem', t.conta('documentos') = 0 and t.conta('documento_imagens') = 0 and t.conta('documento_pastas') = 0 and abrir_documento(t.i('doc'), t.i('s2')) is null) from unnest(array[t.i('auto2'), t.i('admin')]) x \g /dev/null
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
@@ -472,6 +475,8 @@ select t.recusa('compartilhar: e-mail inválido não', $$insert into documento_a
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
 select t.ok('compartilhar: aparece como novo para quem recebeu', (select count(*) = 1 and bool_and(novo and papel = 'ler') from meus_documentos()));
 select t.ok('compartilhar: quem só lê não edita', (abrir_documento(t.i('doc'), t.i('s2'))->'edicao'->>'motivo') = 'papel');
+select t.ok('compartilhar: quem recebeu vê o arquivo da imagem', (select count(*) = 1 from storage.objects where bucket_id = 'documentos'));
+with x as (delete from storage.objects where bucket_id = 'documentos' returning 1) select t.ok('compartilhar: quem recebeu não apaga o arquivo', (select count(*) = 0 from x));
 select t.ok('compartilhar: depois de aberto, deixa de ser novo', (select not bool_or(novo) from meus_documentos()));
 select t.recusa('compartilhar: quem só lê não salva', $$select salvar_documento(t.i('doc'), t.i('s2'), 2, 'x', '{}')$$, 'não pode mais editar');
 select t.recusa('compartilhar: quem só lê não comenta', $$insert into documento_comentarios(documento_id, texto) values (t.i('doc'), 'oi')$$, 'row-level security');
@@ -493,7 +498,8 @@ select t.ok('edição: convidado salva', salvar_documento(t.i('doc'), t.i('s2'),
 select t.ok('versões: o texto anterior ficou guardado', (select count(*) = 1 and bool_and(conteudo::text like '%primeira versão%') from documento_versoes));
 select t.recusa('compartilhar: convidado não move, não renomeia e não exclui', $$update documentos set excluido_em = now() where id = t.i('doc')$$);
 select t.aceita('comentários: convidado comenta', $$insert into documento_comentarios(documento_id, texto) values (t.i('doc'), 'Ficou ótimo')$$);
-select t.ok('cópia: convidado leva uma cópia sua', copiar_documento(t.i('doc')) is not null and t.conta('documentos where dono_id = auth.uid()') = 1);
+select t.ok('cópia: convidado leva uma cópia sua', copiar_documento(t.i('doc'), jsonb_build_object('type', 'doc', 'img', (select id from documento_imagens where documento_id = t.i('doc') limit 1))) is not null and t.conta('documentos where dono_id = auth.uid()') = 1);
+select t.ok('cópia: a imagem vai junto, com o mesmo arquivo', (select count(*) = 2 and count(distinct arquivo) = 1 from documento_imagens));
 select set_config('request.jwt.claim.sub', t.i('auto')::text, false) \g /dev/null
 select t.aceita('lixeira: dono exclui', $$update documentos set excluido_em = now() where id = t.i('doc')$$);
 select set_config('request.jwt.claim.sub', t.i('auto2')::text, false) \g /dev/null
