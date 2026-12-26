@@ -108,10 +108,8 @@ export const PONTOS = [
     ],
     fotos: [
       antiga(37417, 'Antiga: o poço e sua cúpula'),
-      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/11/ipatrimonio_Guarapari-Fonte-dos-Jesu%C3%ADtas_imagem_camara-municipal.jpg', legenda: 'A Fonte, ou Poço, dos Jesuítas', credito: 'Foto: Câmara Municipal de Guarapari, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
       materia(virtual('33/m800-guaraparivirtual_64f8147c813d5.jpg'), 'Guarapari Virtual', 'A cúpula branca no gramado'),
       materia(virtual('33/guaraparivirtual_5fabffd0160b1.jpg'), 'Guarapari Virtual', 'O poço de perto'),
-      materia(esb('WhatsApp-Image-2020-06-04-at-21.54.40-1024x766.jpeg'), 'ES Brasil', 'A fonte e a bica de pedra'),
       materia(esb('Obra-em-local-historico-gera-preocupacoes-em-Guarapari-2-1-1024x768-1.jpeg'), 'ES Brasil (divulgação)', 'O poço entre os coqueiros e o mar'),
       materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
     ] },
