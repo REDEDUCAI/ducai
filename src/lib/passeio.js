@@ -8,7 +8,7 @@ import { montar, ANOS } from './museu.js'
 const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · CC BY-SA 4.0 · Wikimedia Commons` })
 
 // fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
-const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', ibge: true })
+const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true })
 
 export const PONTOS = [
   { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium',
@@ -19,6 +19,7 @@ export const PONTOS = [
     ],
     fonte: 'Governo do Estado do ES (es.gov.br) e jornal A Gazeta',
     fotos: [
+      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Radium-Hotel-Imagem-SeCult-ES.jpg', legenda: 'O Radium Hotel', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
       antiga(37440, 'Antiga: a entrada do hotel'),
       antiga(37419, 'Antiga: o hotel e o jardim'),
       foto('b/b0/Radium_Hotel_-_Guarapari.jpg/960px-Radium_Hotel_-_Guarapari.jpg', 'Túllio F', 'Fachada, durante obras'),
