@@ -103,20 +103,22 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   // As ruas e os prédios são desenhados uma vez só numa folha à parte; andar e arrastar só copiam a folha (fica suave)
   function preparar() {
     if (camada) return camada
-    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1])]
+    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1]), ...(cidade.areas ? cidade.water.flat(2) : [])]
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
     for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
     x0 -= 40; y0 -= 60; x1 += 40; y1 += 40
     const k = Math.min(W < 600 ? 1.6 : 2.1, 4000 / Math.max(x1 - x0, (y1 - y0) * .82))
     const f = document.createElement('canvas'); f.width = Math.ceil((x1 - x0) * k); f.height = Math.ceil((y1 - y0) * .82 * k)
     const g = f.getContext('2d'), T = (x, y) => [(x - x0) * k, (y - y0) * .82 * k]
-    g.fillStyle = '#efe1bd'; g.fillRect(0, 0, f.width, f.height)
+    g.fillStyle = cidade.areas ? '#cfdcA6' : '#efe1bd'; g.fillRect(0, 0, f.width, f.height)
     // grão de papel
     for (let i = 0; i < 26000; i++) { g.fillStyle = i % 2 ? '#a6854f14' : '#fffaf022'; g.fillRect((i * 7919) % f.width, (i * 104729) % f.height, 3 + (i % 5), 3 + (i % 3)) }
     const agua = () => { for (const aneis of cidade.water) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fill('evenodd'); g.stroke() } }
     g.lineJoin = g.lineCap = 'round'
     g.fillStyle = '#d9c08a'; g.strokeStyle = '#e3cc95'; g.lineWidth = 26 * k; agua()
     g.fillStyle = '#84b6b6'; g.strokeStyle = '#4f8288'; g.lineWidth = 2.2 * k; agua()
+    // parques e reservas: mancha verde com o contorno
+    for (const [, aneis] of cidade.areas || []) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fillStyle = '#6f9a4a99'; g.fill('evenodd'); g.strokeStyle = '#3f6b35'; g.lineWidth = 1.6 * k; g.stroke() }
     const larga = (t) => /primary|secondary|tertiary|trunk/.test(t), pe = (t) => /foot|path|steps|pedestr/.test(t)
     for (const passo of [0, 1]) for (const [tipo, , linha] of cidade.st) {
       const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * k
@@ -151,9 +153,17 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   function ruas() {
     prender()
     const { f, x0, y0, k } = preparar()
-    c.fillStyle = '#e6d4a6'; c.fillRect(0, 0, W, H)
+    c.fillStyle = cidade.areas ? '#c6d59c' : '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
+    c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
+    for (const [nome, aneis] of cidade.areas || []) {
+      // o nome fica no meio do trecho do parque que aparece na tela
+      const a = aneis.flat().map((x) => S(...x)).filter(([x, y]) => x > 0 && x < W && y > 0 && y < H)
+      if (!a.length) continue
+      const q = [Math.min(W - 90, Math.max(90, a.reduce((t, x) => t + x[0], 0) / a.length)), a.reduce((t, x) => t + x[1], 0) / a.length]
+      c.lineWidth = 3.5; c.strokeStyle = '#f6e7c1'; c.strokeText(nome, q[0], q[1] + 24); c.fillStyle = '#2f4f24'; c.fillText(nome, q[0], q[1] + 24)
+    }
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
     for (const i of ordem) {
       const q = S(...cidade.poi[i]), larg = largPonto(i)
