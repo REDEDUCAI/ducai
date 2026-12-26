@@ -25,7 +25,8 @@ export default function Questoes() {
   const [ano, setAno] = useState(Number(sp.get('ano')) || 6)
   const [hab, setHab] = useState('')
   const [curr, setCurr] = useState([])
-  const [lista, setLista] = useState([])
+  const [lista, setLista] = useState([]) // só o necessário para contar e filtrar
+  const [det, setDet] = useState({}) // conteúdo completo, baixado só das questões na tela
   const [q, setQ] = useState(null)
   const [corte, setCorte] = useState(null)
   const [msg, setMsg] = useState('')
@@ -38,8 +39,8 @@ export default function Questoes() {
   useEffect(() => { if (c) carregarBncc(c.codigo).then(setCurr); setHab('') }, [comp])
   async function carregar() {
     if (!comp) return
-    const { data } = await supabase.from('questoes').select('*').eq('componente_id', comp).eq('ano', ano).eq('adaptada', false).order('criado_em', { ascending: false })
-    setLista(data || [])
+    const { data } = await supabase.from('questoes').select('id,habilidade,autor_id,situacao,compartilhada,fonte').eq('componente_id', comp).eq('ano', ano).eq('adaptada', false).order('criado_em', { ascending: false })
+    setDet({}); setLista(data || [])
   }
   useEffect(() => { carregar() }, [comp, ano])
 
@@ -52,6 +53,14 @@ export default function Questoes() {
 
   const [mostrar, setMostrar] = useState(40) // desenha aos poucos: o banco é grande e pesa no celular
   useEffect(() => setMostrar(40), [comp, ano, hab, soMinhas])
+  const faltam = visiveis.slice(0, mostrar).filter((x) => !det[x.id]).map((x) => x.id).join()
+  useEffect(() => {
+    if (!faltam) return
+    supabase.from('questoes').select('*').in('id', faltam.split(',')).then(({ data, error }) => {
+      if (error) return setMsg('Erro ao carregar as questões: ' + error.message)
+      setDet((d) => ({ ...d, ...Object.fromEntries(data.map((y) => [y.id, y])) }))
+    })
+  }, [faltam])
   const criar = () => { setMsg(''); setFaltaAutorizar(false); setQ({ ...VAZIA, descritor: h?.d && h.d !== 'Não há.' ? h.d : '' }) }
   // Vindo da montagem da prova (?nova=1), o cadastro já abre
   useEffect(() => { if (sp.get('nova')) criar() }, [])
@@ -151,7 +160,8 @@ export default function Questoes() {
         <button type="button" className={soMinhas ? '' : 'link'} onClick={() => setSoMinhas(true)}>✍️ Minhas questões ({minhas.length})</button>
       </div>
       <div className="q-lista">
-        {visiveis.slice(0, mostrar).map((x) => (
+        {faltam && <p className="dica">Carregando questões...</p>}
+        {visiveis.slice(0, mostrar).map((r) => det[r.id]).filter(Boolean).map((x) => (
           <div key={x.id} className="cartao q-item">
             <div className="q-cab"><b>{x.habilidade}</b> <span className="selo">{NIVEIS[x.nivel]}</span>{x.formato !== 'objetiva' && <> <span className="selo">{FORMATOS[x.formato]}</span></>} <span className={'selo ' + (x.situacao === 'aprovada' ? 'ok' : 'alerta')}>{x.situacao === 'aprovada' ? 'Aprovada' : x.autor_id !== perfil.id && x.compartilhada ? 'Compartilhada, não revisada' : autonomo ? 'Minha questão' : 'Rascunho'}</span>{x.compartilhada && x.autor_id === perfil.id && <> <span className="selo ok">Compartilhada</span></>}{x.uso === 'pedagogico' && x.fonte && <span className="selo">Uso pedagógico</span>}{x.fonte && <small className="dica">Fonte: {x.fonte_link ? <a href={x.fonte_link} target="_blank" rel="noreferrer">{x.fonte}</a> : x.fonte}</small>}</div>
             {(() => { const hh = curr.find((k) => k.c === x.habilidade && k.a?.includes(x.ano)) || curr.find((k) => k.c === x.habilidade); const ds = x.descritor || (hh?.d && hh.d !== 'Não há.' ? hh.d : ''); return <div className="q-hab"><div><b>Habilidade {x.habilidade}:</b> {hh?.t || '—'}</div>{ds && <div><b>Descritor:</b> {ds}</div>}</div> })()}
@@ -167,7 +177,7 @@ export default function Questoes() {
             </div>
           </div>
         ))}
-        {corte && <RecorteImagem questao={corte} onFechar={() => setCorte(null)} onSalvo={(m) => { setLista((l) => l.map((y) => y.id === corte.id ? { ...y, ...m } : y)); setCorte(null); setMsg('Imagem recortada e salva.') }} />}
+        {corte && <RecorteImagem questao={corte} onFechar={() => setCorte(null)} onSalvo={(m) => { setDet((d) => ({ ...d, [corte.id]: { ...d[corte.id], ...m } })); setCorte(null); setMsg('Imagem recortada e salva.') }} />}
         {visiveis.length > mostrar && <button type="button" onClick={() => setMostrar(mostrar + 40)}>Mostrar mais ({visiveis.length - mostrar})</button>}
         {!visiveis.length && <p className="dica">Nenhuma questão {hab ? 'para esta habilidade' : `(${rotuloAno(ano)}) neste componente`} ainda.</p>}
       </div>

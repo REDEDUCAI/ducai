@@ -77,11 +77,28 @@ jobs:
         run: |
           read TOTAL TEM < conferencia-docs.txt
           [ "$TEM" -ge "$TOTAL" ] || { echo "Faltam imagens dos Documentos na cópia ($TEM de $TOTAL). Confira o segredo SUPABASE_SERVICE_KEY."; exit 1; }
-      - if: ${{ !cancelled() }}
+      # Para abrir uma cópia baixada: gpg -o copia.dump -d ducai-AAAA-MM-DD.dump.gpg (pede a senha do segredo BACKUP_SENHA).
+      # Sem a senha não há como recuperar: guarde-a fora do GitHub.
+      - name: Criptografar a cópia
+        id: cifra
+        if: ${{ !cancelled() }}
+        env:
+          SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          if [ -z "$SENHA" ]; then echo "::warning::Backup SEM criptografia: cadastre o segredo BACKUP_SENHA"; exit 0; fi
+          G="gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0"
+          for f in ducai-*.dump ducai-imagens-*.tar.gz; do
+            [ -f "$f" ] || continue
+            $G --symmetric --cipher-algo AES256 -o "$f.gpg" "$f" <<< "$SENHA"
+            $G -d "$f.gpg" <<< "$SENHA" | cmp - "$f"
+            rm "$f"
+          done
+          echo "Cópia criptografada."
+      - if: ${{ !cancelled() && steps.cifra.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: backup-ducai-${{ github.run_number }}
           path: |
-            ducai-*.dump
-            ducai-imagens-*.tar.gz
+            ducai-*.dump*
+            ducai-imagens-*.tar.gz*
           retention-days: 30
