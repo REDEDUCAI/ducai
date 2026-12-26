@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useSessao } from '../lib/sessao'
 import { modoDe } from '../lib/modo'
 import { useLiberado } from '../lib/planos'
-import { novoDocumento, PAPEIS, quando } from '../lib/documentos'
+import { novoDocumento, PAPEIS, quando, limparImagens } from '../lib/documentos'
 import '../components/documentos/documentos.css'
 import { perguntar } from '../lib/perguntar'
 
@@ -28,7 +28,7 @@ export default function Documentos() {
     setDocs(d.data || []); setPastas(p.data || []); setEspaco(e.data || 0)
     if (d.error) setMsg('Não foi possível carregar os documentos. Atualize a página.')
   }
-  useEffect(() => { carregar() }, [])
+  useEffect(() => { carregar(); limparImagens().catch(() => {}) }, [])
   // Atalho "Abrir" do Início: leva direto ao bloco dos compartilhados
   useEffect(() => { if (docs && new URLSearchParams(window.location.search).get('ver') === 'comigo') document.getElementById('comigo')?.scrollIntoView() }, [!docs])
   const pasta = pastas.find((p) => p.id === onde)
@@ -52,7 +52,7 @@ export default function Documentos() {
   const mudar = (d, campos, ok) => supabase.from('documentos').update(campos).eq('id', d.id).then(({ error }) => feito(error, ok))
   const duplicar = (d) => supabase.rpc('copiar_documento', { p_id: d.id }).then(({ error }) => feito(error, `Cópia de "${d.titulo}" criada.`))
   const sair = (d) => window.confirm(`Remover "${d.titulo}" da sua lista de compartilhados? O documento original não é apagado. Para voltar a ver, o dono precisa compartilhar de novo.`) && supabase.from('documento_acessos').delete().eq('documento_id', d.id).eq('email', perfil.email.toLowerCase()).then(({ error }) => feito(error, 'Removido da sua lista.'))
-  const apagar = (d) => window.confirm(`Apagar "${d.titulo}" de vez? Não será possível recuperar.`) && supabase.from('documentos').delete().eq('id', d.id).then(({ error }) => feito(error, 'Documento apagado.'))
+  const apagar = (d) => window.confirm(`Apagar "${d.titulo}" de vez? Não será possível recuperar.`) && supabase.from('documentos').delete().eq('id', d.id).then(({ error }) => { feito(error, 'Documento apagado.'); limparImagens().catch(() => {}) })
 
   if (!docs) return <p>Carregando...</p>
   const meus = docs.filter((d) => d.papel === 'dono' && !d.excluido_em), comigo = docs.filter((d) => d.papel !== 'dono'), lixo = docs.filter((d) => d.excluido_em)

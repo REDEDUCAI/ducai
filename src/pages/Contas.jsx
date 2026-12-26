@@ -5,6 +5,7 @@ import { TURNOS } from '../lib/turnos'
 import { administrarEscola } from '../lib/modo'
 import { convidar } from '../lib/convite'
 import Turnstile, { temCaptcha } from '../components/Turnstile'
+import { limparImagens } from '../lib/documentos'
 
 // Retaguarda › Contas: lista única (Conta Pessoal e rede) e ficha da conta. Só dados da conta, nunca dados de alunos.
 const PAPEIS = { pendente: 'Aguardando autorização', professor: 'Professor', pedagogo: 'Pedagogo', admin: 'Administrador' }
@@ -53,6 +54,7 @@ async function excluirConta(c) {
   if (!email) return null
   // O servidor exclui e cancela a cobrança no cartão
   const r = await chamarPagamentos({ acao: 'excluir_conta', perfil: c.id, email })
+  if (!r.error) await limparImagens(true).catch(() => {})
   if (r.data?.falhas) window.alert(`Conta excluída, mas NÃO foi possível cancelar a cobrança no cartão. Cancele no Mercado Pago a(s) assinatura(s): ${r.data.pendentes.join(', ')}`)
   return r
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { removerFoto } from '../lib/foto'
+import { limparImagens } from '../lib/documentos'
 
 // Exclusão pela própria pessoa (só Conta Pessoal; o banco recusa o que é da rede)
 export default function ExcluirConta({ perfil }) {
@@ -18,6 +19,7 @@ export default function ExcluirConta({ perfil }) {
       setIndo(false); return setMsg(corpo?.erro || 'Não foi possível excluir a conta. Tente novamente.')
     }
     await removerFoto(perfil.id).catch(() => {})
+    await limparImagens(true).catch(() => {})
     if (data?.falhas) window.alert('A conta foi excluída, mas a cobrança no cartão não foi cancelada. Cancele no Mercado Pago ou escreva para contato@ducai.com.br.')
     await supabase.auth.signOut({ scope: 'local' }); location.assign('/')
   }

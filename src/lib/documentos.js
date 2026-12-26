@@ -18,6 +18,30 @@ export async function reduzirImagem(arquivo) {
   throw new Error('A imagem é grande demais.')
 }
 
+// As imagens ficam na área de arquivos (pasta privada); na tela, no PDF e no Word entram como antes
+export async function enviarImagemDoc(documento, autor, dados) {
+  const blob = await (await fetch(dados)).blob(), arquivo = `${autor}/${crypto.randomUUID()}`, pasta = supabase.storage.from('documentos')
+  const up = await pasta.upload(arquivo, blob, { contentType: blob.type })
+  if (up.error) throw up.error
+  const r = await supabase.from('documento_imagens').insert({ documento_id: documento, arquivo }).select('id').single()
+  if (r.error) { await pasta.remove([arquivo]); throw r.error }
+  return r.data.id
+}
+const emTexto = (blob) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(null); f.readAsDataURL(blob) })
+export async function baixarImagemDoc(arquivo) {
+  const { data } = await supabase.storage.from('documentos').download(arquivo)
+  return data ? emTexto(data) : null
+}
+export async function carregarImagens(mapa) {
+  const pares = await Promise.all(Object.entries(mapa || {}).map(async ([id, arquivo]) => [id, await baixarImagemDoc(arquivo)]))
+  return Object.fromEntries(pares.filter(([, dados]) => dados))
+}
+// Apaga da área de arquivos o que nenhum documento usa mais
+export async function limparImagens(tudo = false) {
+  const { data } = await supabase.rpc('imagens_sobrando', { p_tudo: tudo })
+  if (data?.length) await supabase.storage.from('documentos').remove(data)
+}
+
 // Rascunho de segurança neste navegador, só enquanto o texto não chegou ao banco (falta de internet, por exemplo)
 const chave = (id) => 'ducai-doc-' + id
 export const rascunho = {
