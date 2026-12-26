@@ -247,7 +247,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const aqui = parado ? onde[andando.no] : S(...andando.p), navegando = parado ? barco(andando.no) : andando.mar
       viajante(navegando ? [aqui[0], aqui[1] - 8] : aqui, navegando ? 0 : andando.t, andando.lado)
       if (navegando) barquinho(aqui, andando.lado, andando.t)
-      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, barco(andando.no))}`)
+      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, barco(andando.no))}`, andando.mar ? 112 : 78)
     }
     escala()
   }
@@ -307,16 +307,30 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const barco = (i) => Boolean(cidade.porto) && i === cidade.poi.length - 1 // Três Ilhas
   // pontos do caminho que ficam no mar (o fim do último trecho)
   const noMar = () => new Set(cidade.porto ? cidade.rota.at(-1).slice(-(cidade.mar + 1)).map(String) : [])
+  // escuna de dois mastros, vista de lado, com a proa para onde vai
   function barquinho([x, y], lado, t) {
-    c.save(); c.translate(x, y + Math.sin(t * 4) * 2); c.scale(1.8 * lado, 1.8)
-    c.lineWidth = 1.2; c.strokeStyle = INK
-    c.fillStyle = '#b3261e'; c.beginPath(); c.moveTo(-20, -8); c.lineTo(22, -8); c.lineTo(14, 3); c.lineTo(-14, 3); c.closePath(); c.fill(); c.stroke()
-    c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-24, 5); c.quadraticCurveTo(-12, 1, 0, 5); c.quadraticCurveTo(12, 9, 24, 4); c.stroke()
+    const forma = (pts, cor) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.fillStyle = cor; c.fill(); c.stroke() }
+    c.save(); c.translate(x, y + Math.sin(t * 4) * 2); c.scale(1.8 * lado, 1.8); c.lineJoin = c.lineCap = 'round'
+    c.strokeStyle = '#4a3320'
+    c.lineWidth = 1.6
+    for (const [mx, alto] of [[-13, 46], [13, 52]]) { c.beginPath(); c.moveTo(mx, -6); c.lineTo(mx, -alto); c.stroke() }
+    c.beginPath(); c.moveTo(26, -10); c.lineTo(40, -17); c.stroke() // gurupés
+    c.lineWidth = .9
+    for (const [mx, alto] of [[-13, 46], [13, 52]]) { // velas cheias de vento, atrás de cada mastro
+      c.beginPath(); c.moveTo(mx - 1, -alto + 5); c.quadraticCurveTo(mx - 14, -alto + 20, mx - 17, -14); c.quadraticCurveTo(mx - 9, -11, mx - 1, -13); c.closePath(); c.fillStyle = '#fdf6e3'; c.fill(); c.stroke()
+      forma([[mx, -alto], [mx + 9, -alto + 3], [mx, -alto + 6]], '#b3261e') // bandeirola
+    }
+    forma([[15, -46], [39, -17], [15, -14]], '#f6e7c1') // vela de proa
+    c.beginPath(); c.moveTo(-31, -15); c.lineTo(-22, -11); c.lineTo(20, -10); c.lineTo(33, -13); c.quadraticCurveTo(28, 1, 16, 4); c.lineTo(-18, 4); c.quadraticCurveTo(-28, 0, -31, -15); c.closePath()
+    c.fillStyle = '#8a4b23'; c.fill(); c.lineWidth = 1.2; c.stroke()
+    c.strokeStyle = '#f4d285'; c.lineWidth = 2; c.beginPath(); c.moveTo(-27, -7); c.quadraticCurveTo(0, -3, 29, -7); c.stroke()
+    c.fillStyle = '#4a3320'; for (const px of [-16, -6, 4, 14]) { c.beginPath(); c.arc(px, -1, 1.4, 0, 7); c.fill() }
+    c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-38, 5); c.quadraticCurveTo(-20, 0, -4, 5); c.quadraticCurveTo(14, 10, 38, 3); c.stroke()
     c.restore()
   }
-  function balao([x, y], t) {
+  function balao([x, y], t, alto = 78) {
     c.font = '700 15px Georgia,serif'; c.textAlign = 'center'
-    const w = c.measureText(t).width + 24, cx = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x)), base = Math.max(48, y - 78)
+    const w = c.measureText(t).width + 24, cx = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x)), base = Math.max(48, y - alto)
     c.shadowColor = '#0007'; c.shadowBlur = 8; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(cx - w / 2, base - 32, w, 32, 12); c.fill(); c.shadowColor = 'transparent'
     c.beginPath(); c.moveTo(x - 8, base - 1); c.lineTo(x, base + 11); c.lineTo(x + 8, base - 1); c.fill()
     c.fillStyle = '#7a1a14'; c.fillText(t, cx, base - 11)
