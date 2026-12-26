@@ -18,7 +18,7 @@ function Album({ fotos, inicio, titulo, fechar }) {
     onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
     onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - toque.current; if (Math.abs(d) > 45) passar(d < 0 ? 1 : -1) }}>
     <button className="ps-x" onClick={fechar} aria-label="Fechar fotos">✖</button>
-    <img key={f.src} crossOrigin="anonymous" src={f.src} alt={`${titulo}: ${f.legenda}`} />
+    <img key={f.src} crossOrigin={f.ibge ? undefined : 'anonymous'} src={f.src} alt={`${titulo}: ${f.legenda}`} />
     <p><b>{f.legenda}</b> ({n + 1} de {fotos.length})<br /><small>{f.credito}</small></p>
     {fotos.length > 1 && <div className="ps-setas">
       <button onClick={() => passar(-1)} aria-label="Foto anterior">❮</button>
@@ -111,10 +111,10 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
         {p && !pergunta && <div className="ps-ficha">
           {p.fotos.length ? <>
             <button className="ps-capa-foto" onClick={() => setAlbum(0)} aria-label={`Abrir as fotos de ${p.titulo}`}>
-              <img key={p.id} className="ps-foto" crossOrigin="anonymous" src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
+              <img key={p.id} className="ps-foto" crossOrigin={p.fotos[0].ibge ? undefined : 'anonymous'} src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
               <span>📷 {p.fotos.length === 1 ? 'Ampliar' : `${p.fotos.length} fotos`}</span>
             </button>
-            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}><img crossOrigin="anonymous" loading="lazy" src={f.src} alt="" /></button>)}</div>}
+            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}><img crossOrigin={f.ibge ? undefined : 'anonymous'} loading="lazy" src={f.src} alt="" /></button>)}</div>}
             <p><small>{p.credito}</small></p>
           </> : <>
             <img key={p.id} className="ps-foto" src={url(p.desenho)} alt={`Ilustração: ${p.titulo}`} />
