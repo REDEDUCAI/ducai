@@ -128,6 +128,13 @@ const lagoa = svg(150, 112, chao(75, 104, 70) + mar(34, 142)
   + '<path d="M28 74q18-14 52-6t44 6q-8 18-48 16t-48-16z" fill="#7a3c24"/><path d="M48 76h22M82 82h18" stroke="#d99a6a" fill="none"/>'
   + mato(22, 70, 11) + mato(132, 74, 10, '#3f6b35') + mato(40, 98, 9, '#3f6b35') + mato(110, 98, 10))
 
-const FONTES = { mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
+const mergulho = svg(150, 112, chao(75, 104, 70)
+  + '<rect x="6" y="30" width="138" height="70" rx="14" fill="url(#az)"/>'
+  + '<path d="M30 32q10-20 22 0zM60 32q14-26 28 0zM98 32q10-16 20 0z" fill="#557a3c"/><path d="M6 32q17-7 34 0t34 0t34 0t36 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>'
+  + [[34, 58, '#f7dc92'], [56, 74, '#c8643c'], [112, 52, '#f7dc92']].map(([x, y, c]) => `<path d="M${x} ${y}q9-9 18 0q-9 9-18 0zM${x} ${y}l-7-5v10z" fill="${c}"/>`).join('')
+  + '<path d="M78 66q14-4 26 4" stroke="#f4ecd9" stroke-width="7" fill="none"/><circle cx="73" cy="64" r="6" fill="#a9714b"/><path d="M104 70l12 2m-12-2l10 9" stroke="#f4ecd9" stroke-width="3" fill="none"/><circle cx="66" cy="52" r="2.5" fill="none" stroke="#f4ecd9"/><circle cx="61" cy="44" r="1.8" fill="none" stroke="#f4ecd9"/>'
+  + '<path d="M14 100q4-18 0-28m12 28q-4-12 2-22m98 22q-5-16 2-30" fill="none" stroke="#8fbf6a" stroke-width="3"/>')
+
+const FONTES = { mergulho, mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
 export const url = (nome) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FONTES[nome])
 export const NOMES = Object.keys(FONTES)

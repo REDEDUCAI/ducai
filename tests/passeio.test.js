@@ -42,7 +42,7 @@ test('nenhuma foto se repete nos carrosséis', () => {
   assert.equal(new Set(todas).size, todas.length)
 })
 
-test('Passeio Natureza: 4 pontos no mapa, 10 missões e história com fonte', () => {
+test('Passeio Natureza: pontos no mapa, 10 missões e história com fonte', () => {
   const cidade = ler('passeio/guarapari-natureza.json')
   for (const ano of [6, 7, 8, 9]) {
     assert.equal(passeio.BANCO[`${ano}-2`].length, 10)

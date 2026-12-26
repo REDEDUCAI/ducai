@@ -162,6 +162,12 @@ const NATUREZA = [
       foto('2/27/Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg/960px-Lagoa_de_Cara%C3%ADs_e_a_Praia.jpg', 'Leonardo Merçon', 'A lagoa ao lado da praia'),
       foto('a/a5/Peixes_na_Lagoa_de_Cara%C3%ADs.jpg/960px-Peixes_na_Lagoa_de_Cara%C3%ADs.jpg', 'Leonardo Merçon', 'Peixes na Lagoa de Caraís'),
     ] },
+  { id: 'ilhas', titulo: 'Três Ilhas, área de mergulho', autor: 'Natureza protegida pela APA de Setiba', desenho: 'mergulho',
+    sobre: 'Arquipélago de águas rasas e claras, procurado para o mergulho de observação.',
+    historia: ['As Três Ilhas ficam na parte marinha da APA de Setiba, a cerca de três quilômetros do Parque Paulo César Vinha, que responde pelo arquipélago. As águas rasas e claras favorecem o mergulho contemplativo, aquele em que só se observa.',
+      'Para proteger a vida marinha, não se pode acampar, fazer churrasco ou fogueira, pescar com anzol, praticar caça submarina nem coletar plantas e animais.'],
+    fonte: 'Governo do Espírito Santo (IEMA)',
+    links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [] },
 ]
 const obraDe = (id) => {
   const p = [...PONTOS, ...NATUREZA].find((x) => x.id === id)
@@ -187,19 +193,20 @@ const MISSOES = [
 
 const MISSOES_NATUREZA = [
   ['concha',
-    ['34', 'Que ambiente a Reserva Concha D\'Ostra protege?', 'O manguezal e a mata', 'As dunas de um deserto', 'Uma geleira do polo sul', 'Um campo de plantar soja', 'O manguezal é um berçário natural de peixes e crustáceos.', 'Pense onde vivem os caranguejos.'],
     ['34', 'O saber de catar caranguejo e pescar, passado entre gerações, é o quê?', 'Parte da cultura do lugar', 'Coisa sem nenhum valor', 'Um costume de outro país', 'Uma regra só das escolas', 'Modos de fazer e de viver também são patrimônio cultural.', 'Patrimônio não é só prédio.'],
     ['31', 'O que significa desenvolvimento sustentável nessa reserva?', 'Usar sem destruir o ambiente', 'Pescar tudo de uma só vez', 'Aterrar o mangue e construir', 'Proibir as famílias de viver ali', 'A ideia é unir o sustento das famílias à preservação.', 'Pense no amanhã.']],
   ['pescaria',
     ['34', 'Quem administra o Parque do Morro da Pescaria?', 'O município de Guarapari', 'O governo de outro país', 'Uma escola de outra cidade', 'Os turistas de cada verão', 'É um Parque Natural Municipal.', 'Leia a linha abaixo do nome do ponto.'],
     ['34', 'Qual atitude preserva um parque natural?', 'Levar o lixo de volta', 'Levar conchas para casa', 'Abrir um atalho na mata', 'Alimentar os bichos soltos', 'Cuidar do patrimônio natural é tarefa de todos.', 'Pense no que não deixa marcas.']],
   ['setiba',
-    ['34', 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.'],
-    ['31', 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.']],
+    ['34', 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.']],
   ['vinha',
     ['34', 'Que vegetação o Parque Paulo César Vinha protege?', 'A restinga', 'A caatinga', 'A geleira', 'O pampa', 'A restinga cresce nos terrenos arenosos junto ao mar.', 'Ela fica perto da praia.'],
     ['34', 'A Constituição inclui no patrimônio cultural quais sítios?', 'Os de valor paisagístico e ecológico', 'Apenas os que têm igreja antiga', 'Somente os que ficam nas capitais', 'Nenhum lugar ao ar livre do país', 'O artigo 216 cita sítios de valor paisagístico e ecológico.', 'A natureza também guarda memória.'],
     ['31', 'Como a arte pode ajudar a proteger uma paisagem?', 'Mostrando sua beleza e valor', 'Riscando nomes nas pedras', 'Pintando as árvores com tinta', 'Trocando a mata por cartazes', 'Fotos, desenhos e canções fazem as pessoas conhecer e cuidar.', 'Pense em uma exposição.']],
+  ['ilhas',
+    ['31', 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.'],
+    ['34', 'O que é um mergulho contemplativo?', 'Observar sem retirar nada', 'Pescar com arpão no fundo', 'Recolher conchas e corais', 'Riscar as pedras do fundo', 'Contemplar é olhar com atenção, sem mexer.', 'A palavra lembra observar.']],
 ]
 
 export const CIDADES = [[1, 'Guarapari · Centro histórico'], [2, 'Guarapari · Natureza']]
