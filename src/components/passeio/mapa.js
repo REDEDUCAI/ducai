@@ -75,7 +75,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const achatar = () => (modo === 'es' ? 1 : .82)
   const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * achatar() + H / 2]
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
-  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : praia ? .3 : cidade.areas ? .45 : Math.min(Math.max(W / 1500, H / 1500), .7))
+  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : praia ? .3 : cidade.areas ? Math.min(.45, W / 2600) : Math.min(Math.max(W / 1500, H / 1500), .7))
   const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
   const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto() * muitos
 
@@ -226,7 +226,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const a = S(...t[j - 1]), b = S(...t[j]), n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10) || 1
       for (let q = 0; q <= n; q++) costa.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n])
     }
-    cartoes = vis.map((i, n) => {
+    // no celular, com muitos pontos juntos, o nome aparece só no ponto em que o passeio está
+    cartoes = vis.map((i, n) => [i, n]).filter(([i]) => !cel || vis.length < 10 || andando?.no === i).map(([i, n]) => {
       const t = curto(nomes[i] || '')
       c.font = `700 ${cel ? 12 : 14}px Georgia,serif`
       const w = h + c.measureText(t).width + 12, y = ys[n]
@@ -317,7 +318,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         if (dy > 0) c.fillRect(sx, sy, W - sx, Math.max(0, H - sy)); else c.fillRect(sx, 0, W - sx, Math.max(0, sy))
       }
     }
-    if (cidade.areas) { // a leste o mapa termina no mar: continua o mar até a borda da tela
+    if (cidade.areas && !cidade.serra) { // a leste o mapa termina no mar: continua o mar até a borda da tela
       const leste = S(Math.max(...cidade.water.flat(2).map((p) => p[0])), 0)[0] - 26
       if (leste < W) { c.fillStyle = MAR; c.fillRect(leste, 0, W - leste, H) }
       if (cidade.sul) { // e ao sul, onde o barco vai até o navio afundado
@@ -530,7 +531,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         const z = Math.max(minimo(), Math.min(3, util / (larg || 1), (H - (W < 600 ? 160 : 120)) / (alt || 1)))
         const sobra = Math.max(0, util - larg * z) / 2
         v = { x: Math.min(...xs) + (W / 2 - 34 - sobra) / z, y: (Math.min(...ys) + Math.max(...ys)) / 2 + (W < 600 ? 28 : 8) / z, z }
-      } else if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + 380), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
+      } else if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + (W < 600 ? (cidade.serra ? 420 : 170) : 380)), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
     }
     desenhar()
   }

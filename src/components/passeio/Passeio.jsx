@@ -170,7 +170,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
           {naCidade && <div className="ps-acao"><button className="ps-forte" onClick={trilhar}>{rotulo}</button></div>}
           <nav className="ps-pontos" aria-label="Pontos do passeio">{pontos.map((o, i) => {
             const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
-            return <button key={o.id} onClick={() => ver(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ')}</small></span></button>
+            return <button key={o.id} onClick={() => ver(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.length ? r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ') : !livre && missoes.length > 0 && 'ponto para conhecer'}</small></span></button>
           })}</nav>
           {fim && <div className="ps-fim"><b>🎉 Passeio concluído: {certas} de 10!</b>
             {trilha.length > 0 && (falta.length ? aluno.aberta && <button onClick={abrirRetomada}>🔁 Trilha de Retomada</button>
@@ -193,6 +193,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
           <p>{p.sobre}</p>
           {dist[ponto + 1] > 0 && <p className="ps-km">📏 Daqui até {pontos[ponto + 1].titulo}: cerca de {longe(dist[ponto + 1])} pelo caminho, {tempo(dist[ponto + 1], meios[ponto + 1])}.</p>}
           {!aluno.aberta && <p>Esta sessão está encerrada.</p>}
+          {!livre && missoes.length > 0 && !doPonto.length && <p><small>Ponto para conhecer: aqui não há missão.</small></p>}
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
             <button onClick={() => ouvir(p)}>🔊 Ouvir</button>

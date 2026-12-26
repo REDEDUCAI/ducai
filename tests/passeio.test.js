@@ -45,12 +45,12 @@ test('nenhuma foto se repete nos carrosséis', () => {
 const ciGe = [...ler('curriculo/CI.json'), ...ler('curriculo/GE.json')]
 
 test('Passeio: nenhuma foto se repete entre as duas trilhas', () => {
-  const todas = [1, 2, 3, 4, 5, 6, 7].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
+  const todas = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
   assert.equal(new Set(todas).size, todas.length)
 })
 
 test('Passeio Natureza e Praias: pontos no mapa, 10 missões e história com fonte', () => {
-  for (const [tri, nome] of [[2, 'natureza'], [3, 'praias-sul'], [4, 'praias-centro'], [5, 'praias-pescaria'], [6, 'praias-norte'], [7, 'praias-setiba']]) {
+  for (const [tri, nome] of [[2, 'natureza'], [3, 'praias-sul'], [4, 'praias-centro'], [5, 'praias-pescaria'], [6, 'praias-norte'], [7, 'praias-setiba'], [9, 'montanhas']]) {
   const cidade = ler(`passeio/guarapari-${nome}.json`)
   for (const ano of [6, 7, 8, 9]) {
     assert.equal(passeio.BANCO[`${ano}-${tri}`].length, 10)
@@ -76,4 +76,15 @@ test('distâncias entre os pontos saem da escala do mapa', () => {
   assert.equal(tempo(4000), '6 min de carro')
   assert.equal(tempo(4000, meio({ porto: [0, 0], embarque: 1 }, 0, 1)), 'carro até Perocão e barco')
   assert.equal(meio({ porto: [0, 0], embarque: 1 }, 1, 2), 'de barco')
+})
+
+test('Passeio Quilombos: Arte, três comunidades no mapa e 10 missões', () => {
+  const cidade = ler('passeio/guarapari-quilombos.json')
+  for (const ano of [6, 7, 8, 9]) {
+    assert.equal(passeio.BANCO[`${ano}-8`].length, 10)
+    for (const h of passeio.habilidadesDe(ano, 8)) assert.ok(curriculo.some((x) => x.c === h && x.a.includes(ano)), `${h} ${ano}`)
+    assert.equal(cidade.poi.length, passeio.salaDe(ano, 8).obras.length)
+    for (const p of passeio.BANCO[`${ano}-8`]) assert.ok(new Set(p.slice(4, 8)).size === 4 && p[4].length <= Math.max(...p.slice(5, 8).map((x) => x.length)) + 6, p[3])
+  }
+  assert.equal(cidade.rota.length, cidade.poi.length - 1)
 })

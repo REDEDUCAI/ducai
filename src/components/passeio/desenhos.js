@@ -170,6 +170,25 @@ const jangada = svg(150, 112, chao(75, 104, 66) + mar(80, 142)
 const peixes = svg(90, 80, [[18, 24, '#f7dc92'], [46, 46, '#e8874f'], [14, 62, '#bfe3df']].map(([x, y, cor]) => `<path d="M${x} ${y}q14-13 30 0q-16 13-30 0zM${x} ${y}l-10-8v16z" fill="${cor}"/><circle cx="${x + 22}" cy="${y - 2}" r="1.6" fill="#3d2a1c" stroke="none"/>`).join(''))
 const veleiro = svg(90, 80, '<path d="M14 58h62q-8 12-20 12H30q-12 0-16-12z" fill="#2f9fb3"/><path d="M44 58V6" stroke-width="2" fill="none"/><path d="M46 8q28 22 30 44H46z" fill="url(#p)"/><path d="M41 14L18 52h23z" fill="#e2603b"/><path d="M2 74q8-5 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>')
 
-const FONTES = { tartaruga, garca, farol, guardasol, jangada, peixes, veleiro, mergulho, naufragio, mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
+// Patrimônios do centro, quilombos e montanhas
+const gruta = svg(150, 112, chao(75, 104, 70) + '<path d="M16 104q2-44 34-70q26-22 50-2q30 24 36 72z" fill="url(#pd)"/>' + pedras(34, 44, 82, 50, 40)
+  + '<path d="M58 104V74a17 19 0 0 1 34 0v30z" fill="#33241a" stroke="#d2b696" stroke-width="3"/><path d="M75 66q-7 8-5 26h10q2-18-5-26z" fill="#dfe8f2"/>' + cruz(75, 22, 14) + mato(22, 104, 11) + mato(128, 104, 12, '#6b8c45'))
+const casacultura = svg(150, 112, chao(75, 104, 70) + '<path d="M24 104V46h102v58z" fill="url(#p)" stroke-width="1.4"/>' + telha('M16 47L40 24h70l24 23z', 18, 24, 114, 24)
+  + [34, 57, 82, 105].map((x) => jan(x, 54, 11, 17) + (x === 57 ? '' : jan(x, 80, 11, 17))).join('') + '<path d="M57 104V85a6 7 0 0 1 12 0v19z" fill="#4a2f1d"/>' + mato(16, 104, 9) + mato(136, 104, 10, '#6b8c45'))
+const cemiterio = svg(150, 112, chao(75, 104, 70) + '<path d="M14 104V72h36v32M100 104V72h36v32" fill="url(#p)"/><path d="M50 104V52l25-22 25 22v52z" fill="url(#p)" stroke-width="1.4"/>'
+  + '<path d="M62 104V76a13 14 0 0 1 26 0v28z" fill="#33241a"/><path d="M68 104V68M75 104V63M82 104V68M62 86h26" stroke="#b9ab94" stroke-width="1.6" fill="none"/>' + cruz(75, 30, 18) + cruz(32, 72, 11) + cruz(118, 72, 11) + palmeira(12, 102, 1.2) + palmeira(138, 102, 1.3))
+const casinha = (x, y, s, cor) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0v-28h40V0z" fill="${cor}"/><path d="M-6 -27L20 -48L46 -27z" fill="url(#t)"/><path d="M15 0v-16h11V0z" fill="#4a2f1d"/></g>`
+const quilombo = svg(150, 112, chao(75, 104, 70) + palmeira(20, 98, 1.6) + casinha(34, 100, 1.1, '#f1e3c4') + casinha(92, 104, .95, '#e6c9a0') + palmeira(136, 100, 1.2) + mato(82, 104, 10) + mato(20, 106, 8, '#6b8c45'))
+const atabaque = (x, s, cor) => `<g transform="translate(${x} 102) scale(${s})"><path d="M-14 -58q-7 26 6 58h16q13-32 6-58z" fill="${cor}"/><ellipse cx="0" cy="-58" rx="14" ry="5" fill="#efe0c0"/><path d="M-15 -44q15 6 30 0M-11 -16q11 5 22 0" fill="none" stroke="#e8c46a" stroke-width="2.4"/></g>`
+const tambor = svg(150, 112, chao(75, 104, 70) + atabaque(46, 1, '#8a4b2a') + atabaque(80, 1.3, '#a35a30') + atabaque(114, .9, '#74401f') + mato(20, 104, 9) + mato(134, 104, 9, '#6b8c45'))
+const farinha = svg(150, 112, chao(75, 104, 70) + casinha(14, 100, 1.2, '#e6c9a0') + '<path d="M74 92h58l-6 12H80z" fill="#8a5f3a"/><path d="M80 92q23-22 46 0z" fill="#fbf3dc"/><path d="M102 74l24-26" stroke="#6b4527" stroke-width="3" fill="none"/>' + palmeira(140, 92, 1.3) + mato(68, 104, 9))
+const serra = (cor) => `<path d="M4 104L40 46l20 28L92 22l54 82z" fill="${cor}"/>`
+const mirante = svg(150, 112, chao(75, 104, 70) + serra('#6b8c45') + '<path d="M22 104V82h56v22" fill="none" stroke="#7a5230" stroke-width="3"/><path d="M16 82h68M16 90h68M34 82v22M50 82v22M66 82v22" stroke="#7a5230" stroke-width="3" fill="none"/>' + mato(130, 104, 12))
+const elefante = svg(150, 112, chao(75, 104, 70) + '<path d="M24 104q-6-50 26-68q34-18 62 4q18 16 16 42q0 16-8 22q-6-2-6-10q6-12-2-24q-8 8-18 6q4 16-4 28z" fill="url(#pd)" stroke-width="1.4"/><circle cx="102" cy="52" r="3" fill="#33241a"/><path d="M58 44q-14 14-4 34" fill="none" stroke="#7a6a55" stroke-width="2"/>' + mato(30, 104, 14) + mato(66, 104, 13, '#6b8c45') + mato(132, 104, 9))
+const capela = svg(150, 112, chao(75, 104, 70) + serra('#8fa96b') + '<path d="M48 104V60l27-20 27 20v44z" fill="url(#p)" stroke-width="1.4"/><path d="M66 104V84a9 10 0 0 1 18 0v20z" fill="#4a2f1d"/><circle cx="75" cy="64" r="6" fill="#7fb0d0"/>' + cruz(75, 40, 18) + mato(34, 104, 10) + mato(118, 104, 11))
+const cachoeira = svg(150, 112, chao(75, 104, 70) + '<path d="M14 104V36q20-14 42-6v74zM94 104V30q26-10 42 8v66z" fill="url(#pd)"/>' + pedras(18, 42, 32, 58, 22) + pedras(100, 38, 30, 60, 22)
+  + '<path d="M56 30q19-6 38 0l4 66H52z" fill="#bfe4ee"/><path d="M64 32v60M74 30v64M85 32v58" stroke="#fff" stroke-width="2.4" fill="none"/><ellipse cx="75" cy="99" rx="38" ry="8" fill="#6fb6c8"/>' + mato(20, 36, 11) + mato(130, 34, 12, '#6b8c45'))
+
+const FONTES = { gruta, casacultura, cemiterio, quilombo, tambor, farinha, mirante, elefante, capela, cachoeira, tartaruga, garca, farol, guardasol, jangada, peixes, veleiro, mergulho, naufragio, mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
 export const url = (nome) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FONTES[nome])
 export const NOMES = Object.keys(FONTES)
