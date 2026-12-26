@@ -58,3 +58,17 @@
 
 /* o título fica num rótulo de pergaminho, por cima dos rolos fechados */
 .ps .ps-selo{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100% - 32px));padding:28px 18px;background:radial-gradient(ellipse at center,#fff6dc,#ecd59c);border:5px double #6b4a2a;border-radius:16px;box-shadow:0 18px 50px #000a,inset 0 0 40px #b98f5577}
+
+/* fotos do monumento e carrossel */
+.ps-ficha h4{margin:10px 0 2px;color:#8a2f1d;border-top:1px solid #b8955a;padding-top:8px}
+.ps .ps-capa-foto{display:block;width:100%;padding:0;position:relative;border:0;background:none;box-shadow:none}
+.ps-capa-foto .ps-foto{display:block}
+.ps-capa-foto span{position:absolute;right:6px;bottom:6px;background:#2b1d12cc;color:#fff3d6;border-radius:8px;padding:3px 8px;font-size:12px}
+.ps-minis{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:4px}
+.ps .ps-minis button{flex:0 0 58px;height:46px;padding:0;overflow:hidden;border-radius:6px}
+.ps-minis img{width:100%;height:100%;object-fit:cover}
+.ps-album{position:absolute;inset:0;z-index:6;background:#140d07f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:56px 12px 16px;text-align:center;outline:0}
+.ps-album>img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain;border:3px solid #d9bd85;border-radius:6px}
+.ps-album p{margin:0}
+.ps .ps-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;padding:0}
+.ps-setas{display:flex;gap:40px}.ps .ps-setas button{width:56px;height:44px;font-size:20px}

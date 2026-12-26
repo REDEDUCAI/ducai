@@ -5,6 +5,28 @@ import { Missao } from '../museu/Museu'
 import '../museu/museu.css'
 import './passeio.css'
 
+// Fotos em carrossel: passa com as setas, o teclado ou o dedo
+function Album({ fotos, inicio, titulo, fechar }) {
+  const [n, setN] = useState(inicio)
+  const toque = useRef(0), caixa = useRef(null)
+  const passar = (d) => setN((x) => (x + d + fotos.length) % fotos.length)
+  useEffect(() => { caixa.current.focus() }, [])
+  const f = fotos[n]
+  return <div ref={caixa} className="ps-album" role="dialog" aria-modal="true" aria-label={`Fotos: ${titulo}`} tabIndex={-1}
+    onClick={(e) => { if (e.target === e.currentTarget) fechar() }}
+    onKeyDown={(e) => { if (e.key === 'Escape') fechar(); if (e.key === 'ArrowRight') passar(1); if (e.key === 'ArrowLeft') passar(-1) }}
+    onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
+    onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - toque.current; if (Math.abs(d) > 45) passar(d < 0 ? 1 : -1) }}>
+    <button className="ps-x" onClick={fechar} aria-label="Fechar fotos">✖</button>
+    <img key={f.src} crossOrigin="anonymous" src={f.src} alt={`${titulo}: ${f.legenda}`} />
+    <p><b>{f.legenda}</b> ({n + 1} de {fotos.length})<br /><small>{f.credito}</small></p>
+    {fotos.length > 1 && <div className="ps-setas">
+      <button onClick={() => passar(-1)} aria-label="Foto anterior">❮</button>
+      <button onClick={() => passar(1)} aria-label="Próxima foto">❯</button>
+    </div>}
+  </div>
+}
+
 const ler = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json() })
 
 export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
@@ -17,6 +39,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const [naCidade, setNaCidade] = useState(false)
   const [ponto, setPonto] = useState(null) // índice do ponto com a ficha aberta
   const [municipio, setMunicipio] = useState(null)
+  const [album, setAlbum] = useState(null) // número da foto aberta
   const [pergunta, setPergunta] = useState(null)
   const [retomada, setRetomada] = useState(false)
   const feitas = aluno.feitas, certas = feitas.split('1').length - 1, fim = !feitas.includes('-')
@@ -33,13 +56,13 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     return () => { saiu = true; window.speechSynthesis?.cancel(); mapa.current?.fim() }
   }, [])
 
-  function fechar() { window.speechSynthesis?.cancel(); setPonto(null); setPergunta(null); setRetomada(false); setMunicipio(null) }
+  function fechar() { window.speechSynthesis?.cancel(); setAlbum(null); setPonto(null); setPergunta(null); setRetomada(false); setMunicipio(null) }
   function entrar() { fechar(); setNaCidade(true); mapa.current.ver('cidade') }
   function voltar() { fechar(); setNaCidade(false); mapa.current.ver('es') }
   function ir(i) { fechar(); setNaCidade(true); mapa.current.irPara(i) }
   function ouvir(p) {
     const s = window.speechSynthesis; if (!s) return
-    s.cancel(); const f = new SpeechSynthesisUtterance(`${p.titulo}. ${p.autor}. ${p.sobre}`); f.lang = 'pt-BR'; s.speak(f)
+    s.cancel(); const f = new SpeechSynthesisUtterance(`${p.titulo}. ${p.autor}. ${p.sobre} ${p.historia.join(' ')}`); f.lang = 'pt-BR'; s.speak(f)
   }
   function abrirRetomada() {
     const i = pendente()
@@ -86,11 +109,19 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
               : <span>🔁 Retomada concluída: {trilha.filter((m) => aluno.retomada[m.id - 1] === '1').length} de {trilha.length}.</span>)}</div>}
         </>}
         {p && !pergunta && <div className="ps-ficha">
-          {p.src ? <img key={p.id} className="ps-foto" crossOrigin="anonymous" src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
-            : <img key={p.id} className="ps-foto" src={url(p.desenho)} alt={`Ilustração: ${p.titulo}`} />}
+          {p.fotos.length ? <>
+            <button className="ps-capa-foto" onClick={() => setAlbum(0)} aria-label={`Abrir as fotos de ${p.titulo}`}>
+              <img key={p.id} className="ps-foto" crossOrigin="anonymous" src={p.src} alt={p.titulo} onError={(e) => { e.currentTarget.src = url(p.desenho) }} />
+              <span>📷 {p.fotos.length === 1 ? 'Ampliar' : `${p.fotos.length} fotos`}</span>
+            </button>
+            {p.fotos.length > 1 && <div className="ps-minis">{p.fotos.map((f, i) => <button key={f.src} onClick={() => setAlbum(i)} aria-label={`Foto ${i + 1}: ${f.legenda}`}><img crossOrigin="anonymous" loading="lazy" src={f.src} alt="" /></button>)}</div>}
+            <p><small>{p.credito}</small></p>
+          </> : <>
+            <img key={p.id} className="ps-foto" src={url(p.desenho)} alt={`Ilustração: ${p.titulo}`} />
+            <p><small>Ilustração da DUCAI. Ainda não há foto de uso livre deste ponto.</small></p>
+          </>}
           <p><b>{ponto + 1}. {p.titulo}</b><br /><i>{p.autor}</i></p>
           <p>{p.sobre}</p>
-          {p.credito && <p><small>{p.credito}</small></p>}
           {!aluno.aberta && <p>Esta sessão está encerrada.</p>}
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
@@ -98,6 +129,9 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
             {ponto < pontos.length - 1 && <button onClick={() => ir(ponto + 1)}>Seguir ➜</button>}
             <button onClick={fechar}>Fechar</button>
           </div>
+          <h4>📜 A história</h4>
+          {p.historia.map((t) => <p key={t}>{t}</p>)}
+          <p><small>Fontes: {p.fonte}.</small></p>
         </div>}
         {pergunta && <Missao key={(retomada ? 'r' : '') + pergunta.id} m={pergunta} retomada={retomada} ver="👁️ Ver o mapa"
           responder={(c) => (retomada ? retomar : responder)(pergunta.id - 1, c)}
@@ -107,6 +141,8 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <small>Mapa: © OpenStreetMap e Overture Maps · Relevo: Terrain Tiles · Municípios: IBGE · Desenhos: DUCAI</small>
         </div>
       </aside>
+
+      {album !== null && p && <Album fotos={p.fotos} inicio={album} titulo={p.titulo} fechar={() => setAlbum(null)} />}
 
       {/* O pergaminho fechado, que se desenrola para os dois lados */}
       <div className="ps-capa" aria-hidden={aberto}>

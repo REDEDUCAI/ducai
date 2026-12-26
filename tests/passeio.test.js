@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { passeio } from '../src/lib/passeio.js'
+import { passeio, PONTOS } from '../src/lib/passeio.js'
 import { itens } from '../src/lib/retomada.js'
 import { registrosDaFeira } from '../src/lib/aprendizagemJogos.js'
 
@@ -28,4 +28,11 @@ test('Passeio: mapa, pontos, retomada e Aprendizagem', () => {
   assert.equal(itens('passeio', 7, 1, 'x', '0'.repeat(10)).length, 5)
   const r = registrosDaFeira([{ id: 's', jogo: 'passeio', ano: 7, tri: 1, criado_em: '2027-03-01', feira_participantes: [{ aluno_id: 'a', feitas: '1'.repeat(10) }] }])
   assert.ok(r.length > 0 && r.every((x) => x.texto.startsWith('Passeio Capixaba')))
+})
+
+test('cada ponto tem história com fonte e fotos com crédito', () => {
+  for (const p of PONTOS) {
+    assert.ok(p.historia.length >= 2 && p.fonte, p.id)
+    for (const f of p.fotos) assert.match(f.src + f.credito, /^https:\/\/thumb\.wikimedia\.org\/.+960px-.+Foto: .+CC BY-SA/)
+  }
 })

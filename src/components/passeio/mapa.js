@@ -18,6 +18,13 @@ function faixa(c, t, sub, x, y, f) {
   c.fillStyle = INK; c.fillText(t, 0, 6)
   if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f6e7c1'; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
   c.restore()
+  return [x - (w + 18) * f, y - 13 * f, x + (w + 18) * f, y + (sub ? 38 : 19) * f]
+}
+// caminho a pé: verde com borda clara, para não se confundir com os telhados
+function trilha(c, desenhar, larg, traco) {
+  c.lineCap = 'round'
+  for (const [cor, w] of [['#ffffff', larg + 3.5], ['#0b7a38', larg]]) { c.strokeStyle = cor; c.lineWidth = w; c.setLineDash(traco); desenhar() }
+  c.setLineDash([])
 }
 function rosa(c, x, y, z) {
   c.save(); c.translate(x, y); c.scale(z, z); c.strokeStyle = INK
@@ -42,7 +49,12 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
   const img = {}
   for (const n of NOMES) { img[n] = new Image(); img[n].onload = () => pedir(); img[n].src = url(n) }
   // desenha a ilustração apoiada no ponto (x, y), com a largura dada
-  const figura = (n, x, y, larg) => { const i = img[n]; if (i.complete && i.naturalWidth) c.drawImage(i, x - larg / 2, y - larg * i.naturalHeight / i.naturalWidth, larg, larg * i.naturalHeight / i.naturalWidth) }
+  const figura = (n, x, y, larg) => {
+    const i = img[n], alt = i.naturalWidth ? larg * i.naturalHeight / i.naturalWidth : larg * .8
+    if (i.complete && i.naturalWidth) c.drawImage(i, x - larg / 2, y - alt, larg, alt)
+    return [x - larg / 2, y - alt, x + larg / 2, y]
+  }
+  let areas = [] // onde cada cidade foi desenhada: desenho, faixa e ponto respondem ao toque
   const achatar = () => (modo === 'es' ? 1 : .82)
   const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * achatar() + H / 2]
   const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
@@ -66,7 +78,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     c.setLineDash([])
     for (const [w, cor] of [[2.8, '#7a5530'], [1.4, '#fff1c9']]) { c.lineWidth = w * Math.max(.7, Math.min(v.z, 1.5)); c.strokeStyle = cor; for (const r of es.roads) { caminho(c, r.map((p) => S(...p))); c.stroke() } }
     const z = Math.max(.6, Math.min(v.z, 1.5)) * (W < 600 ? .8 : 1)
-    c.strokeStyle = '#8a2f1d'; c.lineWidth = 3.5 * z; c.setLineDash([9, 8]); caminho(c, es.city.map((p) => S(...p))); c.stroke(); c.setLineDash([])
+    trilha(c, () => { caminho(c, es.city.map((p) => S(...p))); c.stroke() }, 3.5 * z, [9, 9])
     c.textAlign = 'center'
     for (const m of es.mun) {
       if (CIDADES.some((x) => x[0] === m.n)) continue
@@ -77,10 +89,11 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     }
     const [vx, vy] = es.city[2]
     for (const [dx, dy, k] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]]) figura('navio', ...S(vx + dx, vy + dy), 70 * z * k)
+    areas = []
     es.city.forEach((p, i) => {
       const [nome, sub, d] = CIDADES[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
-      figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)
-      faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95)
+      areas.push([nome, figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)],
+        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
       c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
     })
     faixa(c, 'ESPÍRITO SANTO', 'mapa do patrimônio', ...S(vx - 330, vy - 330), z * 1.35)
@@ -140,7 +153,7 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     const { f, x0, y0, k } = preparar()
     c.fillStyle = '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
-    if (andando) { c.lineCap = 'round'; c.strokeStyle = '#a8301b'; c.lineWidth = 5; c.setLineDash([2, 11]); for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } c.setLineDash([]) }
+    if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
     for (const i of ordem) {
       const q = S(...cidade.poi[i]), larg = largPonto(i)
@@ -215,10 +228,12 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     v.x += (x - W / 2) * (1 / antes - 1 / v.z); v.y += (y - H / 2) * (1 / antes - 1 / v.z) / achatar(); pedir()
   }
 
+  const cidadeEm = (x, y) => areas.find(([, [x0, y0, x1, y1]]) => x >= x0 - 4 && x <= x1 + 4 && y >= y0 - 4 && y <= y1 + 4)?.[0]
   const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
   cv.onpointerdown = (e) => { dedos.set(e.pointerId, local(e)); arrasto = { andou: dedos.size > 1 ? 99 : 0 }; cv.setPointerCapture(e.pointerId) }
   cv.onpointermove = (e) => {
-    const antes = dedos.get(e.pointerId); if (!antes) return
+    const antes = dedos.get(e.pointerId)
+    if (!antes) { cv.style.cursor = modo === 'es' && cidadeEm(...local(e)) ? 'pointer' : ''; return }
     const p = local(e)
     if (dedos.size === 2) { // pinça para aproximar
       const o = [...dedos].find(([id]) => id !== e.pointerId)[1]
@@ -234,8 +249,9 @@ export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPon
     if (!arrasto || arrasto.andou >= 8) return
     const [x, y] = local(e); arrasto = null
     if (modo === 'es') {
-      const q = S(...es.city[2])
-      if (Math.hypot(x - q[0] - 45, y - q[1] + 20) < 100) return aoEntrar()
+      const nome = cidadeEm(x, y)
+      if (nome === 'Guarapari') return aoEntrar()
+      if (nome) return aoMunicipio(es.mun.find((m) => m.n === nome) || null)
       const perto = es.mun.map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
       aoMunicipio(perto[0] < 30 ? perto[1] : null)
     } else {
