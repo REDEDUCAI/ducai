@@ -1,164 +1,252 @@
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
-// Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Os desenhos dos monumentos são originais da DUCAI.
+// Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
+import { url, NOMES } from './desenhos.js'
+
 const INK = '#4a3320'
 function P(c, pts, fill, st, w) {
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath()
   if (fill) { c.fillStyle = fill; c.fill() }
-  if (st !== 0) { c.strokeStyle = st || INK; c.lineWidth = w || 1.2; c.stroke() }
+  if (st) { c.strokeStyle = st; c.lineWidth = w || 1; c.stroke() }
 }
-const R = (c, x, y, w, h, f) => P(c, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], f)
-function cruz(c, x, y) { c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 9); c.moveTo(x - 3, y - 6); c.lineTo(x + 3, y - 6); c.stroke() }
-function janelas(c, x, y, n, g, w, h) { for (let i = 0; i < n; i++) { c.fillStyle = '#35607a'; c.beginPath(); c.moveTo(x + i * g, y + h); c.lineTo(x + i * g, y + w / 2); c.arc(x + i * g + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + i * g + w, y + h); c.fill() } }
-const ARTE = {
-  church(c) { R(c, -16, -24, 26, 24, '#f6efe0'); P(c, [[-19, -24], [-3, -38], [13, -24]], '#b0502f'); R(c, 10, -40, 13, 40, '#f6efe0'); P(c, [[8, -40], [16.5, -52], [25, -40]], '#b0502f'); cruz(c, 16.5, -52); cruz(c, -3, -38); R(c, -7, -12, 8, 12, '#2f5f86'); janelas(c, -12, -21, 2, 12, 5, 7); janelas(c, 13, -33, 1, 0, 6, 9) },
-  penha(c) { P(c, [[-42, 8], [-28, -18], [-16, -22], [-6, -34], [14, -32], [26, -16], [42, 8]], '#8c7a5c'); P(c, [[-42, 8], [-30, -6], [-20, 0], [-8, -12], [4, 0], [20, -8], [42, 8]], '#5f7d45'); R(c, -10, -50, 26, 18, '#f6efe0'); P(c, [[-12, -50], [3, -60], [18, -50]], '#b0502f'); R(c, 16, -58, 9, 26, '#f6efe0'); P(c, [[14, -58], [20.5, -66], [27, -58]], '#b0502f'); cruz(c, 20.5, -66); janelas(c, -6, -46, 4, 6, 3, 7) },
-  palace(c) { R(c, -30, -28, 60, 28, '#e9c873'); P(c, [[-32, -28], [-26, -36], [26, -36], [32, -28]], '#a9583a'); P(c, [[-11, -28], [0, -40], [11, -28]], '#f6efe0'); janelas(c, -26, -23, 7, 8, 4, 8); janelas(c, -26, -11, 7, 8, 4, 9) },
-  hotel(c) { R(c, -32, -26, 64, 26, '#f4ead2'); R(c, -9, -36, 18, 36, '#f4ead2'); P(c, [[-34, -26], [-32, -31], [-9, -31], [-9, -26]], '#b0502f'); P(c, [[9, -26], [9, -31], [32, -31], [34, -26]], '#b0502f'); P(c, [[-12, -36], [0, -44], [12, -36]], '#b0502f'); janelas(c, -28, -22, 3, 6, 3, 6); janelas(c, 13, -22, 3, 6, 3, 6); janelas(c, -28, -11, 3, 6, 3, 7); janelas(c, 13, -11, 3, 6, 3, 7); janelas(c, -6, -31, 2, 8, 4, 7); R(c, -4, -13, 8, 13, '#6b3f26') },
-  ruins(c) { P(c, [[-24, 0], [-24, -30], [-19, -27], [-15, -33], [-10, -22], [-10, 0]], '#b9a98c'); P(c, [[8, 0], [8, -20], [13, -26], [17, -18], [24, -23], [24, 0]], '#b9a98c'); janelas(c, -20, -20, 1, 0, 6, 11); R(c, -8, -6, 14, 6, '#a89678') },
-  ship(c) { P(c, [[-24, -4], [24, -4], [15, 7], [-17, 7]], '#7a4a2a'); c.strokeStyle = INK; c.beginPath(); c.moveTo(-6, -4); c.lineTo(-6, -36); c.moveTo(10, -4); c.lineTo(10, -28); c.stroke(); P(c, [[-6, -34], [9, -22], [-6, -10]], '#f6efe0'); P(c, [[10, -26], [21, -17], [10, -8]], '#f6efe0') },
-}
-function arte(c, k, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); ARTE[k](c); c.restore() }
 function faixa(c, t, sub, x, y, f) {
-  c.save(); c.translate(x, y); c.scale(f, f); c.font = '700 19px Georgia,serif'; c.textAlign = 'center'
-  const w = c.measureText(t).width / 2 + 12
-  P(c, [[-w - 12, -13], [-w, -13], [-w, 13], [-w - 12, 13], [-w - 4, 0]], '#c9a86a'); P(c, [[w + 12, -13], [w, -13], [w, 13], [w + 12, 13], [w + 4, 0]], '#c9a86a'); R(c, -w, -14, 2 * w, 28, '#f3e2b8')
+  c.save(); c.translate(x, y); c.scale(f, f); c.font = '700 17px Georgia,serif'; c.textAlign = 'center'
+  const w = c.measureText(t).width / 2 + 14
+  c.shadowColor = '#0005'; c.shadowBlur = 6; c.shadowOffsetY = 3
+  for (const d of [-1, 1]) P(c, [[d * (w - 4), -7], [d * (w + 18), -7], [d * (w + 10), 6], [d * (w + 18), 19], [d * (w - 4), 19]], '#b8955a', INK)
+  P(c, [[-w, -13], [w, -13], [w, 13], [-w, 13]], '#f6e7c1', INK, 1.3)
+  c.shadowColor = 'transparent'; c.strokeStyle = '#b8955a'; c.lineWidth = .8; c.strokeRect(-w + 3, -10, 2 * w - 6, 20)
   c.fillStyle = INK; c.fillText(t, 0, 6)
-  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f3e2b8'; c.strokeText(sub, 0, 29); c.fillText(sub, 0, 29) }
+  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f6e7c1'; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
   c.restore()
 }
-const CIDADES = [['Vitória', 'em breve', 'palace'], ['Vila Velha', 'em breve', 'penha'], ['Guarapari', 'toque para entrar', 'church'], ['Anchieta', 'em breve', 'church']]
-
-export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPonto }) {
-  const c = cv.getContext('2d')
-  let W = 1, H = 1, modo = 'es', v = { x: 500, y: 600, z: 1 }, andando = null, quadro = 0, vivo = true, arrasto = null
-  const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * (modo === 'es' ? 1 : .82) + H / 2]
-  const linha = (pts) => { c.beginPath(); pts.forEach((p, i) => { const q = S(p[0], p[1]); if (i) c.lineTo(...q); else c.moveTo(...q) }); c.stroke() }
-  const escalaPonto = () => Math.max(.8, Math.min(v.z * 1.4, 1.7))
-
-  function estado() {
-    c.fillStyle = '#e9d6a5'; c.fillRect(0, 0, W, H)
-    if (fundo.complete && fundo.naturalWidth) c.drawImage(fundo, ...S(0, 0), 1000 * v.z, 1201 * v.z)
-    c.save(); c.beginPath(); c.rect(...S(0, 0), 1000 * v.z, 1201 * v.z); c.clip()
-    c.lineCap = c.lineJoin = 'round'
-    for (const [w, cor] of [[3.4, '#6b4a2a'], [1.8, '#fff3d0']]) { c.lineWidth = w * Math.max(.6, v.z); c.strokeStyle = cor; es.roads.forEach(linha) }
+function rosa(c, x, y, z) {
+  c.save(); c.translate(x, y); c.scale(z, z); c.strokeStyle = INK
+  for (const r of [34, 30]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.lineWidth = r === 34 ? 1.5 : .7; c.stroke() }
+  for (let i = 0; i < 32; i++) { c.rotate(Math.PI / 16); c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -34); c.stroke() }
+  for (const [n, comp, giro] of [[4, 30, Math.PI / 4], [4, 52, 0]]) {
+    c.save(); c.rotate(giro)
+    for (let i = 0; i < n; i++) { c.rotate(Math.PI / 2); P(c, [[0, -comp], [8, -8], [0, 0]], '#8a2f1d', INK); P(c, [[0, -comp], [-8, -8], [0, 0]], '#f6e7c1', INK) }
     c.restore()
-    const z = Math.max(.55, Math.min(v.z, 1.6))
-    c.strokeStyle = '#8a2f1d'; c.lineWidth = 3 * z; c.setLineDash([9, 7]); linha(es.city); c.setLineDash([])
-    for (const p of [[860, 640], [905, 210], [700, 1070]]) arte(c, 'ship', ...S(...p), z * 1.2)
-    es.city.forEach((p, i) => {
-      const [nome, sub, desenho] = CIDADES[i], q = S(...p), k = z * (i < 2 ? .85 : 1.15)
-      arte(c, desenho, q[0] + [-58, 6, 0, 0][i] * z, q[1] + [-6, 14, 0, 0][i] * z, k)
-      faixa(c, nome, sub, q[0] + [-140, 95, 80, 72][i] * z, q[1] + [-22, 4, -6, -6][i] * z, z * .95)
-    })
-    faixa(c, 'ESPÍRITO SANTO', 'mapa do patrimônio', ...S(235, 110), z * 1.05)
+  }
+  c.fillStyle = INK; c.font = '700 15px Georgia,serif'; c.textAlign = 'center'; c.fillText('N', 0, -58); c.restore()
+}
+
+const CIDADES = [['Vitória', 'em breve', 'palacio'], ['Vila Velha', 'em breve', 'penha'], ['Guarapari', 'toque para entrar', 'igreja'], ['Anchieta', 'em breve', 'santuario']]
+// posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
+const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
+
+export function criarMapa(cv, { es, cidade, fundo }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
+  const c = cv.getContext('2d')
+  let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
+  const dedos = new Map(); let arrasto = null
+  const img = {}
+  for (const n of NOMES) { img[n] = new Image(); img[n].onload = () => pedir(); img[n].src = url(n) }
+  // desenha a ilustração apoiada no ponto (x, y), com a largura dada
+  const figura = (n, x, y, larg) => { const i = img[n]; if (i.complete && i.naturalWidth) c.drawImage(i, x - larg / 2, y - larg * i.naturalHeight / i.naturalWidth, larg, larg * i.naturalHeight / i.naturalWidth) }
+  const achatar = () => (modo === 'es' ? 1 : .82)
+  const S = (x, y) => [(x - v.x) * v.z + W / 2, (y - v.y) * v.z * achatar() + H / 2]
+  const caminho = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))) }
+  const minimo = () => (modo === 'es' ? Math.max(W / es.w, H / es.h) : Math.min(Math.max(W / 1500, H / 1500), .7))
+  const zPonto = () => Math.max(.55, Math.min(v.z * .8, 1.7)) * (W < 600 ? .75 : 1)
+  const largPonto = (i) => (desenhos[i] === 'radium' ? 170 : desenhos[i] === 'poco' ? 90 : 115) * zPonto()
+
+  function prender() {
+    v.z = Math.min(modo === 'es' ? 2.6 : 3.2, Math.max(minimo(), v.z))
+    if (modo !== 'es') return
+    const mx = W / 2 / v.z, my = H / 2 / v.z
+    v.x = Math.min(es.w - mx, Math.max(mx, v.x)); v.y = Math.min(es.h - my, Math.max(my, v.y))
   }
 
-  function ruas() {
-    c.fillStyle = '#efe4c8'; c.fillRect(0, 0, W, H)
-    for (const aneis of cidade.water) {
-      c.beginPath()
-      for (const anel of aneis) { anel.forEach((a, i) => { if (i) c.lineTo(...S(...a)); else c.moveTo(...S(...a)) }); c.closePath() }
-      c.fillStyle = '#8fc1c4'; c.fill('evenodd'); c.strokeStyle = '#4f8a90'; c.lineWidth = 1.5; c.stroke()
-    }
+  function estado() {
+    prender()
+    c.fillStyle = '#7aa0a2'; c.fillRect(0, 0, W, H)
+    if (fundo.complete && fundo.naturalWidth) c.drawImage(fundo, ...S(0, 0), es.w * v.z, es.h * v.z)
     c.lineCap = c.lineJoin = 'round'
-    const larga = (k) => /primary|secondary|tertiary|trunk/.test(k), pe = (k) => /foot|path|steps|pedestr/.test(k)
-    for (const passo of [0, 1]) for (const [tipo, , pts] of cidade.st) {
-      const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * v.z
-      c.lineWidth = passo ? w : w + 2.4; c.strokeStyle = passo ? (larga(tipo) ? '#f6d98c' : pe(tipo) ? '#c9a86a' : '#fffaf0') : '#b59a6a'; linha(pts)
+    for (const m of es.mun) { caminho(c, m.l.map((p) => S(...p))); c.strokeStyle = '#6b4a2a88'; c.lineWidth = .9; c.setLineDash([4, 3]); c.stroke() }
+    c.setLineDash([])
+    for (const [w, cor] of [[2.8, '#7a5530'], [1.4, '#fff1c9']]) { c.lineWidth = w * Math.max(.7, Math.min(v.z, 1.5)); c.strokeStyle = cor; for (const r of es.roads) { caminho(c, r.map((p) => S(...p))); c.stroke() } }
+    const z = Math.max(.6, Math.min(v.z, 1.5)) * (W < 600 ? .8 : 1)
+    c.strokeStyle = '#8a2f1d'; c.lineWidth = 3.5 * z; c.setLineDash([9, 8]); caminho(c, es.city.map((p) => S(...p))); c.stroke(); c.setLineDash([])
+    c.textAlign = 'center'
+    for (const m of es.mun) {
+      if (CIDADES.some((x) => x[0] === m.n)) continue
+      const q = S(...m.c)
+      if (q[0] < -40 || q[0] > W + 40 || q[1] < -20 || q[1] > H + 20) continue
+      c.fillStyle = m.t || m.m ? '#8a2f1d' : '#f6e7c1'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.arc(q[0], q[1], m.t || m.m ? 4.5 : 3, 0, 7); c.fill(); c.stroke()
+      if (v.z > .8) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f3e2b8cc'; c.strokeText(m.n, q[0], q[1] - 8); c.fillStyle = INK; c.fillText(m.n, q[0], q[1] - 8) }
     }
-    if (andando) { c.strokeStyle = '#b0351f'; c.lineWidth = 4; c.setLineDash([3, 9]); cidade.rota.forEach(linha); c.setLineDash([]) }
-    const predios = []
-    for (const [h, anel] of cidade.bld) {
-      const q = anel.map((a) => S(...a))
-      if (q[0][0] > -60 && q[0][0] < W + 60 && q[0][1] > -60 && q[0][1] < H + 90) predios.push([h, q, Math.max(...q.map((p) => p[1]))])
+    const [vx, vy] = es.city[2]
+    for (const [dx, dy, k] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]]) figura('navio', ...S(vx + dx, vy + dy), 70 * z * k)
+    es.city.forEach((p, i) => {
+      const [nome, sub, d] = CIDADES[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
+      figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)
+      faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95)
+      c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
+    })
+    faixa(c, 'ESPÍRITO SANTO', 'mapa do patrimônio', ...S(vx - 330, vy - 330), z * 1.35)
+    rosa(c, ...S(vx + 370, vy + 250), z)
+  }
+
+  // As ruas e os prédios são desenhados uma vez só numa folha à parte; andar e arrastar só copiam a folha (fica suave)
+  function preparar() {
+    if (camada) return camada
+    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1])]
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+    x0 -= 40; y0 -= 60; x1 += 40; y1 += 40
+    const k = Math.min(W < 600 ? 1.6 : 2.1, 4000 / Math.max(x1 - x0, (y1 - y0) * .82))
+    const f = document.createElement('canvas'); f.width = Math.ceil((x1 - x0) * k); f.height = Math.ceil((y1 - y0) * .82 * k)
+    const g = f.getContext('2d'), T = (x, y) => [(x - x0) * k, (y - y0) * .82 * k]
+    g.fillStyle = '#efe1bd'; g.fillRect(0, 0, f.width, f.height)
+    // grão de papel
+    for (let i = 0; i < 26000; i++) { g.fillStyle = i % 2 ? '#a6854f14' : '#fffaf022'; g.fillRect((i * 7919) % f.width, (i * 104729) % f.height, 3 + (i % 5), 3 + (i % 3)) }
+    const agua = () => { for (const aneis of cidade.water) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fill('evenodd'); g.stroke() } }
+    g.lineJoin = g.lineCap = 'round'
+    g.fillStyle = '#d9c08a'; g.strokeStyle = '#e3cc95'; g.lineWidth = 26 * k; agua()
+    g.fillStyle = '#84b6b6'; g.strokeStyle = '#4f8288'; g.lineWidth = 2.2 * k; agua()
+    const larga = (t) => /primary|secondary|tertiary|trunk/.test(t), pe = (t) => /foot|path|steps|pedestr/.test(t)
+    for (const passo of [0, 1]) for (const [tipo, , linha] of cidade.st) {
+      const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * k
+      g.lineWidth = passo ? w : w + 2.6 * k; g.strokeStyle = passo ? (larga(tipo) ? '#f4d285' : pe(tipo) ? '#c4a265' : '#fdf6e3') : '#a98c5a'
+      caminho(g, linha.map((a) => T(...a))); g.stroke()
     }
-    for (const [h, q] of predios.sort((a, b) => a[2] - b[2])) {
-      const u = h * v.z * .9, topo = q.map((p) => [p[0], p[1] - u])
-      q.forEach((p, i) => { const n = (i + 1) % q.length; P(c, [p, q[n], topo[n], topo[i]], p[0] < q[n][0] ? '#c7a57c' : '#a9855f', '#7d6243', .5) })
-      P(c, topo, h > 15 ? '#c96f4a' : '#dcbf96', '#7d6243', .8)
-    }
-    c.font = 'italic 12px Georgia,serif'; c.textAlign = 'center'
+    const predios = cidade.bld.map(([h, anel]) => { const q = anel.map((a) => T(...a)); return [h, q, Math.max(...q.map((p) => p[1]))] }).sort((a, b) => a[2] - b[2])
+    predios.forEach(([h, q], n) => {
+      const u = h * k * .9, topo = q.map((p) => [p[0], p[1] - u])
+      P(g, q.map((p) => [p[0] + u * .55, p[1] + u * .12]), '#5b432622')
+      q.forEach((p, i) => { const j = (i + 1) % q.length; P(g, [p, q[j], topo[j], topo[i]], p[0] < q[j][0] ? '#e3cba1' : '#b4946a', '#6f5437', .5 * k) })
+      P(g, topo, h > 15 ? '#e8d7b4' : ['#c4694a', '#d08a5c', '#b55a41', '#d9b483', '#c97a50'][n % 5], '#6f4730', .7 * k)
+    })
+    // nomes das ruas
+    g.font = `italic ${Math.round(9 * k)}px Georgia,serif`; g.textAlign = 'center'
     const vistos = new Set()
-    for (const [, nome, pts] of cidade.st) {
-      if (!nome || vistos.has(nome) || v.z < .55) continue
-      for (let i = 1; i < pts.length; i++) {
-        const a = S(...pts[i - 1]), b = S(...pts[i]), len = Math.hypot(b[0] - a[0], b[1] - a[1])
-        if (len <= c.measureText(nome).width + 8 || a[0] < 40 || a[0] > W - 40 || a[1] < 20 || a[1] > H - 20) continue
+    for (const [, nome, linha] of cidade.st) {
+      if (!nome || vistos.has(nome)) continue
+      for (let i = 1; i < linha.length; i++) {
+        const a = T(...linha[i - 1]), b = T(...linha[i])
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) <= g.measureText(nome).width + 8) continue
         vistos.add(nome)
-        let g = Math.atan2(b[1] - a[1], b[0] - a[0]); if (Math.abs(g) > 1.57) g += Math.PI
-        c.save(); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.rotate(g); c.lineWidth = 3; c.strokeStyle = '#fffaf0'; c.strokeText(nome, 0, 4); c.fillStyle = INK; c.fillText(nome, 0, 4); c.restore()
+        let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (Math.abs(r) > 1.57) r += Math.PI
+        g.save(); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.rotate(r); g.lineWidth = 3 * k; g.strokeStyle = '#fdf6e3'; g.strokeText(nome, 0, 3 * k); g.fillStyle = INK; g.fillText(nome, 0, 3 * k); g.restore()
         break
       }
     }
-    const z = escalaPonto()
-    cidade.poi.forEach((p, i) => {
-      const q = S(...p), y = q[1] - 6
-      arte(c, desenhos[i], q[0], y, z)
-      c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y - 62 * z, 11, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '700 13px Georgia,serif'; c.fillText(i + 1, q[0], y - 62 * z + 4)
-    })
-    if (andando) {
-      const q = S(...andando.p), b = Math.abs(Math.sin(andando.t / 6)) * 3
-      c.fillStyle = '#0003'; c.beginPath(); c.ellipse(q[0], q[1], 9, 4, 0, 0, 7); c.fill()
-      c.fillStyle = '#1f5f7a'; c.fillRect(q[0] - 5, q[1] - 17 - b, 10, 14)
-      c.fillStyle = '#a9714b'; c.beginPath(); c.arc(q[0], q[1] - 23 - b, 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
-    }
+    camada = { f, x0, y0, k }
+    return camada
   }
+
+  function ruas() {
+    prender()
+    const { f, x0, y0, k } = preparar()
+    c.fillStyle = '#e6d4a6'; c.fillRect(0, 0, W, H)
+    c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
+    if (andando) { c.lineCap = 'round'; c.strokeStyle = '#a8301b'; c.lineWidth = 5; c.setLineDash([2, 11]); for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } c.setLineDash([]) }
+    const ordem = cidade.poi.map((p, i) => i).sort((a, b) => cidade.poi[a][1] - cidade.poi[b][1])
+    for (const i of ordem) {
+      const q = S(...cidade.poi[i]), larg = largPonto(i)
+      figura(desenhos[i], q[0], q[1] + 6, larg)
+      const i2 = img[desenhos[i]], alt = larg * (i2.naturalHeight || 1) / (i2.naturalWidth || 1), y = q[1] - alt - 8
+      c.shadowColor = '#0006'; c.shadowBlur = 5; c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y, 13, 0, 7); c.fill(); c.shadowColor = 'transparent'
+      c.strokeStyle = '#f6e7c1'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '700 14px Georgia,serif'; c.textAlign = 'center'; c.fillText(i + 1, q[0], y + 5)
+    }
+    if (andando) viajante(S(...andando.p), andando.t)
+  }
+  function viajante([x, y], t) {
+    const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
+    c.save(); c.translate(x, y); c.scale(1.5, 1.5); c.lineCap = 'round'
+    c.fillStyle = '#0004'; c.beginPath(); c.ellipse(0, 0, 10, 3.5, 0, 0, 7); c.fill()
+    c.strokeStyle = '#3d2a1c'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(-2, -9); c.lineTo(-2 + passo * 4, -1); c.moveTo(2, -9); c.lineTo(2 - passo * 4, -1); c.stroke()
+    P(c, [[-6, -8 - sobe], [-4.5, -20 - sobe], [4.5, -20 - sobe], [6, -8 - sobe]], '#1f5f7a', '#14333f')
+    P(c, [[3, -19 - sobe], [8, -18 - sobe], [8, -11 - sobe], [4, -11 - sobe]], '#a4492a', '#3d2a1c')
+    c.fillStyle = '#a9714b'; c.beginPath(); c.arc(0, -24.5 - sobe, 4.8, 0, 7); c.fill()
+    c.fillStyle = '#e8c35f'; c.strokeStyle = '#3d2a1c'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -27.5 - sobe, 8.5, 3, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -28 - sobe, 4.2, Math.PI, 0); c.fill(); c.stroke()
+    c.restore()
+  }
+
   const desenhar = () => { if (vivo) (modo === 'es' ? estado : ruas)() }
+  let pedido = 0
+  function pedir() { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; desenhar() }) }
 
   function parar() { cancelAnimationFrame(quadro); andando = null }
   function ver(m) {
     parar(); modo = m
-    v = m === 'es' ? { x: 500, y: 600, z: Math.min(W / 1000, H / 1201) } : { x: 40, y: -20, z: Math.min(W / 760, H / 1000) * 1.25 }
+    if (m === 'es') {
+      const xs = es.city.map((p) => p[0]), ys = es.city.map((p) => p[1])
+      v = { x: (Math.min(...xs) + Math.max(...xs)) / 2 + 30, y: (Math.min(...ys) + Math.max(...ys)) / 2 - 20,
+        z: Math.min(W / (Math.max(...xs) - Math.min(...xs) + 330), H / (Math.max(...ys) - Math.min(...ys) + 190)) }
+    } else {
+      const ys = cidade.poi.map((p) => p[1]), xs = cidade.poi.map((p) => p[0])
+      v = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - 60, z: Math.min(W / 800, H / 900) * 1.05 }
+    }
     desenhar()
   }
   function ajustar() {
-    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2)
-    W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); desenhar()
+    const r = cv.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    dpr = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); desenhar()
   }
-  // Anda pelas ruas do ponto em que está até o ponto i (0 a 2) e avisa quando chega
+  // Anda pelas ruas do ponto em que está até o ponto i e avisa quando chega. A velocidade é a mesma em qualquer aparelho.
   function irPara(i) {
     if (modo !== 'cidade') ver('cidade')
     const de = andando ? andando.no : 0
-    let caminho = [cidade.poi[0]]
-    if (i !== de) {
-      const trechos = i > de ? cidade.rota.slice(de, i) : cidade.rota.slice(i, de).reverse().map((t) => [...t].reverse())
-      caminho = trechos.flat()
-    } else caminho = [cidade.poi[i], cidade.poi[i]]
+    let t = [cidade.poi[i]]
+    if (i !== de) t = (i > de ? cidade.rota.slice(de, i) : cidade.rota.slice(i, de).reverse().map((x) => [...x].reverse())).flat()
     cancelAnimationFrame(quadro)
-    andando = { no: i, p: caminho[0], t: 0, n: 0, s: 0 }
-    v = { x: caminho[0][0], y: caminho[0][1], z: Math.max(v.z, 1.3) }
-    const passo = () => {
-      const a = caminho[andando.n], b = caminho[andando.n + 1]
-      if (!b) { desenhar(); aoPonto(i); return }
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-      andando.s += 3; andando.t++
-      const f = Math.min(1, andando.s / l)
-      andando.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
-      if (f === 1) { andando.n++; andando.s = 0 }
-      v.x += (andando.p[0] - v.x) * .1; v.y += (andando.p[1] - v.y) * .1
-      desenhar(); quadro = requestAnimationFrame(passo)
+    const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
+    const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
+    andando = { no: i, p: t[0], t: 0 }
+    v.z = Math.max(v.z, W < 600 ? .9 : 1.25); v.x = t[0][0]; v.y = t[0][1] - 40
+    let ini = 0
+    const passo = (agora) => {
+      if (!ini) ini = agora
+      const s = Math.max(0, Math.min(1, (agora - ini) / 1000 / dura)), d = s * total
+      let n = 1; while (n < t.length - 1 && dist[n] < d) n++
+      const a = t[n - 1], b = t[n] || a, f = b === a ? 0 : (d - dist[n - 1]) / (dist[n] - dist[n - 1] || 1)
+      andando.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; andando.t = (agora - ini) / 1000
+      v.x += (andando.p[0] - v.x) * .08; v.y += (andando.p[1] - 40 - v.y) * .08
+      desenhar()
+      if (s < 1) quadro = requestAnimationFrame(passo); else aoPonto(i)
     }
-    passo()
+    quadro = requestAnimationFrame(passo)
   }
-  const zoom = (f) => { v.z = Math.min(4, Math.max(.3, v.z * f)); desenhar() }
+  const zoom = (f, x = W / 2, y = H / 2) => {
+    const antes = v.z; v.z *= f; prender()
+    v.x += (x - W / 2) * (1 / antes - 1 / v.z); v.y += (y - H / 2) * (1 / antes - 1 / v.z) / achatar(); pedir()
+  }
 
-  cv.onpointerdown = (e) => { arrasto = { x: e.clientX, y: e.clientY, andou: 0 }; cv.setPointerCapture(e.pointerId) }
+  const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
+  cv.onpointerdown = (e) => { dedos.set(e.pointerId, local(e)); arrasto = { andou: dedos.size > 1 ? 99 : 0 }; cv.setPointerCapture(e.pointerId) }
   cv.onpointermove = (e) => {
-    if (!arrasto) return
-    const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y
-    arrasto.andou += Math.abs(dx) + Math.abs(dy); v.x -= dx / v.z; v.y -= dy / v.z; arrasto.x = e.clientX; arrasto.y = e.clientY; desenhar()
+    const antes = dedos.get(e.pointerId); if (!antes) return
+    const p = local(e)
+    if (dedos.size === 2) { // pinça para aproximar
+      const o = [...dedos].find(([id]) => id !== e.pointerId)[1]
+      zoom(Math.hypot(p[0] - o[0], p[1] - o[1]) / (Math.hypot(antes[0] - o[0], antes[1] - o[1]) || 1), (p[0] + o[0]) / 2, (p[1] + o[1]) / 2)
+    } else {
+      arrasto.andou += Math.abs(p[0] - antes[0]) + Math.abs(p[1] - antes[1])
+      v.x -= (p[0] - antes[0]) / v.z; v.y -= (p[1] - antes[1]) / v.z / achatar(); pedir()
+    }
+    dedos.set(e.pointerId, p)
   }
   cv.onpointerup = (e) => {
-    if (arrasto && arrasto.andou < 8) {
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
-      if (modo === 'es') { const q = S(...es.city[2]); if (Math.hypot(x - q[0] - 30, y - q[1] + 20) < 90) aoEntrar() }
-      else { const z = escalaPonto(); cidade.poi.forEach((p, i) => { const q = S(...p); if (Math.hypot(x - q[0], y - q[1] + 36 * z) < 36 * z) irPara(i) }) }
+    dedos.delete(e.pointerId)
+    if (!arrasto || arrasto.andou >= 8) return
+    const [x, y] = local(e); arrasto = null
+    if (modo === 'es') {
+      const q = S(...es.city[2])
+      if (Math.hypot(x - q[0] - 45, y - q[1] + 20) < 100) return aoEntrar()
+      const perto = es.mun.map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
+      aoMunicipio(perto[0] < 30 ? perto[1] : null)
+    } else {
+      const i = cidade.poi.findIndex((p, n) => { const s = S(...p), l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
+      if (i >= 0) irPara(i)
     }
-    arrasto = null
   }
-  cv.onpointercancel = () => { arrasto = null }
-  fundo.onload = desenhar
-  addEventListener('resize', ajustar)
+  cv.onpointercancel = (e) => { dedos.delete(e.pointerId) }
+  cv.onwheel = (e) => zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, ...local(e))
+  fundo.onload = pedir
+  const olho = new ResizeObserver(ajustar); olho.observe(cv)
   ajustar(); ver('es')
-  return { ver, irPara, zoom, fim: () => { vivo = false; parar(); removeEventListener('resize', ajustar) } }
+  return { ver, irPara, zoom, fim: () => { vivo = false; parar(); olho.disconnect() } }
 }

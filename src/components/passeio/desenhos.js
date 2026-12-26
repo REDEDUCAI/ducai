@@ -1,0 +1,116 @@
+// Ilustrações originais da DUCAI, desenhadas a partir da aparência de cada monumento. São vetores: nítidos em qualquer tela.
+const L = '#3d2a1c' // traço
+const svg = (w, h, corpo) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}" stroke="${L}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+<defs><linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset=".65" stop-color="#f4ecd9"/><stop offset="1" stop-color="#d8cbb0"/></linearGradient>
+<linearGradient id="t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8643c"/><stop offset="1" stop-color="#94401f"/></linearGradient>
+<linearGradient id="az" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4d86ad"/><stop offset="1" stop-color="#1f4664"/></linearGradient>
+<linearGradient id="pd" x1="0" x2="1"><stop offset="0" stop-color="#b48a66"/><stop offset="1" stop-color="#74503a"/></linearGradient>
+<linearGradient id="am" x1="0" x2="1"><stop offset="0" stop-color="#f7dc92"/><stop offset="1" stop-color="#d5ab55"/></linearGradient></defs>${corpo}</svg>`
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+const chao = (x, y, rx) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx / 11}" fill="#3d2a1c" opacity=".25" stroke="none"/>`
+// janela com moldura, verga em arco e caixilho
+const jan = (x, y, w, h, arco = true) => (arco
+  ? `<path d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z" fill="url(#az)" stroke="#6a4a30" stroke-width="1.3"/>`
+  : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#az)" stroke="#6a4a30" stroke-width="1.1"/>`)
+  + `<path d="M${x + w / 2} ${y + 1}V${y + h}M${x} ${y + h * .58}h${w}" stroke="#e9f2f6" stroke-width=".55" fill="none"/><path d="M${x - 1.2} ${y + h + .8}h${w + 2.4}" stroke-width="1.6"/>`
+// telhado com fileiras de telhas
+const telha = (d, x, y, w, h) => `<path d="${d}" fill="url(#t)"/>` + rep(Math.floor(w / 4), (i) => `<path d="M${x + 2 + i * 4} ${y}v${h}" stroke="#7c3519" stroke-width=".5" fill="none"/>`)
+const palmeira = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C3 -14 2 -28 -2 -40" fill="none" stroke="#7a5330" stroke-width="3.4"/>${rep(7, (i) => { const a = -170 + i * 27; const c = Math.cos(a * Math.PI / 180), d = Math.sin(a * Math.PI / 180); return `<path d="M-2 -40q${c * 11 - d * 3} ${d * 11 - 8} ${c * 22} ${d * 16 - 2}q${-c * 12} ${-d * 6 - 1} ${-c * 22} ${-d * 16 + 2}z" fill="${i % 2 ? '#4f7a3a' : '#678f45'}" stroke-width=".6"/>` })}</g>`
+const mato = (x, y, r, cor = '#557a3c') => `<path d="M${x - r} ${y}q${-r * .2} ${-r * .8} ${r * .6} ${-r * .7}q${r * .3} ${-r * .7} ${r * .9} ${-r * .1}q${r * .8} ${-r * .1} ${r * .5} ${r * .8}z" fill="${cor}" stroke-width=".7"/>`
+const cruz = (x, y, h) => `<path d="M${x} ${y}v${-h}M${x - h * .3} ${y - h * .65}h${h * .6}" stroke-width="1.6" fill="none"/>`
+
+// Antiga Matriz: frontão curvo com volutas, portas e janelas azuis, torre com cúpula branca e cruzeiro à frente
+const igreja = svg(150, 130, chao(75, 122, 66)
+  + palmeira(12, 120, 1.1)
+  + telha('M22 62L40 50H96L106 62z', 24, 52, 78, 10)
+  + '<rect x="28" y="60" width="72" height="60" fill="url(#p)"/>'
+  + '<path d="M28 60h72M28 90h72" stroke-width="1.8" fill="none"/>'
+  + '<path d="M28 60c10 0 12-4 12-9c-5 0-5-7 1-6c2-9 10-8 10-15c0-7 8-9 13-13c5 4 13 6 13 13c0 7 8 6 10 15c6-1 6 6 1 6c0 5 2 9 12 9z" fill="url(#p)" stroke-width="1.3"/>'
+  + '<circle cx="64" cy="39" r="5" fill="url(#az)"/><path d="M40 51q8 2 9 9M88 51q-8 2-9 9M51 30q13 6 26 0" fill="none"/>' + cruz(64, 17, 11)
+  + jan(35, 68, 10, 17) + jan(59, 68, 10, 17) + jan(83, 68, 10, 17)
+  + jan(34, 97, 12, 23) + jan(55, 93, 18, 27) + jan(82, 97, 12, 23)
+  + '<rect x="100" y="42" width="28" height="78" fill="url(#p)"/><path d="M100 60h28M100 90h28M98 42h32M98 37h32v5h-32z" fill="#e8dcc2"/>'
+  + jan(108, 47, 12, 12) + jan(109, 68, 10, 14) + jan(109, 100, 10, 20)
+  + '<path d="M101 37c0-13 7-20 13-22c6 2 13 9 13 22z" fill="url(#p)" stroke-width="1.2"/><path d="M114 15v22M107 19q-4 8-3 18M121 19q4 8 3 18" fill="none" stroke-width=".6"/><circle cx="114" cy="13" r="2.4" fill="#e8dcc2"/>' + cruz(114, 11, 8)
+  + '<path d="M128 120h14v-22h-14z" fill="url(#p)"/>'
+  + '<path d="M46 126h20v-4h-20zM49 122h14v-4h-14z" fill="#b9ab94"/>' + cruz(56, 118, 22)
+  + mato(22, 122, 9) + mato(136, 122, 10, '#6b8c45'))
+
+// Ruínas: torre quadrada de pedra com vãos e a parede quebrada com arco, com mato crescendo no alto
+const pedras = (x, y, w, h, n) => rep(n, (i) => { const px = x + ((i * 37) % (w - 8)), py = y + ((i * 23) % (h - 5)); return `<path d="M${px} ${py + 2}q3 -3 6 0q1 3 -3 3q-4 0 -3 -3z" fill="${['#a9775a', '#8a5f45', '#bf9a7a'][i % 3]}" stroke="#5e3f2e" stroke-width=".5"/>` })
+const ruinas = svg(150, 130, chao(75, 122, 68)
+  + '<path d="M70 120V66l7-5 4 6 6-12 9 4 5-8 8 9 7-3 6 11 8 3 4 10v39z" fill="url(#pd)"/>' + pedras(73, 70, 58, 48, 34)
+  + '<path d="M92 120V96a11 12 0 0 1 22 0v24z" fill="#3a2a1f"/><path d="M89 96a14 15 0 0 1 28 0" fill="none" stroke="#d2b696" stroke-width="2.4"/>'
+  + '<path d="M26 120L29 26l6-3v6h7v-7h9v6h8v-6h8l5 8 2 90z" fill="url(#pd)"/>' + pedras(30, 32, 38, 86, 46)
+  + '<path d="M27 58h47M28 88h46" stroke="#d2b696" stroke-width="2.2" fill="none"/>'
+  + [[46, 38], [46, 68], [46, 99]].map(([x, y]) => `<path d="M${x} ${y + 13}v-9a5 5 0 0 1 10 0v9z" fill="#33241a" stroke="#d2b696" stroke-width="1.6"/>`).join('')
+  + mato(38, 24, 8) + mato(62, 24, 7, '#6b8c45') + mato(99, 58, 7) + mato(122, 63, 6, '#6b8c45') + mato(24, 122, 10) + mato(134, 122, 11, '#6b8c45') + mato(76, 122, 7))
+
+// Radium Hotel: três pavimentos brancos, corpo central saliente com o nome, sacada, marquise e telhados de barro
+const radium = svg(220, 130, chao(110, 122, 106)
+  + telha('M10 44L24 30H78L80 44z', 14, 32, 66, 12) + telha('M140 44L142 30H196L210 44z', 142, 32, 66, 12)
+  + '<path d="M14 44H78V118H14z" fill="url(#p)"/><path d="M142 44H206V118H142z" fill="url(#p)"/>'
+  + rep(4, (i) => jan(20 + i * 15, 50, 8, 13, false) + jan(148 + i * 15, 50, 8, 13, false) + jan(20 + i * 15, 71, 8, 13, false) + jan(148 + i * 15, 71, 8, 13, false) + jan(20 + i * 15, 95, 8, 18) + jan(148 + i * 15, 95, 8, 18))
+  + telha('M70 34L86 14H134L150 34z', 74, 16, 72, 18)
+  + '<path d="M76 34H144V118H76z" fill="url(#p)" stroke-width="1.3"/><rect x="82" y="55" width="56" height="10" fill="#fffdf5"/>'
+  + '<text x="110" y="62.6" font-family="Georgia,serif" font-size="6" font-weight="700" text-anchor="middle" letter-spacing=".4" fill="#3d2a1c" stroke="none">RADIUM HOTEL</text>'
+  + rep(4, (i) => jan(82 + i * 15.5, 39, 9, 12, false)) + rep(3, (i) => jan(86 + i * 19, 68, 10, 13, false))
+  + '<path d="M80 83h60v7h-60z" fill="#efe6d0"/>' + rep(14, (i) => `<path d="M${83 + i * 4.2} 84v5" stroke-width=".7"/>`)
+  + telha('M8 92L14 88H206L212 92z', 14, 88, 196, 4) + telha('M70 98L80 89H140L150 98z', 74, 90, 72, 8)
+  + '<path d="M96 118V101h28v17z" fill="#24486b"/><path d="M103 101v17M110 101v17M117 101v17" stroke="#9fc0d8" stroke-width=".7"/>'
+  + jan(81, 101, 8, 15) + jan(131, 101, 8, 15)
+  + '<path d="M14 118h192v4H14z" fill="#c9bda4"/>'
+  + rep(22, (i) => `<rect x="${17 + i * 8.6}" y="${114 + (i % 2) * 2}" width="2.2" height="2.2" fill="#2f5f86" stroke="none"/>`)
+  + mato(10, 122, 10) + mato(206, 122, 11, '#6b8c45'))
+
+// Poço dos Jesuítas: cúpula caiada em forma de sino, com porta em arco e pináculo, sobre a rocha, entre coqueiros
+const poco = svg(130, 130, chao(65, 122, 58)
+  + palmeira(20, 108, 1.5) + palmeira(108, 104, 1.8) + palmeira(122, 116, 1.1)
+  + '<path d="M10 122q4-14 20-16q8-10 34-9q28-2 38 10q16 3 18 15z" fill="#9a8b76"/><path d="M26 112q12 2 20-4M70 116q16-6 30 0M52 120l8-6" fill="none" stroke-width=".7"/>'
+  + '<path d="M36 108V84C36 58 46 46 65 42C84 46 94 58 94 84v24c-16 6-42 6-58 0z" fill="url(#p)" stroke-width="1.4"/>'
+  + '<path d="M36 84q29 9 58 0M36 89q29 9 58 0" fill="none"/><path d="M52 50Q44 64 45 85M78 50q8 14 7 35M65 43v43" fill="none" stroke="#c4b699" stroke-width=".8"/>'
+  + '<path d="M59 43q0-6 6-7q6 1 6 7z" fill="url(#p)"/><circle cx="65" cy="32" r="3.6" fill="url(#p)"/><path d="M65 28v-5"/>'
+  + '<path d="M57 112V99a8 9 0 0 1 16 0v13z" fill="#3a2a1f" stroke="#b9ab94" stroke-width="2.4"/>'
+  + '<path d="M40 100q4 3 2 7M88 97q-3 5 0 8M78 61l3 5" fill="none" stroke="#a99b80" stroke-width="1.6"/>'
+  + mato(18, 122, 9) + mato(112, 122, 10, '#6b8c45'))
+
+// Convento da Penha: conjunto branco no alto do morro de pedra coberto de mata
+const penha = svg(150, 140, chao(75, 133, 72)
+  + '<path d="M4 132C22 118 30 92 40 70q8-14 20-12h36q12 2 18 18c8 24 18 42 32 56z" fill="#8d8170"/>'
+  + '<path d="M48 70l-8 30M100 72l12 36M62 66l-4 20" fill="none" stroke="#5f5546"/>'
+  + rep(46, (i) => { const y = 92 + (i * 17) % 40, x = 75 + (((i * 53) % 100) - 50) * ((y - 62) / 62); return mato(x, y, 6 + i % 4, ['#3f6a35', '#557a3c', '#6b8c45'][i % 3]) })
+  + telha('M50 46L62 36H104L112 46z', 54, 37, 56, 9)
+  + '<path d="M52 46h58v24H52z" fill="url(#p)"/>' + rep(6, (i) => jan(57 + i * 9, 52, 4.5, 8))
+  + '<path d="M40 56h14v16H40z" fill="url(#p)"/>' + telha('M38 56l8-7 10 7z', 40, 51, 14, 5) + jan(44, 60, 5, 8)
+  + '<path d="M70 24h24v22H70z" fill="url(#p)"/>' + telha('M68 24l14-11 14 11z', 72, 17, 22, 7) + jan(79, 30, 6, 11) + cruz(82, 13, 9)
+  + '<path d="M96 16h13v32H96z" fill="url(#p)"/><path d="M95 16q1-9 7.500-11q6.500 2 7.500 11z" fill="url(#p)"/>' + jan(100, 21, 5, 9) + cruz(102.5, 5, 5)
+  + '<path d="M52 72q22 5 58 0" fill="none" stroke="#e8dcc2" stroke-width="3"/>' + palmeira(34, 84, .7) + palmeira(122, 100, .8))
+
+// Palácio Anchieta: fachada clara em três pavimentos, frontão central e escadaria
+const palacio = svg(180, 126, chao(90, 119, 86)
+  + '<path d="M14 36h152v68H14z" fill="url(#am)"/><path d="M12 30h156v7H12z" fill="#fff6de"/>' + rep(30, (i) => `<path d="M${16 + i * 5.1} 31v5" stroke-width=".8"/>`)
+  + '<path d="M12 58h156M12 81h156" stroke="#fff6de" stroke-width="2.6"/>'
+  + rep(5, (i) => [20 + i * 10.5, 118 + i * 10.5].map((x) => jan(x, 41, 5.5, 13, false) + jan(x, 63, 5.5, 14) + jan(x, 86, 5.5, 14)).join(''))
+  + '<path d="M70 24h40v80H70z" fill="url(#am)" stroke-width="1.3"/><path d="M68 24L90 9l22 15z" fill="#fff6de"/><circle cx="90" cy="18.500" r="3" fill="url(#az)"/>'
+  + [74, 85.5, 97].map((x) => jan(x, 30, 9, 18) + jan(x, 55, 9, 20) + jan(x, 82, 9, 22)).join('')
+  + '<path d="M72 26v78M82.500 26v78M94.500 26v78M108 26v78" stroke="#fff6de" stroke-width="1.6"/>'
+  + '<path d="M62 118l14-16h28l14 16z" fill="#f3ede0"/><path d="M73 105h34M70 109h40M66 113h48" fill="none" stroke-width=".7"/>'
+  + palmeira(8, 117, .9) + palmeira(172, 117, .9) + mato(30, 119, 8) + mato(150, 119, 8, '#6b8c45'))
+
+// Santuário de Anchieta: igreja branca simples, de portas e janelas azuis, com a antiga residência ao lado
+const santuario = svg(170, 112, chao(85, 104, 80)
+  + telha('M62 46L66 34H154L162 46z', 66, 35, 92, 11) + '<path d="M66 46h92v54H66z" fill="url(#p)"/>'
+  + rep(7, (i) => jan(73 + i * 12, 54, 6, 12, false) + jan(73 + i * 12, 80, 6, 15, false))
+  + '<path d="M22 100V40l24-20 24 20v60z" fill="url(#p)" stroke-width="1.3"/><path d="M19 42L46 19l27 23" fill="none" stroke="#a4492a" stroke-width="3.4"/>' + cruz(46, 19, 12)
+  + jan(31, 46, 9, 15) + jan(52, 46, 9, 15) + jan(38, 70, 16, 30)
+  + '<path d="M8 40h14v60H8z" fill="url(#p)"/><path d="M7 40q1-11 8-13q7 2 8 13z" fill="url(#p)"/>' + jan(11, 46, 8, 12) + cruz(15, 27, 8)
+  + palmeira(160, 102, 1) + mato(12, 104, 9) + mato(130, 104, 8, '#6b8c45'))
+
+const navio = svg(90, 80, `<path d="M6 56q39 8 78-2q-6 16-20 18H28q-16-2-22-16z" fill="url(#pd)"/><path d="M10 61q36 6 68-2" fill="none" stroke="#e8c999" stroke-width="1.600"/>`
+  + '<path d="M30 56V10M56 55V6" stroke-width="2" fill="none"/>'
+  + '<path d="M16 16q16-4 28 0q6 14 0 28q-14-4-28 0q6-14 0-28zM46 12q12-3 22 0q6 17 0 34q-10-4-22 0q6-17 0-34z" fill="url(#p)"/>'
+  + '<path d="M56 6l12 3-12 4z" fill="url(#t)"/><path d="M2 74q8-5 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>')
+
+const FONTES = { igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
+export const url = (nome) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FONTES[nome])
+export const NOMES = Object.keys(FONTES)
