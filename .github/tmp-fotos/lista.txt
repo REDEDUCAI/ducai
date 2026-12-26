@@ -1,0 +1,31 @@
+santuario1|c/c4/Igreja_Nossa_Senhora_da_Assun%C3%A7%C3%A3o%2C_Anchieta_ES_01.jpg|Marina Aguiar|CC BY 2.0
+santuario2|1/17/Santu%C3%A1rio_Nacional_de_Anchieta_-_ES_-_panoramio.jpg|Cid Penteado Jr|CC BY-SA 3.0
+santuario3|d/d2/Anchieta_-_ES_-_panoramio_%282%29.jpg|Cid Penteado Jr|CC BY-SA 3.0
+santuario4|8/82/MarceloMoryan_SantuarioNacionalJosedeAnchieta_Anchieta_ES_%2840182568104%29.jpg|Marcelo Moryan / MTur Destinos|Domínio público
+santuario5|a/ad/FernandoMadeira_SantuarioNacionalJosedeAnchieta_Anchieta_ES_%2827020079548%29.jpg|Fernando Madeira / MTur Destinos|Domínio público
+santuario6|a/aa/FernandoMadeira_SantuarioNacionalJosedeAnchieta_Anchieta_ES_%2827020089968%29.jpg|Fernando Madeira / MTur Destinos|Domínio público
+santuario7|a/a7/Ciclofaixa_na_Avenida_Beira_Mar_com_a_entrada_para_o_Santu%C3%A1rio_Nacional_de_S%C3%A3o_Jos%C3%A9_de_Anchieta_%C3%A0_direita%2C_Anchieta_ES.JPG|HVL|CC BY 4.0
+rio1|c/cc/Vista_do_estu%C3%A1rio_do_Rio_Benevente_a_partir_da_Ponte_C%C3%B4nego_Barros%2C_Anchieta_ES.JPG|HVL|CC BY 4.0
+rio2|b/bf/Rio_Benevente_%285359864161%29.jpg|Roger Fukuda|CC BY 2.0
+rio3|f/fb/Rio_Benevente_%285359862583%29.jpg|Roger Fukuda|CC BY 2.0
+ubu1|6/60/Panor%C3%A2mica_da_orla_de_Ubu%2C_Anchieta_ES.JPG|HVL|Domínio público
+ubu2|5/59/Vista_da_Praia_de_Ubu%2C_Anchieta_ES.JPG|HVL|CC BY 3.0
+pescador|a/a4/Pescador_%28109360277%29.jpg|Marcelo Jorge Vieira|CC BY 2.0
+central1|f/fe/MarceloMoryan_PraiadoCentro_Anchieta_ES_%2839996768145%29.jpg|Marcelo Moryan / MTur Destinos|Domínio público
+central2|c/c3/FernandoMadeira_PraiadoCentro_Anchieta_ES_%2840848642822%29.jpg|Fernando Madeira / MTur Destinos|Domínio público
+ubu3|b/bb/Praia_de_Ubu%2C_Anchieta.jpg|Nivaldo Martins|CC BY-SA 4.0
+central3|a/aa/Avenida_Carlos_Lindenberg_com_a_Praia_Central_%C3%A0_direita%2C_Anchieta_ES.JPG|HVL|CC BY 4.0
+iriri1|4/44/Vista_panor%C3%A2mica_do_litoral_de_Iriri%2C_Anchieta_ES.JPG|HVL|CC BY 4.0
+iriri2|2/24/Praia_de_Iriri_no_municipio_de_Anchieta_-_ES_-_panoramio.jpg|MATHIAS.MENDES|CC BY-SA 3.0
+iriri3|5/55/Iriri_Beach_%28373606937%29.jpg|Marcelo Jorge Vieira|CC BY 2.0
+ubu4|f/f8/Praia_de_Ubu_%285250073366%29.jpg|Roger Fukuda|CC BY 2.0
+ubu5|7/73/Praia_de_Ubu_%285250072504%29.jpg|Roger Fukuda|CC BY 2.0
+baleia|!a/a6/Boca_da_baleia.jpeg|Cristiano Brites|CC BY-SA 3.0
+cast1|!5/58/Castelhanos_-_Carnaval_de_2008_17-30_-_panoramio.jpg|Claudio Paiva|CC BY-SA 3.0
+cast2|e/ea/Castelhanos_beach_%28373620615%29.jpg|Marcelo Jorge Vieira|CC BY 2.0
+cast3|2/2c/Castelhanos_beach_%28373615637%29.jpg|Marcelo Jorge Vieira|CC BY 2.0
+maimba1|8/82/Lagoa_Maimb%C3%A1_ao_entardecer.jpg|LucFreitas|CC BY-SA 4.0
+maimba2|2/21/%C3%81reas_%C3%BAmidas_na_Lagoa_Maimb%C3%A1.jpg|LucFreitas|CC BY-SA 4.0
+maeba1|8/81/Visita_T%C3%A9cnica_%C3%A0_Lagoa_M%C3%A3e-B%C3%A1_-_02.12.2015_%2823385223502%29.jpg|Assembleia Legislativa do ES|CC BY 2.0
+maeba2|c/c7/Visita_T%C3%A9cnica_%C3%A0_Lagoa_M%C3%A3e-B%C3%A1_-_02.12.2015_%2823197973230%29.jpg|Assembleia Legislativa do ES|CC BY 2.0
+urubu|!f/fd/Sagui_APA_Monte_Urubu.jpg|Rafael Deminicis|CC BY-SA 4.0
