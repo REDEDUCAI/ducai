@@ -9,6 +9,12 @@ const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/w
 
 // fotos antigas do acervo da Biblioteca do IBGE (autor não identificado, sem data certa), carregadas do próprio IBGE
 const antiga = (n, legenda) => ({ src: `https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es${n}.jpg`, legenda, credito: 'Acervo da Biblioteca do IBGE · autor não identificado', direta: true, antiga: true })
+// Fotos de matérias e portais, incluídas a pedido do responsável, sempre com o crédito de onde saíram.
+const materia = (src, site, legenda, velha) => ({ src, legenda, credito: `Reprodução: ${site}`, direta: true, ...(velha && { antiga: true }) })
+const gazeta = (n, nome, legenda) => materia('https://files.ndeal.app/api/images/proxy?quality=100&src=' + encodeURIComponent(`https://www.netdeal.com.br/api/images/producao.spayce.com.br/${n}_2022_07_21_${nome}.jpg`), 'A Gazeta · fotógrafo não identificado', legenda, true)
+const longo = 'radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_'
+const virtual = (c) => 'https://www.guaraparivirtual.com.br/administrativo/fotos-artigos/' + c
+const esb = (c) => 'https://cdn.esbrasil.com.br/wp-content/uploads/2025/08/' + c
 
 export const PONTOS = [
   { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium',
@@ -31,6 +37,11 @@ export const PONTOS = [
       { src: 'https://www.morrodomoreno.com.br/imagens/noticias/thumbnails/800x0/1381263755_1568.jpg', legenda: 'Antiga: movimento na frente do hotel', credito: 'Morro do Moreno (morrodomoreno.com.br), matéria com fonte no jornal A Tribuna, 2013', direta: true },
       { src: 'https://grafittinews.com.br/wp-content/uploads/2024/03/O-predio-que-seria-uma-escola-naval-foi-construido-no-formado-de-uma-ancora-Foto-Reproducao-YoyuTube.jpg', legenda: 'Vista aérea', credito: 'Grafitti News (grafittinews.com.br): reprodução do YouTube', direta: true },
       foto('b/b0/Radium_Hotel_-_Guarapari.jpg/960px-Radium_Hotel_-_Guarapari.jpg', 'Túllio F', 'Fachada, durante obras'),
+      gazeta('1774894529149', 'mesas_do_cassino_do_radium_hotel_801907', 'Mesas do cassino do Radium Hotel'),
+      gazeta('1774894531846', longo + '801916', 'A fachada entre as palmeiras, em foto antiga'),
+      gazeta('1774894533061', longo + '801914', 'Entrada e lateral do hotel, em foto antiga'),
+      gazeta('1774894531616', longo + '801917', 'O letreiro e a entrada do Radium Hotel'),
+      gazeta('1774894530621', longo + '801925', 'O hotel visto do alto'),
     ] },
   { id: 'ruinas', titulo: 'Ruínas da Igreja de Guarapari', autor: 'Tombadas pelo Estado (CEC), 11/1989', desenho: 'ruinas',
     sobre: 'Mesmo incompletas, as ruínas guardam marcas de outro tempo. Por isso o Conselho Estadual de Cultura decidiu protegê-las.',
@@ -53,6 +64,7 @@ export const PONTOS = [
       foto('3/3b/Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG/960px-Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG', 'Túllio F', 'Vista da rua'),
       antiga(37424, 'Antiga: a fachada e a torre'),
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Ru%C3%ADnas-da-Igreja-de-Guarapari-Imagem-SeCult-ES2.jpg', legenda: 'As ruínas', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
+      materia(virtual('30/m800-guaraparivirtual_64f8165273eee.jpg'), 'Guarapari Virtual', 'A torre das ruínas vista da rua'),
     ] },
   { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja',
     sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.',
@@ -78,6 +90,10 @@ export const PONTOS = [
       foto('d/d6/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg', 'José Luiz Pizzol', 'Painel de azulejos'),
       foto('f/fd/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg', 'YASouza', 'Placa de patrimônio na parede'),
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Igreja-Nossa-Senhora-da-Concei%C3%A7%C3%A3o-de-Guarapari-Imagem-SeCult-ES4.jpg', legenda: 'A igreja e a torre, vistas da rua', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
+      materia('https://www.portal27.com.br/wp-content/uploads/2013/09/igreja-velha.png', 'Portal 27 · autor não identificado', 'A antiga Matriz e o cruzeiro, à beira do canal', true),
+      materia('https://www.portal27.com.br/wp-content/uploads/2013/09/GEDC0026-1.jpg', 'Portal 27', 'A igreja e a placa do roteiro histórico'),
+      materia('https://redezitta.com.br/wp-content/uploads/2024/05/Matriz-Velha-Guarapari-1.jpg', 'Rede Zitta', 'A fachada e o cruzeiro em dia de sol'),
+      materia('https://redezitta.com.br/wp-content/uploads/2024/05/Igreja_Matriz_de_Nossa_Senhora_da_Conceicao_Guarapari.jpg', 'Rede Zitta', 'A igreja vista de lado, da rua de pedras'),
     ] },
   { id: 'poco', titulo: 'Poço dos Jesuítas', autor: 'Monumento histórico do século XVI, em processo de tombamento', desenho: 'poco',
     sobre: 'Também chamado de Fonte dos Jesuítas, o poço fica junto à Praia da Fonte e é coberto por uma cúpula.',
@@ -96,6 +112,11 @@ export const PONTOS = [
     fotos: [
       antiga(37417, 'Antiga: o poço e sua cúpula'),
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/11/ipatrimonio_Guarapari-Fonte-dos-Jesu%C3%ADtas_imagem_camara-municipal.jpg', legenda: 'A Fonte, ou Poço, dos Jesuítas', credito: 'Foto: Câmara Municipal de Guarapari, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
+      materia(virtual('33/m800-guaraparivirtual_64f8147c813d5.jpg'), 'Guarapari Virtual', 'A cúpula branca no gramado'),
+      materia(virtual('33/guaraparivirtual_5fabffd0160b1.jpg'), 'Guarapari Virtual', 'O poço de perto'),
+      materia(esb('WhatsApp-Image-2020-06-04-at-21.54.40-1024x766.jpeg'), 'ES Brasil', 'A fonte e a bica de pedra'),
+      materia(esb('Obra-em-local-historico-gera-preocupacoes-em-Guarapari-2-1-1024x768-1.jpeg'), 'ES Brasil (divulgação)', 'O poço entre os coqueiros e o mar'),
+      materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
     ] },
 ]
 const obraDe = (id) => {
