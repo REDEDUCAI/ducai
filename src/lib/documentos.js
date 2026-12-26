@@ -21,7 +21,7 @@ export async function reduzirImagem(arquivo) {
 // As imagens ficam na área de arquivos (pasta privada); na tela, no PDF e no Word entram como antes
 export async function enviarImagemDoc(documento, autor, dados) {
   const blob = await (await fetch(dados)).blob(), arquivo = `${autor}/${crypto.randomUUID()}`, pasta = supabase.storage.from('documentos')
-  const up = await pasta.upload(arquivo, blob, { contentType: blob.type })
+  const up = await pasta.upload(arquivo, blob, { contentType: blob.type, cacheControl: '31536000' }) // nome único: o aparelho pode guardar por 1 ano
   if (up.error) throw up.error
   const r = await supabase.from('documento_imagens').insert({ documento_id: documento, arquivo }).select('id').single()
   if (r.error) { await pasta.remove([arquivo]); throw r.error }
