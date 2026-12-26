@@ -39,6 +39,9 @@ export const PONTOS = [
       'As pedras foram unidas com uma massa de barro, areia, conchas trituradas e óleo de baleia. Ao longo do tempo, o local serviu como cemitério, horta dos alunos da primeira escola da cidade e cadeia.',
     ],
     fonte: 'Secult-ES e Secretaria de Turismo do ES, reunidas também no iPatrimônio',
+    links: [
+      ['As antigas ruínas, em publicação no Instagram', 'https://www.instagram.com/p/DVQhMhbACe8/'],
+    ],
     fotos: [
       foto('9/98/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg', 'José Luiz Pizzol', 'Vista de frente'),
       foto('7/7a/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_lateral.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_lateral.jpg', 'José Luiz Pizzol', 'Vista de lado'),
@@ -59,6 +62,7 @@ export const PONTOS = [
       ['Curiosidades da Antiga Matriz na Rede Zitta', 'https://redezitta.com.br/curiosidades-da-antiga-matriz-de-guarapari-igreja-nossa-senhora-da-conceicao/'],
       ['Registro raro da fachada na TV Guarapari (Instagram)', 'https://www.instagram.com/p/DWTn8opEU2v/'],
       ['Foto antiga da igreja no Portal 27', 'https://www.portal27.com.br/wp-content/uploads/2013/09/igreja-velha.png'],
+      ['Outra foto no Portal 27', 'https://www.portal27.com.br/wp-content/uploads/2013/09/GEDC0026-1.jpg'],
     ],
     fotos: [
       foto('c/c2/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg', 'José Luiz Pizzol', 'Fachada e cruzeiro'),
