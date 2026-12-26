@@ -33,7 +33,7 @@ test('Passeio: mapa, pontos, retomada e Aprendizagem', () => {
 test('cada ponto tem história com fonte e fotos com crédito', () => {
   for (const p of PONTOS) {
     assert.ok(p.historia.length >= 2 && p.fonte, p.id)
-    for (const f of p.fotos) assert.match(f.src.replace(/^\/passeio\/fotos\//, 'https://local/') + f.credito, /^https:\/\/(local\/.+Capixaba História|thumb\.wikimedia\.org\/.+960px-.+Foto: .+CC BY-SA|www\.ipatrimonio\.org\/.+\.jpg(Imagem: Secult-ES|Foto: SECTUR)|www\.ipatrimonio\.org\/.+\.jpgFoto: Câmara|es\.senac\.br\/.+\.jpegFoto: Senac-ES|www\.morrodomoreno\.com\.br\/.+\.jpgMorro do Moreno|grafittinews\.com\.br\/.+\.jpgGrafitti News|biblioteca\.ibge\.gov\.br\/.+\.jpgAcervo da Biblioteca do IBGE)/)
+    for (const f of p.fotos) assert.match(f.src.replace(/^\/passeio\/fotos\//, 'https://local/') + f.credito, /^https:\/\/(local\/.+Capixaba História|thumb\.wikimedia\.org\/.+960px-.+Foto: .+CC BY-SA|www\.ipatrimonio\.org\/.+\.jpg(Imagem: Secult-ES|Foto: SECTUR)|www\.ipatrimonio\.org\/.+\.jpgFoto: Câmara|es\.senac\.br\/.+\.jpegFoto: Senac-ES|www\.morrodomoreno\.com\.br\/.+\.jpgMorro do Moreno|grafittinews\.com\.br\/.+\.jpgGrafitti News|files\.ndeal\.app\/.+\.jpgReprodução: A Gazeta|www\.(guaraparivirtual|portal27)\.com\.br\/.+Reprodução: |(redezitta|cdn\.esbrasil)\.com\.br\/.+Reprodução: |biblioteca\.ibge\.gov\.br\/.+\.jpgAcervo da Biblioteca do IBGE)/)
   }
 })
 
