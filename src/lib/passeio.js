@@ -108,8 +108,8 @@ export const PONTOS = [
       ['Fotos de visitantes no Tripadvisor', 'https://www.tripadvisor.com.br/Attraction_Review-g941641-d8604141-Reviews-Poco_dos_Jesuitas-Guarapari_State_of_Espirito_Santo.html'],
     ],
     fotos: [
-      antiga(37417, 'Antiga: o poço e sua cúpula'),
       materia(virtual('33/m800-guaraparivirtual_64f8147c813d5.jpg'), 'Guarapari Virtual', 'A cúpula branca no gramado'),
+      antiga(37417, 'Antiga: o poço e sua cúpula'),
       materia(virtual('33/guaraparivirtual_5fabffd0160b1.jpg'), 'Guarapari Virtual', 'O poço de perto'),
       materia(esb('Obra-em-local-historico-gera-preocupacoes-em-Guarapari-2-1-1024x768-1.jpeg'), 'ES Brasil (divulgação)', 'O poço entre os coqueiros e o mar'),
       materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
@@ -379,8 +379,8 @@ const NATUREZA = [
       'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
     fonte: 'Governo do Espírito Santo e IEMA',
     links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [
-      materia('https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG', 'IEMA (Governo do ES)', 'A água calma e a mata na reserva'),
       materia('https://iema.es.gov.br/media/Importacao/Noticias/rds_caca_lima.jpg', 'IEMA (Governo do ES)', 'O manguezal e a montanha ao fundo'),
+      materia('https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG', 'IEMA (Governo do ES)', 'A água calma e a mata na reserva'),
       materia('https://iema.es.gov.br/media/Importacao/Noticias/ManguezaldeGuarapari.jpg', 'IEMA (Governo do ES)', 'O manguezal e a cidade vistos do alto'),
       materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/caranguejo-uca-credito-divulgacao-esbrasil.jpg', 'IEMA · divulgação ES Brasil', 'Caranguejo-uçá, morador do mangue'),
     ] },
@@ -434,9 +434,9 @@ const NATUREZA = [
       'Para proteger a vida marinha, não se pode acampar, fazer churrasco ou fogueira, pescar com anzol, praticar caça submarina nem coletar plantas e animais.'],
     fonte: 'Governo do Espírito Santo (IEMA)',
     links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [
-      materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG', 'IEMA (Governo do ES)', 'Pedras e mar claro, com ilha ao fundo'),
-      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg', 'IEMA (Governo do ES)', 'Costões das Três Ilhas'),
       materia('https://iema.es.gov.br/media/Not%C3%ADcias/Tr%C3%AAs%20Ilhas%20-%20Carnaval%202024%20%284%29-1.jpeg', 'IEMA (Governo do ES)', 'Barco no mar verde das Três Ilhas'),
+      materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg', 'IEMA (Governo do ES)', 'Costões das Três Ilhas'),
+      materia('https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG', 'IEMA (Governo do ES)', 'Pedras e mar claro, com ilha ao fundo'),
       materia('https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg', 'IEMA (Governo do ES)', 'Placa com o que é proibido nas ilhas'),
     ] },
   { id: 'victory', titulo: 'Naufrágio do Victory 8B', autor: 'Recife artificial, afundado em 2003', desenho: 'naufragio',
@@ -446,8 +446,24 @@ const NATUREZA = [
     fonte: 'Naufrágios do Brasil, Brasil Mergulho e Lei federal nº 15.004/2024',
     links: [['O navio no site Naufrágios do Brasil', 'https://www.naufragiosdobrasil.com.br/naufragio/naufragio-do-victory-8b/'], ['Lei nº 15.004/2024 no Planalto', 'https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Lei/L15004.htm']], fotos: [] },
 ]
+// Fotos grandes na origem: a DUCAI guarda uma cópia reduzida (public/passeio/fotos), com o mesmo crédito.
+const COPIAS = {
+  "https://files.ndeal.app/api/images/proxy?quality=100&src=https%3A%2F%2Fwww.netdeal.com.br%2Fapi%2Fimages%2Fproducao.spayce.com.br%2F1774894529149_2022_07_21_mesas_do_cassino_do_radium_hotel_801907.jpg": 'radium-mesas',
+  "https://files.ndeal.app/api/images/proxy?quality=100&src=https%3A%2F%2Fwww.netdeal.com.br%2Fapi%2Fimages%2Fproducao.spayce.com.br%2F1774894531846_2022_07_21_radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_801916.jpg": 'radium-fachada',
+  "https://files.ndeal.app/api/images/proxy?quality=100&src=https%3A%2F%2Fwww.netdeal.com.br%2Fapi%2Fimages%2Fproducao.spayce.com.br%2F1774894533061_2022_07_21_radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_801914.jpg": 'radium-entrada',
+  "https://files.ndeal.app/api/images/proxy?quality=100&src=https%3A%2F%2Fwww.netdeal.com.br%2Fapi%2Fimages%2Fproducao.spayce.com.br%2F1774894531616_2022_07_21_radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_801917.jpg": 'radium-letreiro',
+  "https://files.ndeal.app/api/images/proxy?quality=100&src=https%3A%2F%2Fwww.netdeal.com.br%2Fapi%2Fimages%2Fproducao.spayce.com.br%2F1774894530621_2022_07_21_radium_hotel_era_local_de_luxo_cassino_e_muito_lazer_mas_apos_fechado_ficou_bastante_tempo_abandonado_agora_vai_ser_reformado_para_comportar_espaco_para_ensino_tecnico_801925.jpg": 'radium-alto',
+  "https://biblioteca.ibge.gov.br/visualizacao/fotografias/GEBIS%20-%20RJ/es37417.jpg": 'poco-antigo',
+  "https://iema.es.gov.br/media/Not%C3%ADcias/Concha%20D%C2%B4Ostra%20IMG_20250510_145034_01.JPG": 'concha-agua',
+  "https://iema.es.gov.br/media/Not%C3%ADcias/PEPCV%20-%20Leonardo%20Mer%C3%A7on%20-%20Instituto%20%C3%9Altimos%20Ref%C3%BAgios%20(6).JPG": 'vinha-mercon',
+  "https://iema.es.gov.br/media/Unidades%20de%20Conserva%C3%A7%C3%A3o/DSC00098.JPG": 'ilhas-pedras',
+  "https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%286%29.jpg": 'ilhas-costoes',
+  "https://iema.es.gov.br/media/images/Iema_Tr%C3%AAs%20Ilhas_regras%20de%20uso%20%282%29.jpg": 'ilhas-placa',
+}
+const reduzida = (f) => (COPIAS[f.src] ? { ...f, src: `/passeio/fotos/${COPIAS[f.src]}.webp`, direta: true } : f)
 const obraDe = (id) => {
-  const p = [...PONTOS, ...TERRITORIOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
+  const achado = [...PONTOS, ...TERRITORIOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
+  const p = { ...achado, fotos: achado.fotos.map(reduzida) }
   return { ...p, src: p.fotos[0]?.src || null, credito: p.fotos[0]?.credito || '' }
 }
 
@@ -638,14 +654,14 @@ const MISSOES_MONTANHAS = [
     [ECO, 'Por que a mata perto das nascentes e cachoeiras é importante?', 'Protege a água e o solo', 'Faz a água ficar salgada', 'Impede a chuva de cair', 'Serve apenas de enfeite', 'A vegetação segura o solo e protege os cursos d’água.', 'Pense nas raízes.']],
   ['saobento',
     [PAISAGEM, 'Qual é o papel de uma igreja rural como esta na comunidade?', 'Reunir as pessoas e manter tradições', 'Substituir as lavouras da região', 'Servir de porto para os barcos', 'Impedir a visita de outras pessoas', 'É um lugar de encontro e de memória.', 'Pense em festas e encontros.']],
-  ['pernambuco',
-    [UC, 'O que fazer antes de ir a um lugar de acesso difícil?', 'Confirmar o caminho e as condições', 'Sair à noite sem avisar ninguém', 'Abrir uma estrada nova na mata', 'Contar somente com a sorte', 'Planejar evita acidentes e danos.', 'Pense em segurança.']],
-  ['bravin',
-    [ECO, 'Para onde a água da cachoeira segue?', 'Para as áreas mais baixas', 'Para o alto do morro', 'Para dentro das nuvens na hora', 'Ela fica parada no lugar', 'A água corre pela força da gravidade.', 'Água desce ou sobe?']],
-  ['morosini',
-    [UC, 'Qual atitude preserva o lugar em volta de um poço natural?', 'Levar o lixo de volta', 'Lavar roupa com sabão', 'Deixar restos de comida', 'Riscar as pedras', 'O lixo e o sabão poluem a água e prejudicam os animais.', 'Pense no que não deixa marcas.']],
   ['saojoao',
     [PAISAGEM, 'A aparência desta igreja se inspira em que construções?', 'Nas construções dos jesuítas', 'Nos arranha-céus modernos', 'Nas estações de trem', 'Nos galpões de fábrica', 'A arquitetura guarda referências da história.', 'Leia a descrição do ponto.']],
+  ['morosini',
+    [UC, 'Qual atitude preserva o lugar em volta de um poço natural?', 'Levar o lixo de volta', 'Lavar roupa com sabão', 'Deixar restos de comida', 'Riscar as pedras', 'O lixo e o sabão poluem a água e prejudicam os animais.', 'Pense no que não deixa marcas.']],
+  ['bravin',
+    [ECO, 'Para onde a água da cachoeira segue?', 'Para as áreas mais baixas', 'Para o alto do morro', 'Para dentro das nuvens na hora', 'Ela fica parada no lugar', 'A água corre pela força da gravidade.', 'Água desce ou sobe?']],
+  ['pernambuco',
+    [UC, 'O que fazer antes de ir a um lugar de acesso difícil?', 'Confirmar o caminho e as condições', 'Sair à noite sem avisar ninguém', 'Abrir uma estrada nova na mata', 'Contar somente com a sorte', 'Planejar evita acidentes e danos.', 'Pense em segurança.']],
 ]
 
 // [número guardado na sessão, nome, arquivo do mapa, missões]
