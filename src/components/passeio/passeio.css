@@ -50,6 +50,15 @@
 
 @media (max-width:600px){.ps .ps-zoom button.ps-tela span{display:none}.ps .ps-zoom button.ps-tela{width:44px;padding:0;font-size:20px}}
 
+/* início: só o mapa do Estado; a lista de circuitos abre ao entrar na cidade */
+.ps.ps-inicio{grid-template:"mapa" minmax(0,1fr) / 100%}.ps-inicio .ps-lado{display:none}.ps-inicio .ps-mapa{margin:10px}
+.ps .ps-mapa .ps-entrar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;white-space:nowrap;font-size:16px;padding:12px 22px}
+.ps .ps-mapa .ps-sair{position:absolute;left:12px;top:12px;z-index:2}
+.ps-recado{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:2;color:#3d2a1c}
+.ps-escolha{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:16px;background:#fbf0d2;color:#3d2a1c;border:3px double #6b4a2a;border-radius:14px;box-shadow:0 12px 40px #000a;text-align:center}
+.ps-escolha>b{font-size:1.5rem}.ps-escolha p{margin:0}.ps-escolha h4{margin:4px 0;color:#8a2f1d}
+.ps-escolha div{display:flex;flex-direction:column;gap:6px}.ps-escolha button small{display:block;color:#0b7a38;font-weight:700}
+
 /* celular e tela estreita: mapa em cima, painel embaixo com os pontos lado a lado */
 @media (max-width:860px) and (orientation:portrait){
   .ps{grid-template:"mapa" minmax(0,1fr) "lado" auto / 100%}
