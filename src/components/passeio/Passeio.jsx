@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { criarMapa } from './mapa'
+import { itens, posicoes } from '../../lib/retomada'
 import { distancias, longe, tempo, meio } from '../../lib/passeio'
 import { url } from './desenhos'
 import { Missao } from '../museu/Museu'
@@ -30,14 +31,41 @@ function Album({ fotos, inicio, titulo, fechar }) {
 
 const ler = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json() })
 
-export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendente, sair }) {
-  const sala = acervo.salaDe(aluno.ano, aluno.tri)
+const curto = (nome) => nome.split(' · ')[1]
+
+// Entrada: pergaminho, mapa do Estado, cidade e só então a escolha do circuito. Na sessão do professor as missões
+// são as do circuito da turma; os outros ficam como passeio livre. No teste, todos têm missões (nada é gravado).
+export default function Passeio(props) {
+  const { acervo, aluno, sair } = props
+  const teste = !sair
+  const [circuito, setCircuito] = useState(null)
+  const [abriu, setAbriu] = useState(false)
+  const [marcas, setMarcas] = useState({}) // teste: respostas de cada circuito
+  const escolher = (c) => { setAbriu(true); setCircuito(c) }
+  const vazio = '-'.repeat(10)
+  let dados = props
+  if (circuito !== null && teste) {
+    const m = marcas[circuito] || { feitas: vazio, retomada: vazio }
+    const anotar = (campo) => (i, certa) => setMarcas((x) => { const a = x[circuito] || { feitas: vazio, retomada: vazio }; return { ...x, [circuito]: { ...a, [campo]: a[campo].slice(0, i) + (certa ? '1' : '0') + a[campo].slice(i + 1) } } })
+    dados = { ...props, aluno: { ...aluno, tri: circuito, ...m }, missoes: acervo.missoesDe(aluno.ano, circuito, aluno.semente),
+      trilha: m.feitas.includes('-') ? [] : itens('passeio', aluno.ano, circuito, aluno.semente, m.feitas), responder: anotar('feitas'), retomar: anotar('retomada'),
+      pendente: () => posicoes('passeio', aluno.ano, circuito, m.feitas).find((i) => m.retomada[i] === '-') }
+  } else if (circuito !== null && circuito !== aluno.tri) {
+    dados = { ...props, livre: true, aluno: { ...aluno, tri: circuito, feitas: vazio, retomada: vazio }, missoes: [], trilha: [] }
+  }
+  return <Mapa key={circuito ?? 'inicio'} {...dados} circuito={circuito} abriu={abriu} escolher={escolher} daTurma={teste ? null : aluno.tri} aoAbrir={() => setAbriu(true)} />
+}
+
+function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendente, sair, livre, circuito, abriu, escolher, daTurma, aoAbrir }) {
+  const inicio = circuito === null // ainda no mapa do Estado, sem circuito escolhido
+  const sala = acervo.salaDe(aluno.ano, inicio ? 1 : aluno.tri)
+  const [escolha, setEscolha] = useState(false) // lista de circuitos da cidade
   const pontos = sala.obras.map(acervo.obraDe)
   const tela = useRef(null), mapa = useRef(null)
   const [erro, setErro] = useState(false)
   const [pronto, setPronto] = useState(false)
-  const [aberto, setAberto] = useState(false)
-  const [naCidade, setNaCidade] = useState(false)
+  const [aberto, setAberto] = useState(abriu)
+  const [naCidade, setNaCidade] = useState(!inicio)
   const [ponto, setPonto] = useState(null) // índice do ponto com a ficha aberta
   const [passo, setPasso] = useState(null) // ponto em que a trilha está (null: ainda não começou)
   const [dist, setDist] = useState([]) // metros desde o ponto anterior
@@ -54,7 +82,8 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     Promise.all([ler('/passeio/es.json'), ler(`/passeio/${sala.cenario}.json`)]).then(([es, cidade]) => {
       if (saiu) return
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
-      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: (i) => { setPonto(i); setPasso(i) }, aoVer: ver, aoMunicipio: setMunicipio })
+      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: inicio ? () => { setMunicipio(null); setEscolha(true) } : entrar, aoPonto: (i) => { setPonto(i); setPasso(i) }, aoVer: ver, aoMunicipio: setMunicipio })
+      if (!inicio) mapa.current.ver('cidade')
       setDist(distancias(cidade))
       setMeios(cidade.poi.map((_, i) => meio(cidade, i - 1, i)))
       setPronto(true)
@@ -63,7 +92,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   }, [])
 
   // tela cheia: esconde a lista (a ficha do ponto continua aparecendo) e, onde o aparelho permite, tira as barras do navegador
-  const [cheia, setCheia] = useState(false)
+  const [cheia, setCheia] = useState(() => Boolean(document.fullscreenElement))
   useEffect(() => {
     const saiu = () => { if (!document.fullscreenElement) setCheia(false) }
     document.addEventListener('fullscreenchange', saiu)
@@ -78,7 +107,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
 
   function fechar() { window.speechSynthesis?.cancel(); setAlbum(null); setPonto(null); setPergunta(null); setRetomada(false); setMunicipio(null) }
   function entrar() { fechar(); setNaCidade(true); mapa.current.ver('cidade') }
-  function voltar() { fechar(); setNaCidade(false); mapa.current.ver('es') }
+  function voltar() { fechar(); escolher(null) }
   function ir(i) { fechar(); setNaCidade(true); mapa.current.irPara(i) }
   function ver(i) { fechar(); setNaCidade(true); mapa.current.mostrar(i); setPonto(i) } // conhecer um local, sem andar
   const trilhar = () => ir(passo ?? 0)
@@ -98,7 +127,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const doPonto = p ? missoes.filter((m) => m.obra === p.id) : []
 
   return (
-    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}${cheia ? ' ps-cheia' : ''}${ponto === null && !fim && !msg ? ' ps-sem-ficha' : ''}`}>
+    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}${inicio ? ' ps-inicio' : ''}${cheia ? ' ps-cheia' : ''}${ponto === null && !fim && !msg ? ' ps-sem-ficha' : ''}`}>
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
@@ -107,6 +136,17 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
         </div>
+        {inicio && sair && aberto && <button className="ps-sair" onClick={sair}>Sair / próximo aluno</button>}
+        {inicio && msg && <p className="ps-aviso ps-recado" role="status">{msg}</p>}
+        {inicio && escolha && <div className="ps-escolha" role="dialog" aria-label="Circuitos de Guarapari">
+          <b>Guarapari</b>
+          <p>Escolha o circuito que você quer percorrer.</p>
+          {[['Cultura e natureza', (n) => !n.includes('Praias')], ['Praias', (n) => n.includes('Praias')]].map(([grupo, do_grupo]) => <div key={grupo}>
+            <h4>{grupo}</h4>
+            {acervo.galerias.filter(([, n]) => do_grupo(n)).map(([c, n]) => <button key={c} onClick={() => escolher(c)}>{curto(n)}{c === daTurma && <small>Missões da sua turma</small>}</button>)}
+          </div>)}
+          <button onClick={() => setEscolha(false)}>← Mapa do Estado</button>
+        </div>}
         {municipio && !naCidade && <div className="ps-mun">
           <b>{municipio.n}</b>
           {municipio.t && <p><i>Tombados:</i> {municipio.t}</p>}
@@ -120,12 +160,13 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
       <aside className="ps-lado">
         <div className="ps-titulo">
           <b>Passeio Capixaba</b>
+          {!inicio && <span>{curto(sala.nome)}</span>}
           <span>{aluno.aluno ? `${aluno.aluno} · ${aluno.turma} · ` : ''}{aluno.ano}º ano</span>
-          <span className="ps-nota">🏅 {certas} de 10</span>
+          <span className="ps-nota">{livre ? '🚶 Passeio livre' : `🏅 ${certas} de 10`}</span>
         </div>
         {msg && <p className="ps-aviso" role="status">{msg}</p>}
         {!p && <>
-          <div className="ps-acao">{naCidade ? <button onClick={voltar}>← Mapa do Estado</button> : <button className="ps-forte" onClick={entrar}>Entrar em {sala.nome}</button>}</div>
+          <div className="ps-acao"><button onClick={voltar}>← Trocar de circuito</button></div>
           {naCidade && <div className="ps-acao"><button className="ps-forte" onClick={trilhar}>{rotulo}</button></div>}
           <nav className="ps-pontos" aria-label="Pontos do passeio">{pontos.map((o, i) => {
             const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
@@ -184,9 +225,8 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
         {!aberto && <div className="ps-selo">
           <small>DUCAI apresenta</small>
           <h1>Passeio pelo<br />Patrimônio Capixaba</h1>
-          <h2 className="ps-trilha">{sala.nome.split(' · ')[1]}</h2>
           {erro ? <p role="alert">Não foi possível abrir o mapa. Confira a internet e recarregue a página.</p>
-            : <button disabled={!pronto} onClick={() => setAberto(true)} aria-label="Abrir o pergaminho"><span>{pronto ? 'ES' : '…'}</span></button>}
+            : <button disabled={!pronto} onClick={() => { setAberto(true); aoAbrir() }} aria-label="Abrir o pergaminho"><span>{pronto ? 'ES' : '…'}</span></button>}
           <em>{pronto ? 'Toque no selo para abrir o pergaminho' : 'Preparando o mapa...'}</em>
         </div>}
       </div>
