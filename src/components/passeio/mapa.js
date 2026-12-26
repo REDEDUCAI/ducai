@@ -9,15 +9,15 @@ function P(c, pts, fill, st, w) {
   if (fill) { c.fillStyle = fill; c.fill() }
   if (st) { c.strokeStyle = st; c.lineWidth = w || 1; c.stroke() }
 }
-function faixa(c, t, sub, x, y, f) {
+function faixa(c, t, sub, x, y, f, [papel, ponta, tinta] = ['#f6e7c1', '#b8955a', INK]) {
   c.save(); c.translate(x, y); c.scale(f, f); c.font = '700 17px Georgia,serif'; c.textAlign = 'center'
   const w = c.measureText(t).width / 2 + 14
   c.shadowColor = '#0005'; c.shadowBlur = 6; c.shadowOffsetY = 3
-  for (const d of [-1, 1]) P(c, [[d * (w - 4), -7], [d * (w + 18), -7], [d * (w + 10), 6], [d * (w + 18), 19], [d * (w - 4), 19]], '#b8955a', INK)
-  P(c, [[-w, -13], [w, -13], [w, 13], [-w, 13]], '#f6e7c1', INK, 1.3)
-  c.shadowColor = 'transparent'; c.strokeStyle = '#b8955a'; c.lineWidth = .8; c.strokeRect(-w + 3, -10, 2 * w - 6, 20)
-  c.fillStyle = INK; c.fillText(t, 0, 6)
-  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f6e7c1'; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
+  for (const d of [-1, 1]) P(c, [[d * (w - 4), -7], [d * (w + 18), -7], [d * (w + 10), 6], [d * (w + 18), 19], [d * (w - 4), 19]], ponta, tinta)
+  P(c, [[-w, -13], [w, -13], [w, 13], [-w, 13]], papel, tinta, 1.3)
+  c.shadowColor = 'transparent'; c.strokeStyle = ponta; c.lineWidth = .8; c.strokeRect(-w + 3, -10, 2 * w - 6, 20)
+  c.fillStyle = tinta; c.fillText(t, 0, 6)
+  if (sub) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = papel; c.strokeText(sub, 0, 31); c.fillText(sub, 0, 31) }
   c.restore()
   return [x - (w + 18) * f, y - 13 * f, x + (w + 18) * f, y + (sub ? 38 : 19) * f]
 }
@@ -39,12 +39,19 @@ function rosa(c, x, y, z) {
   c.fillStyle = INK; c.font = '700 15px Georgia,serif'; c.textAlign = 'center'; c.fillText('N', 0, -58); c.restore()
 }
 
-const CIDADES = [['Vitória', 'em breve', 'palacio'], ['Vila Velha', 'em breve', 'penha'], ['Guarapari', 'toque para entrar', 'igreja'], ['Anchieta', 'em breve', 'santuario']]
+const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'em breve']]
+// Cada trilha tem o seu mapa do Estado: desenhos das cidades, cores, título e o que aparece no mar
+const TEMAS = {
+  guarapari: { titulo: 'mapa do patrimônio cultural', cidades: ['palacio', 'penha', 'igreja', 'santuario'], mar: ['navio', 'navio', 'navio'], tintas: [], fita: ['#f6e7c1', '#b8955a', INK] },
+  'guarapari-natureza': { titulo: 'mapa dos patrimônios naturais', cidades: ['mangue', 'morro', 'tartaruga', 'garca'], mar: ['tartaruga', 'peixes', 'peixes'], tintas: [['soft-light', '#1f8a2e', .85], ['multiply', '#8fcf7a', .35]], fita: ['#eef3d2', '#5f8a3c', '#23421c'] },
+  'guarapari-praias': { titulo: 'mapa das praias', cidades: ['jangada', 'farol', 'guardasol', 'praia'], mar: ['veleiro', 'peixes', 'veleiro'], tintas: [['soft-light', '#ffb347', .75], ['overlay', '#19c3d6', .28]], fita: ['#fff3d6', '#2f9fb3', '#0f4d5c'] },
+}
 // posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
 const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
 
 export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
   const c = cv.getContext('2d')
+  const tema = TEMAS[personagem] || TEMAS.guarapari
   let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
   const dedos = new Map(); let arrasto = null
   const img = {}
@@ -74,6 +81,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
     prender()
     c.fillStyle = '#7aa0a2'; c.fillRect(0, 0, W, H)
     if (fundo.complete && fundo.naturalWidth) c.drawImage(fundo, ...S(0, 0), es.w * v.z, es.h * v.z)
+    for (const [modoCor, cor, forca] of tema.tintas) { c.globalCompositeOperation = modoCor; c.globalAlpha = forca; c.fillStyle = cor; c.fillRect(0, 0, W, H) }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1
     c.lineCap = c.lineJoin = 'round'
     for (const m of es.mun) { caminho(c, m.l.map((p) => S(...p))); c.strokeStyle = '#6b4a2a88'; c.lineWidth = .9; c.setLineDash([4, 3]); c.stroke() }
     c.setLineDash([])
@@ -89,15 +98,15 @@ export function criarMapa(cv, { es, cidade, fundo, personagem }, desenhos, { aoE
       if (v.z > .8) { c.font = 'italic 12px Georgia,serif'; c.lineWidth = 3; c.strokeStyle = '#f3e2b8cc'; c.strokeText(m.n, q[0], q[1] - 8); c.fillStyle = INK; c.fillText(m.n, q[0], q[1] - 8) }
     }
     const [vx, vy] = es.city[2]
-    for (const [dx, dy, k] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]]) figura('navio', ...S(vx + dx, vy + dy), 70 * z * k)
+    for (const [i, [dx, dy, k]] of [[300, 90, 1], [260, -330, .8], [200, 340, .9]].entries()) figura(tema.mar[i], ...S(vx + dx, vy + dy), 70 * z * k)
     areas = []
     es.city.forEach((p, i) => {
-      const [nome, sub, d] = CIDADES[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
+      const [nome, sub] = CIDADES[i], d = tema.cidades[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
       areas.push([nome, figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)],
-        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
+        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95, tema.fita)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
       c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
     })
-    faixa(c, 'ESPÍRITO SANTO', 'mapa do patrimônio', ...S(vx - 330, vy - 330), z * 1.35)
+    faixa(c, 'ESPÍRITO SANTO', tema.titulo, ...S(vx - 330, vy - 330), z * 1.35, tema.fita)
     rosa(c, ...S(vx + 370, vy + 250), z)
   }
 

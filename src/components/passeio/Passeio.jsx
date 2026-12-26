@@ -74,7 +74,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const doPonto = p ? missoes.filter((m) => m.obra === p.id) : []
 
   return (
-    <div className={'ps' + (aberto ? ' ps-aberto' : '')}>
+    <div className={`ps ps-${sala.cenario}${aberto ? ' ps-aberto' : ''}`}>
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
