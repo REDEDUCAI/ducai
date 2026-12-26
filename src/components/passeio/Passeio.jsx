@@ -61,6 +61,20 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     return () => { saiu = true; window.speechSynthesis?.cancel(); mapa.current?.fim() }
   }, [])
 
+  // tela cheia: esconde a lista (a ficha do ponto continua aparecendo) e, onde o aparelho permite, tira as barras do navegador
+  const [cheia, setCheia] = useState(false)
+  useEffect(() => {
+    const saiu = () => { if (!document.fullscreenElement) setCheia(false) }
+    document.addEventListener('fullscreenchange', saiu)
+    return () => document.removeEventListener('fullscreenchange', saiu)
+  }, [])
+  function telaCheia() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else if (!cheia) document.documentElement.requestFullscreen?.().catch(() => {})
+    setCheia(!cheia)
+    if (naCidade && ponto === null) setTimeout(() => mapa.current?.ver('cidade'), 400)
+  }
+
   function fechar() { window.speechSynthesis?.cancel(); setAlbum(null); setPonto(null); setPergunta(null); setRetomada(false); setMunicipio(null) }
   function entrar() { fechar(); setNaCidade(true); mapa.current.ver('cidade') }
   function voltar() { fechar(); setNaCidade(false); mapa.current.ver('es') }
@@ -79,10 +93,11 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const doPonto = p ? missoes.filter((m) => m.obra === p.id) : []
 
   return (
-    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}`}>
+    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}${cheia ? ' ps-cheia' : ''}${ponto === null && !fim && !msg ? ' ps-sem-ficha' : ''}`}>
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
+          <button className="ps-tela" onClick={telaCheia} aria-pressed={cheia}>{cheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}</button>
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
         </div>

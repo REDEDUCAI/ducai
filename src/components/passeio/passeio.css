@@ -6,7 +6,8 @@
 .ps button:disabled{opacity:.6;cursor:default}
 .ps button.ps-forte{background:linear-gradient(#b4472b,#8a2f1d);color:#fff3d6}
 .ps-zoom{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;flex-direction:column;gap:8px}
-.ps .ps-zoom button{width:44px;height:44px;border-radius:50%;font-size:22px;padding:0}
+.ps-zoom{align-items:flex-end}.ps .ps-zoom button{width:44px;height:44px;border-radius:50%;font-size:22px;padding:0}
+.ps .ps-zoom button.ps-tela{width:auto;border-radius:22px;font-size:14px;padding:0 14px}
 .ps-lado{grid-area:lado;display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto;min-height:0;margin-left:10px;background:#3b2a1c}
 .ps-titulo{display:flex;flex-direction:column;align-items:center;gap:2px;border-bottom:1px solid #d9bd8566;padding-bottom:8px;text-align:center}
 .ps-titulo b{font-size:1.35rem;letter-spacing:.02em}.ps-nota{font-size:1.1rem}
@@ -43,6 +44,9 @@
 .ps-selo button span{font:700 34px Georgia,serif;color:#f3c9a8;text-shadow:0 -1px 1px #3a0d07}
 @keyframes ps-pulsa{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.ps-folha{transition:visibility 0s}.ps .ps-selo button{animation:none}}
+
+/* em tela cheia o mapa ocupa tudo; a lista volta quando um ponto é aberto */
+.ps.ps-cheia.ps-sem-ficha{grid-template:"mapa" minmax(0,1fr) / 100%}.ps-cheia.ps-sem-ficha .ps-lado{display:none}.ps-cheia.ps-sem-ficha .ps-mapa{margin:10px}
 
 /* celular e tela estreita: mapa em cima, painel embaixo com os pontos lado a lado */
 @media (max-width:860px) and (orientation:portrait){
