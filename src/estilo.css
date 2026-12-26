@@ -585,6 +585,9 @@ td.baixa { color: #c0392b; font-weight: 700; }
 .lp2-hero-tela img { display: block; width: 100%; }
 .lp2-pontos { display: flex; gap: 6px; flex-shrink: 0; }
 .lp2-pontos button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.4); cursor: pointer; transition: background .2s, transform .2s; }
+/* área de toque maior que o ponto visível */
+.lp2-pontos button { position: relative; }
+.lp2-pontos button::after { content: ''; position: absolute; inset: -12px -3px; }
 .lp2-pontos button:hover { background: rgba(255,255,255,.8); transform: scale(1.2); }
 .lp2-pontos button.ativo { background: #7ee0d6; width: 22px; border-radius: 5px; }
 .lp2-janela { display: flex; gap: 6px; padding: 9px 12px; background: #eef2f7; }
