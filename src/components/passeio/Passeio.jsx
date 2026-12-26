@@ -39,6 +39,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   const [aberto, setAberto] = useState(false)
   const [naCidade, setNaCidade] = useState(false)
   const [ponto, setPonto] = useState(null) // índice do ponto com a ficha aberta
+  const [passo, setPasso] = useState(null) // ponto em que a trilha está (null: ainda não começou)
   const [dist, setDist] = useState([]) // metros desde o ponto anterior
   const [meios, setMeios] = useState([]) // trechos de mar
   const [municipio, setMunicipio] = useState(null)
@@ -53,7 +54,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
     Promise.all([ler('/passeio/es.json'), ler(`/passeio/${sala.cenario}.json`)]).then(([es, cidade]) => {
       if (saiu) return
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
-      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: setPonto, aoMunicipio: setMunicipio })
+      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: entrar, aoPonto: (i) => { setPonto(i); setPasso(i) }, aoVer: ver, aoMunicipio: setMunicipio })
       setDist(distancias(cidade))
       setMeios(cidade.poi.map((_, i) => meio(cidade, i - 1, i)))
       setPronto(true)
@@ -79,6 +80,9 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
   function entrar() { fechar(); setNaCidade(true); mapa.current.ver('cidade') }
   function voltar() { fechar(); setNaCidade(false); mapa.current.ver('es') }
   function ir(i) { fechar(); setNaCidade(true); mapa.current.irPara(i) }
+  function ver(i) { fechar(); setNaCidade(true); mapa.current.mostrar(i); setPonto(i) } // conhecer um local, sem andar
+  const trilhar = () => ir(passo ?? 0)
+  const rotulo = passo === null ? '▶ Começar a trilha' : `▶ Continuar a trilha (ponto ${passo + 1})`
   function ouvir(p) {
     const s = window.speechSynthesis; if (!s) return
     s.cancel(); const f = new SpeechSynthesisUtterance(`${p.titulo}. ${p.autor}. ${p.sobre} ${p.historia.join(' ')}`); f.lang = 'pt-BR'; s.speak(f)
@@ -98,6 +102,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
           <button className="ps-tela" onClick={telaCheia} aria-pressed={cheia}>{cheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}</button>
+          {cheia && naCidade && ponto === null && <button className="ps-tela" onClick={trilhar}>{rotulo}</button>}
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
         </div>
@@ -120,9 +125,10 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
         {msg && <p className="ps-aviso" role="status">{msg}</p>}
         {!p && <>
           <div className="ps-acao">{naCidade ? <button onClick={voltar}>← Mapa do Estado</button> : <button className="ps-forte" onClick={entrar}>Entrar em {sala.nome}</button>}</div>
+          {naCidade && <div className="ps-acao"><button className="ps-forte" onClick={trilhar}>{rotulo}</button></div>}
           <nav className="ps-pontos" aria-label="Pontos do passeio">{pontos.map((o, i) => {
             const r = missoes.filter((m) => m.obra === o.id).map((m) => feitas[m.id - 1])
-            return <button key={o.id} onClick={() => ir(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ')}</small></span></button>
+            return <button key={o.id} onClick={() => ver(i)}><img src={url(o.desenho)} alt="" /><span><b>{i + 1}. {o.titulo}</b>{dist[i] > 0 && <em className="ps-km">📏 {longe(dist[i])} do ponto {i} · {tempo(dist[i], meios[i])}</em>}<small>{r.map((f) => (f === '1' ? '●' : f === '0' ? '✕' : '○')).join(' ')}</small></span></button>
           })}</nav>
           {fim && <div className="ps-fim"><b>🎉 Passeio concluído: {certas} de 10!</b>
             {trilha.length > 0 && (falta.length ? aluno.aberta && <button onClick={abrirRetomada}>🔁 Trilha de Retomada</button>
@@ -147,8 +153,10 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}
             <button onClick={() => ouvir(p)}>🔊 Ouvir</button>
-            {ponto > 0 && <button onClick={() => ir(ponto - 1)}>⬅ Voltar</button>}
-            {ponto < pontos.length - 1 && <button onClick={() => ir(ponto + 1)}>Seguir ➜</button>}
+            {ponto === passo ? <>
+              {ponto > 0 && <button onClick={() => ir(ponto - 1)}>⬅ Voltar</button>}
+              {ponto < pontos.length - 1 && <button onClick={() => ir(ponto + 1)}>Seguir ➜</button>}
+            </> : <button onClick={trilhar}>{passo === null ? '▶ Começar a trilha no ponto 1' : rotulo}</button>}
             <button onClick={fechar}>Fechar</button>
           </div>
           <h4>📜 A história</h4>

@@ -53,7 +53,7 @@ const TEMAS = {
 // posição do desenho e da faixa de cada cidade em relação ao seu ponto, para não se cobrirem
 const DESVIO = [[-55, -25, -150, -20], [65, 5, 150, 10], [-5, -5, 115, 5], [-5, -5, 115, 25]]
 
-export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, desenhos, { aoEntrar, aoPonto, aoMunicipio }) {
+export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, desenhos, { aoEntrar, aoPonto, aoVer, aoMunicipio }) {
   const c = cv.getContext('2d')
   const tema = TEMAS[base(personagem)] || TEMAS.guarapari
   const muitos = cidade.poi.length > 6 ? .6 : 1
@@ -387,7 +387,17 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   let pedido = 0
   function pedir() { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; desenhar() }) }
 
-  function parar() { cancelAnimationFrame(quadro); andando = null }
+  // interrompe uma caminhada sem perder o lugar da trilha: quem estava andando volta ao ponto de onde saiu
+  function parar() {
+    cancelAnimationFrame(quadro)
+    if (andando && andando.s < 1) andando = andando.de === null ? null : { no: andando.de, p: cidade.poi[andando.de], t: 0, s: 1, lado: andando.lado }
+  }
+  // mostra um local sem mexer na trilha: o personagem fica onde está
+  function mostrar(i) {
+    if (modo !== 'cidade') ver('cidade'); else parar()
+    v.z = Math.max(v.z, (W < 600 ? .9 : 1.25) * (cidade.areas ? 1.6 : 1)); v.x = cidade.poi[i][0]; v.y = cidade.poi[i][1] - 40
+    prender(); desenhar()
+  }
   function ver(m) {
     parar(); modo = m
     if (m === 'es') {
@@ -411,14 +421,14 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   // Anda pelas ruas do ponto em que está até o ponto i e avisa quando chega. A velocidade é a mesma em qualquer aparelho.
   function irPara(i) {
     if (modo !== 'cidade') ver('cidade')
-    const de = andando ? andando.no : 0
+    parar()
+    const antes = andando ? andando.no : null, de = antes ?? 0
     let t = [cidade.poi[i]]
     if (i !== de) t = (i > de ? cidade.rota.slice(de, i) : cidade.rota.slice(i, de).reverse().map((x) => [...x].reverse())).flat()
-    cancelAnimationFrame(quadro)
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
     const falta = distancias(cidade).slice(Math.min(de, i) + 1, Math.max(de, i) + 1).reduce((a, b) => a + b, 0)
-    andando = { no: i, p: t[0], t: 0, s: 0, falta, meio: meio(cidade, de, i), lado: andando?.lado || 1 }
+    andando = { no: i, de: antes, p: t[0], t: 0, s: 0, falta, meio: meio(cidade, de, i), lado: andando?.lado || 1 }
     v.z = Math.max(v.z, (W < 600 ? .9 : 1.25) * (cidade.areas ? 1.6 : 1)); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const mar = noMar()
@@ -468,7 +478,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       aoMunicipio(perto[0] < 30 ? perto[1] : null)
     } else {
       const i = onde.findIndex((s, n) => { const l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
-      if (i >= 0) irPara(i)
+      if (i >= 0) aoVer(i) // tocar num local só abre a ficha dele
     }
   }
   cv.onpointercancel = (e) => { dedos.delete(e.pointerId) }
@@ -476,5 +486,5 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   fundo.onload = pedir
   const olho = new ResizeObserver(ajustar); olho.observe(cv)
   ajustar(); ver('es')
-  return { ver, irPara, zoom, fim: () => { vivo = false; parar(); olho.disconnect() } }
+  return { ver, irPara, mostrar, zoom, fim: () => { vivo = false; parar(); olho.disconnect() } }
 }
