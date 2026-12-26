@@ -24,6 +24,7 @@ test('Passeio: mapa, pontos, retomada e Aprendizagem', () => {
   const cidade = ler('passeio/guarapari.json')
   assert.equal(cidade.poi.length, passeio.salaDe(6, 1).obras.length)
   assert.equal(cidade.rota.length, cidade.poi.length - 1)
+  assert.equal(ler('passeio/es.json').mun.length, 78)
   assert.equal(itens('passeio', 7, 1, 'x', '0'.repeat(10)).length, 5)
   const r = registrosDaFeira([{ id: 's', jogo: 'passeio', ano: 7, tri: 1, criado_em: '2027-03-01', feira_participantes: [{ aluno_id: 'a', feitas: '1'.repeat(10) }] }])
   assert.ok(r.length > 0 && r.every((x) => x.texto.startsWith('Passeio Capixaba')))
