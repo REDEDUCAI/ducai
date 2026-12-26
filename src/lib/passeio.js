@@ -1,4 +1,4 @@
-// Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Trilha Cultural (Arte) e trilha Natural (Ciências e Geografia).
+// Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Trilha Cultural (Arte) e trilhas de Patrimônios Naturais e das Praias (Ciências e Geografia).
 // Fatos das missões: IPHAN (bens tombados no ES), Secult-ES (lista do Conselho Estadual de Cultura, 30/03/2023) e Decreto-Lei 25/1937.
 import { montar, ANOS } from './museu.js'
 
@@ -114,8 +114,8 @@ export const PONTOS = [
       materia(esb('aiease_1755723930534.jpg'), 'ES Brasil (foto do Tripadvisor)', 'O poço visto das pedras'),
     ] },
 ]
-// Segundo passeio: a natureza protegida. Nomes, leis e números vêm das fontes citadas em cada ponto.
-const NATUREZA = [
+// Trilha das Praias (fotos livres do Wikimedia Commons e relato do portal do Governo do ES)
+const PRAIAS = [
   { id: 'meaipe', titulo: 'Praia de Meaípe', autor: 'Antiga aldeia de pescadores', desenho: 'praia',
     sobre: 'Praia de ondas fracas e areia grossa, margeada por castanheiras.',
     historia: ['Meaípe nasceu como aldeia de pescadores. O mar tem ondas fracas, a areia é grossa e a orla é acompanhada por castanheiras.',
@@ -149,12 +149,6 @@ const NATUREZA = [
       foto('1/18/Praia_das_Castanheiras_by_Diego_Baravelli.jpg/960px-Praia_das_Castanheiras_by_Diego_Baravelli.jpg', 'Diego Baravelli', 'Piscinas naturais nas Castanheiras'),
       foto('0/01/Praia_das_Castanheiras.jpg/960px-Praia_das_Castanheiras.jpg', 'Gutoaz', 'Sombra das castanheiras', 'CC BY 4.0'),
     ] },
-  { id: 'concha', titulo: "Reserva Concha D'Ostra", autor: 'Reserva de Desenvolvimento Sustentável, Lei estadual 8.464/2007', desenho: 'mangue',
-    sobre: 'Manguezal e trechos de Mata Atlântica protegidos, onde comunidades tradicionais vivem da pesca e da coleta.',
-    historia: ['A reserva foi criada pela Lei estadual nº 8.464, de 2007, e tem cerca de 953 hectares. O manguezal funciona como berçário natural de peixes e crustáceos.',
-      'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
-    fonte: 'Governo do Espírito Santo e IEMA',
-    links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [] },
   { id: 'praiadomorro', titulo: 'Praia do Morro', autor: 'Cerca de 4 quilômetros de praia', desenho: 'praia',
     sobre: 'Praia extensa, de areia clara e fina, ao lado do Morro da Pescaria.',
     historia: ['A Praia do Morro tem cerca de 4 quilômetros, com areia clara, fina e solta.',
@@ -165,6 +159,16 @@ const NATUREZA = [
       foto('0/04/Praia_do_Morro.jpg/960px-Praia_do_Morro.jpg', 'Bruno Matos', 'Areia e mar na Praia do Morro', 'CC BY-SA 3.0'),
       foto('1/12/MarceloMoryan_PraiadoMorro_Guarapari_ES03_%2840733208525%29.jpg/960px-MarceloMoryan_PraiadoMorro_Guarapari_ES03_%2840733208525%29.jpg', 'Marcelo Moryan / MTur Destinos', 'A praia no verão, vista do alto', 'Domínio público'),
     ] },
+]
+
+// Segundo passeio: a natureza protegida. Nomes, leis e números vêm das fontes citadas em cada ponto.
+const NATUREZA = [
+  { id: 'concha', titulo: "Reserva Concha D'Ostra", autor: 'Reserva de Desenvolvimento Sustentável, Lei estadual 8.464/2007', desenho: 'mangue',
+    sobre: 'Manguezal e trechos de Mata Atlântica protegidos, onde comunidades tradicionais vivem da pesca e da coleta.',
+    historia: ['A reserva foi criada pela Lei estadual nº 8.464, de 2007, e tem cerca de 953 hectares. O manguezal funciona como berçário natural de peixes e crustáceos.',
+      'Pescadores artesanais, marisqueiros e catadores de caranguejo das comunidades de Lameirão, Kubitschek, Santa Margarida, Coroado e Camurugi dependem desse ambiente. A reserva busca unir a preservação ao sustento dessas famílias.'],
+    fonte: 'Governo do Espírito Santo e IEMA',
+    links: [['A reserva no portal do Governo do ES', 'https://www.es.gov.br/Noticia/reserva-de-desenvolvimento-sustentavel-concha-d-ostra-completa-19-anos-de-conservacao-ambiental']], fotos: [] },
   { id: 'pescaria', titulo: 'Morro da Pescaria', autor: 'Parque Natural Municipal de Guarapari', desenho: 'morro',
     sobre: 'Parque municipal na ponta da Praia do Morro, com mata, costões e pequenas praias.',
     historia: ['O Parque Natural Municipal Morro da Pescaria fica na Praia do Morro e é administrado pelo município. O plano de manejo, que organiza o cuidado e o uso do parque, foi aprovado pela Instrução Normativa nº 004/2019 da Secretaria Municipal de Meio Ambiente.',
@@ -213,7 +217,7 @@ const NATUREZA = [
     links: [['As Três Ilhas no portal do Governo do ES', 'https://www.es.gov.br/Noticia/arquipelago-das-tres-ilhas-em-guarapari-recebe-placas-de-sinalizacao-ambiental']], fotos: [] },
 ]
 const obraDe = (id) => {
-  const p = [...PONTOS, ...NATUREZA].find((x) => x.id === id)
+  const p = [...PONTOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
   return { ...p, src: p.fotos[0]?.src || null, credito: p.fotos[0]?.credito || '' }
 }
 
@@ -240,27 +244,40 @@ const UC = { 6: 'EF06GE11/ES', 7: 'EF07GE12/ES', 8: 'EF08CI16', 9: 'EF09CI13' }
 const PAISAGEM = { 6: 'EF06GE01/ES', 7: 'EF07GE11/ES', 8: 'EF08CI16', 9: 'EF09CI13' }
 
 const MISSOES_NATUREZA = [
-  ['meaipe',
-    [PAISAGEM, 'Meaípe nasceu como que tipo de lugar?', 'Uma aldeia de pescadores', 'Uma cidade industrial', 'Uma fazenda de gado', 'Uma vila de mineradores', 'O modo de vida ligado ao mar faz parte da paisagem.', 'Pense no que o mar oferece.']],
-  ['enseada',
-    [PAISAGEM, 'O que há no fundo do mar perto da Enseada Azul?', 'O naufrágio de um cargueiro', 'Um vulcão em atividade', 'Uma mina de carvão', 'Uma geleira antiga', 'É um navio alemão que afundou em 1942.', 'Leia a história do ponto.']],
-  ['areiapreta',
-    [ECO, 'O que se forma entre as pedras na maré baixa?', 'Piscinas naturais', 'Dunas de neve', 'Cachoeiras de rio', 'Campos de capim', 'A água fica presa entre as pedras e abriga peixinhos.', 'Pense no que sobra quando o mar recua.']],
   ['concha',
+    [ECO, 'O que funciona como berçário de peixes nessa reserva?', 'O manguezal', 'O deserto', 'A geleira', 'O asfalto', 'No mangue, filhotes de peixes e crustáceos encontram abrigo.', 'Pense nas raízes na água.'],
     [UC, 'O que significa desenvolvimento sustentável nessa reserva?', 'Usar sem destruir o ambiente', 'Pescar tudo de uma só vez', 'Aterrar o mangue e construir', 'Proibir as famílias de viver ali', 'A ideia é unir o sustento das famílias à preservação.', 'Pense no amanhã.']],
-  ['praiadomorro',
-    [PAISAGEM, 'Qual atitude evita que o lixo chegue ao mar?', 'Recolher o próprio lixo', 'Enterrar o lixo na areia', 'Deixar para a maré levar', 'Jogar atrás das pedras', 'O lixo na areia vai para o mar e prejudica os animais.', 'Pense no caminho da água.']],
   ['pescaria',
+    [UC, 'Quem administra o Parque do Morro da Pescaria?', 'O município de Guarapari', 'O governo de outro país', 'Uma escola de outra cidade', 'Os turistas de cada verão', 'É um Parque Natural Municipal.', 'Leia a linha abaixo do nome do ponto.'],
     [UC, 'Qual atitude preserva um parque natural?', 'Levar o lixo de volta', 'Levar conchas para casa', 'Abrir um atalho na mata', 'Alimentar os bichos soltos', 'Cuidar do patrimônio natural é tarefa de todos.', 'Pense no que não deixa marcas.']],
   ['setiba',
     [UC, 'O que é uma APA?', 'Área de Proteção Ambiental', 'Associação de Pintores e Artes', 'Área de Prédios Antigos', 'Arquivo Público de Anchieta', 'Na APA pode haver moradores, com regras de proteção.', 'A letra P é de proteção.']],
   ['vinha',
     [ECO, 'Que vegetação o Parque Paulo César Vinha protege?', 'A restinga', 'A caatinga', 'A geleira', 'O pampa', 'A restinga cresce nos terrenos arenosos junto ao mar.', 'Ela fica perto da praia.'],
-    [UC, 'Para que serve um parque estadual como este?', 'Proteger a vida e o ambiente', 'Construir prédios à beira-mar', 'Extrair areia para as obras', 'Criar gado perto das lagoas', 'Unidades de conservação protegem a biodiversidade.', 'Pense nas plantas e nos animais.']],
+    [UC, 'Para que serve um parque estadual como este?', 'Proteger a vida e o ambiente', 'Construir prédios à beira-mar', 'Extrair areia para as obras', 'Criar gado perto das lagoas', 'Unidades de conservação protegem a biodiversidade.', 'Pense nas plantas e nos animais.'],
+    [ECO, 'Que lagoa conhecida fica dentro do parque?', 'Lagoa de Caraís', 'Lagoa dos Patos', 'Lagoa Rodrigo de Freitas', 'Lagoa da Pampulha', 'A Lagoa de Caraís é um dos destaques do parque.', 'Leia a história do ponto.']],
   ['ilhas',
-    [ECO, 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.']],
+    [ECO, 'Qual atitude é proibida nas Três Ilhas?', 'Acampar e acender fogueira', 'Olhar a paisagem', 'Desenhar o que se vê', 'Fotografar o mar', 'Fogo e acampamento ameaçam as ilhas.', 'Pense no que pode queimar.'],
+    [UC, 'O que é um mergulho contemplativo?', 'Observar sem retirar nada', 'Pescar com arpão no fundo', 'Recolher conchas e corais', 'Riscar as pedras do fundo', 'Contemplar é olhar com atenção, sem mexer.', 'A palavra lembra observar.']],
 ]
 
-export const CIDADES = [[1, 'Guarapari · Trilha Cultural'], [2, 'Guarapari · Trilha Natural']]
-const porAno = Object.fromEntries(ANOS.flatMap((a) => [[`${a}-1`, ['Guarapari · Trilha Cultural', 'guarapari', MISSOES]], [`${a}-2`, ['Guarapari · Trilha Natural', 'guarapari-natureza', MISSOES_NATUREZA]]]))
+const MISSOES_PRAIAS = [
+  ['meaipe',
+    [PAISAGEM, 'Meaípe nasceu como que tipo de lugar?', 'Uma aldeia de pescadores', 'Uma cidade industrial', 'Uma fazenda de gado', 'Uma vila de mineradores', 'O modo de vida ligado ao mar faz parte da paisagem.', 'Pense no que o mar oferece.'],
+    [PAISAGEM, 'Como são as ondas e a areia de Meaípe?', 'Ondas fracas e areia grossa', 'Ondas gigantes e lama', 'Sem ondas e com neve', 'Ondas fortes e só pedras', 'O ponto conta como é o mar e a areia.', 'Leia a história do ponto.'],
+    [ECO, 'Que árvores acompanham a orla de Meaípe?', 'Castanheiras', 'Pinheiros', 'Cactos', 'Araucárias', 'As castanheiras dão sombra na orla.', 'O nome lembra um fruto.']],
+  ['enseada',
+    [PAISAGEM, 'O que há no fundo do mar perto da Enseada Azul?', 'O naufrágio de um cargueiro', 'Um vulcão em atividade', 'Uma mina de carvão', 'Uma geleira antiga', 'É um navio alemão que afundou em 1942.', 'Leia a história do ponto.'],
+    [ECO, 'Como é a água da Enseada Azul?', 'Muito cristalina', 'Sempre barrenta', 'Congelada', 'Doce como a de um rio', 'A água clara permite ver o fundo.', 'Pense no nome do lugar.'],
+    [PAISAGEM, 'Qual destas praias faz parte da Enseada Azul?', 'Bacutia', 'Setiba', 'Areia Preta', 'Meaípe', 'A Enseada Azul reúne Guaibura, Bacutia, Mucunã e Peracanga.', 'Leia a linha abaixo do nome do ponto.']],
+  ['areiapreta',
+    [ECO, 'O que se forma entre as pedras na maré baixa?', 'Piscinas naturais', 'Dunas de neve', 'Cachoeiras de rio', 'Campos de capim', 'A água fica presa entre as pedras e abriga peixinhos.', 'Pense no que sobra quando o mar recua.'],
+    [ECO, 'Que areia é famosa na Praia da Areia Preta?', 'A areia monazítica', 'A areia de gelo', 'A argila vermelha', 'O pó de carvão', 'É a principal praia de areia monazítica da cidade.', 'Leia a história do ponto.']],
+  ['praiadomorro',
+    [UC, 'Qual atitude evita que o lixo chegue ao mar?', 'Recolher o próprio lixo', 'Enterrar o lixo na areia', 'Deixar para a maré levar', 'Jogar atrás das pedras', 'O lixo na areia vai para o mar e prejudica os animais.', 'Pense no caminho da água.'],
+    [PAISAGEM, 'Qual é o tamanho aproximado da Praia do Morro?', 'Cerca de 4 quilômetros', 'Cerca de 40 quilômetros', 'Cerca de 40 metros', 'Cerca de 400 quilômetros', 'É uma praia extensa.', 'Dá para caminhar de ponta a ponta.']],
+]
+
+export const CIDADES = [[1, 'Guarapari · Trilha Cultural'], [2, 'Guarapari · Patrimônios Naturais'], [3, 'Guarapari · Trilha das Praias']]
+const porAno = Object.fromEntries(ANOS.flatMap((a) => [[`${a}-1`, ['Guarapari · Trilha Cultural', 'guarapari', MISSOES]], [`${a}-2`, ['Guarapari · Patrimônios Naturais', 'guarapari-natureza', MISSOES_NATUREZA]], [`${a}-3`, ['Guarapari · Trilha das Praias', 'guarapari-praias', MISSOES_PRAIAS]]]))
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }

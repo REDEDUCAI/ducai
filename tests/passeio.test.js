@@ -45,22 +45,24 @@ test('nenhuma foto se repete nos carrosséis', () => {
 const ciGe = [...ler('curriculo/CI.json'), ...ler('curriculo/GE.json')]
 
 test('Passeio: nenhuma foto se repete entre as duas trilhas', () => {
-  const todas = [1, 2].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
+  const todas = [1, 2, 3].flatMap((t) => passeio.salaDe(6, t).obras.flatMap((id) => passeio.obraDe(id).fotos.map((f) => decodeURIComponent(f.src).split('/').pop().replace(/^\d+px-/, ''))))
   assert.equal(new Set(todas).size, todas.length)
 })
 
-test('Passeio Natureza: pontos no mapa, 10 missões e história com fonte', () => {
-  const cidade = ler('passeio/guarapari-natureza.json')
+test('Passeio Natureza e Praias: pontos no mapa, 10 missões e história com fonte', () => {
+  for (const [tri, nome] of [[2, 'natureza'], [3, 'praias']]) {
+  const cidade = ler(`passeio/guarapari-${nome}.json`)
   for (const ano of [6, 7, 8, 9]) {
-    assert.equal(passeio.BANCO[`${ano}-2`].length, 10)
-    const sala = passeio.salaDe(ano, 2)
-    for (const h of passeio.habilidadesDe(ano, 2)) assert.ok(ciGe.some((x) => x.c === h && x.a.includes(ano)), `${h} ${ano}`)
+    assert.equal(passeio.BANCO[`${ano}-${tri}`].length, 10)
+    const sala = passeio.salaDe(ano, tri)
+    for (const h of passeio.habilidadesDe(ano, tri)) assert.ok(ciGe.some((x) => x.c === h && x.a.includes(ano)), `${h} ${ano}`)
     assert.equal(cidade.poi.length, sala.obras.length)
     assert.equal(cidade.rota.length, cidade.poi.length - 1)
     for (const p of sala.obras.map(passeio.obraDe)) assert.ok(p.historia.length === 2 && p.fonte)
-    for (const p of passeio.BANCO[`${ano}-2`]) {
+    for (const p of passeio.BANCO[`${ano}-${tri}`]) {
       assert.equal(new Set(p.slice(4, 8)).size, 4, p[3])
       assert.ok(p[4].length <= Math.max(...p.slice(5, 8).map((x) => x.length)) + 6, p[3])
     }
+  }
   }
 })
