@@ -42,8 +42,11 @@ function rosa(c, x, y, z) {
 }
 
 // as trilhas das praias (por região) usam o mesmo mapa, cores e personagem
-const base = (n = '') => n.replace(/(-praias)-.*/, '$1')
-const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'em breve']]
+// Anchieta usa os mesmos temas, cores e viajantes de Guarapari
+const base = (n = '') => n.replace(/^anchieta/, 'guarapari').replace(/(-praias)-.*/, '$1')
+const CIDADES = [['Vitória', 'em breve'], ['Vila Velha', 'em breve'], ['Guarapari', 'toque para entrar'], ['Anchieta', 'toque para entrar']]
+const COM_PASSEIO = ['Guarapari', 'Anchieta']
+const REGIOES_ANCHIETA = { sul: 'Praias Sul: Iriri', centro: 'Praias Centro', norte: 'Praias Norte: Ubu e Mãe-Bá' }
 const REGIOES = { sul: 'Praias Sul', centro: 'Praias Centro', pescaria: 'Norte 1: Pescaria e Cerca', norte: 'Norte 2: Adventistas e Perocão', setiba: 'Norte 3: Setiba e Caraís' }
 const curto = (n) => n.replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
 // Cada trilha tem o seu mapa do Estado: desenhos das cidades, cores, título e o que aparece no mar
@@ -125,7 +128,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   // As ruas e os prédios são desenhados uma vez só numa folha à parte; andar e arrastar só copiam a folha (fica suave)
   function preparar() {
     if (camada) return camada
-    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1]), ...(cidade.areas ? cidade.water.flat(2) : [])]
+    const pts = [...cidade.st.flatMap((s) => s[2]), ...cidade.bld.flatMap((b) => b[1]), ...(cidade.areas || cidade.junto ? cidade.water.flat(2) : [])]
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
     for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
     x0 -= 40; y0 -= 60; x1 += 40; y1 += 40
@@ -273,7 +276,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   }
   // título do mapa e rosa dos ventos, num canto livre
   function enfeites(ocupado) {
-    const t = REGIOES[personagem.split('-').pop()]
+    const t = (personagem.startsWith('anchieta') ? REGIOES_ANCHIETA : REGIOES)[personagem.split('-').pop()]
     if (!t) return
     const z = W < 600 ? .75 : 1.15
     c.font = '700 17px Georgia,serif'
@@ -294,7 +297,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   let onde = [] // onde cada ponto foi desenhado
   function espalhar() {
     const d = cidade.poi.map((p) => S(...p))
-    if (!cidade.areas) return d
+    if (!cidade.areas && !cidade.junto) return d
     for (let volta = 0; volta < 80; volta++) {
       let mexeu = false
       for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++) {
@@ -316,7 +319,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const { f, x0, y0, k } = preparar()
     c.fillStyle = praia ? '#d5e3a3' : cidade.areas ? '#cfdcA6' : '#e6d4a6'; c.fillRect(0, 0, W, H)
     c.drawImage(f, ...S(x0, y0), f.width / k * v.z, f.height / k * v.z)
-    if (praia) { // o mar continua além do fim dos dados, em cima e embaixo
+    if (praia && !cidade.cheio) { // o mar continua além do fim dos dados, em cima e embaixo
       const pts = cidade.water.flat(2), ys = pts.map((p) => p[1])
       for (const [fim, dy] of [[Math.max(...ys), 1], [Math.min(...ys), -1]]) {
         const borda = pts.filter((p) => Math.abs(p[1] - fim) < 2).map((p) => p[0])
@@ -326,7 +329,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         if (dy > 0) c.fillRect(sx, sy, W - sx, Math.max(0, H - sy)); else c.fillRect(sx, 0, W - sx, Math.max(0, sy))
       }
     }
-    if (cidade.areas && !cidade.serra) { // a leste o mapa termina no mar: continua o mar até a borda da tela
+    if (cidade.areas && !cidade.serra && !cidade.cheio) { // a leste o mapa termina no mar: continua o mar até a borda da tela
       const leste = S(Math.max(...cidade.water.flat(2).map((p) => p[0])), 0)[0] - 26
       if (leste < W) { c.fillStyle = MAR; c.fillRect(leste, 0, W - leste, H) }
       if (cidade.sul) { // e ao sul, onde o barco vai até o navio afundado
@@ -412,7 +415,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (cidade.porto) {
       const [x, y] = S(...cidade.porto)
       c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = '#b3261e'; c.stroke()
-      trechos.unshift([[[x, y], [x, y + 1]], '⚓ Embarque: Perocão'])
+      trechos.unshift([[[x, y], [x, y + 1]], `⚓ Embarque: ${cidade.cais || 'Perocão'}`])
     }
     for (const [linha, t] of trechos) {
       // a placa fica no meio do caminho (pelo comprimento)
@@ -541,7 +544,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         v = { x: Math.min(...xs) + (W / 2 - 34 - sobra) / z, y: (Math.min(...ys) + Math.max(...ys)) / 2 + (W < 600 ? 28 : 8) / z, z }
       } else if (cidade.areas) v = { x: v.x + 20, y: v.y + 60, z: Math.max(minimo(), Math.min(3, W / (Math.max(...xs) - Math.min(...xs) + 380), H / ((Math.max(...ys) - Math.min(...ys)) * .82 + 300))) }
       if (W < 600) { // celular: sobram as margens da escala (embaixo), dos botões (direita) e dos desenhos (em cima)
-        const [esq, dir, cima, baixo] = praia ? [28, 160, 56, 86] : [44, 74, cidade.serra ? 100 : 90, 86], a = achatar()
+        const [esq, dir, cima, baixo] = praia ? [28, 160, 56, 86] : [cidade.cheio && cidade.serra ? 66 : 44, 74, cidade.serra ? 100 : 90, 86], a = achatar()
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
         const z = Math.max(minimo(), Math.min(3, (W - esq - dir) / (x1 - x0 || 1), (H - cima - baixo) / ((y1 - y0) * a || 1)))
         v = { x: (x0 + x1) / 2 + (dir - esq) / 2 / z, y: (y0 + y1) / 2 - (cima - baixo) / 2 / (z * a), z }
@@ -592,7 +595,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   cv.onpointerdown = (e) => { dedos.set(e.pointerId, local(e)); arrasto = { andou: dedos.size > 1 ? 99 : 0 }; cv.setPointerCapture(e.pointerId) }
   cv.onpointermove = (e) => {
     const antes = dedos.get(e.pointerId)
-    if (!antes) { cv.style.cursor = modo === 'es' && cidadeEm(...local(e)) === 'Guarapari' ? 'pointer' : ''; return } // mãozinha só onde há passeio
+    if (!antes) { cv.style.cursor = modo === 'es' && COM_PASSEIO.includes(cidadeEm(...local(e))) ? 'pointer' : ''; return } // mãozinha só onde há passeio
     const p = local(e)
     if (dedos.size === 2) { // pinça para aproximar
       const o = [...dedos].find(([id]) => id !== e.pointerId)[1]
@@ -609,7 +612,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const [x, y] = local(e); arrasto = null
     if (modo === 'es') {
       const nome = cidadeEm(x, y)
-      if (nome === 'Guarapari') return aoEntrar()
+      if (COM_PASSEIO.includes(nome)) return aoEntrar(nome)
       if (nome) return // cidade ainda sem passeio: o toque não faz nada
       const perto = es.mun.filter((m) => !CIDADES.some((c) => c[0] === m.n)).map((m) => { const s = S(...m.c); return [Math.hypot(x - s[0], y - s[1]), m] }).sort((a, b) => a[0] - b[0])[0]
       aoMunicipio(perto[0] < 30 ? perto[1] : null)

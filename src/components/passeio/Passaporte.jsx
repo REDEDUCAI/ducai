@@ -21,7 +21,7 @@ export function useCarimbos(aluno) {
 export function Passaporte({ acervo, aluno, carimbos, circuito, fechar }) {
   const circuitos = acervo.galerias.map(([c, nome]) => {
     const ids = acervo.salaDe(aluno.ano, c).obras
-    return { c, nome: nome.split(' · ')[1], ids, feitos: ids.filter((id) => carimbos[id]).length }
+    return { c, cidade: nome.split(' · ')[0], nome: nome.split(' · ')[1], ids, feitos: ids.filter((id) => carimbos[id]).length }
   })
   const [certificado, setCertificado] = useState(() => circuitos.find((x) => x.c === circuito && x.feitos === x.ids.length) || null)
   return <div className="ps-passaporte" role="dialog" aria-modal="true" aria-label="Meu passaporte" onKeyDown={(e) => { if (e.key === 'Escape') fechar() }}>
@@ -31,14 +31,14 @@ export function Passaporte({ acervo, aluno, carimbos, circuito, fechar }) {
         <h2>Certificado</h2>
         <p>{aluno.aluno ? <><b>{aluno.aluno}</b>, da turma {aluno.turma},</> : <><b>Estudante</b></>} visitou os {certificado.ids.length} pontos do circuito</p>
         <h3>{certificado.nome}</h3>
-        <p>em Guarapari (ES).</p>
+        <p>em {certificado.cidade} (ES).</p>
         <p><small>{certificado.ids.map((id) => carimbos[id]).sort((a, b) => a.split('/').reverse().join().localeCompare(b.split('/').reverse().join())).pop()}</small></p>
         <MarcaDucai />
       </div> : <>
         <h2>🛂 Meu passaporte</h2>
         <p><small>Cada ponto que você abre ganha um carimbo. Os carimbos ficam só neste aparelho.</small></p>
         {circuitos.map((x) => <div key={x.c} className="ps-pass-linha">
-          <b>{x.nome}</b><span>{x.ids.map((id) => <i key={id} className={carimbos[id] ? 'ps-carimbo' : ''} title={acervo.obraDe(id).titulo} />)}</span><em>{x.feitos} de {x.ids.length}</em>
+          <b>{x.nome} <small>({x.cidade})</small></b><span>{x.ids.map((id) => <i key={id} className={carimbos[id] ? 'ps-carimbo' : ''} title={acervo.obraDe(id).titulo} />)}</span><em>{x.feitos} de {x.ids.length}</em>
           {x.feitos === x.ids.length && <button onClick={() => setCertificado(x)}>🎓 Certificado</button>}
         </div>)}
       </>}

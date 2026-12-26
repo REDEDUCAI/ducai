@@ -60,7 +60,7 @@ export default function Passeio(props) {
 function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendente, sair, livre, circuito, abriu, escolher, daTurma, aoAbrir }) {
   const inicio = circuito === null // ainda no mapa do Estado, sem circuito escolhido
   const sala = acervo.salaDe(aluno.ano, inicio ? 1 : aluno.tri)
-  const [escolha, setEscolha] = useState(false) // lista de circuitos da cidade
+  const [escolha, setEscolha] = useState(null) // cidade com a lista de circuitos aberta
   const pontos = sala.obras.map(acervo.obraDe)
   const tela = useRef(null), mapa = useRef(null)
   const [erro, setErro] = useState(false)
@@ -87,7 +87,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
     Promise.all([ler('/passeio/es.json'), ler(`/passeio/${sala.cenario}.json`)]).then(([es, cidade]) => {
       if (saiu) return
       const fundo = new Image(); fundo.src = '/passeio/es.webp'
-      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: inicio ? () => { setMunicipio(null); setEscolha(true) } : entrar, aoPonto: (i) => { setPonto(i); setPasso(i) }, aoVer: ver, aoMunicipio: setMunicipio })
+      mapa.current = criarMapa(tela.current, { es, cidade, fundo, personagem: sala.cenario, nomes: pontos.map((p) => p.titulo) }, pontos.map((p) => p.desenho), { aoEntrar: inicio ? (nome) => { setMunicipio(null); setEscolha(nome) } : entrar, aoPonto: (i) => { setPonto(i); setPasso(i) }, aoVer: ver, aoMunicipio: setMunicipio })
       if (!inicio) mapa.current.ver('cidade')
       setDist(distancias(cidade))
       setMeios(cidade.poi.map((_, i) => meio(cidade, i - 1, i)))
@@ -132,7 +132,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
   const doPonto = p ? missoes.filter((m) => m.obra === p.id) : []
 
   return (
-    <div className={`ps ps-${sala.cenario.replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}${inicio ? ' ps-inicio' : ''}${cheia ? ' ps-cheia' : ''}${ponto === null && !fim && !msg ? ' ps-sem-ficha' : ''}`}>
+    <div className={`ps ps-${sala.cenario.replace(/^anchieta/, 'guarapari').replace(/(-praias)-.*/, '$1')}${aberto ? ' ps-aberto' : ''}${inicio ? ' ps-inicio' : ''}${cheia ? ' ps-cheia' : ''}${ponto === null && !fim && !msg ? ' ps-sem-ficha' : ''}`}>
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
@@ -143,14 +143,14 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
         </div>
         {inicio && sair && aberto && <button className="ps-sair" onClick={sair}>Sair / próximo aluno</button>}
         {inicio && msg && <p className="ps-aviso ps-recado" role="status">{msg}</p>}
-        {inicio && escolha && <div className="ps-escolha" role="dialog" aria-label="Circuitos de Guarapari">
-          <b>Guarapari</b>
+        {inicio && escolha && <div className="ps-escolha" role="dialog" aria-label={`Circuitos de ${escolha}`}>
+          <b>{escolha}</b>
           <p>Escolha o circuito que você quer percorrer.</p>
           {[['Cultura e natureza', (n) => !n.includes('Praias')], ['Praias', (n) => n.includes('Praias')]].map(([grupo, do_grupo]) => <div key={grupo}>
             <h4>{grupo}</h4>
-            {acervo.galerias.filter(([, n]) => do_grupo(n)).map(([c, n]) => <button key={c} onClick={() => escolher(c)}>{curto(n)}{c === daTurma && <small>Missões da sua turma</small>}</button>)}
+            {acervo.galerias.filter(([, n]) => n.startsWith(`${escolha} ·`) && do_grupo(n)).map(([c, n]) => <button key={c} onClick={() => escolher(c)}>{curto(n)}{c === daTurma && <small>Missões da sua turma</small>}</button>)}
           </div>)}
-          <button onClick={() => setEscolha(false)}>← Mapa do Estado</button>
+          <button onClick={() => setEscolha(null)}>← Mapa do Estado</button>
         </div>}
         {municipio && !naCidade && <div className="ps-mun">
           <b>{municipio.n}</b>

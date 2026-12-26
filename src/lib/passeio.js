@@ -2,6 +2,7 @@
 // Fatos das missões: IPHAN (bens tombados no ES), Secult-ES (lista do Conselho Estadual de Cultura, 30/03/2023) e Decreto-Lei 25/1937.
 import { montar, ANOS } from './museu.js'
 import { local } from './imagensLivres.js'
+import { PONTOS_ANCHIETA, TRILHAS_ANCHIETA } from './passeioAnchieta.js'
 
 // desenho = ilustração do ponto (components/passeio/desenhos.js); historia e fonte = texto conferido em fontes públicas.
 // A ordem é a do caminho a pé, do sul para o norte.
@@ -462,7 +463,7 @@ const COPIAS = {
 }
 const reduzida = (f) => (COPIAS[f.src] ? { ...f, src: `/passeio/fotos/${COPIAS[f.src]}.webp`, direta: true } : f)
 const obraDe = (id) => {
-  const achado = [...PONTOS, ...TERRITORIOS, ...NATUREZA, ...PRAIAS].find((x) => x.id === id)
+  const achado = [...PONTOS, ...TERRITORIOS, ...NATUREZA, ...PRAIAS, ...PONTOS_ANCHIETA].find((x) => x.id === id)
   const p = { ...achado, fotos: achado.fotos.map(reduzida) }
   return { ...p, src: p.fotos[0]?.src || null, credito: p.fotos[0]?.credito || '' }
 }
@@ -673,6 +674,7 @@ const TRILHAS = [
   ['Guarapari · Praias Norte 2: Adventistas e Perocão', 'guarapari-praias-norte', MISSOES_NORTE],
   ['Guarapari · Praias Norte 3: Setiba e Caraís', 'guarapari-praias-setiba', MISSOES_SETIBA],
   ['Guarapari · Quilombos', 'guarapari-quilombos', MISSOES_QUILOMBOS], ['Guarapari · Montanhas', 'guarapari-montanhas', MISSOES_MONTANHAS],
+  ...TRILHAS_ANCHIETA, // números 10 a 16
 ]
 export const CIDADES = TRILHAS.map(([nome], i) => [i + 1, nome])
 const porAno = Object.fromEntries(ANOS.flatMap((a) => TRILHAS.map((t, i) => [`${a}-${i + 1}`, t])))
@@ -685,7 +687,7 @@ export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? comprimento(
 export const meio = (cidade, de, ate) => {
   const a = Math.min(de, ate), b = Math.max(de, ate), e = cidade.embarque
   if (!cidade.porto || b < e) return null
-  return a < e ? 'carro até Perocão e barco' : 'de barco'
+  return a < e ? `carro até ${cidade.cais || 'Perocão'} e barco` : 'de barco'
 }
 // Tempo estimado: trechos em metros a pé (cerca de 5 km/h); em quilômetros, de carro (cerca de 40 km/h). Até as ilhas se vai de barco.
 export const tempo = (m, meio) => meio || (m < 975 ? `${Math.max(1, Math.round(m / 80))} min a pé` : `${Math.max(2, Math.round(m / 670))} min de carro`)
