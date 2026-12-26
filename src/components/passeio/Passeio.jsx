@@ -153,6 +153,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
         {!aberto && <div className="ps-selo">
           <small>DUCAI apresenta</small>
           <h1>Passeio pelo<br />Patrimônio Capixaba</h1>
+          <h2 className="ps-trilha">{sala.nome.split(' · ')[1]}</h2>
           {erro ? <p role="alert">Não foi possível abrir o mapa. Confira a internet e recarregue a página.</p>
             : <button disabled={!pronto} onClick={() => setAberto(true)} aria-label="Abrir o pergaminho"><span>{pronto ? 'ES' : '…'}</span></button>}
           <em>{pronto ? 'Toque no selo para abrir o pergaminho' : 'Preparando o mapa...'}</em>
