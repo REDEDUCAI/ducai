@@ -20,6 +20,8 @@ export const PONTOS = [
     fonte: 'Governo do Estado do ES (es.gov.br) e jornal A Gazeta',
     fotos: [
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Radium-Hotel-Imagem-SeCult-ES.jpg', legenda: 'O Radium Hotel', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
+      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/ipatrimonio-Guarapari-Radium-Hotel.jpg', legenda: 'A fachada e a praça', credito: 'Foto: SECTUR (guarapari.es.gov.br), publicada no iPatrimônio', direta: true },
+      { src: 'https://es.senac.br/admin/data/dynamic/noticias/gallery/675/6752089.jpeg', legenda: 'Antes das obras de restauro', credito: 'Foto: Senac-ES (es.senac.br/noticias)', direta: true },
       antiga(37440, 'Antiga: a entrada do hotel'),
       antiga(37419, 'Antiga: o hotel e o jardim'),
       foto('b/b0/Radium_Hotel_-_Guarapari.jpg/960px-Radium_Hotel_-_Guarapari.jpg', 'Túllio F', 'Fachada, durante obras'),
