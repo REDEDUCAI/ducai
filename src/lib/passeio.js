@@ -64,7 +64,6 @@ export const PONTOS = [
       foto('3/3b/Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG/960px-Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG', 'Túllio F', 'Vista da rua'),
       antiga(37424, 'Antiga: a fachada e a torre'),
       { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Ru%C3%ADnas-da-Igreja-de-Guarapari-Imagem-SeCult-ES2.jpg', legenda: 'As ruínas', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
-      materia(virtual('30/m800-guaraparivirtual_64f8165273eee.jpg'), 'Guarapari Virtual', 'A torre das ruínas vista da rua'),
     ] },
   { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja',
     sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.',
