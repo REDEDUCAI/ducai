@@ -240,6 +240,18 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const p = cidade.poi[andando.no], parado = andando.p[0] === p[0] && andando.p[1] === p[1]
       viajante(parado ? onde[andando.no] : S(...andando.p), andando.t, andando.lado)
     }
+    escala()
+  }
+  // escala no canto do mapa, para mostrar o tamanho real dos caminhos
+  function escala() {
+    const porPx = (cidade.areas ? 8 : 1) / v.z // metros por pixel
+    const m = [5000, 2000, 1000, 500, 200, 100, 50, 20].find((n) => n / porPx <= 180) || 20, w = m / porPx
+    const x = 16, y = H - 16, t = m < 1000 ? `${m} m` : `${m / 1000} km`
+    c.font = '700 13px Georgia,serif'; c.textAlign = 'left'
+    c.fillStyle = '#fff6dce6'; c.fillRect(x - 8, y - 30, Math.max(w, c.measureText(t).width) + 16, 38)
+    c.strokeStyle = c.fillStyle = INK; c.lineWidth = 3; c.lineCap = 'butt'
+    c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y - 9); c.stroke()
+    c.fillText(t, x + 4, y - 14)
   }
   function viajante([x, y], t, lado = 1) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
