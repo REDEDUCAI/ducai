@@ -518,10 +518,9 @@ export const CIDADES = TRILHAS.map(([nome], i) => [i + 1, nome])
 const porAno = Object.fromEntries(ANOS.flatMap((a) => TRILHAS.map((t, i) => [`${a}-${i + 1}`, t])))
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }
 
-// Distâncias em linha reta entre os pontos. No mapa das trilhas de natureza e praias, 1 unidade = 8 m; no cultural, 1 m.
-// Com porto (trilha da natureza), a distância acompanha o caminho desenhado: estradas e, até as ilhas, o mar.
+// Distâncias medidas pelo percurso desenhado. No mapa das trilhas de natureza e praias, 1 unidade = 8 m; no cultural, 1 m.
 export const comprimento = (linha) => linha.slice(1).reduce((t, q, n) => t + Math.hypot(q[0] - linha[n][0], q[1] - linha[n][1]), 0)
-export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? comprimento(cidade.porto ? cidade.rota[i - 1] : [cidade.poi[i - 1], p]) * (cidade.areas ? 8 : 1) : 0))
+export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? comprimento(cidade.rota[i - 1]) * (cidade.areas ? 8 : 1) : 0))
 // Como se vai de um ponto a outro quando há trecho de mar: o embarque fica no caminho até o ponto `cidade.embarque`.
 export const meio = (cidade, de, ate) => {
   const a = Math.min(de, ate), b = Math.max(de, ate), e = cidade.embarque

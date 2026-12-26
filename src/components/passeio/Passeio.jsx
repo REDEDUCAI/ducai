@@ -150,7 +150,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
           </>}
           <p><b>{ponto + 1}. {p.titulo}</b><br /><i>{p.autor}</i></p>
           <p>{p.sobre}</p>
-          {dist[ponto + 1] > 0 && <p className="ps-km">📏 Daqui até {pontos[ponto + 1].titulo}: cerca de {longe(dist[ponto + 1])} {sala.cenario === 'guarapari-natureza' ? 'pelo caminho' : 'em linha reta'}, {tempo(dist[ponto + 1], meios[ponto + 1])}.</p>}
+          {dist[ponto + 1] > 0 && <p className="ps-km">📏 Daqui até {pontos[ponto + 1].titulo}: cerca de {longe(dist[ponto + 1])} pelo caminho, {tempo(dist[ponto + 1], meios[ponto + 1])}.</p>}
           {!aluno.aberta && <p>Esta sessão está encerrada.</p>}
           <div className="ps-linha">
             {doPonto.map((m, i) => { const f = feitas[m.id - 1]; return <button key={m.id} className={f === '-' ? 'ps-forte' : ''} disabled={f !== '-' || !aluno.aberta} onClick={() => { window.speechSynthesis?.cancel(); setPergunta(m) }}>{f === '-' ? '❓' : f === '1' ? '✅' : '❌'} Missão {i + 1}</button> })}

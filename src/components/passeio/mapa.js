@@ -198,7 +198,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
         if (sy < H) { c.fillStyle = '#84b6b6'; c.fillRect(sx, sy, W - sx, H - sy) }
       }
     }
-    if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
+    trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11]) // o percurso
     onde = espalhar()
     const altura = (i) => largPonto(i) * (img[desenhos[i]].naturalHeight || 1) / (img[desenhos[i]].naturalWidth || 1)
     const ocupado = [] // o que já está desenhado, para nenhum nome escrever por cima
@@ -257,23 +257,18 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (andando) { const [x, y] = S(...andando.p); ocupado.push([x - 30, y - 70, x + 30, y + 8]); if (andando.s < 1) ocupado.push([x - 160, y - 125, x + 160, y - 70]) }
     escala(ocupado)
   }
-  // traço entre um ponto e o seguinte, com o lugar da placa de distância onde não cubra nada
+  // o lugar de cada placa de distância, sobre o percurso e sem cobrir nada
   function distanciasNoMapa(ocupado) {
     const metros = distancias(cidade), placas = []
     c.lineCap = 'round'
-    // cada trecho é a linha a desenhar e o texto da placa; o das ilhas vai por terra até Perocão e de lá pelo mar
-    const trechos = []
+    // cada placa fica sobre o percurso; o trecho das ilhas vai por terra até Perocão e de lá pelo mar
+    const trechos = [], tela = (l) => l.map((p) => S(...p))
     for (let i = 1; i < onde.length; i++) {
-      if (!cidade.porto) { trechos.push([[onde[i - 1], onde[i]], longe(metros[i])]); continue }
-      const via = cidade.rota[i - 1], tela = (l) => l.map((p) => S(...p))
+      const via = cidade.rota[i - 1]
       if (!barco(i)) { trechos.push([tela(via), longe(metros[i])]); continue }
       if (i > cidade.embarque) { trechos.push([tela(via), `⛵ ${longe(metros[i])} de barco`]); continue }
       const terra = via.slice(0, -cidade.mar), mar = via.slice(-(cidade.mar + 1))
       trechos.push([tela(terra), `${longe(comprimento(terra) * 8)} de carro`], [tela(mar), `⛵ ${longe(comprimento(mar) * 8)} de barco`])
-    }
-    for (const [linha] of trechos) { 
-      for (const [larg, cor] of [[6, '#fff'], [3, '#b3261e']]) { c.setLineDash([9, 8]); c.lineWidth = larg; c.strokeStyle = cor; caminho(c, linha); c.stroke() }
-      c.setLineDash([])
     }
     if (cidade.porto) {
       const [x, y] = S(...cidade.porto)

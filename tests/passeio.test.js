@@ -68,20 +68,12 @@ test('Passeio Natureza e Praias: pontos no mapa, 10 missões e história com fon
 })
 
 test('distâncias entre os pontos saem da escala do mapa', () => {
-  assert.equal(distancias({ poi: [[0, 0], [30, 40]] })[1], 50)
-  assert.equal(distancias({ poi: [[0, 0], [30, 40]], areas: [] })[1], 400)
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]], rota: [[[0, 0], [30, 40]]] })[1], 50)
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]], areas: [], rota: [[[0, 0], [30, 0], [30, 40]]] })[1], 560)
   assert.equal(longe(170), '150 m')
   assert.equal(longe(1240), '1,2 km')
   assert.equal(tempo(400), '5 min a pé')
   assert.equal(tempo(4000), '6 min de carro')
   assert.equal(tempo(4000, meio({ porto: [0, 0], embarque: 1 }, 0, 1)), 'carro até Perocão e barco')
   assert.equal(meio({ porto: [0, 0], embarque: 1 }, 1, 2), 'de barco')
-  assert.equal(distancias({ poi: [[0, 0], [100, 0]], porto: [0, 100], areas: [], rota: [[[0, 0], [0, 100], [100, 0]]] })[1], (100 + Math.hypot(100, 100)) * 8)
-})
-
-test('distâncias entre os pontos saem da escala do mapa', () => {
-  assert.equal(distancias({ poi: [[0, 0], [30, 40]] })[1], 50)
-  assert.equal(distancias({ poi: [[0, 0], [30, 40]], areas: [] })[1], 400)
-  assert.equal(longe(170), '150 m')
-  assert.equal(longe(1240), '1,2 km')
 })
