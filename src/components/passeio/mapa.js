@@ -1,4 +1,4 @@
-import { comprimento, distancias, longe, tempo } from '../../lib/passeio'
+import { comprimento, distancias, longe, tempo, meio } from '../../lib/passeio'
 import { VIAJANTES } from './viajantes'
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
 // Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
@@ -193,6 +193,10 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     if (cidade.areas) { // a leste o mapa termina no mar: continua o mar até a borda da tela
       const leste = S(Math.max(...cidade.water.flat(2).map((p) => p[0])), 0)[0] - 26
       if (leste < W) { c.fillStyle = '#84b6b6'; c.fillRect(leste, 0, W - leste, H) }
+      if (cidade.sul) { // e ao sul, onde o barco vai até o navio afundado
+        const [x0, , y] = cidade.sul, [sx, sy] = S(x0 + 30, y - 30)
+        if (sy < H) { c.fillStyle = '#84b6b6'; c.fillRect(sx, sy, W - sx, H - sy) }
+      }
     }
     if (andando) trilha(c, () => { for (const t of cidade.rota) { caminho(c, t.map((a) => S(...a))); c.stroke() } }, 5, [3, 11])
     onde = espalhar()
@@ -247,7 +251,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       const aqui = parado ? onde[andando.no] : S(...andando.p), navegando = parado ? barco(andando.no) : andando.mar
       viajante(navegando ? [aqui[0], aqui[1] - 8] : aqui, navegando ? 0 : andando.t, andando.lado)
       if (navegando) barquinho(aqui, andando.lado, andando.t)
-      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, barco(andando.no))}`, andando.mar ? 112 : 78)
+      if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, andando.meio)}`, andando.mar ? 112 : 78)
     }
     escala()
   }
@@ -261,6 +265,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       if (!cidade.porto) { trechos.push([[onde[i - 1], onde[i]], longe(metros[i])]); continue }
       const via = cidade.rota[i - 1], tela = (l) => l.map((p) => S(...p))
       if (!barco(i)) { trechos.push([tela(via), longe(metros[i])]); continue }
+      if (i > cidade.embarque) { trechos.push([tela(via), `⛵ ${longe(metros[i])} de barco`]); continue }
       const terra = via.slice(0, -cidade.mar), mar = via.slice(-(cidade.mar + 1))
       trechos.push([tela(terra), `${longe(comprimento(terra) * 8)} de carro`], [tela(mar), `⛵ ${longe(comprimento(mar) * 8)} de barco`])
     }
@@ -304,9 +309,9 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     }
     return placas
   }
-  const barco = (i) => Boolean(cidade.porto) && i === cidade.poi.length - 1 // Três Ilhas
+  const barco = (i) => Boolean(cidade.porto) && i >= cidade.embarque // das Três Ilhas em diante
   // pontos do caminho que ficam no mar (o fim do último trecho)
-  const noMar = () => new Set(cidade.porto ? cidade.rota.at(-1).slice(-(cidade.mar + 1)).map(String) : [])
+  const noMar = () => new Set(cidade.porto ? [...cidade.rota[cidade.embarque - 1].slice(-(cidade.mar + 1)), ...cidade.rota.slice(cidade.embarque).flat()].map(String) : [])
   // escuna de dois mastros, vista de lado, com a proa para onde vai
   function barquinho([x, y], lado, t) {
     const forma = (pts, cor) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.fillStyle = cor; c.fill(); c.stroke() }
@@ -341,7 +346,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const i = indo ? andando.no : andando ? andando.no + 1 : 1
     if (i >= cidade.poi.length) return 'Você está no último ponto'
     const m = indo ? andando.falta : metros[i]
-    return `${andando ? 'Até o' : 'Do ponto 1 ao'} ponto ${i + 1}: ${longe(indo ? m * (1 - andando.s) : m)} · ${tempo(m, barco(i))}`
+    return `${andando ? 'Até o' : 'Do ponto 1 ao'} ponto ${i + 1}: ${longe(indo ? m * (1 - andando.s) : m)} · ${tempo(m, indo ? andando.meio : meio(cidade, i - 1, i))}`
   }
   // escala no canto do mapa, para mostrar o tamanho real dos caminhos
   function escala() {
@@ -400,7 +405,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const dist = t.map((p, n) => (n ? Math.hypot(p[0] - t[n - 1][0], p[1] - t[n - 1][1]) : 0)).map((((s) => (d) => (s += d))(0)))
     const total = dist[dist.length - 1], dura = Math.min(7, Math.max(.01, total / 110)) // segundos
     const falta = distancias(cidade).slice(Math.min(de, i) + 1, Math.max(de, i) + 1).reduce((a, b) => a + b, 0)
-    andando = { no: i, p: t[0], t: 0, s: 0, falta, lado: andando?.lado || 1 }
+    andando = { no: i, p: t[0], t: 0, s: 0, falta, meio: meio(cidade, de, i), lado: andando?.lado || 1 }
     v.z = Math.max(v.z, (W < 600 ? .9 : 1.25) * (cidade.areas ? 1.6 : 1)); v.x = t[0][0]; v.y = t[0][1] - 40
     let ini = 0
     const mar = noMar()

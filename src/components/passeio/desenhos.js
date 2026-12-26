@@ -135,6 +135,13 @@ const mergulho = svg(150, 112, chao(75, 104, 70)
   + '<path d="M78 66q14-4 26 4" stroke="#f4ecd9" stroke-width="7" fill="none"/><circle cx="73" cy="64" r="6" fill="#a9714b"/><path d="M104 70l12 2m-12-2l10 9" stroke="#f4ecd9" stroke-width="3" fill="none"/><circle cx="66" cy="52" r="2.5" fill="none" stroke="#f4ecd9"/><circle cx="61" cy="44" r="1.8" fill="none" stroke="#f4ecd9"/>'
   + '<path d="M14 100q4-18 0-28m12 28q-4-12 2-22m98 22q-5-16 2-30" fill="none" stroke="#8fbf6a" stroke-width="3"/>')
 
+const naufragio = svg(150, 112, chao(75, 104, 70)
+  + '<rect x="6" y="14" width="138" height="88" rx="14" fill="url(#az)"/><path d="M6 24q17-7 34 0t34 0t34 0t36 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>'
+  + '<g transform="rotate(-9 75 80)"><path d="M20 70l16 24h76l20-28-26 6-8-4-10 6z" fill="#7a5a45" stroke="#3b2a1f" stroke-width="2"/><path d="M84 72V52h22v18M58 72V38m-10 12h20" fill="none" stroke="#3b2a1f" stroke-width="4"/>'
+  + [46, 62, 78, 94].map((x) => `<circle cx="${x}" cy="82" r="3" fill="#24485a"/>`).join('') + '</g>'
+  + [[24, 42, '#f7dc92'], [112, 40, '#c8643c'], [96, 30, '#f7dc92']].map(([x, y, c]) => `<path d="M${x} ${y}q9-9 18 0q-9 9-18 0zM${x} ${y}l-7-5v10z" fill="${c}"/>`).join('')
+  + '<path d="M14 100q4-18 0-28m114 28q-5-16 2-30" fill="none" stroke="#8fbf6a" stroke-width="3"/>')
+
 // Símbolos das trilhas dos Patrimônios Naturais e das Praias no mapa do Estado
 const onda = (y) => `<path d="M16 ${y}q10-6 20 0t20 0t20 0t20 0t20 0t20 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>`
 const tartaruga = svg(150, 112, chao(75, 104, 62)
@@ -163,6 +170,6 @@ const jangada = svg(150, 112, chao(75, 104, 66) + mar(80, 142)
 const peixes = svg(90, 80, [[18, 24, '#f7dc92'], [46, 46, '#e8874f'], [14, 62, '#bfe3df']].map(([x, y, cor]) => `<path d="M${x} ${y}q14-13 30 0q-16 13-30 0zM${x} ${y}l-10-8v16z" fill="${cor}"/><circle cx="${x + 22}" cy="${y - 2}" r="1.6" fill="#3d2a1c" stroke="none"/>`).join(''))
 const veleiro = svg(90, 80, '<path d="M14 58h62q-8 12-20 12H30q-12 0-16-12z" fill="#2f9fb3"/><path d="M44 58V6" stroke-width="2" fill="none"/><path d="M46 8q28 22 30 44H46z" fill="url(#p)"/><path d="M41 14L18 52h23z" fill="#e2603b"/><path d="M2 74q8-5 16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#f4ecd9" stroke-width="2"/>')
 
-const FONTES = { tartaruga, garca, farol, guardasol, jangada, peixes, veleiro, mergulho, mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
+const FONTES = { tartaruga, garca, farol, guardasol, jangada, peixes, veleiro, mergulho, naufragio, mangue, morro, praia, lagoa, igreja, ruinas, radium, poco, penha, palacio, santuario, navio }
 export const url = (nome) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FONTES[nome])
 export const NOMES = Object.keys(FONTES)
