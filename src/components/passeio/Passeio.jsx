@@ -102,7 +102,7 @@ export default function Passeio({ acervo, aluno, missoes, trilha, msg, responder
       <div className="ps-mapa">
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
-          <button className="ps-tela" onClick={telaCheia} aria-pressed={cheia}>{cheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}</button>
+          <button className="ps-tela" onClick={telaCheia} aria-pressed={cheia} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'}>{cheia ? '✕' : '⛶'}<span> {cheia ? 'Sair da tela cheia' : 'Tela cheia'}</span></button>
           {cheia && naCidade && ponto === null && <button className="ps-tela" onClick={trilhar}>{rotulo}</button>}
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
