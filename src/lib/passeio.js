@@ -1,24 +1,68 @@
 // Passeio Capixaba: o estudante anda pelo mapa da cidade e responde nos pontos de patrimônio. Atividade de Arte.
 // Fatos das missões: IPHAN (bens tombados no ES), Secult-ES (lista do Conselho Estadual de Cultura, 30/03/2023) e Decreto-Lei 25/1937.
 import { montar, ANOS } from './museu.js'
-import { OBRAS_GALERIAS } from './galeriasObras.js'
 
-// desenho = ilustração do ponto (components/passeio/desenhos.js); foto = imagem de uso livre já usada no Roteiro Cultural.
+// desenho = ilustração do ponto (components/passeio/desenhos.js); historia e fonte = texto conferido em fontes públicas.
 // A ordem é a do caminho a pé, do sul para o norte.
+// fotos de uso livre do Wikimedia Commons, carregadas ao abrir a ficha
+const foto = (caminho, autor, legenda) => ({ src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + caminho, legenda, credito: `Foto: ${autor} · CC BY-SA 4.0 · Wikimedia Commons` })
+
 export const PONTOS = [
-  { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium', foto: null,
-    sobre: 'O prédio do Radium Hotel e o seu entorno são tombados pelo Conselho Estadual de Cultura do Espírito Santo. Entorno é a área em volta, que também recebe cuidado.' },
-  { id: 'ruinas', titulo: 'Ruínas da Igreja de Guarapari', autor: 'Tombadas pelo Estado (CEC), 11/1989', desenho: 'ruinas', foto: 'gua0',
-    sobre: 'Mesmo incompletas, as ruínas guardam marcas de outro tempo. Por isso o Conselho Estadual de Cultura decidiu protegê-las.' },
-  { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja', foto: 'gua2',
-    sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.' },
-  { id: 'poco', titulo: 'Poço dos Jesuítas', autor: 'Monumento histórico (Inventário Turístico do Estado, 2005)', desenho: 'poco', foto: null,
-    sobre: 'Perto da Praia da Fonte, o poço é coberto por uma cúpula branca. O inventário turístico do Estado o registra como monumento histórico.' },
+  { id: 'radium', titulo: 'Radium Hotel', autor: 'Tombado pelo Estado (CEC), 04/1998', desenho: 'radium',
+    sobre: 'O prédio do Radium Hotel e o seu entorno são tombados pelo Conselho Estadual de Cultura do Espírito Santo. Entorno é a área em volta, que também recebe cuidado.',
+    historia: [
+      'A construção começou em 1947. O plano era abrigar uma escola naval, mas o prédio virou um hotel de luxo, com cassino, inaugurado em 1953. Tinha 140 leitos e recebia visitantes de várias partes do país, numa época em que Guarapari ficava famosa pelas suas areias.',
+      'Com o tempo, o hotel entrou em decadência e o prédio foi fechado em 1992. Em 1998 ele foi tombado. Em 2025, o Governo do Estado assinou a ordem de serviço para restaurar o prédio e transformá-lo em um centro de inovação, tecnologia e cultura.',
+    ],
+    fonte: 'Governo do Estado do ES (es.gov.br) e jornal A Gazeta',
+    fotos: [
+      foto('b/b0/Radium_Hotel_-_Guarapari.jpg/960px-Radium_Hotel_-_Guarapari.jpg', 'Túllio F', 'Fachada, durante obras'),
+    ] },
+  { id: 'ruinas', titulo: 'Ruínas da Igreja de Guarapari', autor: 'Tombadas pelo Estado (CEC), 11/1989', desenho: 'ruinas',
+    sobre: 'Mesmo incompletas, as ruínas guardam marcas de outro tempo. Por isso o Conselho Estadual de Cultura decidiu protegê-las.',
+    historia: [
+      'Em 1677, o donatário da capitania, Francisco Gil de Araújo, começou a construir aqui uma igreja dedicada a Nossa Senhora da Conceição. Ela nunca foi concluída, porque um incêndio atingiu a obra. Restaram as paredes de pedra e o campanário, que é a torre dos sinos.',
+      'As pedras foram unidas com uma massa de barro, areia, conchas trituradas e óleo de baleia. Ao longo do tempo, o local serviu como cemitério, horta dos alunos da primeira escola da cidade e cadeia.',
+    ],
+    fonte: 'Secult-ES e Secretaria de Turismo do ES, reunidas também no iPatrimônio',
+    fotos: [
+      foto('9/98/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_frontal.jpg', 'José Luiz Pizzol', 'Vista de frente'),
+      foto('7/7a/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_lateral.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Vista_lateral.jpg', 'José Luiz Pizzol', 'Vista de lado'),
+      foto('c/c2/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Nave_central.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Nave_central.jpg', 'José Luiz Pizzol', 'Por dentro: a nave e o arco'),
+      foto('3/3f/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_da_torre.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_da_torre.jpg', 'José Luiz Pizzol', 'Detalhe da torre'),
+      foto('f/f3/Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg/960px-Ru%C3%ADnas_da_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_em_Guarapari._Detalhe_das_paredes_de_pedras.jpg', 'José Luiz Pizzol', 'As paredes de pedra'),
+      foto('3/3b/Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG/960px-Ru%C3%ADna_da_Igreja_de_Guarapari_-_Guarapari_-_20220113130117.JPG', 'Túllio F', 'Vista da rua'),
+    ] },
+  { id: 'conceicao', titulo: 'Antiga Matriz de Nossa Senhora da Conceição', autor: 'Tombada pelo IPHAN em 1970', desenho: 'igreja',
+    sobre: 'A igreja faz parte dos bens tombados pelo Instituto do Patrimônio Histórico e Artístico Nacional (IPHAN), órgão federal que cuida do patrimônio do Brasil.',
+    historia: [
+      'Em 1585, o padre José de Anchieta ergueu aqui uma capela dedicada a Santana, na antiga aldeia indígena que deu origem a Guarapari. Cerca de 170 anos depois, a igreja passou a homenagear Nossa Senhora da Conceição.',
+      'Quando os jesuítas foram expulsos, por volta de 1760, a igreja ficou abandonada. Foi restaurada em 1880 e, em 1972, ganhou novo telhado, forros e pintura. Em 1970 o IPHAN a tombou como patrimônio do Brasil.',
+    ],
+    fonte: 'IBGE (histórico de Guarapari), IPHAN e Secult-ES, reunidas também no iPatrimônio',
+    fotos: [
+      foto('c/c2/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg', 'José Luiz Pizzol', 'Fachada e cruzeiro'),
+      foto('7/77/Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg/960px-Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg', 'Diegojavarinivix', 'A frente da igreja'),
+      foto('2/20/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_fronto-lateral_direita.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_fronto-lateral_direita.jpg', 'José Luiz Pizzol', 'Vista de lado, com a torre'),
+      foto('2/28/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20220113130405.JPG/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20220113130405.JPG', 'Túllio F', 'A igreja vista da praça'),
+      foto('b/b0/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20220113131242.JPG/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20220113131242.JPG', 'Túllio F', 'Por dentro: a nave'),
+      foto('7/7a/Altar_mor_da_antiga_Matriz_de_Guarapari.jpg/960px-Altar_mor_da_antiga_Matriz_de_Guarapari.jpg', 'Diegojavarinivix', 'O altar-mor'),
+      foto('d/d6/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg', 'José Luiz Pizzol', 'Painel de azulejos'),
+      foto('f/fd/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg', 'YASouza', 'Placa de patrimônio na parede'),
+    ] },
+  { id: 'poco', titulo: 'Poço dos Jesuítas', autor: 'Monumento histórico do século XVI, em processo de tombamento', desenho: 'poco',
+    sobre: 'Perto da Praia da Fonte, o poço é coberto por uma cúpula branca.',
+    historia: [
+      'Os jesuítas construíram poços para guardar água na antiga aldeia. Este é o único que restou, erguido no século XVI, na encosta do Morro do Atalaia, junto à Praia da Fonte. É coberto por uma cúpula de pedras unidas com barro, areia, conchas trituradas e óleo de baleia.',
+      'A população usava a água para cozinhar, lavar roupas e louças e até tomar banho, principalmente quando faltava água na cidade. O poço está em processo de tombamento, ou seja, ainda não é um bem tombado.',
+    ],
+    fonte: 'Secult-ES e Prefeitura de Guarapari, reunidas no iPatrimônio',
+    fotos: [
+    ] },
 ]
 const obraDe = (id) => {
   const p = PONTOS.find((x) => x.id === id)
-  const f = p.foto && OBRAS_GALERIAS[p.foto]
-  return { ...p, src: f ? f[5] : null, credito: f ? f[6] + ' · Wikimedia Commons' : '' }
+  return { ...p, src: p.fotos[0]?.src || null, credito: p.fotos[0]?.credito || '' }
 }
 
 const MISSOES = [
