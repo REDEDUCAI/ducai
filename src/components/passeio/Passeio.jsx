@@ -137,7 +137,7 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
         <canvas ref={tela} aria-label={naCidade ? `Mapa das ruas de ${sala.nome}` : 'Mapa do patrimônio capixaba'} />
         <div className="ps-zoom">
           <button className="ps-tela" onClick={telaCheia} aria-pressed={cheia} aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'}>{cheia ? '✕' : '⛶'}<span> {cheia ? 'Sair da tela cheia' : 'Tela cheia'}</span></button>
-          {cheia && naCidade && ponto === null && <button className="ps-tela" onClick={trilhar}>{rotulo}</button>}
+          {cheia && naCidade && ponto === null && <button className="ps-tela" onClick={trilhar} aria-label={rotulo.slice(2)}>▶<span>{rotulo.slice(1)}</span></button>}
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
         </div>
