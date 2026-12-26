@@ -457,18 +457,18 @@ const MISSOES = [
     ['34', 'O que significa tombar um prédio como este?', 'Protegê-lo contra a destruição', 'Derrubá-lo para fazer outro', 'Vendê-lo para quem pagar mais', 'Fechá-lo para sempre ao povo', 'Tombar é proteger por lei um bem de valor cultural.', 'No patrimônio, tombar não é derrubar.']],
   ['ruinas',
     ['34', 'Por que preservar ruínas como estas?', 'São marcas da história do lugar', 'Servem para guardar entulho', 'Precisam virar estacionamento', 'Não dizem nada sobre o passado', 'Mesmo incompletas, guardam memória.', 'O que as paredes contam?']],
+  ['conceicao',
+    ['34', 'Em que ano o IPHAN tombou esta igreja?', 'Em 1970', 'Em 1500', 'Em 1888', 'Em 2020', 'Ela consta na lista do IPHAN de bens tombados no Espírito Santo.', 'Foi no século XX.'],
+    ['31', 'Por que uma igreja antiga interessa a toda a comunidade?', 'Guarda memórias da vida do lugar', 'Serve apenas para enfeitar a rua', 'Interessa só a quem frequenta missa', 'Vale só pelo preço do terreno', 'O patrimônio liga a arte e a construção à vida das pessoas.', 'Pense nas histórias dos moradores.']],
   ['gruta',
     ['34', 'O que a Gruta de Sant\'Ana é para o município?', 'Um patrimônio afetivo', 'Um prédio da Prefeitura', 'Uma escola antiga', 'Um mercado de peixe', 'É um bem que a comunidade reconhece pelo afeto e pela devoção.', 'Leia a linha abaixo do nome.']],
   ['casacultura',
     ['34', 'O que funcionava no térreo do sobrado citado em 1881?', 'A cadeia', 'A escola', 'O hospital', 'O mercado', 'A Câmara ficava em cima e a cadeia, embaixo.', 'Leia a história do ponto.'],
     ['31', 'Que uso cultural a Casa da Cultura já teve?', 'Abrigou o Museu Histórico Municipal', 'Foi o cassino do Radium Hotel', 'Serviu de estação de trem', 'Foi fábrica de redes', 'Um museu guarda e mostra a memória da cidade.', 'Pense em onde se guardam objetos antigos.']],
-  ['conceicao',
-    ['34', 'Em que ano o IPHAN tombou esta igreja?', 'Em 1970', 'Em 1500', 'Em 1888', 'Em 2020', 'Ela consta na lista do IPHAN de bens tombados no Espírito Santo.', 'Foi no século XX.'],
-    ['31', 'Por que uma igreja antiga interessa a toda a comunidade?', 'Guarda memórias da vida do lugar', 'Serve apenas para enfeitar a rua', 'Interessa só a quem frequenta missa', 'Vale só pelo preço do terreno', 'O patrimônio liga a arte e a construção à vida das pessoas.', 'Pense nas histórias dos moradores.']],
-  ['cemiterio',
-    ['31', 'Que história envolve a inauguração do cemitério?', 'A demora por falta de falecimentos', 'Um incêndio que destruiu o portão', 'Uma enchente que levou os muros', 'Uma disputa entre duas praias', 'Histórias contadas também são patrimônio da cidade.', 'Lembre do apelido Cidade Saúde.']],
   ['poco',
     ['31', 'Que forma tem a cobertura do Poço dos Jesuítas?', 'Uma cúpula arredondada', 'Um telhado reto de telhas', 'Uma torre alta e quadrada', 'Uma ponta fina de metal', 'A cobertura é uma cúpula, teto curvo como um sino.', 'Observe o desenho e compare as formas.']],
+  ['cemiterio',
+    ['31', 'Que história envolve a inauguração do cemitério?', 'A demora por falta de falecimentos', 'Um incêndio que destruiu o portão', 'Uma enchente que levou os muros', 'Uma disputa entre duas praias', 'Histórias contadas também são patrimônio da cidade.', 'Lembre do apelido Cidade Saúde.']],
 ]
 
 // Habilidade de Ciências ou de Geografia do ano do estudante (códigos das Orientações Curriculares 2026 da SEDU-ES)
