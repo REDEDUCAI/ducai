@@ -75,6 +75,8 @@ export const PONTOS = [
     links: [
       ['Foto rara na TV Guarapari (Instagram)', 'https://www.instagram.com/p/DVLV315gPuK/'],
       ['Poço dos Jesuítas no Guarapari Virtual', 'https://www.guaraparivirtual.com.br/33/poco-jesuitas'],
+      ['Poço dos Jesuítas na revista ES Brasil', 'https://esbrasil.com.br/poco-dos-jesuitas-testemunho-historico-no-centro-de-gurapari/'],
+      ['Praia da Fonte e o Poço, no perfil Dicas Guarapari (Instagram)', 'https://www.instagram.com/p/CyoDEuGOQR9/'],
       ['Fotos de visitantes no Tripadvisor', 'https://www.tripadvisor.com.br/Attraction_Review-g941641-d8604141-Reviews-Poco_dos_Jesuitas-Guarapari_State_of_Espirito_Santo.html'],
     ],
     fotos: [
