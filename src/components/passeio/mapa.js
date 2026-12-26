@@ -1,3 +1,4 @@
+import { distancias, longe } from '../../lib/passeio'
 import { VIAJANTES } from './viajantes'
 // Mapa do passeio desenhado em canvas, sem servidor de mapas. Ruas, prédios e litoral: © colaboradores do OpenStreetMap e
 // Overture Maps Foundation. Relevo: Terrain Tiles (AWS Open Data). Municípios: IBGE. Ilustrações originais da DUCAI.
@@ -198,6 +199,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const altura = (i) => largPonto(i) * (img[desenhos[i]].naturalHeight || 1) / (img[desenhos[i]].naturalWidth || 1)
     const ocupado = [] // o que já está desenhado, para nenhum nome escrever por cima
     onde.forEach(([x, y], i) => { const l = largPonto(i), alt = altura(i); ocupado.push([x - l / 2, y + 6 - alt, x + l / 2, y + 6], [x - 13, y - alt - 21, x + 13, y - alt + 5]) })
+    const placas = distanciasNoMapa(ocupado)
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
     for (const [nome, aneis] of cidade.areas || []) {
       // o nome fica no maior pedaço da área (não nas ilhotas) e só se couber inteiro; o ponto já nomeado não repete
@@ -236,22 +238,55 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       if (!caixa) continue
       ocupado.push(caixa); c.textAlign = 'left'; c.lineWidth = 3.5; c.strokeStyle = '#fff6dc'; c.strokeText(t, caixa[0], caixa[1] + 13); c.fillStyle = INK; c.fillText(t, caixa[0], caixa[1] + 13)
     }
+    for (const [x, y, t, w] of placas) { // as distâncias ficam por cima, bem visíveis
+      c.shadowColor = '#0007'; c.shadowBlur = 6; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, y - 13, w, 26, 13); c.fill(); c.shadowColor = 'transparent'
+      c.lineWidth = 2.5; c.strokeStyle = '#b3261e'; c.stroke(); c.fillStyle = '#7a1a14'; c.font = '700 15px Georgia,serif'; c.textAlign = 'center'; c.fillText(t, x, y + 5)
+    }
     if (andando) { // parado num ponto, o personagem fica junto do desenho dele
       const p = cidade.poi[andando.no], parado = andando.p[0] === p[0] && andando.p[1] === p[1]
       viajante(parado ? onde[andando.no] : S(...andando.p), andando.t, andando.lado)
     }
     escala()
   }
+  // traço entre um ponto e o seguinte, com o lugar da placa de distância onde não cubra nada
+  function distanciasNoMapa(ocupado) {
+    const metros = distancias(cidade), placas = []
+    c.lineCap = 'round'
+    for (let i = 1; i < onde.length; i++) {
+      const a = onde[i - 1], b = onde[i]
+      for (const [larg, cor] of [[6, '#fff'], [3, '#b3261e']]) { c.setLineDash([9, 8]); c.lineWidth = larg; c.strokeStyle = cor; caminho(c, [a, b]); c.stroke() }
+      c.setLineDash([])
+    }
+    for (let i = 1; i < onde.length; i++) {
+      const a = onde[i - 1], b = onde[i], t = longe(metros[i])
+      c.font = '700 15px Georgia,serif'
+      const w = c.measureText(t).width + 18, n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (a[1] - b[1]) / n, ny = (b[0] - a[0]) / n
+      let lugar
+      for (const fora of [0, 24, -24, 46, -46]) {
+        for (const f of [.5, .3, .7]) {
+          const x = a[0] + (b[0] - a[0]) * f + nx * fora, y = a[1] + (b[1] - a[1]) * f + ny * fora, r = [x - w / 2, y - 14, x + w / 2, y + 14]
+          if (x > w / 2 && x < W - w / 2 && y > 14 && y < H - 14 && !bate(r, ocupado)) { lugar = [x, y, fora, f]; ocupado.push(r); break }
+        }
+        if (lugar) break
+      }
+      if (!lugar) continue
+      const [x, y, fora, f] = lugar
+      if (fora) { c.lineWidth = 1.5; c.strokeStyle = '#b3261e'; caminho(c, [[x, y], [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]); c.stroke() }
+      placas.push([x, y, t, w])
+    }
+    return placas
+  }
   // escala no canto do mapa, para mostrar o tamanho real dos caminhos
   function escala() {
     const porPx = (cidade.areas ? 8 : 1) / v.z // metros por pixel
-    const m = [5000, 2000, 1000, 500, 200, 100, 50, 20].find((n) => n / porPx <= 180) || 20, w = m / porPx
-    const x = 16, y = H - 16, t = m < 1000 ? `${m} m` : `${m / 1000} km`
-    c.font = '700 13px Georgia,serif'; c.textAlign = 'left'
-    c.fillStyle = '#fff6dce6'; c.fillRect(x - 8, y - 30, Math.max(w, c.measureText(t).width) + 16, 38)
-    c.strokeStyle = c.fillStyle = INK; c.lineWidth = 3; c.lineCap = 'butt'
-    c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y - 9); c.stroke()
-    c.fillText(t, x + 4, y - 14)
+    const m = [5000, 2000, 1000, 500, 200, 100, 50, 20].find((n) => n / porPx <= 280) || 20, w = m / porPx
+    const x = 22, y = H - 20, t = `Escala: ${m < 1000 ? `${m} m` : `${m / 1000} km`}`
+    c.font = '700 18px Georgia,serif'; c.textAlign = 'left'
+    c.shadowColor = '#0007'; c.shadowBlur = 6; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - 12, y - 46, Math.max(w, c.measureText(t).width) + 24, 58, 10); c.fill(); c.shadowColor = 'transparent'
+    c.fillStyle = INK; c.fillText(t, x, y - 22)
+    c.lineCap = 'butt'
+    for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#f4d285' : INK; c.fillRect(x + w / 4 * i, y - 10, w / 4, 9) }
+    c.lineWidth = 1.5; c.strokeStyle = INK; c.strokeRect(x, y - 10, w, 9)
   }
   function viajante([x, y], t, lado = 1) {
     const passo = Math.sin(t * 11), sobe = Math.abs(Math.cos(t * 11)) * 2.5
