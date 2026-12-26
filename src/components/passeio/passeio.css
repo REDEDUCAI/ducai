@@ -48,6 +48,8 @@
 /* em tela cheia o mapa ocupa tudo; a lista volta quando um ponto é aberto */
 .ps.ps-cheia.ps-sem-ficha{grid-template:"mapa" minmax(0,1fr) / 100%}.ps-cheia.ps-sem-ficha .ps-lado{display:none}.ps-cheia.ps-sem-ficha .ps-mapa{margin:10px}
 
+@media (max-width:600px){.ps .ps-zoom button.ps-tela span{display:none}.ps .ps-zoom button.ps-tela{width:44px;padding:0;font-size:20px}}
+
 /* celular e tela estreita: mapa em cima, painel embaixo com os pontos lado a lado */
 @media (max-width:860px) and (orientation:portrait){
   .ps{grid-template:"mapa" minmax(0,1fr) "lado" auto / 100%}
