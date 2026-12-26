@@ -510,3 +510,7 @@ const TRILHAS = [
 export const CIDADES = TRILHAS.map(([nome], i) => [i + 1, nome])
 const porAno = Object.fromEntries(ANOS.flatMap((a) => TRILHAS.map((t, i) => [`${a}-${i + 1}`, t])))
 export const passeio = { ...montar('passeio', porAno, obraDe), galerias: CIDADES }
+
+// Distâncias em linha reta entre os pontos. No mapa das trilhas de natureza e praias, 1 unidade = 8 m; no cultural, 1 m.
+export const distancias = (cidade) => cidade.poi.map((p, i) => (i ? Math.hypot(p[0] - cidade.poi[i - 1][0], p[1] - cidade.poi[i - 1][1]) * (cidade.areas ? 8 : 1) : 0))
+export const longe = (m) => (m < 975 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`)

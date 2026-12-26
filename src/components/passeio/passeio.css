@@ -14,7 +14,7 @@
 .ps-pontos{display:flex;flex-direction:column;gap:8px}
 .ps .ps-pontos button{display:flex;align-items:center;gap:10px;text-align:left;font-weight:400}
 .ps-pontos img{width:62px;height:46px;object-fit:contain;flex:none}
-.ps-pontos span{display:flex;flex-direction:column;min-width:0}.ps-pontos small{color:#8a2f1d;font-size:.8rem}
+.ps-pontos span{display:flex;flex-direction:column;min-width:0}.ps-pontos small{color:#8a2f1d;font-size:.8rem}.ps-km{font-size:.8rem;font-style:italic;color:#4a3320}
 .ps-fim,.ps-aviso{background:#fbf0d2;color:#3d2a1c;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;margin:0}
 .ps-ficha{background:#fbf0d2;color:#3d2a1c;border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 24px #b8955a66}
 .ps-foto{width:100%;height:170px;object-fit:contain;border-radius:6px;background:#e9d6a5}

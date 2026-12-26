@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { passeio, PONTOS } from '../src/lib/passeio.js'
+import { passeio, PONTOS, distancias, longe } from '../src/lib/passeio.js'
 import { itens } from '../src/lib/retomada.js'
 import { registrosDaFeira } from '../src/lib/aprendizagemJogos.js'
 
@@ -65,4 +65,18 @@ test('Passeio Natureza e Praias: pontos no mapa, 10 missões e história com fon
     }
   }
   }
+})
+
+test('distâncias entre os pontos saem da escala do mapa', () => {
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]] })[1], 50)
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]], areas: [] })[1], 400)
+  assert.equal(longe(170), '150 m')
+  assert.equal(longe(1240), '1,2 km')
+})
+
+test('distâncias entre os pontos saem da escala do mapa', () => {
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]] })[1], 50)
+  assert.equal(distancias({ poi: [[0, 0], [30, 40]], areas: [] })[1], 400)
+  assert.equal(longe(170), '150 m')
+  assert.equal(longe(1240), '1,2 km')
 })
