@@ -64,6 +64,9 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   const muitos = cidade.poi.length > 6 ? .6 : 1
   const praia = base(personagem) === 'guarapari-praias'
   const MAR = praia ? '#3f9fb5' : '#84b6b6'
+  const urbano = !praia && !cidade.areas // mapa de ruas (centro): fundo claro e casario suave
+  const emSelos = urbano || (!praia && !!cidade.junto) // pontos juntos: cada um num selo redondo, sem sobreposição
+  const raio = () => (W < 600 ? 26 : 40)
   let W = 1, H = 1, dpr = 1, modo = 'es', v = { x: 0, y: 0, z: 1 }, andando = null, quadro = 0, vivo = true, camada = null
   const dedos = new Map(); let arrasto = null
   const img = {}
@@ -135,7 +138,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     const k = Math.min(W < 600 ? 1.6 : 2.1, 4000 / Math.max(x1 - x0, (y1 - y0) * .82))
     const f = document.createElement('canvas'); f.width = Math.ceil((x1 - x0) * k); f.height = Math.ceil((y1 - y0) * .82 * k)
     const g = f.getContext('2d'), T = (x, y) => [(x - x0) * k, (y - y0) * .82 * k]
-    g.fillStyle = praia ? '#d5e3a3' : cidade.areas ? '#cfdcA6' : '#efe1bd'; g.fillRect(0, 0, f.width, f.height)
+    g.fillStyle = praia ? '#d5e3a3' : cidade.areas ? '#cfdcA6' : '#f6efdc'; g.fillRect(0, 0, f.width, f.height)
     // grão de papel
     for (let i = 0; i < 26000; i++) { g.fillStyle = i % 2 ? '#a6854f14' : '#fffaf022'; g.fillRect((i * 7919) % f.width, (i * 104729) % f.height, 3 + (i % 5), 3 + (i % 3)) }
     const agua = () => { for (const aneis of cidade.water) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fill('evenodd'); g.stroke() } }
@@ -149,17 +152,24 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     for (const [, aneis] of cidade.areas || []) { g.beginPath(); for (const anel of aneis) { anel.forEach((a, i) => (i ? g.lineTo(...T(...a)) : g.moveTo(...T(...a)))); g.closePath() } g.fillStyle = '#6f9a4a99'; g.fill('evenodd'); g.strokeStyle = '#3f6b35'; g.lineWidth = 1.6 * k; g.stroke() }
     const larga = (t) => /primary|secondary|tertiary|trunk/.test(t), pe = (t) => /foot|path|steps|pedestr/.test(t)
     for (const passo of [0, 1]) for (const [tipo, , linha] of cidade.st) {
-      const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * k
+      const w = (larga(tipo) ? 13 : pe(tipo) ? 3 : 8) * k * (cidade.casas ? .45 : 1) // praias: rua fina, para o casario aparecer
       g.lineWidth = passo ? w : w + 2.6 * k; g.strokeStyle = passo ? (larga(tipo) ? '#f4d285' : pe(tipo) ? '#c4a265' : '#fdf6e3') : '#a98c5a'
       caminho(g, linha.map((a) => T(...a))); g.stroke()
     }
     const predios = cidade.bld.map(([h, anel]) => { const q = anel.map((a) => T(...a)); return [h, q, Math.max(...q.map((p) => p[1]))] }).sort((a, b) => a[2] - b[2])
     predios.forEach(([h, q], n) => {
-      const u = h * k * .9, topo = q.map((p) => [p[0], p[1] - u])
+      const u = h * k * (urbano ? .3 : .9), topo = q.map((p) => [p[0], p[1] - u])
+      if (urbano) { // casario suave: só dá a ideia das quadras, sem disputar com o percurso
+        q.forEach((p, i) => { const j = (i + 1) % q.length; P(g, [p, q[j], topo[j], topo[i]], '#d9cbac') })
+        P(g, topo, '#e9dec3', '#c7b592', .5 * k)
+        return
+      }
       P(g, q.map((p) => [p[0] + u * .55, p[1] + u * .12]), '#5b432622')
       q.forEach((p, i) => { const j = (i + 1) % q.length; P(g, [p, q[j], topo[j], topo[i]], p[0] < q[j][0] ? '#e3cba1' : '#b4946a', '#6f5437', .5 * k) })
       P(g, topo, h > 15 ? '#e8d7b4' : ['#c4694a', '#d08a5c', '#b55a41', '#d9b483', '#c97a50'][n % 5], '#6f4730', .7 * k)
     })
+    // praias: o casario perto do percurso, só o telhado, para reconhecer o lugar
+    for (const anel of cidade.casas || []) P(g, anel.map((q) => T(...q)), '#d98f6c', '#7d4a33', .4 * k)
     // nomes das ruas
     g.font = `italic ${Math.round(9 * k)}px Georgia,serif`; g.textAlign = 'center'
     const vistos = new Set()
@@ -297,6 +307,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
   let onde = [] // onde cada ponto foi desenhado
   function espalhar() {
     const d = cidade.poi.map((p) => S(...p))
+    if (emSelos) return selos(d)
     if (!cidade.areas && !cidade.junto) return d
     for (let volta = 0; volta < 80; volta++) {
       let mexeu = false
@@ -311,6 +322,38 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       if (!mexeu) break
     }
     return d
+  }
+  // selos: partem de um pouco acima do lugar e se afastam até não se tocarem, sem sair da tela nem ficar sob os botões
+  function selos(real) {
+    const R = raio(), folga = W < 600 ? 10 : 30, d = real.map(([x, y], i) => [x + i * 3, y - R - 12]) // no mesmo lugar, abrem na ordem dos números
+    const visto = real.map(([x, y]) => x > 0 && x < W && y > 0 && y < H)
+    for (let volta = 0; volta < 120; volta++) {
+      for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++) {
+        const dx = d[j][0] - d[i][0], dy = d[j][1] - d[i][1], dist = Math.hypot(dx, dy) || .1, falta = 2 * R + folga - dist
+        if (falta <= 0) continue
+        const m = falta / 2 + .3, ux = dist > .1 ? dx / dist : 1, uy = dist > .1 ? dy / dist : 0
+        d[i][0] -= ux * m; d[i][1] -= uy * m; d[j][0] += ux * m; d[j][1] += uy * m
+      }
+      d.forEach((p, i) => {
+        if (!visto[i]) return
+        p[0] = Math.max(R + 14, Math.min(W - R - 8, p[0])); p[1] = Math.max(R + 14, Math.min(H - R - (W < 600 ? 66 : 24), p[1]))
+        if (p[0] > W - R - 70 && p[1] > H - R - 185) p[0] = W - R - 70
+      })
+    }
+    return d
+  }
+  function selo(i, [x, y]) {
+    const R = raio(), atual = andando && andando.no === i, im = img[desenhos[i]]
+    c.shadowColor = '#0006'; c.shadowBlur = 8; c.shadowOffsetY = 3; c.fillStyle = atual ? '#ffe9a8' : '#fffdf6'
+    c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.shadowColor = 'transparent'; c.shadowOffsetY = 0
+    if (im.complete && im.naturalWidth) {
+      const prop = im.naturalHeight / im.naturalWidth, l = Math.min(R * 1.6, R * 1.6 / prop)
+      c.drawImage(im, x - l / 2, y - l * prop / 2, l, l * prop)
+    }
+    c.beginPath(); c.arc(x, y, R, 0, 7); c.lineWidth = 3; c.strokeStyle = '#8a2f1d'; c.stroke()
+    const n = W < 600 ? 11 : 14, nx = x - R * .75, ny = y - R * .75
+    c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(nx, ny, n, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke()
+    c.fillStyle = '#fff'; c.font = `700 ${n + 2}px Georgia,serif`; c.textAlign = 'center'; c.fillText(i + 1, nx, ny + n / 2 - 1)
   }
   const bate = (a, lista) => lista.some((r) => a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1])
 
@@ -342,7 +385,8 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     let marcas = null
     if (praia) { marcas = cartoesDasPraias(ocupado); onde = marcas.pinos } else onde = espalhar()
     const altura = (i) => largPonto(i) * (img[desenhos[i]].naturalHeight || 1) / (img[desenhos[i]].naturalWidth || 1)
-    if (!praia) onde.forEach(([x, y], i) => { const l = largPonto(i), alt = altura(i); ocupado.push([x - l / 2, y + 6 - alt, x + l / 2, y + 6], [x - 13, y - alt - 21, x + 13, y - alt + 5]) })
+    if (emSelos) { const R = raio(); for (const [x, y] of onde) ocupado.push([x - R - 6, y - R - 8, x + R, y + R]) }
+    else if (!praia) onde.forEach(([x, y], i) => { const l = largPonto(i), alt = altura(i); ocupado.push([x - l / 2, y + 6 - alt, x + l / 2, y + 6], [x - 13, y - alt - 21, x + 13, y - alt + 5]) })
     const placas = distanciasNoMapa(ocupado)
     if (praia) enfeites(ocupado)
     c.font = 'italic 700 13px Georgia,serif'; c.textAlign = 'center'
@@ -368,16 +412,27 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     }
     for (const i of ordem) {
       const q = onde[i], larg = largPonto(i)
+      if (emSelos) { selo(i, q); continue }
       figura(desenhos[i], q[0], q[1] + 6, larg)
       const y = q[1] - altura(i) - 8
       c.shadowColor = '#0006'; c.shadowBlur = 5; c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], y, 13, 0, 7); c.fill(); c.shadowColor = 'transparent'
       c.strokeStyle = '#f6e7c1'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '700 14px Georgia,serif'; c.textAlign = 'center'; c.fillText(i + 1, q[0], y + 5)
     }
     if (praia) desenharCartoes(marcas)
-    if (cidade.areas) for (const i of ordem) { // nomes: à direita, à esquerda, embaixo ou em cima
+    if (emSelos) for (const i of ordem) { // nome curto embaixo, em cima ou ao lado do selo, só onde couber
+      if (!nomes[i]) continue
+      const [x, y] = onde[i], R = raio(), t = nomes[i].replace(/ \(.*\)/, '').replace(/ (Angelina|e Igreja|e colônia|Nacional|de Anchieta|de Guarapari).*/, '').replace(/^(Antiga|Comunidade de) /, '').replace(/,.*/, '')
+      c.font = `700 ${W < 600 ? 11 : 14}px Georgia,serif`; const w = c.measureText(t).width + 12
+      const caixa = [[x - w / 2, y + R + 4], [x - w / 2, y - R - 22], [x + R + 6, y - 9], [x - R - 6 - w, y - 9]]
+        .map(([cx, cy]) => [cx, cy, cx + w, cy + 18]).find((r) => r[0] > 4 && r[2] < W - 4 && r[1] > 2 && r[3] < H - 2 && !bate(r, ocupado))
+      if (!caixa) continue
+      ocupado.push(caixa); c.fillStyle = '#fffdf6ee'; c.beginPath(); c.roundRect(caixa[0], caixa[1], w, 18, 9); c.fill()
+      c.lineWidth = 1; c.strokeStyle = '#8a2f1d'; c.stroke(); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(t, caixa[0] + w / 2, caixa[1] + (W < 600 ? 13 : 14))
+    }
+    if (cidade.areas && !emSelos) for (const i of ordem) { // nomes: à direita, à esquerda, embaixo ou em cima
       if (!nomes[i]) continue
       const [x, base] = onde[i], y = base - altura(i) - 8
-      const t = nomes[i].replace(/ \(.*\)/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
+      const t = nomes[i].replace(/ \(.*\)/, '').replace(/,.*/, '').replace(/^(Praia|Prainha) (d[aeo]s? )?/, '')
       c.font = 'italic 700 13px Georgia,serif'; const w = c.measureText(t).width
       const caixa = [[x + 17, y], [x - 17 - w, y], [x - w / 2, base + 18], [x - w / 2, y - 23]]
         .map(([cx, cy]) => [cx, cy - 9, cx + w, cy + 7]).find((r) => r[0] > 4 && r[2] < W - 4 && r[1] > 2 && r[3] < H - 2 && !bate(r, ocupado))
@@ -390,7 +445,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     }
     if (andando) { // parado num ponto, o personagem fica junto do desenho dele
       const p = cidade.poi[andando.no], parado = andando.p[0] === p[0] && andando.p[1] === p[1]
-      const aqui = parado ? onde[andando.no] : S(...andando.p), navegando = parado ? barco(andando.no) : andando.mar
+      const aqui = parado ? (emSelos ? [onde[andando.no][0] - raio() - 12, onde[andando.no][1] + raio()] : onde[andando.no]) : S(...andando.p), navegando = parado ? barco(andando.no) : andando.mar
       viajante(navegando ? [aqui[0], aqui[1] - 8] : aqui, navegando ? 0 : andando.t, andando.lado)
       if (navegando) barquinho(aqui, andando.lado, andando.t)
       if (andando.falta && andando.s < 1) balao(S(...andando.p), `Faltam ${longe(andando.falta * (1 - andando.s))} · ${andando.mar ? 'de barco' : tempo(andando.falta, andando.meio)}`, andando.mar ? 112 : 78)
@@ -618,7 +673,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
       aoMunicipio(perto[0] < 30 ? perto[1] : null)
     } else {
       const cartao = praia && cartoes.find((k) => x >= k.x && x <= k.x + k.w && Math.abs(y - k.y) <= k.h / 2)
-      const i = cartao ? cartao.i : praia ? onde.findIndex((s) => Math.hypot(x - s[0], y - s[1]) < 16) : onde.findIndex((s, n) => { const l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
+      const i = cartao ? cartao.i : praia || emSelos ? onde.findIndex((s) => Math.hypot(x - s[0], y - s[1]) < (emSelos ? raio() + 4 : 16)) : onde.findIndex((s, n) => { const l = largPonto(n); return Math.abs(x - s[0]) < l / 2 && y < s[1] + 10 && y > s[1] - l })
       if (i >= 0) aoVer(i) // tocar num local só abre a ficha dele
     }
   }
