@@ -136,7 +136,6 @@ function Mapa({ acervo, aluno, missoes, trilha, msg, responder, retomar, pendent
           <button onClick={() => mapa.current?.zoom(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => mapa.current?.zoom(1 / 1.3)} aria-label="Afastar">−</button>
         </div>
-        {inicio && aberto && !escolha && !municipio && <button className="ps-entrar ps-forte" onClick={() => setEscolha(true)}>Entrar em Guarapari</button>}
         {inicio && sair && aberto && <button className="ps-sair" onClick={sair}>Sair / próximo aluno</button>}
         {inicio && msg && <p className="ps-aviso ps-recado" role="status">{msg}</p>}
         {inicio && escolha && <div className="ps-escolha" role="dialog" aria-label="Circuitos de Guarapari">

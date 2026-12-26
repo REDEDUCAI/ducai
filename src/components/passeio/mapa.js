@@ -112,7 +112,7 @@ export function criarMapa(cv, { es, cidade, fundo, personagem, nomes = [] }, des
     es.city.forEach((p, i) => {
       const [nome, sub] = CIDADES[i], d = tema.cidades[i], q = S(...p), [ax, ay, bx, by] = DESVIO[i]
       areas.push([nome, figura(d, q[0] + ax * z, q[1] + ay * z, (i === 2 ? 110 : 92) * z)],
-        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * .95, tema.fita)], [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
+        [nome, faixa(c, nome, sub, q[0] + bx * z, q[1] + by * z, z * (W < 600 ? 1.3 : .95), tema.fita)] /* o banner é o botão: maior no celular */, [nome, [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]])
       c.fillStyle = '#8a2f1d'; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke()
     })
     const [fx, fy] = S(vx - 330, vy - 330) // o título nunca sai cortado da tela
