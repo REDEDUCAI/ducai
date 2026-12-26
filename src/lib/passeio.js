@@ -55,6 +55,9 @@ export const PONTOS = [
       'Quando os jesuítas foram expulsos, por volta de 1760, a igreja ficou abandonada. Foi restaurada em 1880 e, em 1972, ganhou novo telhado, forros e pintura. Em 1970 o IPHAN a tombou como patrimônio do Brasil.',
     ],
     fonte: 'IBGE (histórico de Guarapari), IPHAN e Secult-ES, reunidas também no iPatrimônio',
+    links: [
+      ['Curiosidades da Antiga Matriz na Rede Zitta', 'https://redezitta.com.br/curiosidades-da-antiga-matriz-de-guarapari-igreja-nossa-senhora-da-conceicao/'],
+    ],
     fotos: [
       foto('c/c2/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Vista_frontal.jpg', 'José Luiz Pizzol', 'Fachada e cruzeiro'),
       foto('7/77/Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg/960px-Igreja_de_nossa_senhora_da_Concei%C3%A7%C3%A3o_%28guarapari%29.jpg', 'Diegojavarinivix', 'A frente da igreja'),
@@ -64,6 +67,7 @@ export const PONTOS = [
       foto('7/7a/Altar_mor_da_antiga_Matriz_de_Guarapari.jpg/960px-Altar_mor_da_antiga_Matriz_de_Guarapari.jpg', 'Diegojavarinivix', 'O altar-mor'),
       foto('d/d6/Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg/960px-Guarapari-ES-Brasil_Igreja_Nossa_Senhora_da_Concei%C3%A7%C3%A3o._Painel_de_azulejos_na_fachada_principal.jpg', 'José Luiz Pizzol', 'Painel de azulejos'),
       foto('f/fd/Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg/960px-Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_-_Guarapari_-_20241231092117.jpg', 'YASouza', 'Placa de patrimônio na parede'),
+      { src: 'https://www.ipatrimonio.org/wp-content/uploads/2018/08/Guarapari-Igreja-Nossa-Senhora-da-Concei%C3%A7%C3%A3o-de-Guarapari-Imagem-SeCult-ES4.jpg', legenda: 'A igreja e a torre, vistas da rua', credito: 'Imagem: Secult-ES, publicada no iPatrimônio (ipatrimonio.org, CC BY 4.0)', direta: true },
     ] },
   { id: 'poco', titulo: 'Poço dos Jesuítas', autor: 'Monumento histórico do século XVI, em processo de tombamento', desenho: 'poco',
     sobre: 'Também chamado de Fonte dos Jesuítas, o poço fica junto à Praia da Fonte e é coberto por uma cúpula.',
